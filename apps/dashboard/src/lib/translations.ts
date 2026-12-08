@@ -1,3 +1,5 @@
+import { SDA_TRANSLATIONS } from './sda-translations.ts';
+
 export type Language = 'en' | 'si' | 'ta';
 
 export const TRANSLATIONS: Record<Language, Record<string, string>> = {
@@ -1860,6 +1862,11 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
 /**
  * Translates a standard API error message_key based on active dashboard language.
  */
+// SDA (Level 3) module strings live in sda-translations.ts
+Object.assign(TRANSLATIONS.en, SDA_TRANSLATIONS.en);
+Object.assign(TRANSLATIONS.si, SDA_TRANSLATIONS.si);
+Object.assign(TRANSLATIONS.ta, SDA_TRANSLATIONS.ta);
+
 export function translateMessageKey(key: string, lang?: Language): string | null {
   const currentLang =
     lang ||

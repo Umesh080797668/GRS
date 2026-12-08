@@ -1,4 +1,5 @@
 import { translateMessageKey } from './translations.ts';
+import type { SdaContext, SdaEntry, SdaEntryInput, SdaPlanCell, SdaProgramme, SdaProgrammeGroup } from './sda.ts';
 
 export interface SessionTokens {
   accessToken: string;
@@ -1177,6 +1178,82 @@ export class ApiClient {
     if (params.gnId) sp.set('gnId', params.gnId);
     if (params.teamId) sp.set('teamId', params.teamId);
     return this.request(`/v1/exports/preview?${sp.toString()}`);
+  }
+
+  // ---------------------------------------------------------------------------
+  // SDA (Level 3) modules
+  // ---------------------------------------------------------------------------
+
+  async getSdaProgrammes(): Promise<{ groups: SdaProgrammeGroup[]; programmes: SdaProgramme[] }> {
+    return this.request('/v1/sda/programmes');
+  }
+
+  async getSdaContext(): Promise<SdaContext> {
+    return this.request('/v1/sda/context');
+  }
+
+  async getSdaPethikada(): Promise<any> {
+    return this.request('/v1/sda/pethikada');
+  }
+
+  async saveSdaProfile(data: Record<string, any>): Promise<any> {
+    return this.request('/v1/sda/pethikada/profile', { method: 'PUT', body: JSON.stringify(data) });
+  }
+
+  async createSdaSchool(data: Record<string, any>): Promise<any> {
+    return this.request('/v1/sda/pethikada/schools', { method: 'POST', body: JSON.stringify(data) });
+  }
+
+  async updateSdaSchool(id: string, data: Record<string, any>): Promise<any> {
+    return this.request(`/v1/sda/pethikada/schools/${id}`, { method: 'PATCH', body: JSON.stringify(data) });
+  }
+
+  async deleteSdaSchool(id: string): Promise<any> {
+    return this.request(`/v1/sda/pethikada/schools/${id}`, { method: 'DELETE' });
+  }
+
+  async createSdaInstitute(data: Record<string, any>): Promise<any> {
+    return this.request('/v1/sda/pethikada/institutes', { method: 'POST', body: JSON.stringify(data) });
+  }
+
+  async updateSdaInstitute(id: string, data: Record<string, any>): Promise<any> {
+    return this.request(`/v1/sda/pethikada/institutes/${id}`, { method: 'PATCH', body: JSON.stringify(data) });
+  }
+
+  async deleteSdaInstitute(id: string): Promise<any> {
+    return this.request(`/v1/sda/pethikada/institutes/${id}`, { method: 'DELETE' });
+  }
+
+  async getSdaPlan(year?: number): Promise<{
+    year: number;
+    cells: SdaPlanCell[];
+    totals: Record<string, { programmesCount: number; beneficiaries: number }>;
+  }> {
+    return this.request(`/v1/sda/plan${year ? `?year=${year}` : ''}`);
+  }
+
+  async saveSdaPlan(year: number, cells: SdaPlanCell[]): Promise<any> {
+    return this.request('/v1/sda/plan', { method: 'PUT', body: JSON.stringify({ year, cells }) });
+  }
+
+  async listSdaEntries(kind: 'activities' | 'upcoming', month?: string): Promise<{ month: string; items: SdaEntry[] }> {
+    return this.request(`/v1/sda/${kind}${month ? `?month=${month}` : ''}`);
+  }
+
+  async createSdaEntry(kind: 'activities' | 'upcoming', data: SdaEntryInput): Promise<SdaEntry> {
+    return this.request(`/v1/sda/${kind}`, { method: 'POST', body: JSON.stringify(data) });
+  }
+
+  async updateSdaEntry(
+    kind: 'activities' | 'upcoming',
+    id: string,
+    data: Partial<SdaEntryInput> & { status?: 'planned' | 'cancelled'; cancellationReason?: string | null },
+  ): Promise<SdaEntry> {
+    return this.request(`/v1/sda/${kind}/${id}`, { method: 'PATCH', body: JSON.stringify(data) });
+  }
+
+  async deleteSdaEntry(kind: 'activities' | 'upcoming', id: string): Promise<any> {
+    return this.request(`/v1/sda/${kind}/${id}`, { method: 'DELETE' });
   }
 }
 

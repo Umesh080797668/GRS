@@ -1,0 +1,268 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { ScopeContext } from '../common/scope/scope.types';
+import {
+  CreateInstituteDto,
+  CreateSchoolDto,
+  UpdateInstituteDto,
+  UpdateSchoolDto,
+  UpsertDsProfileDto,
+  VocationalCourseDto,
+} from './dto/sda.dto';
+import { badRequest, fmtDate, requireSdaDs, toDate } from './sda-scope';
+
+const INDUSTRY_FIELDS = [
+  'industriesLt50',
+  'industries50100',
+  'industries100500',
+  'industriesGt500',
+] as const;
+
+@Injectable()
+export class SdaPethikadaService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /** Everything the Sampath Pethikada form shows, in one call. */
+  async getAll(user: ScopeContext) {
+    const dsId = requireSdaDs(user);
+    const [profile, schools, institutes, gnCount] = await Promise.all([
+      this.prisma.sdaDsProfile.findUnique({ where: { dsId } }),
+      this.prisma.sdaSchool.findMany({ where: { dsId }, orderBy: { name: 'asc' } }),
+      this.prisma.sdaVocationalInstitute.findMany({
+        where: { dsId },
+        orderBy: { name: 'asc' },
+        include: { courses: { orderBy: { createdAt: 'asc' } } },
+      }),
+      this.prisma.gnDivision.count({ where: { dsId } }),
+    ]);
+
+    return {
+      profile: profile
+        ? { ...profile, dataUpdatedOn: fmtDate(profile.dataUpdatedOn) }
+        : null,
+      suggestedGnDivisionCount: gnCount,
+      schools,
+      institutes: institutes.map((i) => ({
+        ...i,
+        courses: i.courses.map((c) => ({
+          ...c,
+          startDate: fmtDate(c.startDate),
+          endDate: fmtDate(c.endDate),
+        })),
+      })),
+    };
+  }
+
+  async upsertProfile(user: ScopeContext, dto: UpsertDsProfileDto) {
+    const dsId = requireSdaDs(user);
+    const existing = await this.prisma.sdaDsProfile.findUnique({ where: { dsId } });
+
+    const noIndustries = dto.noIndustries ?? existing?.noIndustries ?? false;
+    const data: Record<string, any> = { updatedBy: user.userId };
+
+    if (noIndustries) {
+      // Option 3.5 excludes the four size buckets
+      const anyCount = INDUSTRY_FIELDS.some((f) => (dto[f] ?? 0) > 0);
+      if (anyCount) {
+        badRequest(
+          'NO_INDUSTRIES_CONFLICT',
+          'Industry counts cannot be entered when "no industries" is selected',
+        );
+      }
+      for (const f of INDUSTRY_FIELDS) data[f] = null;
+      data.noIndustries = true;
+    } else {
+      if (dto.noIndustries === false) data.noIndustries = false;
+      for (const f of INDUSTRY_FIELDS) {
+        if (dto[f] !== undefined) data[f] = dto[f];
+      }
+    }
+
+    if (dto.noVocationalInstitute !== undefined) {
+      if (dto.noVocationalInstitute) {
+        const count = await this.prisma.sdaVocationalInstitute.count({ where: { dsId } });
+        if (count > 0) {
+          badRequest(
+            'INSTITUTES_EXIST',
+            'Remove the listed vocational institutes before marking "no vocational institute in the division"',
+          );
+        }
+      }
+      data.noVocationalInstitute = dto.noVocationalInstitute;
+    }
+    if (dto.dataUpdatedOn !== undefined) data.dataUpdatedOn = toDate(dto.dataUpdatedOn);
+    if (dto.selfEmploymentOpportunities !== undefined) {
+      data.selfEmploymentOpportunities = dto.selfEmploymentOpportunities?.trim() || null;
+    }
+    if (dto.totalPopulation !== undefined) data.totalPopulation = dto.totalPopulation;
+    if (dto.gnDivisionCount !== undefined) data.gnDivisionCount = dto.gnDivisionCount;
+
+    const saved = await this.prisma.sdaDsProfile.upsert({
+      where: { dsId },
+      create: { dsId, ...data },
+      update: data,
+    });
+    return { ...saved, dataUpdatedOn: fmtDate(saved.dataUpdatedOn) };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Schools
+  // ---------------------------------------------------------------------------
+
+  private normalizeSchool(input: Partial<CreateSchoolDto>, existing?: any) {
+    const merged = { ...(existing ?? {}), ...input } as any;
+    const upToAl = !!merged.upToAl;
+    let alStreams: string[] = Array.isArray(merged.alStreams) ? [...new Set<string>(merged.alStreams)] : [];
+    let alArtSubjects = merged.alArtSubjects?.trim?.() || null;
+    let alVocationalSubjects = merged.alVocationalSubjects?.trim?.() || null;
+    let g12 = merged.studentsGrade12 ?? null;
+    let g13 = merged.studentsGrade13 ?? null;
+
+    if (!upToAl) {
+      // A/L only fields do not apply
+      alStreams = [];
+      alArtSubjects = null;
+      alVocationalSubjects = null;
+      g12 = null;
+      g13 = null;
+    } else {
+      if (!alStreams.includes('art')) alArtSubjects = null;
+      if (!alStreams.includes('vocational')) alVocationalSubjects = null;
+    }
+    return {
+      schoolType: merged.schoolType,
+      name: String(merged.name).trim(),
+      medium: merged.medium,
+      upToOl: !!merged.upToOl,
+      upToAl,
+      alStreams,
+      alArtSubjects,
+      alVocationalSubjects,
+      studentsGrade9: merged.studentsGrade9 ?? null,
+      studentsGrade10: merged.studentsGrade10 ?? null,
+      studentsGrade11: merged.studentsGrade11 ?? null,
+      studentsGrade12: g12,
+      studentsGrade13: g13,
+    };
+  }
+
+  async createSchool(user: ScopeContext, dto: CreateSchoolDto) {
+    const dsId = requireSdaDs(user);
+    return this.prisma.sdaSchool.create({
+      data: { dsId, createdBy: user.userId, ...this.normalizeSchool(dto) },
+    });
+  }
+
+  async updateSchool(user: ScopeContext, id: string, dto: UpdateSchoolDto) {
+    const dsId = requireSdaDs(user);
+    const existing = await this.prisma.sdaSchool.findFirst({ where: { id, dsId } });
+    if (!existing) {
+      throw new NotFoundException({ code: 'SCHOOL_NOT_FOUND', message: 'School not found' });
+    }
+    return this.prisma.sdaSchool.update({
+      where: { id },
+      data: this.normalizeSchool(dto, existing),
+    });
+  }
+
+  async deleteSchool(user: ScopeContext, id: string) {
+    const dsId = requireSdaDs(user);
+    const existing = await this.prisma.sdaSchool.findFirst({ where: { id, dsId } });
+    if (!existing) {
+      throw new NotFoundException({ code: 'SCHOOL_NOT_FOUND', message: 'School not found' });
+    }
+    // Programme entries keep their history (school_id is set null by the FK)
+    await this.prisma.sdaSchool.delete({ where: { id } });
+    return { success: true, id };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Vocational institutes
+  // ---------------------------------------------------------------------------
+
+  private courseRows(courses: VocationalCourseDto[]) {
+    return courses.map((c) => {
+      const start = toDate(c.startDate);
+      const end = toDate(c.endDate);
+      if (start && end && end < start) {
+        badRequest('COURSE_DATES_INVALID', `Course "${c.name}": end date is before start date`);
+      }
+      return {
+        name: c.name.trim(),
+        qualification: c.qualification,
+        language: c.language,
+        duration: c.duration?.trim() || null,
+        startDate: start,
+        endDate: end,
+      };
+    });
+  }
+
+  private async assertInstitutesAllowed(dsId: string) {
+    const profile = await this.prisma.sdaDsProfile.findUnique({
+      where: { dsId },
+      select: { noVocationalInstitute: true },
+    });
+    if (profile?.noVocationalInstitute) {
+      badRequest(
+        'NO_VOCATIONAL_INSTITUTE',
+        'The division is marked as having no vocational institute. Clear that option first.',
+      );
+    }
+  }
+
+  async createInstitute(user: ScopeContext, dto: CreateInstituteDto) {
+    const dsId = requireSdaDs(user);
+    await this.assertInstitutesAllowed(dsId);
+    return this.prisma.sdaVocationalInstitute.create({
+      data: {
+        dsId,
+        createdBy: user.userId,
+        instituteType: dto.instituteType,
+        name: dto.name.trim(),
+        tvecRegNo: dto.tvecRegNo?.trim() || null,
+        medium: dto.medium,
+        dropoutsLastYear: dto.dropoutsLastYear ?? null,
+        courses: { create: this.courseRows(dto.courses ?? []) },
+      },
+      include: { courses: true },
+    });
+  }
+
+  async updateInstitute(user: ScopeContext, id: string, dto: UpdateInstituteDto) {
+    const dsId = requireSdaDs(user);
+    const existing = await this.prisma.sdaVocationalInstitute.findFirst({ where: { id, dsId } });
+    if (!existing) {
+      throw new NotFoundException({ code: 'INSTITUTE_NOT_FOUND', message: 'Institute not found' });
+    }
+    const data: Record<string, any> = {};
+    if (dto.instituteType !== undefined) data.instituteType = dto.instituteType;
+    if (dto.name !== undefined) data.name = dto.name.trim();
+    if (dto.tvecRegNo !== undefined) data.tvecRegNo = dto.tvecRegNo?.trim() || null;
+    if (dto.medium !== undefined) data.medium = dto.medium;
+    if (dto.dropoutsLastYear !== undefined) data.dropoutsLastYear = dto.dropoutsLastYear;
+
+    return this.prisma.$transaction(async (tx) => {
+      if (dto.courses !== undefined) {
+        const rows = this.courseRows(dto.courses);
+        await tx.sdaVocationalCourse.deleteMany({ where: { instituteId: id } });
+        data.courses = { create: rows };
+      }
+      return tx.sdaVocationalInstitute.update({
+        where: { id },
+        data,
+        include: { courses: true },
+      });
+    });
+  }
+
+  async deleteInstitute(user: ScopeContext, id: string) {
+    const dsId = requireSdaDs(user);
+    const existing = await this.prisma.sdaVocationalInstitute.findFirst({ where: { id, dsId } });
+    if (!existing) {
+      throw new NotFoundException({ code: 'INSTITUTE_NOT_FOUND', message: 'Institute not found' });
+    }
+    await this.prisma.sdaVocationalInstitute.delete({ where: { id } });
+    return { success: true, id };
+  }
+}

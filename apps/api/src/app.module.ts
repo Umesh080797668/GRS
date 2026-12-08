@@ -21,6 +21,7 @@ import { ClientModule } from './clients/client.module';
 import { StatsModule } from './stats/stats.module';
 import { ImportModule } from './imports/import.module';
 import { DuplicatesModule } from './duplicates/duplicates.module';
+import { SdaModule } from './sda/sda.module';
 
 @Module({
   imports: [
@@ -44,6 +45,7 @@ import { DuplicatesModule } from './duplicates/duplicates.module';
     StatsModule,
     ImportModule,
     DuplicatesModule,
+    SdaModule,
   ],
   controllers: [AppController],
   providers: [
