@@ -16,13 +16,15 @@ import { Shell } from '../../components/Shell';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { api } from '../../lib/api';
+import SdaReportView from '../../components/sda/SdaReportView';
 
 type ExportKind =
   | 'progress'
   | 'clients'
   | 'beneficiaries'
   | 'interests'
-  | 'duplicates';
+  | 'duplicates'
+  | 'sda';
 type ReportLang = 'en' | 'si' | 'ta';
 type ExportFormat = 'xlsx' | 'csv';
 
@@ -217,7 +219,8 @@ export default function ReportsPage() {
 
   const loadPreview = useCallback(async () => {
     if (!user) return;
-    if (kind === 'clients') {
+    if (kind === 'clients' || kind === 'sda') {
+      // R2 has no preview; the SDA report renders its own live view
       setPreview(null);
       setPreviewError(null);
       return;
@@ -281,6 +284,7 @@ export default function ReportsPage() {
 
   const handleGenerateExport = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (kind === 'sda') return; // the SDA report is live + client-side Excel, not an export job
     setSubmitting(true);
     setActionMessage(null);
     try {
@@ -384,7 +388,7 @@ export default function ReportsPage() {
             </p>
           </div>
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            {kind !== 'clients' && (
+            {kind !== 'clients' && kind !== 'sda' && (
               <button
                 type="button"
                 onClick={handlePrintPdf}
@@ -455,6 +459,9 @@ export default function ReportsPage() {
                   {t('reports.kind_beneficiaries')}
                 </option>
                 <option value="interests">{t('reports.kind_interests')}</option>
+                {(role === 'sda' || role === 'super_admin') && (
+                  <option value="sda">{t('reports.kind_sda')}</option>
+                )}
                 {canViewDuplicates && (
                   <option value="duplicates">
                     {t('reports.kind_duplicates')}
@@ -495,36 +502,38 @@ export default function ReportsPage() {
               </select>
             </div>
 
-            <div>
-              <label
-                htmlFor="report-format-select"
-                style={{
-                  display: 'block',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  marginBottom: '6px',
-                  color: 'var(--text-secondary)',
-                }}
-              >
-                {t('reports.format_label')}
-              </label>
-              <select
-                id="report-format-select"
-                value={format}
-                onChange={(e) => setFormat(e.target.value as ExportFormat)}
-                style={{
-                  width: '100%',
-                  padding: '9px 10px',
-                  borderRadius: '6px',
-                  border: '1px solid var(--border-strong)',
-                  background: 'var(--bg-surface)',
-                  fontSize: '13px',
-                }}
-              >
-                <option value="xlsx">{t('reports.format_xlsx')}</option>
-                <option value="csv">{t('reports.format_csv')}</option>
-              </select>
-            </div>
+            {kind !== 'sda' && (
+              <div>
+                <label
+                  htmlFor="report-format-select"
+                  style={{
+                    display: 'block',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    marginBottom: '6px',
+                    color: 'var(--text-secondary)',
+                  }}
+                >
+                  {t('reports.format_label')}
+                </label>
+                <select
+                  id="report-format-select"
+                  value={format}
+                  onChange={(e) => setFormat(e.target.value as ExportFormat)}
+                  style={{
+                    width: '100%',
+                    padding: '9px 10px',
+                    borderRadius: '6px',
+                    border: '1px solid var(--border-strong)',
+                    background: 'var(--bg-surface)',
+                    fontSize: '13px',
+                  }}
+                >
+                  <option value="xlsx">{t('reports.format_xlsx')}</option>
+                  <option value="csv">{t('reports.format_csv')}</option>
+                </select>
+              </div>
+            )}
 
             {canSelectDistrict && (
               <div>
@@ -607,7 +616,7 @@ export default function ReportsPage() {
               </div>
             )}
 
-            {canSelectGn && (
+            {canSelectGn && kind !== 'sda' && (
               <div>
                 <label
                   htmlFor="report-gn-select"
@@ -690,30 +699,32 @@ export default function ReportsPage() {
               </span>
             </div>
 
-            <button
-              type="submit"
-              disabled={submitting}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '9px 18px',
-                borderRadius: '8px',
-                border: 'none',
-                background: 'var(--primary)',
-                color: '#ffffff',
-                fontWeight: 600,
-                fontSize: '13px',
-                cursor: submitting ? 'wait' : 'pointer',
-              }}
-            >
-              {submitting ? (
-                <Loader2 size={16} className="spin" />
-              ) : (
-                <Download size={16} />
-              )}
-              {submitting ? t('reports.btn_exporting') : t('reports.btn_export')}
-            </button>
+            {kind !== 'sda' && (
+              <button
+                type="submit"
+                disabled={submitting}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  padding: '9px 18px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  background: 'var(--primary)',
+                  color: '#ffffff',
+                  fontWeight: 600,
+                  fontSize: '13px',
+                  cursor: submitting ? 'wait' : 'pointer',
+                }}
+              >
+                {submitting ? (
+                  <Loader2 size={16} className="spin" />
+                ) : (
+                  <Download size={16} />
+                )}
+                {submitting ? t('reports.btn_exporting') : t('reports.btn_export')}
+              </button>
+            )}
           </div>
         </form>
 
@@ -753,405 +764,419 @@ export default function ReportsPage() {
         )}
 
         {/* M7.2 Print-Ready Report Sheet (PDF output via Browser Print / @media print) */}
-        <section
-          lang={reportLang}
-          className={`panel printable-report-sheet lang-${reportLang}`}
-          style={{ padding: '20px 22px', marginBottom: '22px' }}
-        >
-          <div
-            className="no-print"
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: '14px',
-            }}
+        {kind === 'sda' ? (
+          <section
+            lang={reportLang}
+            className={`panel printable-report-sheet lang-${reportLang}`}
+            style={{ padding: '20px 22px', marginBottom: '22px' }}
           >
-            <h2 style={{ fontSize: '15px', fontWeight: 700 }}>
-              {t('reports.preview_section')}
-            </h2>
-            {kind !== 'clients' && (
-              <button
-                type="button"
-                onClick={loadPreview}
-                disabled={previewLoading}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '6px 10px',
-                  borderRadius: '6px',
-                  border: '1px solid var(--border-default)',
-                  background: 'var(--bg-subtle)',
-                  fontSize: '12px',
-                  cursor: 'pointer',
-                }}
-              >
-                <RefreshCw size={13} />
-                {t('reports.btn_refresh_preview')}
-              </button>
-            )}
-          </div>
-
-          {kind === 'clients' ? (
+            <SdaReportView
+              lang={reportLang}
+              districtId={canSelectDistrict ? selectedDistrictId || undefined : undefined}
+              dsId={canSelectDs ? selectedDsId || undefined : undefined}
+            />
+          </section>
+        ) : (
+          <section
+            lang={reportLang}
+            className={`panel printable-report-sheet lang-${reportLang}`}
+            style={{ padding: '20px 22px', marginBottom: '22px' }}
+          >
             <div
               className="no-print"
               style={{
-                padding: '18px',
-                borderRadius: '8px',
-                background: 'var(--bg-subtle)',
-                fontSize: '13px',
-                color: 'var(--text-secondary)',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: '14px',
               }}
             >
-              {t('reports.r2_no_preview')}
+              <h2 style={{ fontSize: '15px', fontWeight: 700 }}>
+                {t('reports.preview_section')}
+              </h2>
+              {kind !== 'clients' && (
+                <button
+                  type="button"
+                  onClick={loadPreview}
+                  disabled={previewLoading}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '6px 10px',
+                    borderRadius: '6px',
+                    border: '1px solid var(--border-default)',
+                    background: 'var(--bg-subtle)',
+                    fontSize: '12px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <RefreshCw size={13} />
+                  {t('reports.btn_refresh_preview')}
+                </button>
+              )}
             </div>
-          ) : previewLoading ? (
-            <div style={{ padding: '24px', textAlign: 'center' }}>
-              <Loader2 size={22} className="spin" />
-            </div>
-          ) : previewError ? (
-            <div
-              style={{
-                padding: '14px',
-                color: 'var(--danger-text)',
-                background: 'var(--danger-bg)',
-                borderRadius: '6px',
-                fontSize: '13px',
-              }}
-            >
-              {previewError}
-            </div>
-          ) : preview ? (
-            <div>
-              {/* Official Print Header */}
+
+            {kind === 'clients' ? (
               <div
+                className="no-print"
                 style={{
-                  borderBottom: '2px solid #004d40',
-                  paddingBottom: '12px',
-                  marginBottom: '16px',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'flex-end',
-                  gap: '12px',
-                  flexWrap: 'wrap',
+                  padding: '18px',
+                  borderRadius: '8px',
+                  background: 'var(--bg-subtle)',
+                  fontSize: '13px',
+                  color: 'var(--text-secondary)',
                 }}
               >
-                <div>
-                  <div
-                    style={{
-                      fontSize: '11px',
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.04em',
-                      color: '#475569',
-                      fontWeight: 600,
-                    }}
-                  >
-                    {t('reports.print_gov_header')}
-                  </div>
-                  <div
-                    style={{
-                      fontSize: '17px',
-                      fontWeight: 700,
-                      color: '#0f172a',
-                      marginTop: '2px',
-                    }}
-                  >
-                    {preview.title}
-                  </div>
-                  <div style={{ fontSize: '12px', color: '#475569' }}>
-                    {t('reports.print_campaign_title')}
-                  </div>
-                </div>
-                <div style={{ textAlign: 'right', fontSize: '12px', color: '#475569' }}>
-                  <div>
-                    <strong>{t('reports.print_generated_at')}:</strong>{' '}
-                    {preview.generatedAt}
-                  </div>
-                  <div>
-                    <strong>{t('reports.print_language')}:</strong>{' '}
-                    {reportLang.toUpperCase()}
-                  </div>
-                </div>
+                {t('reports.r2_no_preview')}
               </div>
-
-              {/* KPI Summary Strip for R1/R3 */}
-              {(kind === 'progress' || kind === 'beneficiaries') &&
-                preview.summary && (
-                  <>
+            ) : previewLoading ? (
+              <div style={{ padding: '24px', textAlign: 'center' }}>
+                <Loader2 size={22} className="spin" />
+              </div>
+            ) : previewError ? (
+              <div
+                style={{
+                  padding: '14px',
+                  color: 'var(--danger-text)',
+                  background: 'var(--danger-bg)',
+                  borderRadius: '6px',
+                  fontSize: '13px',
+                }}
+              >
+                {previewError}
+              </div>
+            ) : preview ? (
+              <div>
+                {/* Official Print Header */}
+                <div
+                  style={{
+                    borderBottom: '2px solid #004d40',
+                    paddingBottom: '12px',
+                    marginBottom: '16px',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'flex-end',
+                    gap: '12px',
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <div>
                     <div
-                      className="report-print-kpi-grid"
                       style={{
-                        display: 'grid',
-                        gridTemplateColumns:
-                          'repeat(auto-fit, minmax(150px, 1fr))',
-                        gap: '10px',
-                        marginBottom: '16px',
+                        fontSize: '11px',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.04em',
+                        color: '#475569',
+                        fontWeight: 600,
                       }}
                     >
-                      <div
-                        className="report-print-kpi-card"
-                        style={{
-                          border: '1px solid var(--border-subtle)',
-                          borderRadius: '8px',
-                          padding: '10px 12px',
-                          background: 'var(--bg-subtle)',
-                        }}
-                      >
-                        <div className="text-muted" style={{ fontSize: '11px' }}>
-                          {t('reports.summary_houses_assigned')}
-                        </div>
-                        <div
-                          className="tabular-nums"
-                          style={{ fontSize: '20px', fontWeight: 700 }}
-                        >
-                          {preview.summary.housesAssigned ?? 0}
-                        </div>
-                      </div>
-                      <div
-                        className="report-print-kpi-card"
-                        style={{
-                          border: '1px solid var(--border-subtle)',
-                          borderRadius: '8px',
-                          padding: '10px 12px',
-                          background: 'var(--bg-subtle)',
-                        }}
-                      >
-                        <div className="text-muted" style={{ fontSize: '11px' }}>
-                          {t('reports.summary_houses_done')}
-                        </div>
-                        <div
-                          className="tabular-nums"
-                          style={{ fontSize: '20px', fontWeight: 700 }}
-                        >
-                          {preview.summary.housesDone ?? 0}{' '}
-                          <span style={{ fontSize: '12px', fontWeight: 500 }}>
-                            ({preview.summary.completionRate ?? 0}%)
-                          </span>
-                        </div>
-                      </div>
-                      <div
-                        className="report-print-kpi-card"
-                        style={{
-                          border: '1px solid var(--border-subtle)',
-                          borderRadius: '8px',
-                          padding: '10px 12px',
-                          background: 'var(--bg-subtle)',
-                        }}
-                      >
-                        <div className="text-muted" style={{ fontSize: '11px' }}>
-                          {t('reports.summary_clients')}
-                        </div>
-                        <div
-                          className="tabular-nums"
-                          style={{ fontSize: '20px', fontWeight: 700 }}
-                        >
-                          {preview.summary.clientsCount ?? 0}
-                        </div>
-                      </div>
-                      <div
-                        className="report-print-kpi-card"
-                        style={{
-                          border: '1px solid var(--border-subtle)',
-                          borderRadius: '8px',
-                          padding: '10px 12px',
-                          background: 'var(--bg-subtle)',
-                        }}
-                      >
-                        <div className="text-muted" style={{ fontSize: '11px' }}>
-                          {t('reports.summary_samurdhi')} /{' '}
-                          {t('reports.summary_aswesuma')}
-                        </div>
-                        <div
-                          className="tabular-nums"
-                          style={{ fontSize: '16px', fontWeight: 700 }}
-                        >
-                          {preview.summary.samurdhiCount ?? 0} /{' '}
-                          {preview.summary.aswesumaCount ?? 0}
-                        </div>
-                      </div>
+                      {t('reports.print_gov_header')}
                     </div>
+                    <div
+                      style={{
+                        fontSize: '17px',
+                        fontWeight: 700,
+                        color: '#0f172a',
+                        marginTop: '2px',
+                      }}
+                    >
+                      {preview.title}
+                    </div>
+                    <div style={{ fontSize: '12px', color: '#475569' }}>
+                      {t('reports.print_campaign_title')}
+                    </div>
+                  </div>
+                  <div style={{ textAlign: 'right', fontSize: '12px', color: '#475569' }}>
+                    <div>
+                      <strong>{t('reports.print_generated_at')}:</strong>{' '}
+                      {preview.generatedAt}
+                    </div>
+                    <div>
+                      <strong>{t('reports.print_language')}:</strong>{' '}
+                      {reportLang.toUpperCase()}
+                    </div>
+                  </div>
+                </div>
 
-                    <div style={{ overflowX: 'auto' }}>
-                      <table
-                        className="data-table report-print-table"
-                        style={{ width: '100%', borderCollapse: 'collapse' }}
+                {/* KPI Summary Strip for R1/R3 */}
+                {(kind === 'progress' || kind === 'beneficiaries') &&
+                  preview.summary && (
+                    <>
+                      <div
+                        className="report-print-kpi-grid"
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns:
+                            'repeat(auto-fit, minmax(150px, 1fr))',
+                          gap: '10px',
+                          marginBottom: '16px',
+                        }}
                       >
-                        <thead>
-                          <tr>
-                            <th align="left">{t('reports.tbl_level')}</th>
-                            <th align="left">{t('reports.tbl_area')}</th>
-                            <th align="right">{t('reports.tbl_houses')}</th>
-                            <th align="right">{t('reports.tbl_done')}</th>
-                            <th align="right">{t('reports.tbl_rate')}</th>
-                            <th align="right">{t('reports.tbl_clients')}</th>
-                            <th align="right">{t('reports.summary_epf')}</th>
-                            <th align="right">{t('reports.summary_etf')}</th>
-                            <th align="right">
-                              {t('reports.summary_aswesuma')}
-                            </th>
-                            <th align="right">
-                              {t('reports.summary_samurdhi')}
-                            </th>
-                            <th align="right">
-                              {t('reports.summary_special_needs')}
-                            </th>
+                        <div
+                          className="report-print-kpi-card"
+                          style={{
+                            border: '1px solid var(--border-subtle)',
+                            borderRadius: '8px',
+                            padding: '10px 12px',
+                            background: 'var(--bg-subtle)',
+                          }}
+                        >
+                          <div className="text-muted" style={{ fontSize: '11px' }}>
+                            {t('reports.summary_houses_assigned')}
+                          </div>
+                          <div
+                            className="tabular-nums"
+                            style={{ fontSize: '20px', fontWeight: 700 }}
+                          >
+                            {preview.summary.housesAssigned ?? 0}
+                          </div>
+                        </div>
+                        <div
+                          className="report-print-kpi-card"
+                          style={{
+                            border: '1px solid var(--border-subtle)',
+                            borderRadius: '8px',
+                            padding: '10px 12px',
+                            background: 'var(--bg-subtle)',
+                          }}
+                        >
+                          <div className="text-muted" style={{ fontSize: '11px' }}>
+                            {t('reports.summary_houses_done')}
+                          </div>
+                          <div
+                            className="tabular-nums"
+                            style={{ fontSize: '20px', fontWeight: 700 }}
+                          >
+                            {preview.summary.housesDone ?? 0}{' '}
+                            <span style={{ fontSize: '12px', fontWeight: 500 }}>
+                              ({preview.summary.completionRate ?? 0}%)
+                            </span>
+                          </div>
+                        </div>
+                        <div
+                          className="report-print-kpi-card"
+                          style={{
+                            border: '1px solid var(--border-subtle)',
+                            borderRadius: '8px',
+                            padding: '10px 12px',
+                            background: 'var(--bg-subtle)',
+                          }}
+                        >
+                          <div className="text-muted" style={{ fontSize: '11px' }}>
+                            {t('reports.summary_clients')}
+                          </div>
+                          <div
+                            className="tabular-nums"
+                            style={{ fontSize: '20px', fontWeight: 700 }}
+                          >
+                            {preview.summary.clientsCount ?? 0}
+                          </div>
+                        </div>
+                        <div
+                          className="report-print-kpi-card"
+                          style={{
+                            border: '1px solid var(--border-subtle)',
+                            borderRadius: '8px',
+                            padding: '10px 12px',
+                            background: 'var(--bg-subtle)',
+                          }}
+                        >
+                          <div className="text-muted" style={{ fontSize: '11px' }}>
+                            {t('reports.summary_samurdhi')} /{' '}
+                            {t('reports.summary_aswesuma')}
+                          </div>
+                          <div
+                            className="tabular-nums"
+                            style={{ fontSize: '16px', fontWeight: 700 }}
+                          >
+                            {preview.summary.samurdhiCount ?? 0} /{' '}
+                            {preview.summary.aswesumaCount ?? 0}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div style={{ overflowX: 'auto' }}>
+                        <table
+                          className="data-table report-print-table"
+                          style={{ width: '100%', borderCollapse: 'collapse' }}
+                        >
+                          <thead>
+                            <tr>
+                              <th align="left">{t('reports.tbl_level')}</th>
+                              <th align="left">{t('reports.tbl_area')}</th>
+                              <th align="right">{t('reports.tbl_houses')}</th>
+                              <th align="right">{t('reports.tbl_done')}</th>
+                              <th align="right">{t('reports.tbl_rate')}</th>
+                              <th align="right">{t('reports.tbl_clients')}</th>
+                              <th align="right">{t('reports.summary_epf')}</th>
+                              <th align="right">{t('reports.summary_etf')}</th>
+                              <th align="right">
+                                {t('reports.summary_aswesuma')}
+                              </th>
+                              <th align="right">
+                                {t('reports.summary_samurdhi')}
+                              </th>
+                              <th align="right">
+                                {t('reports.summary_special_needs')}
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {[preview.summary, ...(preview.rows || [])].map(
+                              (row: any, idx: number) => (
+                                <tr
+                                  key={`${row.areaId || idx}-${idx}`}
+                                  style={
+                                    idx === 0
+                                      ? {
+                                        fontWeight: 700,
+                                        background: 'var(--bg-subtle)',
+                                      }
+                                      : undefined
+                                  }
+                                >
+                                  <td>{row.scopeLevel}</td>
+                                  <td>{row.areaName}</td>
+                                  <td className="numeric" align="right">
+                                    {row.housesAssigned}
+                                  </td>
+                                  <td className="numeric" align="right">
+                                    {row.housesDone}
+                                  </td>
+                                  <td className="numeric" align="right">
+                                    {row.completionRate}%
+                                  </td>
+                                  <td className="numeric" align="right">
+                                    {row.clientsCount}
+                                  </td>
+                                  <td className="numeric" align="right">
+                                    {row.epfCount}
+                                  </td>
+                                  <td className="numeric" align="right">
+                                    {row.etfCount}
+                                  </td>
+                                  <td className="numeric" align="right">
+                                    {row.aswesumaCount}
+                                  </td>
+                                  <td className="numeric" align="right">
+                                    {row.samurdhiCount}
+                                  </td>
+                                  <td className="numeric" align="right">
+                                    {row.specialNeedsCount}
+                                  </td>
+                                </tr>
+                              ),
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
+                  )}
+
+                {/* R4 Interests Table */}
+                {kind === 'interests' && (
+                  <div style={{ overflowX: 'auto' }}>
+                    <p
+                      className="text-muted"
+                      style={{ fontSize: '12px', marginBottom: '10px' }}
+                    >
+                      {t('reports.summary_clients')}:{' '}
+                      <strong className="tabular-nums">
+                        {preview.totalClients ?? 0}
+                      </strong>
+                    </p>
+                    <table
+                      className="data-table report-print-table"
+                      style={{ width: '100%', borderCollapse: 'collapse' }}
+                    >
+                      <thead>
+                        <tr>
+                          <th align="left">{t('reports.tbl_category')}</th>
+                          <th align="left">{t('reports.tbl_code')}</th>
+                          <th align="left">{t('reports.tbl_label')}</th>
+                          <th align="right">{t('reports.tbl_clients')}</th>
+                          <th align="right">{t('reports.tbl_share')}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(preview.rows || []).map((r: any, i: number) => (
+                          <tr key={`${r.category}-${r.code}-${i}`}>
+                            <td>{r.categoryLabel}</td>
+                            <td style={{ fontFamily: 'monospace', fontSize: '12px' }}>
+                              {r.code}
+                            </td>
+                            <td>{r.label}</td>
+                            <td className="numeric" align="right">
+                              {r.clientsCount}
+                            </td>
+                            <td className="numeric" align="right">
+                              {r.sharePercent}%
+                            </td>
                           </tr>
-                        </thead>
-                        <tbody>
-                          {[preview.summary, ...(preview.rows || [])].map(
-                            (row: any, idx: number) => (
-                              <tr
-                                key={`${row.areaId || idx}-${idx}`}
-                                style={
-                                  idx === 0
-                                    ? {
-                                      fontWeight: 700,
-                                      background: 'var(--bg-subtle)',
-                                    }
-                                    : undefined
-                                }
-                              >
-                                <td>{row.scopeLevel}</td>
-                                <td>{row.areaName}</td>
-                                <td className="numeric" align="right">
-                                  {row.housesAssigned}
-                                </td>
-                                <td className="numeric" align="right">
-                                  {row.housesDone}
-                                </td>
-                                <td className="numeric" align="right">
-                                  {row.completionRate}%
-                                </td>
-                                <td className="numeric" align="right">
-                                  {row.clientsCount}
-                                </td>
-                                <td className="numeric" align="right">
-                                  {row.epfCount}
-                                </td>
-                                <td className="numeric" align="right">
-                                  {row.etfCount}
-                                </td>
-                                <td className="numeric" align="right">
-                                  {row.aswesumaCount}
-                                </td>
-                                <td className="numeric" align="right">
-                                  {row.samurdhiCount}
-                                </td>
-                                <td className="numeric" align="right">
-                                  {row.specialNeedsCount}
-                                </td>
-                              </tr>
-                            ),
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
-                  </>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
 
-              {/* R4 Interests Table */}
-              {kind === 'interests' && (
-                <div style={{ overflowX: 'auto' }}>
-                  <p
-                    className="text-muted"
-                    style={{ fontSize: '12px', marginBottom: '10px' }}
-                  >
-                    {t('reports.summary_clients')}:{' '}
-                    <strong className="tabular-nums">
-                      {preview.totalClients ?? 0}
-                    </strong>
-                  </p>
-                  <table
-                    className="data-table report-print-table"
-                    style={{ width: '100%', borderCollapse: 'collapse' }}
-                  >
-                    <thead>
-                      <tr>
-                        <th align="left">{t('reports.tbl_category')}</th>
-                        <th align="left">{t('reports.tbl_code')}</th>
-                        <th align="left">{t('reports.tbl_label')}</th>
-                        <th align="right">{t('reports.tbl_clients')}</th>
-                        <th align="right">{t('reports.tbl_share')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(preview.rows || []).map((r: any, i: number) => (
-                        <tr key={`${r.category}-${r.code}-${i}`}>
-                          <td>{r.categoryLabel}</td>
-                          <td style={{ fontFamily: 'monospace', fontSize: '12px' }}>
-                            {r.code}
-                          </td>
-                          <td>{r.label}</td>
-                          <td className="numeric" align="right">
-                            {r.clientsCount}
-                          </td>
-                          <td className="numeric" align="right">
-                            {r.sharePercent}%
-                          </td>
+                {/* R5 Duplicates Table */}
+                {kind === 'duplicates' && (
+                  <div style={{ overflowX: 'auto' }}>
+                    <table
+                      className="data-table report-print-table"
+                      style={{ width: '100%', borderCollapse: 'collapse' }}
+                    >
+                      <thead>
+                        <tr>
+                          <th align="right">{t('reports.tbl_score')}</th>
+                          <th align="left">{t('reports.tbl_tier')}</th>
+                          <th align="left">{t('reports.col_status')}</th>
+                          <th align="left">{t('reports.tbl_client_a')}</th>
+                          <th align="left">{t('reports.tbl_client_b')}</th>
+                          <th align="left">{t('reports.tbl_signals')}</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+                      </thead>
+                      <tbody>
+                        {(preview.rows || []).map((r: any) => (
+                          <tr key={r.candidate_id}>
+                            <td className="numeric" align="right">
+                              {r.score}
+                            </td>
+                            <td>{r.classification}</td>
+                            <td>{r.status}</td>
+                            <td>
+                              {r.client_a_name} ({r.client_a_house_no})
+                            </td>
+                            <td>
+                              {r.client_b_name} ({r.client_b_house_no})
+                            </td>
+                            <td>{r.reasons}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
 
-              {/* R5 Duplicates Table */}
-              {kind === 'duplicates' && (
-                <div style={{ overflowX: 'auto' }}>
-                  <table
-                    className="data-table report-print-table"
-                    style={{ width: '100%', borderCollapse: 'collapse' }}
-                  >
-                    <thead>
-                      <tr>
-                        <th align="right">{t('reports.tbl_score')}</th>
-                        <th align="left">{t('reports.tbl_tier')}</th>
-                        <th align="left">{t('reports.col_status')}</th>
-                        <th align="left">{t('reports.tbl_client_a')}</th>
-                        <th align="left">{t('reports.tbl_client_b')}</th>
-                        <th align="left">{t('reports.tbl_signals')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(preview.rows || []).map((r: any) => (
-                        <tr key={r.candidate_id}>
-                          <td className="numeric" align="right">
-                            {r.score}
-                          </td>
-                          <td>{r.classification}</td>
-                          <td>{r.status}</td>
-                          <td>
-                            {r.client_a_name} ({r.client_a_house_no})
-                          </td>
-                          <td>
-                            {r.client_b_name} ({r.client_b_house_no})
-                          </td>
-                          <td>{r.reasons}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                {/* Print-only B6 template footer */}
+                <div
+                  className="print-only-footer"
+                  style={{
+                    display: 'none',
+                    marginTop: '18px',
+                    paddingTop: '8px',
+                    borderTop: '1px solid #cbd5e1',
+                    fontSize: '10px',
+                    color: '#64748b',
+                  }}
+                >
+                  {t('reports.b6_notice')} · {preview.generatedAt}
                 </div>
-              )}
-
-              {/* Print-only B6 template footer */}
-              <div
-                className="print-only-footer"
-                style={{
-                  display: 'none',
-                  marginTop: '18px',
-                  paddingTop: '8px',
-                  borderTop: '1px solid #cbd5e1',
-                  fontSize: '10px',
-                  color: '#64748b',
-                }}
-              >
-                {t('reports.b6_notice')} · {preview.generatedAt}
               </div>
-            </div>
-          ) : null}
-        </section>
+            ) : null}
+          </section>
+        )}
 
         {/* Export Jobs History & Private 24h Signed URLs */}
         <section className="panel no-print" style={{ padding: '18px 20px' }}>
@@ -1282,4 +1307,3 @@ export default function ReportsPage() {
     </Shell>
   );
 }
-

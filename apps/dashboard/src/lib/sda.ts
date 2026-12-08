@@ -139,3 +139,134 @@ export function todayValue(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
+
+// -----------------------------------------------------------------------------
+// Report (GET /v1/sda-report) — shape produced by apps/api sda-report.service
+// -----------------------------------------------------------------------------
+
+export interface SdaReportDs {
+  id: string;
+  nameEn: string;
+  nameSi: string;
+  nameTa: string;
+  district: { nameEn: string; nameSi: string; nameTa: string };
+}
+
+export interface SdaReportEntryRow {
+  id: string;
+  dsId: string;
+  entryDate: string;
+  entryTime: string | null;
+  programmeCode: string;
+  beneficiariesCount: number | null;
+  gnName: string | null;
+  gnNumber: string | null;
+  schoolName: string | null;
+  placeText: string | null;
+  activityText: string | null;
+  remarks: string | null;
+  status: string;
+  cancellationReason: string | null;
+}
+
+export interface SdaReport {
+  generatedAt: string;
+  period: { year: number; month: number | null };
+  scope: { level: 'ds' | 'district' | 'national'; districtName: string | null; dsDivisions: SdaReportDs[] };
+  programmes: { groups: SdaProgrammeGroup[]; items: SdaProgramme[] };
+  pethikada: {
+    coverage: { dsTotal: number; withProfile: number; noIndustries: number; noVocationalInstitute: number };
+    schools: {
+      total: number;
+      byType: Record<string, number>;
+      byMedium: Record<string, number>;
+      upToOl: number;
+      upToAl: number;
+      alStreams: Record<string, number>;
+      studentsByGrade: Record<string, number>;
+      totalStudents: number;
+    };
+    institutes: {
+      total: number;
+      byType: Record<string, number>;
+      byMedium: Record<string, number>;
+      dropoutsTotal: number;
+      courses: { total: number; nvq: number; nonNvq: number; byLanguage: Record<string, number> };
+    };
+    industries: { lt50: number; b50100: number; b100500: number; gt500: number; total: number; divisionsWithNoIndustries: number };
+    population: { total: number };
+    gnDivisions: { declared: number; inSystem: number };
+    selfEmployment: Array<{ dsId: string; text: string }>;
+    profileRows: Array<{
+      dsId: string;
+      dataUpdatedOn: string | null;
+      noVocationalInstitute: boolean;
+      industriesLt50: number | null;
+      industries50100: number | null;
+      industries100500: number | null;
+      industriesGt500: number | null;
+      noIndustries: boolean;
+      totalPopulation: number | null;
+      gnDivisionCount: number | null;
+    }>;
+    schoolRows: Array<any>;
+    instituteRows: Array<any>;
+    truncated: boolean;
+  };
+  plan: {
+    byProgramme: Record<string, { programmes: number; beneficiaries: number }>;
+    byMonth: Array<{ month: number; programmes: number; beneficiaries: number }>;
+    matrix: Record<string, Record<string, { programmes: number; beneficiaries: number }>>;
+    totals: { programmes: number; beneficiaries: number };
+  };
+  activities: {
+    total: number;
+    beneficiaries: number;
+    byProgramme: Record<string, { count: number; beneficiaries: number }>;
+    byMonth: Array<{ month: number; count: number; beneficiaries: number }>;
+    leaveDays: Record<string, number>;
+    rows: SdaReportEntryRow[];
+    truncated: boolean;
+  };
+  upcoming: {
+    total: number;
+    planned: number;
+    cancelled: number;
+    cancellationRate: number;
+    byProgramme: Record<string, { planned: number; cancelled: number }>;
+    byMonth: Array<{ month: number; planned: number; cancelled: number }>;
+    cancellations: SdaReportEntryRow[];
+    rows: SdaReportEntryRow[];
+    truncated: boolean;
+  };
+  achievement: Array<{
+    month: number;
+    plannedProgrammes: number;
+    actualProgrammes: number;
+    plannedBeneficiaries: number;
+    actualBeneficiaries: number;
+  }>;
+}
+
+export type Lang = 'en' | 'si' | 'ta';
+
+export function dsLabel(ds: { nameEn: string; nameSi: string; nameTa: string } | undefined, lang: Lang): string {
+  if (!ds) return '—';
+  return (lang === 'si' ? ds.nameSi : lang === 'ta' ? ds.nameTa : ds.nameEn) || ds.nameEn;
+}
+
+/** Place text for an entry row as shown in tables / exports. */
+export function entryPlaceText(
+  e: Pick<SdaReportEntryRow, 'gnName' | 'gnNumber' | 'schoolName' | 'placeText'>,
+  programme: SdaProgramme | undefined,
+  labels: { dsOffice: string; districtSecretariat: string },
+): string {
+  if (programme?.placeType === 'ds_office') return labels.dsOffice;
+  if (programme?.placeType === 'district_secretariat') return labels.districtSecretariat;
+  if (programme?.placeType === 'none') return '';
+  const parts: string[] = [];
+  if (e.schoolName) parts.push(e.schoolName);
+  if (e.gnName) parts.push(e.gnNumber ? `${e.gnName} (${e.gnNumber})` : e.gnName);
+  const base = parts.join(' · ');
+  return e.placeText ? (base ? `${base} — ${e.placeText}` : e.placeText) : base;
+}

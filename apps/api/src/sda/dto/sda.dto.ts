@@ -262,3 +262,41 @@ export class UpdateUpcomingDto extends PartialType(CreateEntryDto) {
   @IsOptional() @IsString() @MaxLength(2000)
   cancellationReason?: string | null;
 }
+
+// -----------------------------------------------------------------------------
+// Report + super admin read-only views
+// -----------------------------------------------------------------------------
+
+export class SdaReportQueryDto {
+  @IsOptional() @IsInt() @Min(2020) @Max(2100) @Type(() => Number)
+  year?: number;
+
+  @IsOptional() @IsInt() @Min(1) @Max(12) @Type(() => Number)
+  month?: number;
+
+  @IsOptional() @IsUUID()
+  districtId?: string;
+
+  @IsOptional() @IsUUID()
+  dsId?: string;
+}
+
+export class SdaAdminOverviewQueryDto {
+  @IsOptional() @IsUUID()
+  districtId?: string;
+
+  @IsOptional() @IsInt() @Min(2020) @Max(2100) @Type(() => Number)
+  year?: number;
+}
+
+export class SdaAdminDsQueryDto {
+  @IsUUID()
+  dsId: string;
+
+  @IsOptional() @IsInt() @Min(2020) @Max(2100) @Type(() => Number)
+  year?: number;
+
+  @IsOptional()
+  @Matches(/^\d{4}-(0[1-9]|1[0-2])$/, { message: 'month must be YYYY-MM' })
+  month?: string;
+}

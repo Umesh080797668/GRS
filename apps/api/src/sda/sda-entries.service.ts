@@ -141,7 +141,10 @@ export class SdaEntriesService {
   };
 
   async list(user: ScopeContext, kind: EntryKind, month?: string) {
-    const dsId = requireSdaDs(user);
+    return this.listForDs(requireSdaDs(user), kind, month);
+  }
+
+  async listForDs(dsId: string, kind: EntryKind, month?: string) {
     const range = this.monthRange(month);
     const rows = await this.prisma.sdaProgrammeEntry.findMany({
       where: { dsId, kind, entryDate: { gte: range.from, lt: range.to } },

@@ -25,6 +25,7 @@ import {
   CalendarDays,
   ClipboardList,
   CalendarClock,
+  Database,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -209,6 +210,12 @@ export function Shell({ children, activePath }: ShellProps) {
       icon: <FileText size={18} />,
       // Decision C19: Super admin disabled by default, available to Level 4/3/Admin
       roles: ['admin', 'sda', 'cdc_secretary'],
+    },
+    {
+      key: 'nav.sda_records',
+      href: '/sda-records',
+      icon: <Database size={18} />,
+      roles: ['super_admin'],
     },
     {
       key: 'nav.sda_pethikada',

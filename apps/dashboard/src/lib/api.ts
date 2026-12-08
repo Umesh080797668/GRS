@@ -1,5 +1,5 @@
 import { translateMessageKey } from './translations.ts';
-import type { SdaContext, SdaEntry, SdaEntryInput, SdaPlanCell, SdaProgramme, SdaProgrammeGroup } from './sda.ts';
+import type { SdaReport, SdaContext, SdaEntry, SdaEntryInput, SdaPlanCell, SdaProgramme, SdaProgrammeGroup } from './sda.ts';
 
 export interface SessionTokens {
   accessToken: string;
@@ -1255,7 +1255,29 @@ export class ApiClient {
   async deleteSdaEntry(kind: 'activities' | 'upcoming', id: string): Promise<any> {
     return this.request(`/v1/sda/${kind}/${id}`, { method: 'DELETE' });
   }
+
+  // ---- SDA report + super admin read-only views --------------------------------
+
+  async getSdaReport(params: { year?: number; month?: number; districtId?: string; dsId?: string }): Promise<SdaReport> {
+    const q = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => v !== undefined && v !== '' && q.set(k, String(v)));
+    return this.request(`/v1/sda-report${q.toString() ? `?${q}` : ''}`);
+  }
+
+  async getSdaAdminOverview(params: { districtId?: string; year?: number } = {}): Promise<any> {
+    const q = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => v !== undefined && v !== '' && q.set(k, String(v)));
+    return this.request(`/v1/sda-admin/overview${q.toString() ? `?${q}` : ''}`);
+  }
+
+  async getSdaAdminData(
+    kind: 'pethikada' | 'plan' | 'activities' | 'upcoming',
+    params: { dsId: string; year?: number; month?: string },
+  ): Promise<any> {
+    const q = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => v !== undefined && v !== '' && q.set(k, String(v)));
+    return this.request(`/v1/sda-admin/${kind}?${q}`);
+  }
 }
 
 export const api = new ApiClient();
-
