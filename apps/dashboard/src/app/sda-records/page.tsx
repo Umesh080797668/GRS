@@ -36,6 +36,8 @@ export default function SdaRecordsPage() {
   const [year, setYear] = useState(new Date().getFullYear());
   const [month, setMonth] = useState(currentMonthValue());
   const [data, setData] = useState<any>(null);
+  // Which tab the loaded data belongs to — avoids rendering one tab with another tab's data
+  const [dataTab, setDataTab] = useState<Tab | null>(null);
   const [dataLoading, setDataLoading] = useState(false);
 
   const isSuper = user?.role === 'super_admin';
@@ -78,10 +80,15 @@ export default function SdaRecordsPage() {
     if (!selected) return;
     setDataLoading(true);
     setError(null);
+    setData(null);
+    setDataTab(null);
     try {
-      setData(await api.getSdaAdminData(tab, { dsId: selected.dsId, year, month }));
+      const result = await api.getSdaAdminData(tab, { dsId: selected.dsId, year, month });
+      setData(result);
+      setDataTab(tab);
     } catch (err: any) {
       setData(null);
+      setDataTab(null);
       setError(err?.message || 'Failed to load');
     } finally {
       setDataLoading(false);
@@ -213,9 +220,9 @@ export default function SdaRecordsPage() {
 
             {dataLoading && <div className="text-muted" style={{ display: 'flex', gap: 8, alignItems: 'center' }}><Loader2 size={16} className="animate-spin" /> {t('sda.loading')}</div>}
 
-            {!dataLoading && data && tab === 'pethikada' && (
+            {!dataLoading && data && dataTab === 'pethikada' && tab === 'pethikada' && (
               <div style={{ display: 'grid', gap: 16 }}>
-                {!profile && data.schools.length === 0 && data.institutes.length === 0 ? (
+                {!profile && (data.schools ?? []).length === 0 && (data.institutes ?? []).length === 0 ? (
                   <p className="text-muted">{t('sda.adm.no_data')}</p>
                 ) : (
                   <>
@@ -230,8 +237,8 @@ export default function SdaRecordsPage() {
                       <table className="data-table">
                         <thead><tr><th>{t('sda.pk.school_name')}</th><th>{t('sda.pk.school_type')}</th><th>{t('sda.pk.medium')}</th><th>{t('sda.pk.up_to_ol')}</th><th>{t('sda.pk.up_to_al')}</th><th>{t('sda.pk.al_streams')}</th>{[9, 10, 11, 12, 13].map((g) => <th key={g}>{t('sda.pk.grade')} {g}</th>)}</tr></thead>
                         <tbody>
-                          {data.schools.length === 0 && <tr><td colSpan={11} className="text-muted" style={{ textAlign: 'center', padding: '1rem' }}>{t('sda.pk.empty_schools')}</td></tr>}
-                          {data.schools.map((s: any) => (
+                          {(data.schools ?? []).length === 0 && <tr><td colSpan={11} className="text-muted" style={{ textAlign: 'center', padding: '1rem' }}>{t('sda.pk.empty_schools')}</td></tr>}
+                          {(data.schools ?? []).map((s: any) => (
                             <tr key={s.id}>
                               <td>{s.name}</td><td>{t(`sda.type.${s.schoolType}`)}</td><td>{t(`sda.medium.${s.medium}`)}</td><td>{yn(s.upToOl)}</td><td>{yn(s.upToAl)}</td>
                               <td>{(s.alStreams || []).map((x: string) => t(`sda.stream.${x}`)).join(', ') || '—'}</td>
@@ -245,8 +252,8 @@ export default function SdaRecordsPage() {
                       <table className="data-table">
                         <thead><tr><th>{t('sda.pk.institute_name')}</th><th>{t('sda.pk.school_type')}</th><th>{t('sda.pk.tvec_reg_no')}</th><th>{t('sda.pk.medium')}</th><th>{t('sda.pk.courses')}</th><th>{t('sda.pk.dropouts')}</th></tr></thead>
                         <tbody>
-                          {data.institutes.length === 0 && <tr><td colSpan={6} className="text-muted" style={{ textAlign: 'center', padding: '1rem' }}>{t('sda.pk.empty_institutes')}</td></tr>}
-                          {data.institutes.map((i: any) => (
+                          {(data.institutes ?? []).length === 0 && <tr><td colSpan={6} className="text-muted" style={{ textAlign: 'center', padding: '1rem' }}>{t('sda.pk.empty_institutes')}</td></tr>}
+                          {(data.institutes ?? []).map((i: any) => (
                             <tr key={i.id}>
                               <td>{i.name}</td><td>{t(`sda.type.${i.instituteType}`)}</td><td>{i.tvecRegNo || '—'}</td><td>{t(`sda.medium.${i.medium}`)}</td>
                               <td>{(i.courses || []).length === 0 ? '—' : (i.courses as any[]).map((c, n) => (<div key={n} style={{ fontSize: 12 }}>{c.name} · {c.qualification === 'nvq' ? t('sda.pk.nvq') : t('sda.pk.non_nvq')} · {t(`sda.medium.${c.language}`)}{c.duration ? ` · ${c.duration}` : ''}{c.startDate ? ` · ${c.startDate} → ${c.endDate || '…'}` : ''}</div>))}</td>
@@ -261,7 +268,7 @@ export default function SdaRecordsPage() {
               </div>
             )}
 
-            {!dataLoading && data && tab === 'plan' && (
+            {!dataLoading && data && dataTab === 'plan' && tab === 'plan' && (
               <div className="table-container" style={{ overflowX: 'auto' }}>
                 <table className="data-table" style={{ minWidth: 1300 }}>
                   <thead>
@@ -276,8 +283,8 @@ export default function SdaRecordsPage() {
                   </thead>
                   <tbody>
                     {planProgs.map((p: SdaProgramme) => {
-                      const cell = (m: number) => data.cells.find((c: any) => c.programmeCode === p.code && c.month === m);
-                      const tot = data.totals[p.code];
+                      const cell = (m: number) => (data.cells ?? []).find((c: any) => c.programmeCode === p.code && c.month === m);
+                      const tot = data.totals?.[p.code];
                       return (
                         <tr key={p.code}>
                           <td>{progName(p.code)}</td>
@@ -291,8 +298,8 @@ export default function SdaRecordsPage() {
               </div>
             )}
 
-            {!dataLoading && data && tab === 'activities' && renderEntries(data.items, false)}
-            {!dataLoading && data && tab === 'upcoming' && renderEntries(data.items, true)}
+            {!dataLoading && data && dataTab === 'activities' && tab === 'activities' && renderEntries(data.items ?? [], false)}
+            {!dataLoading && data && dataTab === 'upcoming' && tab === 'upcoming' && renderEntries(data.items ?? [], true)}
           </>
         )}
       </div>
