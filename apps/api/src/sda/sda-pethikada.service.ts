@@ -20,7 +20,7 @@ const INDUSTRY_FIELDS = [
 
 @Injectable()
 export class SdaPethikadaService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   /** Everything the Sampath Pethikada form shows, in one call. */
   async getAll(user: ScopeContext) {

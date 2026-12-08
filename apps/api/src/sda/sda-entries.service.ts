@@ -30,7 +30,7 @@ interface PlaceInput {
 
 @Injectable()
 export class SdaEntriesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   private programmeOrThrow(code: string): SdaProgramme {
     const p = SDA_PROGRAMME_BY_CODE[code];

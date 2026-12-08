@@ -6,7 +6,7 @@ import { SDA_PROGRAMME_GROUPS, SDA_PROGRAMMES } from './sda-programmes.data';
 
 @Injectable()
 export class SdaContextService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   getProgrammes() {
     return { groups: SDA_PROGRAMME_GROUPS, programmes: SDA_PROGRAMMES };

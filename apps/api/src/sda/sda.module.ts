@@ -16,4 +16,4 @@ import { SdaEntriesService } from './sda-entries.service';
     SdaEntriesService,
   ],
 })
-export class SdaModule {}
+export class SdaModule { }

@@ -46,7 +46,7 @@ export class SdaController {
     private readonly pethikada: SdaPethikadaService,
     private readonly plan: SdaPlanService,
     private readonly entries: SdaEntriesService,
-  ) {}
+  ) { }
 
   // ---- Reference -------------------------------------------------------------
 

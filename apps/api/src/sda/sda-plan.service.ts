@@ -7,7 +7,7 @@ import { badRequest, requireSdaDs, todayColombo } from './sda-scope';
 
 @Injectable()
 export class SdaPlanService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   async getPlan(user: ScopeContext, year?: number) {
     const dsId = requireSdaDs(user);

@@ -122,7 +122,7 @@ export class CreateSchoolDto {
   @IsOptional() @IsInt() @Min(0) @Max(100000) @Type(() => Number)
   studentsGrade13?: number | null;
 }
-export class UpdateSchoolDto extends PartialType(CreateSchoolDto) {}
+export class UpdateSchoolDto extends PartialType(CreateSchoolDto) { }
 
 export class VocationalCourseDto {
   @IsString() @IsNotEmpty() @MaxLength(255)
@@ -169,7 +169,7 @@ export class CreateInstituteDto {
   @Type(() => VocationalCourseDto)
   courses?: VocationalCourseDto[];
 }
-export class UpdateInstituteDto extends PartialType(CreateInstituteDto) {}
+export class UpdateInstituteDto extends PartialType(CreateInstituteDto) { }
 
 // -----------------------------------------------------------------------------
 // Monthly programme plan
@@ -249,9 +249,9 @@ export class CreateEntryDto {
   remarks?: string | null;
 }
 
-export class UpdateEntryDto extends PartialType(CreateEntryDto) {}
+export class UpdateEntryDto extends PartialType(CreateEntryDto) { }
 
-export class CreateUpcomingDto extends CreateEntryDto {}
+export class CreateUpcomingDto extends CreateEntryDto { }
 
 export class UpdateUpcomingDto extends PartialType(CreateEntryDto) {
   @IsOptional()

@@ -1,6 +1,5 @@
 'use client';
 
-import React from 'react';
 import SdaPage from '../../../components/sda/SdaPage';
 import ProgrammeEntryManager from '../../../components/sda/ProgrammeEntryManager';
 import { useLanguage } from '../../../context/LanguageContext';
