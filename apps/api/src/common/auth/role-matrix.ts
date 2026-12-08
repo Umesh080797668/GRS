@@ -3,7 +3,7 @@ import { UserRole } from '@prisma/client';
 export type ExtendedRole = UserRole | 'anon' | 'deactivated';
 
 export interface EndpointPolicy {
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   path: string;
   category:
   | 'auth'
@@ -18,7 +18,8 @@ export interface EndpointPolicy {
   | 'stats'
   | 'exports'
   | 'releases'
-  | 'imports';
+  | 'imports'
+  | 'sda';
   allowedRoles: ExtendedRole[];
   scopeEnforcement:
   'none' | 'own_only' | 'team_only' | 'gn_only' | 'hierarchical' | 'national';
@@ -1034,6 +1035,168 @@ export const ROLE_ENDPOINT_POLICIES: EndpointPolicy[] = [
     scopeEnforcement: 'gn_only',
     description:
       'Download sanitized error report CSV for invalid rows in batch',
+  },
+
+  // SDA (Level 3) modules — Migration 13
+  {
+    method: 'GET',
+    path: '/sda/programmes',
+    category: 'sda',
+    allowedRoles: ['sda'],
+    scopeEnforcement: 'hierarchical',
+    description: 'SDA programme catalogue (plan / activity / upcoming forms)',
+  },
+  {
+    method: 'GET',
+    path: '/sda/context',
+    category: 'sda',
+    allowedRoles: ['sda'],
+    scopeEnforcement: 'hierarchical',
+    description: 'SDA header context: officer, DS, district, GN divisions, schools',
+  },
+  {
+    method: 'GET',
+    path: '/sda/pethikada',
+    category: 'sda',
+    allowedRoles: ['sda'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Sampath Pethikada update: DS profile, schools, vocational institutes',
+  },
+  {
+    method: 'PUT',
+    path: '/sda/pethikada/profile',
+    category: 'sda',
+    allowedRoles: ['sda'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Upsert DS profile (industries incl. 3.5 none, self-employment, population, GN count)',
+  },
+  {
+    method: 'POST',
+    path: '/sda/pethikada/schools',
+    category: 'sda',
+    allowedRoles: ['sda'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Add a school to the SDA DS division',
+  },
+  {
+    method: 'PATCH',
+    path: '/sda/pethikada/schools/:id',
+    category: 'sda',
+    allowedRoles: ['sda'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Update a school in the SDA DS division',
+  },
+  {
+    method: 'DELETE',
+    path: '/sda/pethikada/schools/:id',
+    category: 'sda',
+    allowedRoles: ['sda'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Delete a school in the SDA DS division',
+  },
+  {
+    method: 'POST',
+    path: '/sda/pethikada/institutes',
+    category: 'sda',
+    allowedRoles: ['sda'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Add a vocational institute with courses',
+  },
+  {
+    method: 'PATCH',
+    path: '/sda/pethikada/institutes/:id',
+    category: 'sda',
+    allowedRoles: ['sda'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Update a vocational institute (courses replaced when supplied)',
+  },
+  {
+    method: 'DELETE',
+    path: '/sda/pethikada/institutes/:id',
+    category: 'sda',
+    allowedRoles: ['sda'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Delete a vocational institute',
+  },
+  {
+    method: 'GET',
+    path: '/sda/plan',
+    category: 'sda',
+    allowedRoles: ['sda'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Monthly programme plan for a year (own DS)',
+  },
+  {
+    method: 'PUT',
+    path: '/sda/plan',
+    category: 'sda',
+    allowedRoles: ['sda'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Save monthly programme plan cells (own DS)',
+  },
+  {
+    method: 'GET',
+    path: '/sda/activities',
+    category: 'sda',
+    allowedRoles: ['sda'],
+    scopeEnforcement: 'hierarchical',
+    description: 'List monthly activities (own DS)',
+  },
+  {
+    method: 'POST',
+    path: '/sda/activities',
+    category: 'sda',
+    allowedRoles: ['sda'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Record an activity (place rules per programme)',
+  },
+  {
+    method: 'PATCH',
+    path: '/sda/activities/:id',
+    category: 'sda',
+    allowedRoles: ['sda'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Update an activity',
+  },
+  {
+    method: 'DELETE',
+    path: '/sda/activities/:id',
+    category: 'sda',
+    allowedRoles: ['sda'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Delete an activity',
+  },
+  {
+    method: 'GET',
+    path: '/sda/upcoming',
+    category: 'sda',
+    allowedRoles: ['sda'],
+    scopeEnforcement: 'hierarchical',
+    description: 'List upcoming programmes (own DS)',
+  },
+  {
+    method: 'POST',
+    path: '/sda/upcoming',
+    category: 'sda',
+    allowedRoles: ['sda'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Add an upcoming programme (place rules per programme)',
+  },
+  {
+    method: 'PATCH',
+    path: '/sda/upcoming/:id',
+    category: 'sda',
+    allowedRoles: ['sda'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Update / cancel an upcoming programme (cancellation reason mandatory)',
+  },
+  {
+    method: 'DELETE',
+    path: '/sda/upcoming/:id',
+    category: 'sda',
+    allowedRoles: ['sda'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Delete an upcoming programme',
   },
 ];
 

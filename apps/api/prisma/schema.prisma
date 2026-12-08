@@ -249,6 +249,11 @@ model DivisionalSecretariat {
   district           District            @relation(fields: [districtId], references: [id], onDelete: Restrict)
   gnDivisions        GnDivision[]
   accountAssignments AccountAssignment[]
+  sdaProfile         SdaDsProfile?
+  sdaSchools         SdaSchool[]
+  sdaInstitutes      SdaVocationalInstitute[]
+  sdaPlanEntries     SdaPlanEntry[]
+  sdaProgrammeEntries SdaProgrammeEntry[]
 
   @@index([districtId])
   @@map("divisional_secretariats")
@@ -272,6 +277,7 @@ model GnDivision {
   households         Household[]
   assignments        ProfileAssignment[]
   accountAssignments AccountAssignment[]
+  sdaProgrammeEntries SdaProgrammeEntry[]
 
   @@unique([dsId, gnNumber, gnName])
   @@index([dsId])
@@ -640,4 +646,140 @@ model AccountAssignment {
   @@index([teamId])
   @@index([validTo])
   @@map("account_assignments")
+}
+
+// -----------------------------------------------------------------------------
+// SDA (Level 3) modules — Migration 13
+// -----------------------------------------------------------------------------
+
+model SdaDsProfile {
+  id                          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  dsId                        String    @unique @map("ds_id") @db.Uuid
+  dataUpdatedOn               DateTime? @map("data_updated_on") @db.Date
+  noVocationalInstitute       Boolean   @default(false) @map("no_vocational_institute")
+  industriesLt50              Int?      @map("industries_lt_50")
+  industries50100             Int?      @map("industries_50_100")
+  industries100500            Int?      @map("industries_100_500")
+  industriesGt500             Int?      @map("industries_gt_500")
+  noIndustries                Boolean   @default(false) @map("no_industries")
+  selfEmploymentOpportunities String?   @map("self_employment_opportunities") @db.Text
+  totalPopulation             Int?      @map("total_population")
+  gnDivisionCount             Int?      @map("gn_division_count")
+  updatedBy                   String?   @map("updated_by") @db.Uuid
+  createdAt                   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  ds DivisionalSecretariat @relation(fields: [dsId], references: [id], onDelete: Cascade)
+
+  @@map("sda_ds_profiles")
+}
+
+model SdaSchool {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  dsId                  String   @map("ds_id") @db.Uuid
+  schoolType            String   @map("school_type") @db.VarChar(20)
+  name                  String   @db.VarChar(255)
+  medium                String   @db.VarChar(20)
+  upToOl                Boolean  @default(false) @map("up_to_ol")
+  upToAl                Boolean  @default(false) @map("up_to_al")
+  alStreams             String[] @default([]) @map("al_streams")
+  alArtSubjects         String?  @map("al_art_subjects") @db.VarChar(255)
+  alVocationalSubjects  String?  @map("al_vocational_subjects") @db.VarChar(255)
+  studentsGrade9        Int?     @map("students_grade_9")
+  studentsGrade10       Int?     @map("students_grade_10")
+  studentsGrade11       Int?     @map("students_grade_11")
+  studentsGrade12       Int?     @map("students_grade_12")
+  studentsGrade13       Int?     @map("students_grade_13")
+  createdBy             String?  @map("created_by") @db.Uuid
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  ds      DivisionalSecretariat @relation(fields: [dsId], references: [id], onDelete: Cascade)
+  entries SdaProgrammeEntry[]
+
+  @@index([dsId])
+  @@map("sda_schools")
+}
+
+model SdaVocationalInstitute {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  dsId             String   @map("ds_id") @db.Uuid
+  instituteType    String   @map("institute_type") @db.VarChar(20)
+  name             String   @db.VarChar(255)
+  tvecRegNo        String?  @map("tvec_reg_no") @db.VarChar(100)
+  medium           String   @db.VarChar(20)
+  dropoutsLastYear Int?     @map("dropouts_last_year")
+  createdBy        String?  @map("created_by") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  ds      DivisionalSecretariat @relation(fields: [dsId], references: [id], onDelete: Cascade)
+  courses SdaVocationalCourse[]
+
+  @@index([dsId])
+  @@map("sda_vocational_institutes")
+}
+
+model SdaVocationalCourse {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  instituteId   String    @map("institute_id") @db.Uuid
+  name          String    @db.VarChar(255)
+  qualification String    @db.VarChar(10)
+  language      String    @db.VarChar(10)
+  duration      String?   @db.VarChar(100)
+  startDate     DateTime? @map("start_date") @db.Date
+  endDate       DateTime? @map("end_date") @db.Date
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  institute SdaVocationalInstitute @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+
+  @@index([instituteId])
+  @@map("sda_vocational_courses")
+}
+
+model SdaPlanEntry {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  dsId            String   @map("ds_id") @db.Uuid
+  year            Int
+  month           Int      @db.SmallInt
+  programmeCode   String   @map("programme_code") @db.VarChar(10)
+  programmesCount Int      @default(0) @map("programmes_count")
+  beneficiaries   Int?
+  updatedBy       String?  @map("updated_by") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  ds DivisionalSecretariat @relation(fields: [dsId], references: [id], onDelete: Cascade)
+
+  @@unique([dsId, year, month, programmeCode])
+  @@index([dsId, year])
+  @@map("sda_plan_entries")
+}
+
+/// kind = 'activity' (done, status 'done') or 'upcoming' (status 'planned' | 'cancelled')
+model SdaProgrammeEntry {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  dsId               String   @map("ds_id") @db.Uuid
+  kind               String   @db.VarChar(10)
+  entryDate          DateTime @map("entry_date") @db.Date
+  entryTime          String?  @map("entry_time") @db.VarChar(5)
+  programmeCode      String   @map("programme_code") @db.VarChar(10)
+  beneficiariesCount Int?     @map("beneficiaries_count")
+  gnId               String?  @map("gn_id") @db.Uuid
+  schoolId           String?  @map("school_id") @db.Uuid
+  placeText          String?  @map("place_text") @db.VarChar(255)
+  activityText       String?  @map("activity_text") @db.VarChar(255)
+  remarks            String?  @db.Text
+  status             String   @default("done") @db.VarChar(10)
+  cancellationReason String?  @map("cancellation_reason") @db.Text
+  createdBy          String?  @map("created_by") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  ds     DivisionalSecretariat @relation(fields: [dsId], references: [id], onDelete: Cascade)
+  gn     GnDivision?           @relation(fields: [gnId], references: [id], onDelete: SetNull)
+  school SdaSchool?            @relation(fields: [schoolId], references: [id], onDelete: SetNull)
+
+  @@index([dsId, kind, entryDate])
+  @@map("sda_programme_entries")
 }

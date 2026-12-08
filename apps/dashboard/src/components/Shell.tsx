@@ -21,6 +21,10 @@ import {
   X,
   Loader2,
   Lock,
+  Package,
+  CalendarDays,
+  ClipboardList,
+  CalendarClock,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -205,6 +209,30 @@ export function Shell({ children, activePath }: ShellProps) {
       icon: <FileText size={18} />,
       // Decision C19: Super admin disabled by default, available to Level 4/3/Admin
       roles: ['admin', 'sda', 'cdc_secretary'],
+    },
+    {
+      key: 'nav.sda_pethikada',
+      href: '/sda/pethikada',
+      icon: <Package size={18} />,
+      roles: ['sda'],
+    },
+    {
+      key: 'nav.sda_plan',
+      href: '/sda/plan',
+      icon: <CalendarDays size={18} />,
+      roles: ['sda'],
+    },
+    {
+      key: 'nav.sda_activities',
+      href: '/sda/activities',
+      icon: <ClipboardList size={18} />,
+      roles: ['sda'],
+    },
+    {
+      key: 'nav.sda_upcoming',
+      href: '/sda/upcoming',
+      icon: <CalendarClock size={18} />,
+      roles: ['sda'],
     },
     {
       key: 'nav.sync_health',
