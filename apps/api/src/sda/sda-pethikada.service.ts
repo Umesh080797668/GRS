@@ -24,7 +24,11 @@ export class SdaPethikadaService {
 
   /** Everything the Sampath Pethikada form shows, in one call. */
   async getAll(user: ScopeContext) {
-    const dsId = requireSdaDs(user);
+    return this.getAllForDs(requireSdaDs(user));
+  }
+
+  /** Same data for an explicit DS (used by the read-only super admin view). */
+  async getAllForDs(dsId: string) {
     const [profile, schools, institutes, gnCount] = await Promise.all([
       this.prisma.sdaDsProfile.findUnique({ where: { dsId } }),
       this.prisma.sdaSchool.findMany({ where: { dsId }, orderBy: { name: 'asc' } }),

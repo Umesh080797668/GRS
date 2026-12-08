@@ -10,7 +10,10 @@ export class SdaPlanService {
   constructor(private readonly prisma: PrismaService) { }
 
   async getPlan(user: ScopeContext, year?: number) {
-    const dsId = requireSdaDs(user);
+    return this.getPlanForDs(requireSdaDs(user), year);
+  }
+
+  async getPlanForDs(dsId: string, year?: number) {
     const y = year ?? Number(todayColombo().slice(0, 4));
     const rows = await this.prisma.sdaPlanEntry.findMany({
       where: { dsId, year: y },
