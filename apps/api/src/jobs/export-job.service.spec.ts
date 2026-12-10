@@ -614,4 +614,42 @@ describe('ExportJobService (M7.1 & Spike S7)', () => {
     expect(dirtyRes.teamsCount).toBe(1);
     expect(dirtyRes.refreshedAt).toBeInstanceOf(Date);
   });
+
+  it('falls back to live household and client data for super_admin report preview when areaStat is missing', async () => {
+    prismaMock.areaStat.findUnique.mockResolvedValueOnce(null);
+    prismaMock.areaStat.findMany.mockResolvedValueOnce([]);
+    prismaMock.household.count = jest
+      .fn()
+      .mockResolvedValueOnce(10) // liveHouses
+      .mockResolvedValueOnce(6) // liveDone
+      .mockResolvedValueOnce(8); // liveStarted
+    prismaMock.client.count = jest
+      .fn()
+      .mockResolvedValueOnce(12) // liveClients
+      .mockResolvedValueOnce(2) // epf
+      .mockResolvedValueOnce(1) // etf
+      .mockResolvedValueOnce(3) // aswesuma
+      .mockResolvedValueOnce(4) // samurdhi
+      .mockResolvedValueOnce(1); // specialNeeds
+    prismaMock.household.groupBy = jest
+      .fn()
+      .mockResolvedValue([{ districtId: sampleDistrict.id, _count: { id: 10 } }]);
+    prismaMock.client.groupBy = jest
+      .fn()
+      .mockResolvedValue([{ districtId: sampleDistrict.id, _count: { id: 12 } }]);
+
+    const preview = (await service.getReportPreview(superAdminCaller, {
+      kind: 'progress',
+      lang: 'en',
+    })) as any;
+
+    expect(preview.summary.housesAssigned).toBe(10);
+    expect(preview.summary.housesDone).toBe(6);
+    expect(preview.summary.clientsCount).toBe(12);
+    expect(preview.summary.epfCount).toBe(2);
+    expect(preview.summary.samurdhiCount).toBe(4);
+    expect(preview.rows).toHaveLength(1);
+    expect(preview.rows[0].housesAssigned).toBe(10);
+    expect(preview.rows[0].clientsCount).toBe(12);
+  });
 });

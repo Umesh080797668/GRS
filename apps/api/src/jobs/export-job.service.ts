@@ -1341,6 +1341,16 @@ export class ExportJobService {
       });
     }
 
+    if (
+      !summaryStat ||
+      (summaryStat.housesAssigned === 0 && summaryStat.clientsCount === 0)
+    ) {
+      const liveSummary = await this.fetchLiveSummaryStat(targetType, targetId);
+      if (liveSummary) {
+        summaryStat = liveSummary;
+      }
+    }
+
     const gnRecord =
       targetType === 'gn' && this.prisma.gnDivision?.findUnique
         ? await this.prisma.gnDivision.findUnique({ where: { id: targetId } })
@@ -1381,8 +1391,23 @@ export class ExportJobService {
         this.prisma.areaStat.findMany({ where: { areaType: 'district' } }),
       ]);
       const statMap = new Map(stats.map((s) => [s.areaId, s]));
+      const liveMap =
+        !stats.length ||
+          stats.every((s) => s.housesAssigned === 0 && s.clientsCount === 0)
+          ? await this.fetchLiveBreakdownMaps('districtId', {})
+          : new Map<string, any>();
+
       for (const d of districts) {
-        const s = statMap.get(d.id);
+        const s = statMap.get(d.id) || liveMap.get(d.id);
+        const housesAssigned = s?.housesAssigned ?? liveMap.get(d.id)?.housesAssigned ?? 0;
+        const housesStarted = s?.housesStarted ?? liveMap.get(d.id)?.housesStarted ?? 0;
+        const housesDone = s?.housesDone ?? liveMap.get(d.id)?.housesDone ?? 0;
+        const clientsCount = s?.clientsCount ?? liveMap.get(d.id)?.clientsCount ?? 0;
+        const epfCount = s?.epfCount ?? liveMap.get(d.id)?.epfCount ?? 0;
+        const etfCount = s?.etfCount ?? liveMap.get(d.id)?.etfCount ?? 0;
+        const aswesumaCount = s?.aswesumaCount ?? liveMap.get(d.id)?.aswesumaCount ?? 0;
+        const samurdhiCount = s?.samurdhiCount ?? liveMap.get(d.id)?.samurdhiCount ?? 0;
+        const specialNeedsCount = s?.specialNeedsCount ?? liveMap.get(d.id)?.specialNeedsCount ?? 0;
         rows.push({
           scopeLevel: formatScopeLevelLabel('district', lang),
           areaId: d.id,
@@ -1390,19 +1415,16 @@ export class ExportJobService {
           areaName: pickLocalizedGeo(d, lang),
           gnNumber: '',
           teamNo: null,
-          housesAssigned: s?.housesAssigned ?? 0,
-          housesStarted: s?.housesStarted ?? 0,
-          housesDone: s?.housesDone ?? 0,
-          completionRate: computeRate(
-            s?.housesDone ?? 0,
-            s?.housesAssigned ?? 0,
-          ),
-          clientsCount: s?.clientsCount ?? 0,
-          epfCount: s?.epfCount ?? 0,
-          etfCount: s?.etfCount ?? 0,
-          aswesumaCount: s?.aswesumaCount ?? 0,
-          samurdhiCount: s?.samurdhiCount ?? 0,
-          specialNeedsCount: s?.specialNeedsCount ?? 0,
+          housesAssigned,
+          housesStarted,
+          housesDone,
+          completionRate: computeRate(housesDone, housesAssigned),
+          clientsCount,
+          epfCount,
+          etfCount,
+          aswesumaCount,
+          samurdhiCount,
+          specialNeedsCount,
           refreshedAt: formatColomboTimestamp(s?.refreshedAt),
         });
       }
@@ -1415,8 +1437,23 @@ export class ExportJobService {
         where: { areaType: 'ds', areaId: { in: dsList.map((d) => d.id) } },
       });
       const statMap = new Map(stats.map((s) => [s.areaId, s]));
+      const liveMap =
+        !stats.length ||
+          stats.every((s) => s.housesAssigned === 0 && s.clientsCount === 0)
+          ? await this.fetchLiveBreakdownMaps('dsId', { districtId: targetId })
+          : new Map<string, any>();
+
       for (const ds of dsList) {
-        const s = statMap.get(ds.id);
+        const s = statMap.get(ds.id) || liveMap.get(ds.id);
+        const housesAssigned = s?.housesAssigned ?? liveMap.get(ds.id)?.housesAssigned ?? 0;
+        const housesStarted = s?.housesStarted ?? liveMap.get(ds.id)?.housesStarted ?? 0;
+        const housesDone = s?.housesDone ?? liveMap.get(ds.id)?.housesDone ?? 0;
+        const clientsCount = s?.clientsCount ?? liveMap.get(ds.id)?.clientsCount ?? 0;
+        const epfCount = s?.epfCount ?? liveMap.get(ds.id)?.epfCount ?? 0;
+        const etfCount = s?.etfCount ?? liveMap.get(ds.id)?.etfCount ?? 0;
+        const aswesumaCount = s?.aswesumaCount ?? liveMap.get(ds.id)?.aswesumaCount ?? 0;
+        const samurdhiCount = s?.samurdhiCount ?? liveMap.get(ds.id)?.samurdhiCount ?? 0;
+        const specialNeedsCount = s?.specialNeedsCount ?? liveMap.get(ds.id)?.specialNeedsCount ?? 0;
         rows.push({
           scopeLevel: formatScopeLevelLabel('ds', lang),
           areaId: ds.id,
@@ -1424,19 +1461,16 @@ export class ExportJobService {
           areaName: pickLocalizedGeo(ds, lang),
           gnNumber: '',
           teamNo: null,
-          housesAssigned: s?.housesAssigned ?? 0,
-          housesStarted: s?.housesStarted ?? 0,
-          housesDone: s?.housesDone ?? 0,
-          completionRate: computeRate(
-            s?.housesDone ?? 0,
-            s?.housesAssigned ?? 0,
-          ),
-          clientsCount: s?.clientsCount ?? 0,
-          epfCount: s?.epfCount ?? 0,
-          etfCount: s?.etfCount ?? 0,
-          aswesumaCount: s?.aswesumaCount ?? 0,
-          samurdhiCount: s?.samurdhiCount ?? 0,
-          specialNeedsCount: s?.specialNeedsCount ?? 0,
+          housesAssigned,
+          housesStarted,
+          housesDone,
+          completionRate: computeRate(housesDone, housesAssigned),
+          clientsCount,
+          epfCount,
+          etfCount,
+          aswesumaCount,
+          samurdhiCount,
+          specialNeedsCount,
           refreshedAt: formatColomboTimestamp(s?.refreshedAt),
         });
       }
@@ -1449,8 +1483,23 @@ export class ExportJobService {
         where: { areaType: 'gn', areaId: { in: gnList.map((g) => g.id) } },
       });
       const statMap = new Map(stats.map((s) => [s.areaId, s]));
+      const liveMap =
+        !stats.length ||
+          stats.every((s) => s.housesAssigned === 0 && s.clientsCount === 0)
+          ? await this.fetchLiveBreakdownMaps('gnId', { dsId: targetId })
+          : new Map<string, any>();
+
       for (const gn of gnList) {
-        const s = statMap.get(gn.id);
+        const s = statMap.get(gn.id) || liveMap.get(gn.id);
+        const housesAssigned = s?.housesAssigned ?? liveMap.get(gn.id)?.housesAssigned ?? 0;
+        const housesStarted = s?.housesStarted ?? liveMap.get(gn.id)?.housesStarted ?? 0;
+        const housesDone = s?.housesDone ?? liveMap.get(gn.id)?.housesDone ?? 0;
+        const clientsCount = s?.clientsCount ?? liveMap.get(gn.id)?.clientsCount ?? 0;
+        const epfCount = s?.epfCount ?? liveMap.get(gn.id)?.epfCount ?? 0;
+        const etfCount = s?.etfCount ?? liveMap.get(gn.id)?.etfCount ?? 0;
+        const aswesumaCount = s?.aswesumaCount ?? liveMap.get(gn.id)?.aswesumaCount ?? 0;
+        const samurdhiCount = s?.samurdhiCount ?? liveMap.get(gn.id)?.samurdhiCount ?? 0;
+        const specialNeedsCount = s?.specialNeedsCount ?? liveMap.get(gn.id)?.specialNeedsCount ?? 0;
         rows.push({
           scopeLevel: formatScopeLevelLabel('gn', lang),
           areaId: gn.id,
@@ -1458,19 +1507,16 @@ export class ExportJobService {
           areaName: `${gn.gnNumber} - ${gn.gnName}`,
           gnNumber: gn.gnNumber,
           teamNo: null,
-          housesAssigned: s?.housesAssigned ?? 0,
-          housesStarted: s?.housesStarted ?? 0,
-          housesDone: s?.housesDone ?? 0,
-          completionRate: computeRate(
-            s?.housesDone ?? 0,
-            s?.housesAssigned ?? 0,
-          ),
-          clientsCount: s?.clientsCount ?? 0,
-          epfCount: s?.epfCount ?? 0,
-          etfCount: s?.etfCount ?? 0,
-          aswesumaCount: s?.aswesumaCount ?? 0,
-          samurdhiCount: s?.samurdhiCount ?? 0,
-          specialNeedsCount: s?.specialNeedsCount ?? 0,
+          housesAssigned,
+          housesStarted,
+          housesDone,
+          completionRate: computeRate(housesDone, housesAssigned),
+          clientsCount,
+          epfCount,
+          etfCount,
+          aswesumaCount,
+          samurdhiCount,
+          specialNeedsCount,
           refreshedAt: formatColomboTimestamp(s?.refreshedAt),
         });
       }
@@ -1483,9 +1529,23 @@ export class ExportJobService {
         this.prisma.teamStat.findMany({ where: { gnId: targetId } }),
       ]);
       const statMap = new Map(teamStats.map((s) => [s.teamId, s]));
+      const liveMap =
+        !teamStats.length ||
+          teamStats.every((s) => s.housesAssigned === 0 && s.clientsCount === 0)
+          ? await this.fetchLiveBreakdownMaps('teamId', { gnId: targetId })
+          : new Map<string, any>();
       const teamWord = formatScopeLevelLabel('team', lang);
       for (const t of teams) {
-        const s = statMap.get(t.id);
+        const s = statMap.get(t.id) || liveMap.get(t.id);
+        const housesAssigned = s?.housesAssigned ?? liveMap.get(t.id)?.housesAssigned ?? 0;
+        const housesStarted = s?.housesStarted ?? liveMap.get(t.id)?.housesStarted ?? 0;
+        const housesDone = s?.housesDone ?? liveMap.get(t.id)?.housesDone ?? 0;
+        const clientsCount = s?.clientsCount ?? liveMap.get(t.id)?.clientsCount ?? 0;
+        const epfCount = s?.epfCount ?? liveMap.get(t.id)?.epfCount ?? 0;
+        const etfCount = s?.etfCount ?? liveMap.get(t.id)?.etfCount ?? 0;
+        const aswesumaCount = s?.aswesumaCount ?? liveMap.get(t.id)?.aswesumaCount ?? 0;
+        const samurdhiCount = s?.samurdhiCount ?? liveMap.get(t.id)?.samurdhiCount ?? 0;
+        const specialNeedsCount = s?.specialNeedsCount ?? liveMap.get(t.id)?.specialNeedsCount ?? 0;
         rows.push({
           scopeLevel: teamWord,
           areaId: t.id,
@@ -1493,25 +1553,270 @@ export class ExportJobService {
           areaName: `${teamWord} ${t.teamNo}`,
           gnNumber: summaryRow.gnNumber,
           teamNo: t.teamNo,
-          housesAssigned: s?.housesAssigned ?? 0,
-          housesStarted: s?.housesStarted ?? 0,
-          housesDone: s?.housesDone ?? 0,
-          completionRate: computeRate(
-            s?.housesDone ?? 0,
-            s?.housesAssigned ?? 0,
-          ),
-          clientsCount: s?.clientsCount ?? 0,
-          epfCount: s?.epfCount ?? 0,
-          etfCount: s?.etfCount ?? 0,
-          aswesumaCount: s?.aswesumaCount ?? 0,
-          samurdhiCount: s?.samurdhiCount ?? 0,
-          specialNeedsCount: s?.specialNeedsCount ?? 0,
+          housesAssigned,
+          housesStarted,
+          housesDone,
+          completionRate: computeRate(housesDone, housesAssigned),
+          clientsCount,
+          epfCount,
+          etfCount,
+          aswesumaCount,
+          samurdhiCount,
+          specialNeedsCount,
           refreshedAt: formatColomboTimestamp(s?.refreshedAt),
         });
       }
     }
 
     return { summary: summaryRow, summaryRow, rows };
+  }
+
+  private async fetchLiveSummaryStat(
+    targetType: 'national' | 'district' | 'ds' | 'gn' | 'team',
+    targetId: string,
+  ): Promise<Record<string, any> | null> {
+    if (!this.prisma.household?.count) return null;
+
+    const whereHouseholds: Record<string, any> = { deletedAt: null };
+    const whereClients: Record<string, any> = {
+      deletedAt: null,
+      duplicateOf: null,
+    };
+
+    if (targetType === 'team') {
+      whereHouseholds.teamId = targetId;
+      whereClients.teamId = targetId;
+    } else if (targetType === 'gn') {
+      whereHouseholds.gnId = targetId;
+      whereClients.gnId = targetId;
+    } else if (targetType === 'ds') {
+      whereHouseholds.dsId = targetId;
+      whereClients.dsId = targetId;
+    } else if (targetType === 'district') {
+      whereHouseholds.districtId = targetId;
+      whereClients.districtId = targetId;
+    }
+
+    try {
+      const [liveHouses, liveClients] = await Promise.all([
+        this.prisma.household.count({ where: whereHouseholds }),
+        this.prisma.client?.count
+          ? this.prisma.client.count({ where: whereClients })
+          : Promise.resolve(0),
+      ]);
+
+      if (liveHouses === 0 && liveClients === 0) {
+        return null;
+      }
+
+      const [
+        liveDone,
+        liveStarted,
+        epfCount,
+        etfCount,
+        aswesumaCount,
+        samurdhiCount,
+        specialNeedsCount,
+      ] = await Promise.all([
+        this.prisma.household.count({
+          where: {
+            ...whereHouseholds,
+            OR: [{ visitStatus: 'completed' }, { finishedAt: { not: null } }],
+          },
+        }),
+        this.prisma.household.count({
+          where: {
+            ...whereHouseholds,
+            OR: [
+              { visitStatus: { in: ['in_progress', 'completed'] } },
+              { finishedAt: { not: null } },
+              { clients: { some: { deletedAt: null, duplicateOf: null } } },
+            ],
+          },
+        }),
+        this.prisma.client?.count
+          ? this.prisma.client.count({ where: { ...whereClients, isEpf: true } })
+          : Promise.resolve(0),
+        this.prisma.client?.count
+          ? this.prisma.client.count({ where: { ...whereClients, isEtf: true } })
+          : Promise.resolve(0),
+        this.prisma.client?.count
+          ? this.prisma.client.count({
+            where: { ...whereClients, isAswesuma: true },
+          })
+          : Promise.resolve(0),
+        this.prisma.client?.count
+          ? this.prisma.client.count({
+            where: { ...whereClients, isSamurdhi: true },
+          })
+          : Promise.resolve(0),
+        this.prisma.client?.count
+          ? this.prisma.client.count({
+            where: { ...whereClients, hasSpecialNeeds: true },
+          })
+          : Promise.resolve(0),
+      ]);
+
+      return {
+        housesAssigned: liveHouses,
+        housesStarted: liveStarted,
+        housesDone: liveDone,
+        clientsCount: liveClients,
+        epfCount,
+        etfCount,
+        aswesumaCount,
+        samurdhiCount,
+        specialNeedsCount,
+        refreshedAt: new Date(),
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  private async fetchLiveBreakdownMaps(
+    groupField: 'districtId' | 'dsId' | 'gnId' | 'teamId',
+    scopeWhere: Record<string, any>,
+  ): Promise<Map<string, Record<string, any>>> {
+    const result = new Map<string, Record<string, any>>();
+    if (!this.prisma.household?.groupBy) return result;
+
+    const ensure = (id: string) => {
+      let entry = result.get(id);
+      if (!entry) {
+        entry = {
+          housesAssigned: 0,
+          housesStarted: 0,
+          housesDone: 0,
+          clientsCount: 0,
+          epfCount: 0,
+          etfCount: 0,
+          aswesumaCount: 0,
+          samurdhiCount: 0,
+          specialNeedsCount: 0,
+          refreshedAt: new Date(),
+        };
+        result.set(id, entry);
+      }
+      return entry;
+    };
+
+    try {
+      const hhBase = { ...scopeWhere, deletedAt: null };
+      const clBase = { ...scopeWhere, deletedAt: null, duplicateOf: null };
+
+      const [
+        assignedGroups,
+        doneGroups,
+        startedGroups,
+        clientGroups,
+        epfGroups,
+        etfGroups,
+        aswesumaGroups,
+        samurdhiGroups,
+        specialNeedsGroups,
+      ] = await Promise.all([
+        this.prisma.household.groupBy({
+          by: [groupField],
+          where: hhBase,
+          _count: { id: true },
+        }),
+        this.prisma.household.groupBy({
+          by: [groupField],
+          where: {
+            ...hhBase,
+            OR: [{ visitStatus: 'completed' }, { finishedAt: { not: null } }],
+          },
+          _count: { id: true },
+        }),
+        this.prisma.household.groupBy({
+          by: [groupField],
+          where: {
+            ...hhBase,
+            OR: [
+              { visitStatus: { in: ['in_progress', 'completed'] } },
+              { finishedAt: { not: null } },
+              { clients: { some: { deletedAt: null, duplicateOf: null } } },
+            ],
+          },
+          _count: { id: true },
+        }),
+        this.prisma.client?.groupBy
+          ? this.prisma.client.groupBy({
+            by: [groupField],
+            where: clBase,
+            _count: { id: true },
+          })
+          : Promise.resolve([]),
+        this.prisma.client?.groupBy
+          ? this.prisma.client.groupBy({
+            by: [groupField],
+            where: { ...clBase, isEpf: true },
+            _count: { id: true },
+          })
+          : Promise.resolve([]),
+        this.prisma.client?.groupBy
+          ? this.prisma.client.groupBy({
+            by: [groupField],
+            where: { ...clBase, isEtf: true },
+            _count: { id: true },
+          })
+          : Promise.resolve([]),
+        this.prisma.client?.groupBy
+          ? this.prisma.client.groupBy({
+            by: [groupField],
+            where: { ...clBase, isAswesuma: true },
+            _count: { id: true },
+          })
+          : Promise.resolve([]),
+        this.prisma.client?.groupBy
+          ? this.prisma.client.groupBy({
+            by: [groupField],
+            where: { ...clBase, isSamurdhi: true },
+            _count: { id: true },
+          })
+          : Promise.resolve([]),
+        this.prisma.client?.groupBy
+          ? this.prisma.client.groupBy({
+            by: [groupField],
+            where: { ...clBase, hasSpecialNeeds: true },
+            _count: { id: true },
+          })
+          : Promise.resolve([]),
+      ]);
+
+      for (const g of assignedGroups as any[]) {
+        if (g[groupField]) ensure(g[groupField]).housesAssigned = g._count.id;
+      }
+      for (const g of doneGroups as any[]) {
+        if (g[groupField]) ensure(g[groupField]).housesDone = g._count.id;
+      }
+      for (const g of startedGroups as any[]) {
+        if (g[groupField]) ensure(g[groupField]).housesStarted = g._count.id;
+      }
+      for (const g of clientGroups as any[]) {
+        if (g[groupField]) ensure(g[groupField]).clientsCount = g._count.id;
+      }
+      for (const g of epfGroups as any[]) {
+        if (g[groupField]) ensure(g[groupField]).epfCount = g._count.id;
+      }
+      for (const g of etfGroups as any[]) {
+        if (g[groupField]) ensure(g[groupField]).etfCount = g._count.id;
+      }
+      for (const g of aswesumaGroups as any[]) {
+        if (g[groupField]) ensure(g[groupField]).aswesumaCount = g._count.id;
+      }
+      for (const g of samurdhiGroups as any[]) {
+        if (g[groupField]) ensure(g[groupField]).samurdhiCount = g._count.id;
+      }
+      for (const g of specialNeedsGroups as any[]) {
+        if (g[groupField]) ensure(g[groupField]).specialNeedsCount = g._count.id;
+      }
+    } catch {
+      // Ignore fallback errors cleanly
+    }
+
+    return result;
   }
 
   private formatSummaryRecord(
@@ -1951,7 +2256,7 @@ export class ExportJobService {
           where: { teamId: filters.teamId },
           select: { clientsCount: true },
         });
-        if (ts) return ts.clientsCount;
+        if (ts && ts.clientsCount > 0) return ts.clientsCount;
       } else if (this.prisma.areaStat?.findUnique) {
         const areaType = filters.gnId
           ? 'gn'
@@ -1966,11 +2271,14 @@ export class ExportJobService {
           where: { areaType_areaId: { areaType, areaId } },
           select: { clientsCount: true },
         });
-        if (stat) return stat.clientsCount;
+        if (stat && stat.clientsCount > 0) return stat.clientsCount;
       }
     }
 
     // Fallback when secondary attribute filters are applied or summary hasn't run yet
+    if (typeof this.prisma.client?.count === 'function') {
+      return this.prisma.client.count({ where: baseWhere });
+    }
     const probe = await this.prisma.client.findMany({
       where: baseWhere,
       select: { id: true },
