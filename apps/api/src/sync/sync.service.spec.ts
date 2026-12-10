@@ -190,7 +190,7 @@ describe('SyncService — M3.1 Contract & Scaling Tests (§8.3 & §8.5)', () => 
           data: {
             household_id: '77777777-7777-7777-7777-777777777777',
             name: 'Nimal Bandara',
-            age: 40,
+            age: 30,
             gender: 'M',
             info_provided_by: 'self',
             consent_given: true,
@@ -296,7 +296,7 @@ describe('SyncService — M3.1 Contract & Scaling Tests (§8.3 & §8.5)', () => 
         data: {
           household_id: validHouseholdId,
           name: `Batch Member ${i}`,
-          age: 20 + (i % 30),
+          age: 20 + (i % 16),
           gender: i % 2 === 0 ? 'M' : 'F',
           phone_raw: '0712345678',
           future_hopes: ['local_job'],
@@ -437,7 +437,7 @@ describe('SyncService — M3.1 Contract & Scaling Tests (§8.3 & §8.5)', () => 
           data: {
             household_id: deletedHouseId,
             name: 'Deleted House Resident',
-            age: 40,
+            age: 30,
             gender: 'F',
             consent_given: true,
             consent_version: 'consent.v0',
@@ -648,7 +648,7 @@ describe('SyncService — M3.1 Contract & Scaling Tests (§8.3 & §8.5)', () => 
     const clientData = {
       household_id: validHouseholdId,
       name: 'Anura Kumara',
-      age: 45,
+      age: 31,
       gender: 'M',
       phone_raw: '0779998877',
       future_hopes: ['local_job'],
@@ -660,7 +660,7 @@ describe('SyncService — M3.1 Contract & Scaling Tests (§8.3 & §8.5)', () => 
     const contentHash = SyncService.computeContentHash({
       householdId: validHouseholdId,
       name: 'Anura Kumara',
-      age: 45,
+      age: 31,
       gender: 'M',
       phoneE164: '+94779998877',
       futureHopes: ['local_job'],

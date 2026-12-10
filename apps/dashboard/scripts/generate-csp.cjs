@@ -51,7 +51,7 @@ const connectSrc = rawApiOrigin ? `'self' ${rawApiOrigin}` : "'self'";
 const hashList = Array.from(allHashes).sort().join(' ');
 
 // Formulate strict production CSP without 'unsafe-inline' or 'unsafe-eval', and connect-src strictly to exact API origin or 'self'
-const cspHeader = `default-src 'self'; script-src 'self' ${hashList}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; style-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob:; connect-src ${connectSrc}; font-src 'self' https://fonts.gstatic.com data:; object-src 'none';`;
+const cspHeader = `default-src 'self'; script-src 'self' ${hashList}; style-src 'self' 'unsafe-inline'; style-src-elem 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src ${connectSrc}; font-src 'self' data:; object-src 'none';`;
 
 console.log(`[generate-csp] Collected ${allHashes.size} unique script hashes across ${htmlFiles.length} HTML files.`);
 console.log(`[generate-csp] Setting connect-src to: ${connectSrc}`);

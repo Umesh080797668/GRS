@@ -155,7 +155,7 @@ describe('Real PostgreSQL Push Sync & Atomic Invariants (M3.1)', () => {
         await prisma.household.delete({ where: { id: houseDeleted.id } });
       if (teamA) await prisma.team.delete({ where: { id: teamA.id } });
       if (teamB) await prisma.team.delete({ where: { id: teamB.id } });
-    } catch (_) {}
+    } catch (_) { }
     await prisma.$disconnect();
     await appModule?.close();
   }, 45000);
@@ -281,7 +281,7 @@ describe('Real PostgreSQL Push Sync & Atomic Invariants (M3.1)', () => {
           data: {
             household_id: houseB.id, // Belongs to Team B!
             name: 'Cross Team Entry',
-            age: 40,
+            age: 30,
             gender: 'M',
             consent_given: true,
           },
@@ -415,7 +415,7 @@ describe('Real PostgreSQL Push Sync & Atomic Invariants (M3.1)', () => {
           data: {
             household_id: houseA.id, // In testDsId
             name: 'SDA Surveyed Client',
-            age: 45,
+            age: 31,
             gender: 'M',
             consent_given: true,
           },

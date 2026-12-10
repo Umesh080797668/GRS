@@ -7,7 +7,9 @@ import {
   Body,
   UseGuards,
   ParseUUIDPipe,
+  UseInterceptors,
 } from '@nestjs/common';
+import { AccessLogInterceptor } from '../common/audit/access-log.interceptor';
 import { ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -28,6 +30,7 @@ import {
 export class DuplicatesController {
   constructor(private readonly duplicatesService: DuplicatesService) { }
 
+  @UseInterceptors(AccessLogInterceptor)
   @Get()
   @Roles(
     UserRole.cdc_secretary,

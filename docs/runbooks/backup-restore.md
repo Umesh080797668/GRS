@@ -15,18 +15,20 @@ The Supabase Free Tier does not include automated point-in-time recovery (PITR) 
 ---
 
 ## 2. Automated Daily Backup Process
-The GitHub Actions workflow `.github/workflows/nightly-backup.yml` executes every night at 00:00 UTC (05:30 IST):
+**Not automated at present:** `.github/workflows/nightly-backup.yml` is disabled (`if: false`, manual trigger only) and has no upload step. Until that changes, run these steps yourself:
 1. Connects using `DIRECT_URL` (direct PostgreSQL connection port 5432).
-2. Executes:
+2. Dumps and encrypts in one pipe, so no unencrypted dump is written to disk:
    ```bash
-   pg_dump "$DIRECT_URL" --format=custom --file=dump.sql
+   set -o pipefail
+   pg_dump "$DIRECT_URL" --format=custom |
+     gpg --batch --pinentry-mode loopback --passphrase-fd 3 \
+       --symmetric --cipher-algo AES256 \
+       --s2k-mode 3 --s2k-digest-algo SHA512 --s2k-count 65011712 \
+       --compress-algo none \
+       --output "grs_backup_$(date +%Y%m%d_%H%M%S).dump.gpg" 3<<<"$BACKUP_ENCRYPTION_KEY"
    ```
-3. Encrypts the raw dump using AES-256-CBC with the secret `BACKUP_ENCRYPTION_KEY`:
-   ```bash
-   openssl enc -aes-256-cbc -salt -in dump.sql -out "grs_backup_$(date +%Y%m%d_%H%M%S).dump.enc" -pass "pass:$BACKUP_ENCRYPTION_KEY"
-   ```
+3. GPG stretches the passphrase and adds an integrity check, so a tampered file fails to decrypt. The passphrase is never on the command line.
 4. Securely stores the encrypted dump in off-platform cold storage (private S3 / cloud bucket).
-5. Deletes local unencrypted `dump.sql`.
 
 ---
 
@@ -43,7 +45,14 @@ When restoring onto a fresh PostgreSQL / Supabase instance:
 
 ### Step 1: Decrypt the Backup
 ```bash
-openssl enc -d -aes-256-cbc -in grs_backup_YYYYMMDD_HHMMSS.dump.enc -out restore.dump -pass "pass:$BACKUP_ENCRYPTION_KEY"
+gpg --batch --pinentry-mode loopback --passphrase-fd 3 \
+  --output restore.dump --decrypt grs_backup_YYYYMMDD_HHMMSS.dump.gpg 3<<<"$BACKUP_ENCRYPTION_KEY"
+```
+If GPG reports an error, do not use the output file.
+
+Backups made before this change (`*.dump.enc`) still need the old command. Re-encrypt or delete them:
+```bash
+openssl enc -d -aes-256-cbc -in grs_backup_YYYYMMDD_HHMMSS.dump.enc -out restore.dump -pass env:BACKUP_ENCRYPTION_KEY
 ```
 
 ### Step 2: Restore Schema & Data

@@ -13,6 +13,9 @@ export interface SignedUrlResult {
   expiresInSeconds: number;
 }
 
+/** Lifetime of a download link. A fresh link is issued on each job read. */
+export const SIGNED_URL_TTL_SECONDS = 15 * 60;
+
 @Injectable()
 export class ExportStorageService {
   private readonly logger = new Logger(ExportStorageService.name);
@@ -221,12 +224,12 @@ export class ExportStorageService {
    */
   async createSignedUrl(
     objectPath: string,
-    expiresInSeconds = 86400,
+    expiresInSeconds = SIGNED_URL_TTL_SECONDS,
   ): Promise<SignedUrlResult> {
     this.ensureConfigured();
     const clampedSeconds = Math.max(
       60,
-      Math.min(86400, Math.floor(expiresInSeconds)),
+      Math.min(SIGNED_URL_TTL_SECONDS, Math.floor(expiresInSeconds)),
     );
     const encodedPath = this.encodeObjectPath(objectPath);
     const signUrl = `${this.supabaseUrl}/storage/v1/object/sign/${encodeURIComponent(this.bucketName)}/${encodedPath}`;

@@ -9,7 +9,9 @@ import {
   Query,
   UseGuards,
   ParseUUIDPipe,
+  UseInterceptors,
 } from '@nestjs/common';
+import { AccessLogInterceptor } from '../common/audit/access-log.interceptor';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -29,6 +31,7 @@ import { CurrentUser } from '../auth/current-user.decorator';
 export class HouseholdController {
   constructor(private readonly householdService: HouseholdService) { }
 
+  @UseInterceptors(AccessLogInterceptor)
   @Get()
   @Roles(
     UserRole.team_member,
@@ -46,6 +49,7 @@ export class HouseholdController {
     return this.householdService.getHouseholds(user, query);
   }
 
+  @UseInterceptors(AccessLogInterceptor)
   @Get(':id')
   @Roles(
     UserRole.team_member,

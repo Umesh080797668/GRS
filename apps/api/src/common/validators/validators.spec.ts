@@ -173,3 +173,14 @@ describe('GrsValidators - Shared Test Vectors (M1.9)', () => {
     });
   });
 });
+
+describe('validateClientAge (server-side campaign rule)', () => {
+  it('accepts only 18 to 35', () => {
+    for (const age of [18, 35]) {
+      expect(GrsValidators.validateClientAge(age).isValid).toBe(true);
+    }
+    for (const age of [1, 17, 36, 120]) {
+      expect(GrsValidators.validateClientAge(age).isValid).toBe(false);
+    }
+  });
+});

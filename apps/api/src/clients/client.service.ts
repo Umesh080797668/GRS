@@ -390,7 +390,7 @@ export class ClientService {
     }
 
     // Age validation
-    const ageVal = GrsValidators.validateAge(dto.age);
+    const ageVal = GrsValidators.validateClientAge(dto.age);
     if (!ageVal.isValid) {
       throw new BadRequestException({
         code: 'INVALID_AGE',
@@ -650,7 +650,7 @@ export class ClientService {
     // Age validation if provided
     let validatedAge = client.age;
     if (dto.age !== undefined) {
-      const ageVal = GrsValidators.validateAge(dto.age);
+      const ageVal = GrsValidators.validateClientAge(dto.age);
       if (!ageVal.isValid) {
         throw new BadRequestException({
           code: 'INVALID_AGE',

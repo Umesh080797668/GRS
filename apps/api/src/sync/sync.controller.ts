@@ -7,7 +7,9 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  UseInterceptors,
 } from '@nestjs/common';
+import { AccessLogInterceptor } from '../common/audit/access-log.interceptor';
 import {
   ApiTags,
   ApiOperation,
@@ -32,6 +34,7 @@ import { SyncChangesDto } from './dto/sync-changes.dto';
 export class SyncController {
   constructor(private readonly syncService: SyncService) { }
 
+  @UseInterceptors(AccessLogInterceptor)
   @Get('area')
   @Roles(UserRole.team_member, UserRole.cdc_secretary)
   @HttpCode(HttpStatus.OK)
@@ -55,6 +58,7 @@ export class SyncController {
     );
   }
 
+  @UseInterceptors(AccessLogInterceptor)
   @Get('changes')
   @Roles(UserRole.team_member, UserRole.cdc_secretary)
   @HttpCode(HttpStatus.OK)

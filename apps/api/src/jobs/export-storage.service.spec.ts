@@ -89,7 +89,7 @@ describe('ExportStorageService (M7.1)', () => {
       });
 
       const signed = await svc.createSignedUrl('exports/j1/r.xlsx', 999999);
-      expect(signed.expiresInSeconds).toBe(86400);
+      expect(signed.expiresInSeconds).toBe(900);
       expect(signed.signedUrl).toBe(
         'https://example.supabase.co/storage/v1/object/sign/grs-exports/exports/j1/r.xlsx?token=abc',
       );

@@ -39,7 +39,10 @@ import {
   sanitizeSpreadsheetCell,
   SHEET_TITLES_I18N,
 } from './export-formatters';
-import { ExportStorageService } from './export-storage.service';
+import {
+  ExportStorageService,
+  SIGNED_URL_TTL_SECONDS,
+} from './export-storage.service';
 
 export const EXPORT_COLUMNS_REGISTRY: Record<
   string,
@@ -612,7 +615,7 @@ export class ExportJobService {
           contentType,
         );
         storedPath = uploaded.path;
-        const signed = await this.storage.createSignedUrl(storedPath, 86400);
+        const signed = await this.storage.createSignedUrl(storedPath);
         signedUrl = signed.signedUrl;
       } else if (process.env.NODE_ENV === 'production') {
         throw new Error('ExportStorageService is not configured in production');
@@ -2171,7 +2174,7 @@ export class ExportJobService {
     }
     const signed = await this.storage.createSignedUrl(
       job.filePath,
-      Math.min(86400, remainingSec),
+      Math.min(SIGNED_URL_TTL_SECONDS, remainingSec),
     );
     return signed.signedUrl;
   }

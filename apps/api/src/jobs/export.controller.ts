@@ -10,7 +10,9 @@ import {
   Query,
   Res,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { AccessLogInterceptor } from '../common/audit/access-log.interceptor';
 import type { Response } from 'express';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -56,6 +58,7 @@ export class ExportController {
     return result;
   }
 
+  @UseInterceptors(AccessLogInterceptor)
   @Get('preview')
   @Roles(
     UserRole.cdc_secretary,

@@ -316,6 +316,23 @@ export default function ReportsPage() {
     }
   };
 
+  // Download links expire after 15 minutes, so ask for a fresh one on click.
+  const handleDownload = async (jobId: string) => {
+    // Opened before the await so that popup blockers allow it.
+    const tab = window.open('', '_blank');
+    if (tab) tab.opener = null;
+    try {
+      const job = await api.getExportJob(jobId);
+      if (!job?.signedUrl) throw new Error(job?.error || 'Download link unavailable');
+      if (tab) tab.location.href = job.signedUrl;
+      else window.location.assign(job.signedUrl);
+    } catch (err: any) {
+      tab?.close();
+      setActionMessage({ type: 'error', text: err?.message || 'Download failed' });
+      void loadJobs();
+    }
+  };
+
   const handlePrintPdf = () => {
     if (typeof window !== 'undefined') {
       window.print();
@@ -1269,11 +1286,12 @@ export default function ReportsPage() {
                         </td>
                         <td align="right">
                           {job.status === 'done' && job.signedUrl ? (
-                            <a
-                              href={job.signedUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
+                            <button
+                              type="button"
+                              onClick={() => void handleDownload(job.id)}
                               style={{
+                                border: 'none',
+                                cursor: 'pointer',
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: '6px',
@@ -1288,7 +1306,7 @@ export default function ReportsPage() {
                             >
                               <Download size={13} />
                               {t('reports.download')}
-                            </a>
+                            </button>
                           ) : (
                             <span className="text-muted" style={{ fontSize: '12px' }}>
                               {job.error ? job.error : '—'}

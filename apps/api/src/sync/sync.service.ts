@@ -900,7 +900,7 @@ export class SyncService {
       }
 
       // Age validation
-      const ageRes = GrsValidators.validateAge(data.age);
+      const ageRes = GrsValidators.validateClientAge(data.age);
       if (!ageRes.isValid) {
         results[i] = {
           id: record.id,

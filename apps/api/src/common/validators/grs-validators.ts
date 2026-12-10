@@ -59,6 +59,19 @@ export class GrsValidators {
   }
 
   /**
+   * Validates a client (beneficiary) age: campaign range 18-35.
+   * Enforced on the server so that no data about children can be recorded,
+   * whatever the calling app does.
+   */
+  static validateClientAge(input: any): ValidationResult<number> {
+    const base = GrsValidators.validateAge(input);
+    if (!base.isValid) return base;
+    if (base.value! < 18) return { isValid: false, error: 'below_min' };
+    if (base.value! > 35) return { isValid: false, error: 'above_max' };
+    return base;
+  }
+
+  /**
    * Validates age: integer between 1 and 120.
    */
   static validateAge(input: any): ValidationResult<number> {

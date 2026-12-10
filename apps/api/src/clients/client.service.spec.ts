@@ -678,7 +678,7 @@ describe('ClientService (M4.4 Team Records & Decision C2/C13 Corrections)', () =
           districtId: 'dist-1',
           collectedBy: 'user-other-ds',
           name: 'Other DS Citizen',
-          age: 40,
+          age: 30,
           gender: 'M',
           contentHash: 'hash-sda-2',
           deletedAt: null,
@@ -705,9 +705,9 @@ describe('ClientService (M4.4 Team Records & Decision C2/C13 Corrections)', () =
       const corrected = await service.updateClient(
         sdaScope,
         'client-sda-own-ds',
-        { age: 36 },
+        { age: 29 },
       );
-      expect(corrected.age).toBe(36);
+      expect(corrected.age).toBe(29);
       expect(
         mockAuditLogs.some(
           (a) =>
@@ -717,7 +717,7 @@ describe('ClientService (M4.4 Team Records & Decision C2/C13 Corrections)', () =
       ).toBe(true);
 
       await expect(
-        service.updateClient(sdaScope, 'client-sda-other-ds', { age: 41 }),
+        service.updateClient(sdaScope, 'client-sda-other-ds', { age: 30 }),
       ).rejects.toThrow(ForbiddenException);
 
       // createClient: same DS household allowed, cross-DS & missing dsId blocked
