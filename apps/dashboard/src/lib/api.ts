@@ -259,6 +259,8 @@ export class ApiClient {
     }
 
     try {
+      const dsId = url.includes('/v1/sda/') && typeof window !== 'undefined' ? window.sessionStorage.getItem('sdaDsId') : null;
+      if (dsId) headers['X-Ds-Id'] = dsId;
       const response = await fetch(url, { ...options, headers });
 
       // Handle 401 Refresh flow
@@ -1186,6 +1188,10 @@ export class ApiClient {
 
   async getSdaProgrammes(): Promise<{ groups: SdaProgrammeGroup[]; programmes: SdaProgramme[] }> {
     return this.request('/v1/sda/programmes');
+  }
+
+  async getSdaDsDivisions(): Promise<{ id: string; nameEn: string }[]> {
+    return this.request('/v1/sda/ds-divisions');
   }
 
   async getSdaContext(): Promise<SdaContext> {

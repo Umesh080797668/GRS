@@ -681,7 +681,7 @@ export class AuthService {
       });
     }
 
-    if (isMobile && isWebOnlyRole(role)) {
+    if (isMobile && isWebOnlyRole(role) && role !== UserRole.sda && role !== UserRole.dc) {
       throw new ForbiddenException({
         code: 'MOBILE_ACCESS_RESTRICTED',
         message_key: 'errors.auth.mobile_restricted',

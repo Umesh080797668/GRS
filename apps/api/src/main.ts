@@ -109,6 +109,7 @@ export async function createNestServer(server: Express) {
       'X-App-Version',
       'X-Device-ID',
       'X-Client-Type',
+      'X-Ds-Id',
     ],
   });
 

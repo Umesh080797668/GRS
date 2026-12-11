@@ -5,7 +5,12 @@ import '../data/local/secure_storage_service.dart';
 import 'api_client_provider.dart';
 import 'database_provider.dart';
 
-const Set<String> _mobileAllowedRoles = {'cdc_secretary', 'team_member'};
+const Set<String> _mobileAllowedRoles = {
+  'cdc_secretary',
+  'team_member',
+  'sda',
+  'dc',
+};
 const String _mobileRestrictedMessage =
     'This role is web-only and does not have mobile app access.';
 

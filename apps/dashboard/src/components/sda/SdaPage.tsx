@@ -35,7 +35,8 @@ export default function SdaPage({ activePath, title, subtitle, children }: SdaPa
   const [data, setData] = useState<Omit<SdaPageData, 'reloadContext'> | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const isSda = user?.role === 'sda';
+  const isSda = user?.role === 'sda' || user?.role === 'dc';
+  const [dsList, setDsList] = useState<{ id: string; nameEn: string }[]>([]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -45,7 +46,15 @@ export default function SdaPage({ activePath, title, subtitle, children }: SdaPa
       return;
     }
     let cancelled = false;
-    Promise.all([api.getSdaContext(), api.getSdaProgrammes()])
+    const pickDs = async () => {
+      if (user.role !== 'dc') return window.sessionStorage.removeItem('sdaDsId');
+      const list = await api.getSdaDsDivisions();
+      setDsList(list);
+      const saved = window.sessionStorage.getItem('sdaDsId');
+      if (list.length && !list.some((d) => d.id === saved)) window.sessionStorage.setItem('sdaDsId', list[0].id);
+    };
+    pickDs()
+      .then(() => Promise.all([api.getSdaContext(), api.getSdaProgrammes()]))
       .then(([context, cat]) => {
         if (!cancelled) setData({ context, programmes: cat.programmes, groups: cat.groups });
       })
@@ -77,6 +86,20 @@ export default function SdaPage({ activePath, title, subtitle, children }: SdaPa
             </p>
           )}
         </div>
+
+        {dsList.length > 0 && (
+          <select
+            aria-label="DS division"
+            style={{ marginBottom: 12 }}
+            value={window.sessionStorage.getItem('sdaDsId') ?? ''}
+            onChange={(e) => {
+              window.sessionStorage.setItem('sdaDsId', e.target.value);
+              window.location.reload();
+            }}
+          >
+            {dsList.map((d) => (<option key={d.id} value={d.id}>{d.nameEn}</option>))}
+          </select>
+        )}
 
         {error && (
           <div

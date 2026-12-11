@@ -12,6 +12,12 @@ export class SdaContextService {
     return { groups: SDA_PROGRAMME_GROUPS, programmes: SDA_PROGRAMMES };
   }
 
+  getDsDivisions(user: ScopeContext) {
+    const id = user.role === 'dc' ? user.districtId : null;
+    const where = id ? { districtId: id } : { id: user.dsId ?? '00000000-0000-0000-0000-000000000000' };
+    return this.prisma.divisionalSecretariat.findMany({ where, select: { id: true, nameEn: true, nameSi: true, nameTa: true }, orderBy: { nameEn: 'asc' } });
+  }
+
   /** Header data for the forms: officer, DS, district + the lists the place selectors need. */
   async getContext(user: ScopeContext) {
     const dsId = requireSdaDs(user);

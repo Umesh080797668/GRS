@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
+
 import '../models/auth_models.dart';
 import '../models/config_models.dart';
 import '../models/lookup_models.dart';
@@ -168,6 +170,26 @@ class GrsApiClient {
       }
     }
     return response;
+  }
+
+  /// SDA data-entry endpoints (/v1/sda/*). [dsId] is required for DC accounts.
+  Future<dynamic> sda(
+    String method,
+    String path, {
+    Object? body,
+    String? dsId,
+  }) async {
+    final response = await _sendWithAuthRetry(() async {
+      final req = http.Request(method, Uri.parse('$baseUrl/v1/sda/$path'));
+      req.headers.addAll(_headers());
+      if (dsId != null) req.headers['X-Ds-Id'] = dsId;
+      if (body != null) req.body = jsonEncode(body);
+      return http.Response.fromStream(await _client.send(req));
+    });
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return response.body.isEmpty ? null : jsonDecode(response.body);
+    }
+    _handleError(response);
   }
 
   /// POST /v1/auth/change-password

@@ -17,6 +17,7 @@ import { Roles } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { UserRole } from '../common/scope/scope.types';
 import type { ScopeContext } from '../common/scope/scope.types';
+import { DcDsGuard } from './dc-ds.guard';
 import { SdaContextService } from './sda-context.service';
 import { SdaPethikadaService } from './sda-pethikada.service';
 import { SdaPlanService } from './sda-plan.service';
@@ -38,8 +39,8 @@ import {
 
 /** SDA (Level 3) data-entry modules. Every route is limited to the caller's own DS division. */
 @Controller('v1/sda')
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(UserRole.sda)
+@UseGuards(JwtAuthGuard, RolesGuard, DcDsGuard)
+@Roles(UserRole.sda, UserRole.dc)
 export class SdaController {
   constructor(
     private readonly contextService: SdaContextService,
@@ -53,6 +54,11 @@ export class SdaController {
   @Get('programmes')
   getProgrammes() {
     return this.contextService.getProgrammes();
+  }
+
+  @Get('ds-divisions')
+  getDsDivisions(@CurrentUser() user: ScopeContext) {
+    return this.contextService.getDsDivisions(user);
   }
 
   @Get('context')

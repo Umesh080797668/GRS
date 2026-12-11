@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../providers/auth_provider.dart';
 import '../providers/permission_provider.dart';
 import '../providers/config_provider.dart';
@@ -19,6 +20,7 @@ import '../screens/home/home_screen.dart';
 import '../screens/house/house_detail_screen.dart';
 import '../screens/records/my_records_screen.dart';
 import '../screens/settings/settings_screen.dart';
+import '../screens/sda/sda_screens.dart';
 import '../screens/level4/gn_setup_screen.dart';
 import '../screens/level4/add_house_screen.dart';
 import '../screens/level4/choose_houses_screen.dart';
@@ -125,6 +127,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         return '/home';
       }
 
+      // SDA and DC accounts only get the four data-entry forms.
+      if (status == AuthStatus.authenticated &&
+          (notifier.role == 'sda' || notifier.role == 'dc')) {
+        return (location == '/sda' || location == '/settings') ? null : '/sda';
+      }
+
       // Role check on Level 4 routes: only cdc_secretary and super_admin may access
       const level4Routes = {
         '/houses/new',
@@ -180,6 +188,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/version-gate',
         builder: (context, state) => const VersionGateScreen(),
       ),
+      GoRoute(path: '/sda', builder: (context, state) => const SdaHomeScreen()),
       GoRoute(path: '/home', builder: (context, state) => const HomeScreen()),
       GoRoute(
         path: '/house/:id',

@@ -3,7 +3,7 @@ import { ScopeContext, UserRole } from '../common/scope/scope.types';
 
 /** SDA modules are strictly limited to the signed-in SDA's own Divisional Secretariat. */
 export function requireSdaDs(user: ScopeContext): string {
-  if (user.role !== UserRole.sda) {
+  if (user.role !== UserRole.sda && user.role !== UserRole.dc) {
     throw new ForbiddenException({
       code: 'SDA_ONLY',
       message: 'This resource is available to SDA (Level 3) accounts only',
