@@ -148,7 +148,9 @@ class _VersionGateScreenState extends ConsumerState<VersionGateScreen> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        'Required: v${authState.minVersionRequired}',
+                        l10n.translate('requiredVersion', {
+                          'version': '${authState.minVersionRequired}',
+                        }),
                         style: GrsTypography.labelMedium(
                           color: primary,
                         ).copyWith(fontWeight: FontWeight.w700),

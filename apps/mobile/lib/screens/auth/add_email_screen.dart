@@ -69,23 +69,25 @@ class _AddEmailScreenState extends ConsumerState<AddEmailScreen> {
             err.details['cooldownSeconds'] as num? ??
             err.retryAfterSeconds ??
             60;
-        return 'Please wait ${secs.toInt()} seconds before requesting a new code.';
+        return l10n.translate('emailCooldownWait', {'secs': '${secs.toInt()}'});
       }
       if (err.code == 'EMAIL_ALREADY_IN_USE') {
-        return 'This email address is already in use by another account.';
+        return l10n.get('emailAlreadyInUse');
       }
       if (err.code == 'TOO_MANY_ATTEMPTS') {
-        return 'Too many incorrect attempts. Please request a new code.';
+        return l10n.get('tooManyIncorrectAttempts');
       }
       if (err.code == 'CODE_EXPIRED_OR_NOT_FOUND') {
-        return 'Verification code has expired. Please request a new code.';
+        return l10n.get('verificationCodeExpired');
       }
       if (err.code == 'INVALID_CODE') {
         final remaining = err.details['remainingAttempts'];
         if (remaining != null) {
-          return 'Incorrect verification code. $remaining attempts remaining.';
+          return l10n.translate('incorrectCodeRemaining', {
+            'remaining': '$remaining',
+          });
         }
-        return 'Incorrect verification code. Please try again.';
+        return l10n.get('incorrectCodeTryAgain');
       }
       if (err.messageKey.isNotEmpty && err.messageKey != 'null') {
         final translated = l10n.translate(err.messageKey);
@@ -94,14 +96,14 @@ class _AddEmailScreenState extends ConsumerState<AddEmailScreen> {
         }
       }
     }
-    return 'An error occurred. Please try again.';
+    return l10n.get('genericErrorTryAgain');
   }
 
   Future<void> _sendCode() async {
     if (_cooldownSeconds > 0) return;
     final email = _emailController.text.trim();
     if (!email.contains('@') || !email.contains('.')) {
-      setState(() => _error = 'Please enter a valid email address');
+      setState(() => _error = GrsL10n.of(context).get('enterValidEmail'));
       return;
     }
     setState(() {
@@ -134,7 +136,7 @@ class _AddEmailScreenState extends ConsumerState<AddEmailScreen> {
   Future<void> _verifyCode() async {
     final code = _codeController.text.trim();
     if (code.length != 6) {
-      setState(() => _error = 'Code must be 6 digits');
+      setState(() => _error = GrsL10n.of(context).get('codeMustBeSixDigits'));
       return;
     }
     setState(() {
@@ -231,7 +233,9 @@ class _AddEmailScreenState extends ConsumerState<AddEmailScreen> {
                       const SizedBox(height: 8),
                       Text(
                         _codeSent
-                            ? 'Enter the 6-digit code sent to ${_emailController.text.trim()}'
+                            ? l10n.translate('enterCodeSentTo', {
+                                'email': _emailController.text.trim(),
+                              })
                             : l10n.get('addEmailSubtitle'),
                         style: GrsTypography.bodyMedium(color: secondary),
                         textAlign: TextAlign.center,

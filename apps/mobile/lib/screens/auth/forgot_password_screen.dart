@@ -39,7 +39,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   Future<void> _sendResetCode() async {
     final email = _emailController.text.trim();
     if (email.isEmpty || !email.contains('@')) {
-      setState(() => _errorMessage = 'Please enter a valid email address');
+      setState(
+        () => _errorMessage = GrsL10n.of(context).get('enterValidEmail'),
+      );
       return;
     }
     setState(() {
@@ -64,14 +66,14 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _errorMessage = e.messageKey;
+          _errorMessage = GrsL10n.of(context).describeError(e);
         });
       }
     } catch (_) {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _errorMessage = 'An unexpected error occurred. Please try again.';
+          _errorMessage = GrsL10n.of(context).get('unexpectedErrorTryAgain');
         });
       }
     }
@@ -82,11 +84,15 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     final newPassword = _passwordController.text;
 
     if (code.length != 6) {
-      setState(() => _errorMessage = 'Code must be 6 digits');
+      setState(
+        () => _errorMessage = GrsL10n.of(context).get('codeMustBeSixDigits'),
+      );
       return;
     }
     if (newPassword.length < 8) {
-      setState(() => _errorMessage = 'Password must be at least 8 characters');
+      setState(
+        () => _errorMessage = GrsL10n.of(context).get('passwordMinEightChars'),
+      );
       return;
     }
     setState(() {
@@ -113,14 +119,14 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _errorMessage = e.messageKey;
+          _errorMessage = GrsL10n.of(context).describeError(e);
         });
       }
     } catch (_) {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _errorMessage = 'An unexpected error occurred. Please try again.';
+          _errorMessage = GrsL10n.of(context).get('unexpectedErrorTryAgain');
         });
       }
     }

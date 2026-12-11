@@ -117,9 +117,9 @@ class _ChooseHousesScreenState extends ConsumerState<ChooseHousesScreen> {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _errorMessage = GrsL10n.of(
-            context,
-          ).translate('failedToLoadHouses', {'error': e.toString()});
+          _errorMessage = GrsL10n.of(context).translate('failedToLoadHouses', {
+            'error': GrsL10n.of(context).describeError(e),
+          });
         });
       }
     }
@@ -255,7 +255,7 @@ class _ChooseHousesScreenState extends ConsumerState<ChooseHousesScreen> {
             SnackBar(
               content: Text(
                 l10n.translate('errorClaimingHouses', {
-                  'error': apiErr.messageKey,
+                  'error': l10n.describeError(apiErr),
                 }),
               ),
               backgroundColor: GrsColors.syncRejected,
@@ -269,7 +269,9 @@ class _ChooseHousesScreenState extends ConsumerState<ChooseHousesScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              l10n.translate('errorClaimingHouses', {'error': e.toString()}),
+              l10n.translate('errorClaimingHouses', {
+                'error': l10n.describeError(e),
+              }),
             ),
             backgroundColor: GrsColors.syncRejected,
           ),
@@ -334,7 +336,9 @@ class _ChooseHousesScreenState extends ConsumerState<ChooseHousesScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              l10n.translate('failedToUnassignHouse', {'error': e.toString()}),
+              l10n.translate('failedToUnassignHouse', {
+                'error': l10n.describeError(e),
+              }),
             ),
             backgroundColor: GrsColors.syncRejected,
           ),

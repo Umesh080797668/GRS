@@ -166,7 +166,9 @@ class _TeamRecordsScreenState extends ConsumerState<TeamRecordsScreen> {
         return;
       } catch (e) {
         // Fall back to local DB if remote request failed, notifying user
-        serverWarning = 'Server unreachable: showing cached device records.';
+        serverWarning = mounted
+            ? GrsL10n.of(context).get('serverUnreachableCached')
+            : 'serverUnreachableCached';
       }
     }
 
@@ -221,7 +223,10 @@ class _TeamRecordsScreenState extends ConsumerState<TeamRecordsScreen> {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _errorMessage = 'Failed to load records: ${e.toString()}';
+          final l10n = GrsL10n.of(context);
+          _errorMessage = l10n.translate('failedToLoadRecords', {
+            'error': l10n.describeError(e),
+          });
         });
       }
     }
@@ -270,7 +275,60 @@ class _TeamRecordsScreenState extends ConsumerState<TeamRecordsScreen> {
     }).toList();
   }
 
+  /// Loads the lookup tables (education, vocational, stream, job, hopes, ...) so
+  /// the details sheet can show the real labels instead of stored codes.
+  Future<Map<String, Map<String, LookupValueModel>>> _loadLookupLabels() async {
+    const categories = [
+      'education',
+      'vocational_qualification',
+      'vocational_stream',
+      'job',
+      'future_hope',
+      'info_provided_by',
+    ];
+    final result = <String, Map<String, LookupValueModel>>{};
+    try {
+      final db = await ref.read(databaseProvider.future);
+      for (final category in categories) {
+        final items = await db.getLookupsByCategory(category);
+        result[category] = {for (final item in items) item.code: item};
+      }
+    } catch (_) {
+      // If lookups cannot be read the sheet falls back to the stored code.
+    }
+    return result;
+  }
+
+  String _lookupLabel(
+    Map<String, Map<String, LookupValueModel>> lookups,
+    String category,
+    dynamic code,
+    String lang,
+  ) {
+    if (code == null) return '—';
+    final text = code.toString();
+    if (text.isEmpty) return '—';
+    final item = lookups[category]?[text];
+    return item != null ? item.getLabel(lang) : text;
+  }
+
+  String _genderText(GrsL10n l10n, dynamic gender) {
+    final raw = (gender ?? '').toString();
+    switch (raw.toUpperCase()) {
+      case 'F':
+      case 'FEMALE':
+        return l10n.get('female');
+      case 'M':
+      case 'MALE':
+        return l10n.get('male');
+      default:
+        return raw.isEmpty ? '—' : raw;
+    }
+  }
+
   Future<void> _showRecordDetails(Map<String, dynamic> record) async {
+    final lookupLabels = await _loadLookupLabels();
+    if (!mounted) return;
     final shouldEdit = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -279,12 +337,19 @@ class _TeamRecordsScreenState extends ConsumerState<TeamRecordsScreen> {
       ),
       builder: (sheetCtx) {
         final isOnline = ref.read(connectivityProvider);
-        final name = record['name'] ?? 'Unnamed';
+        final lang = GrsL10n.of(sheetCtx).locale.languageCode;
+        final name =
+            record['name'] ?? GrsL10n.of(sheetCtx).get('unnamedClient');
         final age = record['age'] ?? '—';
         final gender = record['gender'] ?? '—';
-        final phone = record['phoneRaw'] ?? record['phoneE164'] ?? 'None';
+        final phone = record['phoneRaw'] ?? record['phoneE164'] ?? '—';
         final address = record['address'] ?? '—';
-        final education = record['highestEducation'] ?? 'None';
+        final education = _lookupLabel(
+          lookupLabels,
+          'education',
+          record['highestEducation'],
+          lang,
+        );
         final specialNeeds =
             record['hasSpecialNeeds'] == true || record['hasSpecialNeeds'] == 1;
         final samurdhi =
@@ -361,7 +426,10 @@ class _TeamRecordsScreenState extends ConsumerState<TeamRecordsScreen> {
                               ),
                             ),
                             Text(
-                              '$age yrs  •  $gender',
+                              l10n.translate('ageYearsGender', {
+                                'age': '$age',
+                                'gender': _genderText(l10n, gender),
+                              }),
                               style: TextStyle(fontSize: 13, color: secondary),
                             ),
                           ],
@@ -382,17 +450,17 @@ class _TeamRecordsScreenState extends ConsumerState<TeamRecordsScreen> {
                         padding: const EdgeInsets.symmetric(vertical: 12),
                       ),
                       icon: const Icon(Icons.edit_note, size: 22),
-                      label: const Text(
-                        'Correct Client Record (Decision C2)',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                      label: Text(
+                        l10n.get('correctClientRecord'),
+                        style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       onPressed: isOnline
                           ? () => Navigator.of(sheetCtx).pop(true)
                           : () {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
+                                SnackBar(
                                   content: Text(
-                                    'Online connection required to submit official supervisor corrections.',
+                                    l10n.get('onlineRequiredForCorrection'),
                                   ),
                                   backgroundColor: GrsColors.syncPending,
                                 ),
@@ -422,7 +490,9 @@ class _TeamRecordsScreenState extends ConsumerState<TeamRecordsScreen> {
                             child: Text(
                               lastError == 'HOUSE_DELETED'
                                   ? l10n.get('householdRemovedClientRetained')
-                                  : 'Notice: $lastError',
+                                  : l10n.translate('noticeWithCode', {
+                                      'code': '$lastError',
+                                    }),
                               style: const TextStyle(
                                 fontSize: 12,
                                 color: GrsColors.syncRejected,
@@ -463,37 +533,64 @@ class _TeamRecordsScreenState extends ConsumerState<TeamRecordsScreen> {
                   ),
                   _buildDetailRow(
                     l10n.get('highestEducation'),
-                    '$education',
+                    education,
                     secondary,
                     ink,
                   ),
                   _buildDetailRow(
                     l10n.get('highestVocational'),
-                    '${record['highestVocational'] ?? '—'}',
+                    _lookupLabel(
+                      lookupLabels,
+                      'vocational_qualification',
+                      record['highestVocational'],
+                      lang,
+                    ),
                     secondary,
                     ink,
                   ),
                   _buildDetailRow(
                     l10n.get('interestedStream'),
-                    '${record['interestedVocationalStream'] ?? '—'}',
+                    _lookupLabel(
+                      lookupLabels,
+                      'vocational_stream',
+                      record['interestedVocationalStream'],
+                      lang,
+                    ),
                     secondary,
                     ink,
                   ),
                   _buildDetailRow(
                     l10n.get('interestedJob'),
-                    '${record['interestedJob'] ?? '—'}',
+                    _lookupLabel(
+                      lookupLabels,
+                      'job',
+                      record['interestedJob'],
+                      lang,
+                    ),
                     secondary,
                     ink,
                   ),
                   _buildDetailRow(
                     l10n.get('futureHopes'),
-                    '${record['futureHopes'] is List ? (record['futureHopes'] as List).join(', ') : (record['futureHopes'] ?? '—')}',
+                    record['futureHopes'] is List &&
+                            (record['futureHopes'] as List).isNotEmpty
+                        ? (record['futureHopes'] as List)
+                              .map(
+                                (h) => _lookupLabel(
+                                  lookupLabels,
+                                  'future_hope',
+                                  h,
+                                  lang,
+                                ),
+                              )
+                              .join(', ')
+                        : '—',
                     secondary,
                     ink,
                   ),
                   _buildDetailRow(
                     l10n.get('infoProvidedByLabel'),
-                    '${record['infoProvidedBy'] ?? '—'}${record['infoProvidedByOther'] != null && record['infoProvidedByOther'].toString().isNotEmpty ? ' (${record['infoProvidedByOther']})' : ''}',
+                    '${_lookupLabel(lookupLabels, 'info_provided_by', record['infoProvidedBy'], lang)}${record['infoProvidedByOther'] != null && record['infoProvidedByOther'].toString().isNotEmpty ? ' (${record['infoProvidedByOther']})' : ''}',
                     secondary,
                     ink,
                   ),
@@ -518,13 +615,19 @@ class _TeamRecordsScreenState extends ConsumerState<TeamRecordsScreen> {
                         _buildStatusBadge('ETF', GrsColors.primaryLight),
                       if (specialNeeds)
                         _buildStatusBadge(
-                          'Special Needs',
+                          l10n.get('specialNeedsTag'),
                           GrsColors.syncPending,
                         ),
                       if (samurdhi)
-                        _buildStatusBadge('Samurdhi', GrsColors.primaryMid),
+                        _buildStatusBadge(
+                          l10n.get('samurdhiTag'),
+                          GrsColors.primaryMid,
+                        ),
                       if (aswesuma)
-                        _buildStatusBadge('Aswesuma', GrsColors.syncSynced),
+                        _buildStatusBadge(
+                          l10n.get('aswesumaTag'),
+                          GrsColors.syncSynced,
+                        ),
                       if (!specialNeeds &&
                           !samurdhi &&
                           !aswesuma &&
@@ -606,7 +709,9 @@ class _TeamRecordsScreenState extends ConsumerState<TeamRecordsScreen> {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(
-                  l10n.translate('failedWithError', {'error': e.toString()}),
+                  l10n.translate('failedWithError', {
+                    'error': l10n.describeError(e),
+                  }),
                 ),
                 backgroundColor: GrsColors.syncRejected,
               ),
@@ -834,7 +939,8 @@ class _TeamRecordsScreenState extends ConsumerState<TeamRecordsScreen> {
                           const SizedBox(height: GrsSpacing.xs),
                       itemBuilder: (ctx, idx) {
                         final record = filtered[idx];
-                        final name = record['name'] ?? 'Unnamed';
+                        final name =
+                            record['name'] ?? l10n.get('unnamedClient');
                         final age = record['age'] ?? '—';
                         final gender = record['gender'] ?? '—';
                         final phone =
@@ -906,7 +1012,7 @@ class _TeamRecordsScreenState extends ConsumerState<TeamRecordsScreen> {
                               ],
                             ),
                             subtitle: Text(
-                              '$age yrs • $gender ${phone.isNotEmpty ? '• $phone' : ''}${houseNo.isNotEmpty ? ' • House #$houseNo' : ''}',
+                              '${l10n.translate('ageYearsGender', {'age': '$age', 'gender': _genderText(l10n, gender)})} ${phone.isNotEmpty ? '• $phone' : ''}${houseNo.isNotEmpty ? ' • ${l10n.translate('houseNoLabel', {'houseNo': houseNo})}' : ''}',
                               style: TextStyle(fontSize: 12, color: secondary),
                             ),
                             trailing: Icon(
@@ -1100,7 +1206,7 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
                   prefixIcon: const Icon(Icons.person_outline),
                   validator: (val) {
                     if (val == null || val.trim().isEmpty) {
-                      return 'Name is required';
+                      return l10n.get('nameRequired');
                     }
                     return null;
                   },

@@ -259,7 +259,10 @@ class _TeamProgressScreenState extends ConsumerState<TeamProgressScreen> {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _errorMessage = 'Failed to calculate progress: ${e.toString()}';
+          final l10n = GrsL10n.of(context);
+          _errorMessage = l10n.translate('failedToCalculateProgress', {
+            'error': l10n.describeError(e),
+          });
         });
       }
     }
@@ -555,7 +558,11 @@ class _TeamProgressScreenState extends ConsumerState<TeamProgressScreen> {
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                            subtitle: Text('ID: $userCode'),
+                            subtitle: Text(
+                              l10n.translate('idLine', {
+                                'userCode': '$userCode',
+                              }),
+                            ),
                             trailing: Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 10,
@@ -568,7 +575,9 @@ class _TeamProgressScreenState extends ConsumerState<TeamProgressScreen> {
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text(
-                                '$count Records',
+                                l10n.translate('recordsCount', {
+                                  'count': '$count',
+                                }),
                                 style: const TextStyle(
                                   fontSize: 12,
                                   color: GrsColors.primaryLight,

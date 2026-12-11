@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:grs_ui/grs_ui.dart';
+import '../../l10n/l10n.dart';
 
 /// Splash & session initialization loading screen.
 ///
@@ -51,6 +52,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = GrsL10n.of(context);
     const bg = GrsColors.heroBannerBg;
 
     return Scaffold(
@@ -130,7 +132,7 @@ class _SplashScreenState extends State<SplashScreen>
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          'NATIONAL FIELD ENUMERATION',
+                          l10n.get('splashNationalEnumeration'),
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.90),
                             fontSize: 10,
@@ -146,7 +148,7 @@ class _SplashScreenState extends State<SplashScreen>
 
                   // ── Title & Subtitle ──────────────────────────────────────
                   Text(
-                    'Global Research & Survey',
+                    l10n.get('splashTitle'),
                     style: GrsTypography.displayLarge(color: Colors.white)
                         .copyWith(
                           fontSize: 24,
@@ -157,7 +159,7 @@ class _SplashScreenState extends State<SplashScreen>
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Door-to-Door Census & Field Operations',
+                    l10n.get('splashSubtitle'),
                     style: GrsTypography.bodyMedium(
                       color: Colors.white.withValues(alpha: 0.70),
                     ),
@@ -184,7 +186,7 @@ class _SplashScreenState extends State<SplashScreen>
                   const SizedBox(height: 14),
 
                   Text(
-                    'Securing local workspace...',
+                    l10n.get('splashSecuring'),
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.65),
                       fontSize: 12,
@@ -206,7 +208,7 @@ class _SplashScreenState extends State<SplashScreen>
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        '256-Bit Encrypted • Air-Gapped Ready',
+                        l10n.get('splashEncryption'),
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.50),
                           fontSize: 11,
@@ -218,7 +220,7 @@ class _SplashScreenState extends State<SplashScreen>
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Department of Census & Household Statistics',
+                    l10n.get('splashDepartment'),
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.35),
                       fontSize: 10,
@@ -240,7 +242,7 @@ class _SplashScreenState extends State<SplashScreen>
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        'Created & Powered by Zyntrix Systems',
+                        l10n.get('createdPoweredByZyntrix'),
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.65),
                           fontSize: 11,

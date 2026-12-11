@@ -28,6 +28,8 @@ class _GnSetupScreenState extends ConsumerState<GnSetupScreen> {
   String? _errorMessage;
   String? _gnName;
   String? _gnNumber;
+  // Email the account was verified with (same value Settings shows).
+  String? _verifiedEmail;
 
   @override
   void initState() {
@@ -77,14 +79,22 @@ class _GnSetupScreenState extends ConsumerState<GnSetupScreen> {
 
       final apiClient = ref.read(apiClientProvider);
       final gnData = await apiClient.getGnDivision(gnId);
+      final accountEmail = auth.profile?.email?.trim();
 
       if (mounted) {
         setState(() {
-          _gnName = gnData['name'] as String?;
+          // The API returns the GN name as `gnName` (older builds used `name`).
+          _gnName = (gnData['gnName'] ?? gnData['name']) as String?;
           _gnNumber = gnData['gnNumber'] as String?;
           _nameController.text = gnData['secretaryName'] as String? ?? '';
           _contactController.text = gnData['secretaryContact'] as String? ?? '';
-          _emailController.text = gnData['secretaryEmail'] as String? ?? '';
+          // A verified account email always wins so GN Setup and Settings
+          // can never show two different addresses.
+          _verifiedEmail = (accountEmail != null && accountEmail.isNotEmpty)
+              ? accountEmail
+              : null;
+          _emailController.text =
+              _verifiedEmail ?? (gnData['secretaryEmail'] as String? ?? '');
           _isLoading = false;
         });
       }
@@ -94,7 +104,7 @@ class _GnSetupScreenState extends ConsumerState<GnSetupScreen> {
         setState(() {
           _isLoading = false;
           _errorMessage = l10n.translate('failedWithError', {
-            'error': e.toString(),
+            'error': l10n.describeError(e),
           });
         });
       }
@@ -122,7 +132,17 @@ class _GnSetupScreenState extends ConsumerState<GnSetupScreen> {
       final auth = ref.read(authProvider);
       final gnId = auth.profile?.gnId;
       if (gnId == null || gnId.isEmpty) {
-        throw Exception('User has no assigned GN division.');
+        if (mounted) {
+          final l10n = GrsL10n.of(context);
+          setState(() => _isSaving = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(l10n.get('noGnDivisionAssigned')),
+              backgroundColor: GrsColors.syncRejected,
+            ),
+          );
+        }
+        return;
       }
 
       final apiClient = ref.read(apiClientProvider);
@@ -131,9 +151,11 @@ class _GnSetupScreenState extends ConsumerState<GnSetupScreen> {
         'secretaryContact': _contactController.text.trim().isNotEmpty
             ? _contactController.text.trim()
             : null,
-        'secretaryEmail': _emailController.text.trim().isNotEmpty
-            ? _emailController.text.trim()
-            : null,
+        'secretaryEmail':
+            _verifiedEmail ??
+            (_emailController.text.trim().isNotEmpty
+                ? _emailController.text.trim()
+                : null),
       });
 
       if (mounted) {
@@ -153,7 +175,9 @@ class _GnSetupScreenState extends ConsumerState<GnSetupScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              l10n.translate('failedToUpdateGn', {'error': e.toString()}),
+              l10n.translate('failedToUpdateGn', {
+                'error': l10n.describeError(e),
+              }),
             ),
             backgroundColor: GrsColors.syncRejected,
           ),
@@ -307,15 +331,19 @@ class _GnSetupScreenState extends ConsumerState<GnSetupScreen> {
                   label: l10n.get('emailLabel'),
                   hint: 'e.g. secretary@gn.gov.lk',
                   keyboardType: TextInputType.emailAddress,
-                  enabled: isOnline && !_isSaving,
+                  enabled: isOnline && !_isSaving && _verifiedEmail == null,
+                  helperText: _verifiedEmail != null
+                      ? l10n.get('verifiedEmailHint')
+                      : null,
                   prefixIcon: const Icon(Icons.email_outlined),
                   validator: (val) {
+                    if (_verifiedEmail != null) return null;
                     if (val != null && val.trim().isNotEmpty) {
                       final emailRegex = RegExp(
                         r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
                       );
                       if (!emailRegex.hasMatch(val.trim())) {
-                        return l10n.get('invalidCredentialsError');
+                        return l10n.get('enterValidEmail');
                       }
                     }
                     return null;

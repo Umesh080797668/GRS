@@ -389,6 +389,311 @@ class AppTranslations {
     "platformLockedTitle": "Access Suspended",
     "platformLockedMessage":
         "The {scope} has been temporarily locked by the system administrator. Please contact your supervisor.",
+    "changeEmailButton": "Change Email",
+    "ageOutOfRange":
+        "Age must be between 18 and 35. Cannot record outside this range.",
+    "nonBeneficiary": "Non-beneficiary",
+    "proceedToBeneficiaryForm": "Proceed to Beneficiary Form",
+    "selectLevelHint": "Select level",
+    "selectStreamHint": "Select stream",
+    "selectRoleHint": "Select role",
+    "enterValidAge": "Enter valid age",
+    "epfContributor": "EPF Contributor",
+    "etfContributor": "ETF Contributor",
+    "ifOtherDescribe": "If Other, describe",
+    "correctionReasonMinChars":
+        "Please provide a valid correction reason (min 5 chars)",
+    "householdRemovedClientRetained":
+        "Household associated with this client was removed by Level 4. Client is retained per Decision C6.",
+    "selectEducation": "— Select Education —",
+    "selectVocational": "— Select Vocational —",
+    "selectStream": "— Select Stream —",
+    "selectJob": "— Select Job —",
+    "noTeamAvailableInGn": "No team available in this GN division.",
+    "targetTeam": "Target Team",
+    "retry": "Retry",
+    "currentVersionLabel": "Current: v{version}",
+    "checkingForUpdates": "Checking for updates…",
+    "latestVersionNotice": "You're on the latest version!",
+    "versionAvailable": "v{version} available",
+    "appearanceSection": "Appearance",
+    "accountSection": "Account",
+    "appSection": "App",
+    "noHousesInAreaTitle": "No houses in this area",
+    "noHousesInAreaSubtitle": "Download area data to begin field work.",
+    "enterValidCount": "Enter valid count",
+    "householdIdLabel": "Household ID",
+    "welfareAndSpecialStatus": "Welfare & Special Status",
+    "databaseError": "Database error: {error}",
+    "failedToSwitchArea": "Failed to switch area: {error}",
+    "ageRequired": "Age is required",
+    "futureHopes": "Future Hopes",
+    "highestEducation": "Highest Education",
+    "highestVocational": "Highest Vocational Qualification",
+    "houseDetails": "House Details",
+    "interestedJob": "Interested Job",
+    "interestedStream": "Interested Vocational Stream",
+    "whatsappNumber": "WhatsApp Number",
+    "error_server": "Server error. Please try again.",
+    "error_rate_limit":
+        "Too many requests. Please wait a moment and try again.",
+    "error_upgrade_required": "App update required. Please update the app.",
+    "auth_no_refresh_token": "Your session has ended. Please sign in again.",
+    "errors_auth_platform_locked":
+        "The platform is currently locked. Please contact your administrator.",
+    "errors_sync_download_failed":
+        "Failed to download area data. Check network.",
+    "initialPasswordExpired":
+        "Initial password has expired. Please contact your administrator to reset.",
+    "accountLockedMinutes":
+        "Account temporarily locked due to failed attempts. Try again in {mins} minutes.",
+    "connectionFailedCheckNetwork": "Connection failed. Please check network.",
+    "failedToUpdatePassword": "Failed to update password. Try again.",
+    "mobileRoleRestricted":
+        "This role is web-only and does not have mobile app access.",
+    "genericErrorTryAgain": "An error occurred. Please try again.",
+    "unexpectedErrorTryAgain":
+        "An unexpected error occurred. Please try again.",
+    "syncCompleted": "Sync completed",
+    "syncPaused": "Sync paused",
+    "syncDeviceOffline": "Device is offline.",
+    "syncThrottledRetrying": "Sync throttled. Retrying shortly.",
+    "syncAllUpToDate": "All records are up to date.",
+    "syncUpdateRequired": "App update required (HTTP 426).",
+    "syncAccountDeactivated": "Account deactivated. Contact your admin.",
+    "syncThrottledPaused": "Sync throttled or paused. Records safe locally.",
+    "syncPausedRecordsSafe": "Sync paused. Records safe locally.",
+    "syncedRecordOne": "Synced 1 record",
+    "syncedRecordMany": "Synced {count} records",
+    "syncRejectedSuffix": " ({count} rejected)",
+    "syncFailedSuffix": " ({count} failed)",
+    "syncRecordsFailedRetry": "{count} record(s) failed. Will retry.",
+    "enterValidEmail": "Please enter a valid email address",
+    "codeMustBeSixDigits": "Code must be 6 digits",
+    "enterCodeSentTo": "Enter the 6-digit code sent to {email}",
+    "emailCooldownWait":
+        "Please wait {secs} seconds before requesting a new code.",
+    "emailAlreadyInUse":
+        "This email address is already in use by another account.",
+    "tooManyIncorrectAttempts":
+        "Too many incorrect attempts. Please request a new code.",
+    "verificationCodeExpired":
+        "Verification code has expired. Please request a new code.",
+    "incorrectCodeRemaining":
+        "Incorrect verification code. {remaining} attempts remaining.",
+    "incorrectCodeTryAgain": "Incorrect verification code. Please try again.",
+    "enterCurrentPassword": "Please enter your current password",
+    "passwordRequirementsHint":
+        "Min 8 chars · uppercase · number · special character",
+    "passwordRequirementsNotMet": "Password does not meet requirements",
+    "passwordMinEightChars": "Password must be at least 8 characters",
+    "enterGrsIdOrEmail": "Please enter your GRS ID or Email",
+    "pleaseEnterPassword": "Please enter your password",
+    "loginSystemName": "Global Research & Survey System",
+    "loginProgramName": "Global Research & Survey Program",
+    "createdPoweredByZyntrix": "Created & Powered by Zyntrix Systems",
+    "poweredByZyntrix": "Powered by Zyntrix Systems",
+    "zyntrixTagline": "Where Data Becomes Decisions",
+    "zyntrixAbout":
+        "Designed and engineered by Zyntrix Systems for the National Door-to-Door Enumeration and Skills Survey System.",
+    "splashNationalEnumeration": "NATIONAL FIELD ENUMERATION",
+    "splashTitle": "Global Research & Survey",
+    "splashSubtitle": "Door-to-Door Census & Field Operations",
+    "splashSecuring": "Securing local workspace...",
+    "splashEncryption": "256-Bit Encrypted • Air-Gapped Ready",
+    "splashDepartment": "Department of Census & Household Statistics",
+    "requiredVersion": "Required: v{version}",
+    "lockLevelGn": "GN Division",
+    "lockLevelDs": "DS Division",
+    "lockLevelDistrict": "District",
+    "lockLevelPlatform": "Platform",
+    "offlineBannerMessage":
+        "Offline Mode • Records saved locally and will sync when back online.",
+    "onlineLabel": "Online",
+    "offlineModeLabel": "Offline Mode",
+    "targetAgeRange": "Target (18-35): {female}F / {male}M",
+    "specialNeedsTag": "Special Needs",
+    "samurdhiTag": "Samurdhi",
+    "aswesumaTag": "Aswesuma",
+    "noBeneficiariesYet": "No beneficiaries recorded yet.",
+    "ageGenderLine": "Age {age} · {gender}",
+    "ageYearsGender": "{age} yrs • {gender}",
+    "houseNoLabel": "House #{houseNo}",
+    "noRecordsForFilter": "No records for \"{filter}\"",
+    "reasonLabel": "Reason: {reason}",
+    "serverRejectionDialogBody":
+        "Server rejection reason:\n\n{reason}\n\nFix the errors and resubmit.",
+    "validationFailed": "Validation failed",
+    "noGnDivisionAssignedError": "User has no assigned GN division.",
+    "settingsClose": "Close",
+    "settingsIdLine": "ID: {userCode}",
+    "teamMemberDefaultName": "Team Member",
+    "teamCredentialsTitle": "GRS Team Member Credentials:",
+    "credentialName": "Name",
+    "credentialUserId": "User ID",
+    "credentialInitialPassword": "Initial Password",
+    "credentialPassword": "Password",
+    "credentialGrsAccount": "GRS Account",
+    "teamMemberIdRole": "ID: {userCode}  •  Role: {role}",
+    "fullNameExample": "e.g. Kasun Silva",
+    "recordsCount": "{count} Records",
+    "idLine": "ID: {userCode}",
+    "failedToCalculateProgress": "Failed to calculate progress: {error}",
+    "correctClientRecord": "Correct Client Record",
+    "onlineRequiredForCorrection":
+        "Online connection required to submit official supervisor corrections.",
+    "serverUnreachableCached":
+        "Server unreachable: showing cached device records.",
+    "failedToLoadRecords": "Failed to load records: {error}",
+    "noticeWithCode": "Notice: {code}",
+    "nameRequired": "Name is required",
+    "unnamedClient": "Unnamed",
+    "epfBadge": "EPF",
+    "etfBadge": "ETF",
+    "verifiedEmailHint": "Verified account email",
+    "apiError_VALIDATION_FAILED":
+        "Some details are invalid. Please check and try again.",
+    "apiError_FORBIDDEN_SCOPE": "You do not have access to this area.",
+    "apiError_OUT_OF_SCOPE_GN": "This record is outside your GN division.",
+    "apiError_OUT_OF_SCOPE_DS": "This record is outside your DS division.",
+    "apiError_OUT_OF_SCOPE_DISTRICT": "This record is outside your district.",
+    "apiError_OUT_OF_SCOPE_TEAM": "This record is not assigned to your team.",
+    "apiError_GN_NOT_FOUND": "GN division not found.",
+    "apiError_TEAM_NOT_FOUND": "Team not found.",
+    "apiError_USER_NOT_FOUND": "User not found.",
+    "apiError_HOUSEHOLD_NOT_FOUND": "Household not found.",
+    "apiError_CLIENT_NOT_FOUND": "Beneficiary record not found.",
+    "apiError_FORBIDDEN_FIELD":
+        "You can only update your GN office secretary contact details.",
+    "apiError_TEAM_ALREADY_HAS_LEADER": "This team already has a leader.",
+    "apiError_GN_ALREADY_HAS_LEADER": "This GN division already has a leader.",
+    "apiError_INVALID_PHONE_NUMBER": "Invalid phone number.",
+    "apiError_INVALID_WHATSAPP": "Invalid WhatsApp number.",
+    "apiError_INVALID_AGE": "Age must be between 18 and 35.",
+    "apiError_INVALID_GENDER": "Invalid gender value.",
+    "apiError_INVALID_LOOKUP":
+        "An option you selected is no longer valid. Please select again.",
+    "apiError_CONSENT_REQUIRED":
+        "Consent is required before recording a beneficiary.",
+    "apiError_LOCKED_RECORD": "This record is locked and cannot be edited.",
+    "apiError_LOCKED_HOUSEHOLD":
+        "This household is locked after sync and cannot be deleted.",
+    "apiError_HOUSEHOLD_HAS_CLIENTS":
+        "This household has beneficiary records and cannot be deleted.",
+    "apiError_DUPLICATE_HOUSE_NUMBER":
+        "This house number already exists in this GN division.",
+    "apiError_INVALID_HOUSE_NO": "House number is required.",
+    "apiError_HOUSE_CLAIM_CONFLICT":
+        "Another team member already claimed one of these houses.",
+    "apiError_TOO_MANY_HOUSES": "You can assign at most 200 houses at a time.",
+    "apiError_EMPTY_HOUSE_LIST": "Select at least one house.",
+    "apiError_HOUSE_NOT_IN_TEAM": "This house is not assigned to your team.",
+    "apiError_RECORD_OWNED_BY_ANOTHER_USER":
+        "This record belongs to another user.",
+    "apiError_RACE_CONFLICT":
+        "This record changed on the server. Please sync and try again.",
+    "apiError_DUPLICATE_IN_BATCH":
+        "Duplicate records found in the same upload.",
+    "validation_invalid": "Invalid value",
+    "validation_empty": "This field is required",
+    "validation_whitespace_only": "Cannot be only spaces",
+    "validation_too_short": "Too short",
+    "validation_too_long": "Too long",
+    "validation_digits_only": "Cannot contain only digits",
+    "validation_no_letter": "Must contain at least one letter",
+    "validation_non_integer": "Enter a whole number",
+    "validation_negative": "Cannot be negative",
+    "validation_below_min": "Value is too small",
+    "validation_above_max": "Value is too large",
+    "validation_must_be_F_or_M": "Select female or male",
+    "validation_invalid_enum": "Invalid selection",
+    "validation_non_numeric": "Digits only",
+    "validation_non_digit": "Digits only",
+    "validation_wrong_length": "Incorrect length",
+    "validation_wrong_prefix": "Incorrect prefix",
+    "validation_invalid_sl_format": "Enter a valid Sri Lankan phone number",
+    "validation_invalid_whatsapp_format": "Enter a valid WhatsApp number",
+    "validation_bad_format": "Invalid format",
+    "validation_out_of_range": "Value is out of range",
+    "validation_min_greater_than_max": "Minimum cannot be greater than maximum",
+    "validation_unknown_code": "Unknown option selected",
+    "validation_duplicates_not_allowed": "Duplicate selections are not allowed",
+    "validation_common_password":
+        "This password is too common. Choose a stronger one.",
+    "noHouseholdsDownloadFirst":
+        "No households found. Please download area data first.",
+    "doorToDoorCampaign": "Door-to-Door Skills Campaign",
+    "gender": "Gender",
+    "auth_invalid_credentials": "Invalid user code, email, or password",
+    "errors_auth_invalid_token":
+        "Your session has ended. Please sign in again.",
+    "errors_auth_account_locked":
+        "Account temporarily locked due to failed attempts",
+    "errors_auth_deactivated":
+        "Your account has been deactivated. Contact your administrator.",
+    "errors_auth_initial_password_expired":
+        "Initial password has expired. Please contact your administrator to reset.",
+    "errors_auth_mobile_restricted":
+        "This role is web-only and does not have mobile app access.",
+    "apiError_ACCOUNT_DEACTIVATED":
+        "Your account has been deactivated. Contact your administrator.",
+    "apiError_PASSWORD_EXPIRED":
+        "Initial password has expired. Please contact your administrator to reset.",
+    "apiError_ACCOUNT_LOCKED":
+        "Account temporarily locked due to failed attempts",
+    "apiError_MOBILE_ACCESS_RESTRICTED":
+        "This role is web-only and does not have mobile app access.",
+    "apiError_PLATFORM_LOCKED":
+        "The platform is currently locked. Please contact your administrator.",
+    "apiError_AUTH_INVALID": "Invalid user code, email, or password",
+    "apiError_EMAIL_ALREADY_IN_USE":
+        "This email address is already in use by another account.",
+    "apiError_TOO_MANY_ATTEMPTS":
+        "Too many incorrect attempts. Please request a new code.",
+    "apiError_CODE_EXPIRED_OR_NOT_FOUND":
+        "Verification code has expired. Please request a new code.",
+    "apiError_INVALID_CODE": "Incorrect verification code. Please try again.",
+    "apiError_SCOPE_RESTRICTED": "You do not have access to this area.",
+    "apiError_OUT_OF_SCOPE": "You do not have access to this area.",
+    "apiError_OUT_OF_SCOPE_HOUSEHOLD":
+        "This record is not assigned to your team.",
+    "apiError_OUT_OF_SCOPE_RECORD": "This record is not assigned to your team.",
+    "apiError_TEAM_MEMBER_LIMIT_EXCEEDED":
+        "Team member limit reached. Cannot add more members.",
+    "apiError_INVALID_PHONE": "Invalid phone number.",
+    "apiError_INVALID_NAME": "Name is required",
+    "apiError_RECORD_LOCKED": "This record is locked and cannot be edited.",
+    "apiError_HOUSEHOLD_DELETED":
+        "Household associated with this client was removed by Level 4. Client is retained per Decision C6.",
+    "validation_less_than_8_chars": "Password must be at least 8 characters",
+    "pleaseUpdateApp": "Please update the app.",
+    "apiError_CANNOT_ASSIGN_HOUSES": "These houses cannot be assigned.",
+    "apiError_CANNOT_CREATE_HOUSEHOLD": "You cannot create a household here.",
+    "apiError_CANNOT_REASSIGN_HOUSE": "This house cannot be reassigned.",
+    "apiError_CANNOT_UNASSIGN_HOUSE": "This house cannot be unassigned.",
+    "apiError_INVALID_CLIENT_ID": "Invalid beneficiary record ID.",
+    "apiError_INVALID_HOUSEHOLD_ID": "Invalid household ID.",
+    "apiError_INVALID_ID": "Invalid identifier.",
+    "apiError_INVALID_DISTRICT_HIERARCHY":
+        "The selected area does not match your assignment.",
+    "apiError_MISSING_GN_ID": "GN division is required.",
+    "apiError_RECORD_DELETED": "This record was deleted on the server.",
+    "apiError_ROLE_UNAUTHORIZED": "Your role is not allowed to do this.",
+    "apiError_P2002": "This record already exists.",
+    "apiError_HOUSEHOLD_OUT_OF_SCOPE":
+        "This record is not assigned to your team.",
+    "apiError_INVALID_EDU_CODE":
+        "An option you selected is no longer valid. Please select again.",
+    "apiError_INVALID_FUTURE_HOPES":
+        "An option you selected is no longer valid. Please select again.",
+    "apiError_INVALID_INFO_PROVIDED_BY":
+        "An option you selected is no longer valid. Please select again.",
+    "apiError_INVALID_DS_HIERARCHY":
+        "The selected area does not match your assignment.",
+    "apiError_INVALID_TEAM_HIERARCHY":
+        "The selected area does not match your assignment.",
+    "apiError_TEAM_GN_MISMATCH":
+        "The selected area does not match your assignment.",
   };
 
   static const Map<String, String> si = {
@@ -786,6 +1091,319 @@ class AppTranslations {
     "platformLockedTitle": "ප්‍රවේශය අත්හිටුවා ඇත",
     "platformLockedMessage":
         "{scope} පද්ධති පරිපාලක විසින් තාවකාලිකව අගුළු දමා ඇත. කරුණාකර ඔබගේ අධීක්ෂකවරයා අමතන්න.",
+    "changeEmailButton": "ඊමේල් වෙනස් කරන්න",
+    "ageOutOfRange":
+        "වයස අවුරුදු 18 ත් 35 ත් අතර විය යුතුය. මෙම සීමාවෙන් පිටත දත්ත සටහන් කළ නොහැක.",
+    "nonBeneficiary": "ප්‍රතිලාභී නොවන",
+    "proceedToBeneficiaryForm": "ප්‍රතිලාභී පෝරමය වෙත ඉදිරියට යන්න",
+    "selectLevelHint": "මට්ටම තෝරන්න",
+    "selectStreamHint": "ක්ෂේත්‍රය තෝරන්න",
+    "selectRoleHint": "කාර්යභාරය තෝරන්න",
+    "enterValidAge": "වලංගු වයසක් ඇතුළත් කරන්න",
+    "epfContributor": "සේ.අ.අ. දායකයා",
+    "etfContributor": "සේ.සේ.භා. දායකයා",
+    "ifOtherDescribe": "වෙනත් නම්, විස්තර කරන්න",
+    "correctionReasonMinChars":
+        "කරුණාකර වලංගු සංශෝධන හේතුවක් ලබා දෙන්න (අවම අකුරු 5)",
+    "householdRemovedClientRetained":
+        "මෙම සේවාලාභියාට අදාළ නිවස 4 වන මට්ටම මඟින් ඉවත් කර ඇත. තීරණය C6 අනුව සේවාලාභියා රඳවා ගනු ලැබේ.",
+    "selectEducation": "— අධ්‍යාපන මට්ටම තෝරන්න —",
+    "selectVocational": "— වෘත්තීය මට්ටම තෝරන්න —",
+    "selectStream": "— ක්ෂේත්‍රය තෝරන්න —",
+    "selectJob": "— රැකියාව තෝරන්න —",
+    "noTeamAvailableInGn": "මෙම වසමේ කණ්ඩායමක් නොමැත.",
+    "targetTeam": "ඉලක්කගත කණ්ඩායම",
+    "retry": "නැවත උත්සාහ කරන්න",
+    "currentVersionLabel": "වත්මන්: v{version}",
+    "checkingForUpdates": "යාවත්කාලීන පරීක්ෂා කරමින්…",
+    "latestVersionNotice": "ඔබ නවතම අනුවාදය භාවිතා කරයි!",
+    "versionAvailable": "v{version} ලබා ගත හැකිය",
+    "appearanceSection": "පෙනුම",
+    "accountSection": "ගිණුම",
+    "appSection": "යෙදුම",
+    "noHousesInAreaTitle": "මෙම ප්‍රදේශයේ නිවාස නොමැත",
+    "noHousesInAreaSubtitle":
+        "ක්ෂේත්‍ර කටයුතු ආරම්භ කිරීමට ප්‍රදේශ දත්ත බාගන්න.",
+    "enterValidCount": "වලංගු ගණනක් ඇතුළත් කරන්න",
+    "householdIdLabel": "නිවාස අංකය (ID)",
+    "welfareAndSpecialStatus": "සුබසාධන සහ විශේෂ තත්ත්වය",
+    "databaseError": "දත්ත සමුදායේ දෝෂයකි: {error}",
+    "failedToSwitchArea": "ප්‍රදේශය මාරු කිරීම අසාර්ථක විය: {error}",
+    "ageRequired": "වයස අවශ්‍යයි",
+    "futureHopes": "අනාගත බලාපොරොත්තු",
+    "highestEducation": "ඉහළම අධ්‍යාපන සුදුසුකම",
+    "highestVocational": "ඉහළම වෘත්තීය සුදුසුකම",
+    "houseDetails": "නිවසේ විස්තර",
+    "interestedJob": "කැමති රැකියාව",
+    "interestedStream": "කැමති වෘත්තීය ක්ෂේත්‍රය",
+    "whatsappNumber": "WhatsApp අංකය",
+    "error_server": "සේවාදායක දෝෂයකි. කරුණාකර නැවත උත්සාහ කරන්න.",
+    "error_rate_limit": "ඉල්ලීම් වැඩියි. මොහොතක් රැඳී සිට නැවත උත්සාහ කරන්න.",
+    "error_upgrade_required":
+        "යෙදුම යාවත්කාලීන කිරීම අවශ්‍යයි. කරුණාකර යෙදුම යාවත්කාලීන කරන්න.",
+    "auth_no_refresh_token": "ඔබේ සැසිය අවසන් විය. කරුණාකර නැවත පිවිසෙන්න.",
+    "errors_auth_platform_locked":
+        "වේදිකාව දැනට අගුළු දමා ඇත. කරුණාකර ඔබේ පරිපාලක අමතන්න.",
+    "errors_sync_download_failed":
+        "ප්‍රදේශ දත්ත බාගැනීම අසාර්ථකයි. ජාලය පරීක්ෂා කරන්න.",
+    "initialPasswordExpired":
+        "ආරම්භක මුරපදය කල් ඉකුත් වී ඇත. යළි සැකසීමට කරුණාකර ඔබේ පරිපාලක අමතන්න.",
+    "accountLockedMinutes":
+        "අසාර්ථක උත්සාහ නිසා ගිණුම තාවකාලිකව අගුළු දමා ඇත. විනාඩි {mins} කින් නැවත උත්සාහ කරන්න.",
+    "connectionFailedCheckNetwork":
+        "සම්බන්ධතාව අසාර්ථකයි. කරුණාකර ජාලය පරීක්ෂා කරන්න.",
+    "failedToUpdatePassword":
+        "මුරපදය යාවත්කාලීන කිරීම අසාර්ථකයි. නැවත උත්සාහ කරන්න.",
+    "mobileRoleRestricted":
+        "මෙම භූමිකාව වෙබ් පමණක් වන අතර ජංගම යෙදුම් ප්‍රවේශය නොමැත.",
+    "genericErrorTryAgain": "දෝෂයක් සිදු විය. කරුණාකර නැවත උත්සාහ කරන්න.",
+    "unexpectedErrorTryAgain":
+        "අනපේක්ෂිත දෝෂයක් සිදු විය. කරුණාකර නැවත උත්සාහ කරන්න.",
+    "syncCompleted": "සමමුහුර්තකරණය සම්පූර්ණයි",
+    "syncPaused": "සමමුහුර්තකරණය නවතා ඇත",
+    "syncDeviceOffline": "උපාංගය නොබැඳි ය.",
+    "syncThrottledRetrying":
+        "සමමුහුර්තකරණය සීමා කර ඇත. ටික වේලාවකින් නැවත උත්සාහ කෙරේ.",
+    "syncAllUpToDate": "සියලුම වාර්තා යාවත්කාලීනයි.",
+    "syncUpdateRequired": "යෙදුම යාවත්කාලීන කිරීම අවශ්‍යයි (HTTP 426).",
+    "syncAccountDeactivated": "ගිණුම අක්‍රිය කර ඇත. ඔබේ පරිපාලක අමතන්න.",
+    "syncThrottledPaused":
+        "සමමුහුර්තකරණය සීමා කර හෝ නවතා ඇත. වාර්තා උපාංගයේ ආරක්ෂිතයි.",
+    "syncPausedRecordsSafe": "සමමුහුර්තකරණය නවතා ඇත. වාර්තා උපාංගයේ ආරක්ෂිතයි.",
+    "syncedRecordOne": "වාර්තා 1ක් සමමුහුර්ත කළා",
+    "syncedRecordMany": "වාර්තා {count}ක් සමමුහුර්ත කළා",
+    "syncRejectedSuffix": " (ප්‍රතික්ෂේප {count})",
+    "syncFailedSuffix": " (අසාර්ථක {count})",
+    "syncRecordsFailedRetry": "වාර්තා {count}ක් අසාර්ථකයි. නැවත උත්සාහ කෙරේ.",
+    "enterValidEmail": "කරුණාකර වලංගු ඊමේල් ලිපිනයක් ඇතුළත් කරන්න",
+    "codeMustBeSixDigits": "කේතය ඉලක්කම් 6ක් විය යුතුය",
+    "enterCodeSentTo": "{email} වෙත යැවූ ඉලක්කම් 6 කේතය ඇතුළත් කරන්න",
+    "emailCooldownWait":
+        "නව කේතයක් ඉල්ලීමට පෙර කරුණාකර තත්පර {secs}ක් රැඳී සිටින්න.",
+    "emailAlreadyInUse":
+        "මෙම ඊමේල් ලිපිනය වෙනත් ගිණුමක් විසින් දැනටමත් භාවිත කරයි.",
+    "tooManyIncorrectAttempts":
+        "වැරදි උත්සාහ වැඩියි. කරුණාකර නව කේතයක් ඉල්ලන්න.",
+    "verificationCodeExpired":
+        "සත්‍යාපන කේතය කල් ඉකුත් වී ඇත. කරුණාකර නව කේතයක් ඉල්ලන්න.",
+    "incorrectCodeRemaining":
+        "සත්‍යාපන කේතය වැරදියි. තවත් උත්සාහ {remaining}ක් ඉතිරිව ඇත.",
+    "incorrectCodeTryAgain":
+        "සත්‍යාපන කේතය වැරදියි. කරුණාකර නැවත උත්සාහ කරන්න.",
+    "enterCurrentPassword": "කරුණාකර ඔබේ වත්මන් මුරපදය ඇතුළත් කරන්න",
+    "passwordRequirementsHint":
+        "අවම අක්ෂර 8ක් · ලොකු අකුරක් · ඉලක්කමක් · විශේෂ අක්ෂරයක්",
+    "passwordRequirementsNotMet": "මුරපදය අවශ්‍යතා සපුරන්නේ නැත",
+    "passwordMinEightChars": "මුරපදය අවම වශයෙන් අක්ෂර 8ක් විය යුතුය",
+    "enterGrsIdOrEmail": "කරුණාකර ඔබේ GRS හැඳුනුම්පත හෝ ඊමේල් ඇතුළත් කරන්න",
+    "pleaseEnterPassword": "කරුණාකර ඔබේ මුරපදය ඇතුළත් කරන්න",
+    "loginSystemName": "ගෝලීය පර්යේෂණ සහ සමීක්ෂණ පද්ධතිය",
+    "loginProgramName": "ගෝලීය පර්යේෂණ සහ සමීක්ෂණ වැඩසටහන",
+    "createdPoweredByZyntrix": "Zyntrix Systems විසින් නිර්මාණය කර බලගන්වන ලදී",
+    "poweredByZyntrix": "Zyntrix Systems විසින් බලගන්වන ලදී",
+    "zyntrixTagline": "දත්ත තීරණ බවට පත්වන තැන",
+    "zyntrixAbout":
+        "ජාතික ගෙපිළිවෙළින් ගණන් කිරීම සහ කුසලතා සමීක්ෂණ පද්ධතිය සඳහා Zyntrix Systems විසින් නිර්මාණය කර ඉංජිනේරුකරණය කරන ලදී.",
+    "splashNationalEnumeration": "ජාතික ක්ෂේත්‍ර ගණන් කිරීම",
+    "splashTitle": "ගෝලීය පර්යේෂණ සහ සමීක්ෂණ",
+    "splashSubtitle": "ගෙපිළිවෙළින් සංගණනය සහ ක්ෂේත්‍ර මෙහෙයුම්",
+    "splashSecuring": "දේශීය වැඩ අවකාශය ආරක්ෂා කරමින්...",
+    "splashEncryption": "බිට් 256 සංකේතනය • නොබැඳි සූදානම",
+    "splashDepartment": "සංගණන හා ගෘහ සංඛ්‍යාලේඛන දෙපාර්තමේන්තුව",
+    "requiredVersion": "අවශ්‍ය: v{version}",
+    "lockLevelGn": "ග්‍රාම නිලධාරී කොට්ඨාශය",
+    "lockLevelDs": "ප්‍රාදේශීය ලේකම් කොට්ඨාශය",
+    "lockLevelDistrict": "දිස්ත්‍රික්කය",
+    "lockLevelPlatform": "වේදිකාව",
+    "offlineBannerMessage":
+        "නොබැඳි මාදිලිය • වාර්තා උපාංගයේ සුරකින අතර නැවත සබැඳූ විට සමමුහුර්ත වේ.",
+    "onlineLabel": "සබැඳි",
+    "offlineModeLabel": "නොබැඳි මාදිලිය",
+    "targetAgeRange": "ඉලක්කය (18-35): ස්ත්‍රී {female} / පුරුෂ {male}",
+    "specialNeedsTag": "විශේෂ අවශ්‍යතා",
+    "samurdhiTag": "සමෘද්ධි",
+    "aswesumaTag": "අස්වැසුම",
+    "noBeneficiariesYet": "තවම ප්‍රතිලාභීන් සටහන් කර නැත.",
+    "ageGenderLine": "වයස {age} · {gender}",
+    "ageYearsGender": "අවු. {age} • {gender}",
+    "houseNoLabel": "නිවස #{houseNo}",
+    "noRecordsForFilter": "\"{filter}\" සඳහා වාර්තා නැත",
+    "reasonLabel": "හේතුව: {reason}",
+    "serverRejectionDialogBody":
+        "සේවාදායකය ප්‍රතික්ෂේප කළ හේතුව:\n\n{reason}\n\nදෝෂ නිවැරදි කර නැවත ඉදිරිපත් කරන්න.",
+    "validationFailed": "වලංගුකරණය අසාර්ථකයි",
+    "noGnDivisionAssignedError":
+        "පරිශීලකයාට ග්‍රාම නිලධාරී කොට්ඨාශයක් පවරා නැත.",
+    "settingsClose": "වසන්න",
+    "settingsIdLine": "හැඳුනුම්: {userCode}",
+    "teamMemberDefaultName": "කණ්ඩායම් සාමාජික",
+    "teamCredentialsTitle": "GRS කණ්ඩායම් සාමාජික ප්‍රවේශ තොරතුරු:",
+    "credentialName": "නම",
+    "credentialUserId": "පරිශීලක අංකය",
+    "credentialInitialPassword": "ආරම්භක මුරපදය",
+    "credentialPassword": "මුරපදය",
+    "credentialGrsAccount": "GRS ගිණුම",
+    "teamMemberIdRole": "හැඳුනුම්: {userCode}  •  භූමිකාව: {role}",
+    "fullNameExample": "උදා: කසුන් සිල්වා",
+    "recordsCount": "වාර්තා {count}",
+    "idLine": "හැඳුනුම්: {userCode}",
+    "failedToCalculateProgress": "ප්‍රගතිය ගණනය කිරීම අසාර්ථකයි: {error}",
+    "correctClientRecord": "ප්‍රතිලාභී වාර්තාව නිවැරදි කරන්න",
+    "onlineRequiredForCorrection":
+        "අධීක්ෂක නිල නිවැරදි කිරීම් ඉදිරිපත් කිරීමට අන්තර්ජාල සම්බන්ධතාවක් අවශ්‍යයි.",
+    "serverUnreachableCached":
+        "සේවාදායකයට ළඟා විය නොහැක: උපාංගයේ ගබඩා කළ වාර්තා පෙන්වයි.",
+    "failedToLoadRecords": "වාර්තා පූරණය අසාර්ථකයි: {error}",
+    "noticeWithCode": "දැනුම්දීම: {code}",
+    "nameRequired": "නම අවශ්‍යයි",
+    "unnamedClient": "නමක් නැත",
+    "epfBadge": "EPF",
+    "etfBadge": "ETF",
+    "verifiedEmailHint": "සත්‍යාපිත ගිණුම් ඊමේලය",
+    "apiError_VALIDATION_FAILED":
+        "සමහර තොරතුරු වලංගු නැත. කරුණාකර පරීක්ෂා කර නැවත උත්සාහ කරන්න.",
+    "apiError_FORBIDDEN_SCOPE": "ඔබට මෙම ප්‍රදේශයට ප්‍රවේශය නොමැත.",
+    "apiError_OUT_OF_SCOPE_GN":
+        "මෙම වාර්තාව ඔබේ ග්‍රාම නිලධාරී කොට්ඨාශයෙන් පිටත ය.",
+    "apiError_OUT_OF_SCOPE_DS":
+        "මෙම වාර්තාව ඔබේ ප්‍රාදේශීය ලේකම් කොට්ඨාශයෙන් පිටත ය.",
+    "apiError_OUT_OF_SCOPE_DISTRICT":
+        "මෙම වාර්තාව ඔබේ දිස්ත්‍රික්කයෙන් පිටත ය.",
+    "apiError_OUT_OF_SCOPE_TEAM": "මෙම වාර්තාව ඔබේ කණ්ඩායමට පවරා නැත.",
+    "apiError_GN_NOT_FOUND": "ග්‍රාම නිලධාරී කොට්ඨාශය හමු නොවීය.",
+    "apiError_TEAM_NOT_FOUND": "කණ්ඩායම හමු නොවීය.",
+    "apiError_USER_NOT_FOUND": "පරිශීලකයා හමු නොවීය.",
+    "apiError_HOUSEHOLD_NOT_FOUND": "නිවස හමු නොවීය.",
+    "apiError_CLIENT_NOT_FOUND": "ප්‍රතිලාභී වාර්තාව හමු නොවීය.",
+    "apiError_FORBIDDEN_FIELD":
+        "ඔබට යාවත්කාලීන කළ හැක්කේ ග්‍රාම නිලධාරී කාර්යාල ලේකම්වරයාගේ සම්බන්ධතා තොරතුරු පමණි.",
+    "apiError_TEAM_ALREADY_HAS_LEADER": "මෙම කණ්ඩායමට දැනටමත් නායකයෙකු සිටී.",
+    "apiError_GN_ALREADY_HAS_LEADER":
+        "මෙම ග්‍රාම නිලධාරී කොට්ඨාශයට දැනටමත් නායකයෙකු සිටී.",
+    "apiError_INVALID_PHONE_NUMBER": "දුරකථන අංකය වලංගු නැත.",
+    "apiError_INVALID_WHATSAPP": "WhatsApp අංකය වලංගු නැත.",
+    "apiError_INVALID_AGE": "වයස 18 සහ 35 අතර විය යුතුය.",
+    "apiError_INVALID_GENDER": "ස්ත්‍රී/පුරුෂ භාවය වලංගු නැත.",
+    "apiError_INVALID_LOOKUP":
+        "ඔබ තෝරාගත් විකල්පයක් තවදුරටත් වලංගු නැත. කරුණාකර නැවත තෝරන්න.",
+    "apiError_CONSENT_REQUIRED":
+        "ප්‍රතිලාභියෙකු සටහන් කිරීමට පෙර කැමැත්ත අවශ්‍යයි.",
+    "apiError_LOCKED_RECORD":
+        "මෙම වාර්තාව අගුළු දමා ඇති අතර සංස්කරණය කළ නොහැක.",
+    "apiError_LOCKED_HOUSEHOLD":
+        "සමමුහුර්ත කිරීමෙන් පසු මෙම නිවස අගුළු දමා ඇති අතර මකා දැමිය නොහැක.",
+    "apiError_HOUSEHOLD_HAS_CLIENTS":
+        "මෙම නිවසට ප්‍රතිලාභී වාර්තා ඇති බැවින් මකා දැමිය නොහැක.",
+    "apiError_DUPLICATE_HOUSE_NUMBER":
+        "මෙම නිවස් අංකය මෙම ග්‍රාම නිලධාරී කොට්ඨාශයේ දැනටමත් පවතී.",
+    "apiError_INVALID_HOUSE_NO": "නිවස් අංකය අවශ්‍යයි.",
+    "apiError_HOUSE_CLAIM_CONFLICT":
+        "මෙම නිවාසවලින් එකක් වෙනත් කණ්ඩායම් සාමාජිකයෙකු දැනටමත් තෝරාගෙන ඇත.",
+    "apiError_TOO_MANY_HOUSES": "එකවර නිවාස 200ක් දක්වා පමණක් පැවරිය හැක.",
+    "apiError_EMPTY_HOUSE_LIST": "අවම වශයෙන් නිවසක් තෝරන්න.",
+    "apiError_HOUSE_NOT_IN_TEAM": "මෙම නිවස ඔබේ කණ්ඩායමට පවරා නැත.",
+    "apiError_RECORD_OWNED_BY_ANOTHER_USER":
+        "මෙම වාර්තාව වෙනත් පරිශීලකයෙකුට අයත් ය.",
+    "apiError_RACE_CONFLICT":
+        "මෙම වාර්තාව සේවාදායකයේ වෙනස් වී ඇත. කරුණාකර සමමුහුර්ත කර නැවත උත්සාහ කරන්න.",
+    "apiError_DUPLICATE_IN_BATCH": "එකම උඩුගත කිරීමේ අනුපිටපත් වාර්තා හමු විය.",
+    "validation_invalid": "වලංගු නොවන අගයකි",
+    "validation_empty": "මෙම ක්ෂේත්‍රය අවශ්‍යයි",
+    "validation_whitespace_only": "හිස්තැන් පමණක් විය නොහැක",
+    "validation_too_short": "ඉතා කෙටියි",
+    "validation_too_long": "ඉතා දිගයි",
+    "validation_digits_only": "ඉලක්කම් පමණක් අඩංගු විය නොහැක",
+    "validation_no_letter": "අවම වශයෙන් අකුරක් අඩංගු විය යුතුය",
+    "validation_non_integer": "පූර්ණ සංඛ්‍යාවක් ඇතුළත් කරන්න",
+    "validation_negative": "සෘණ අගයක් විය නොහැක",
+    "validation_below_min": "අගය ඉතා කුඩායි",
+    "validation_above_max": "අගය ඉතා විශාලයි",
+    "validation_must_be_F_or_M": "ස්ත්‍රී හෝ පුරුෂ තෝරන්න",
+    "validation_invalid_enum": "වලංගු නොවන තේරීමකි",
+    "validation_non_numeric": "ඉලක්කම් පමණක්",
+    "validation_non_digit": "ඉලක්කම් පමණක්",
+    "validation_wrong_length": "දිග නිවැරදි නැත",
+    "validation_wrong_prefix": "ආරම්භක කොටස නිවැරදි නැත",
+    "validation_invalid_sl_format":
+        "වලංගු ශ්‍රී ලංකා දුරකථන අංකයක් ඇතුළත් කරන්න",
+    "validation_invalid_whatsapp_format": "වලංගු WhatsApp අංකයක් ඇතුළත් කරන්න",
+    "validation_bad_format": "ආකෘතිය වලංගු නැත",
+    "validation_out_of_range": "අගය සීමාවෙන් පිටත ය",
+    "validation_min_greater_than_max": "අවම අගය උපරිමයට වඩා වැඩි විය නොහැක",
+    "validation_unknown_code": "නොදන්නා විකල්පයක් තෝරා ඇත",
+    "validation_duplicates_not_allowed": "අනුපිටපත් තේරීම් ඉඩ නොදේ",
+    "validation_common_password":
+        "මෙම මුරපදය ඉතා සාමාන්‍යයි. වඩා ශක්තිමත් එකක් තෝරන්න.",
+    "noHouseholdsDownloadFirst":
+        "නිවාස හමු නොවීය. කරුණාකර මුලින්ම ප්‍රදේශ දත්ත බාගන්න.",
+    "doorToDoorCampaign": "ගෙයින් ගෙට නිපුණතා සංගණනය",
+    "gender": "ස්ත්‍රී / පුරුෂ භාවය",
+    "auth_invalid_credentials": "පරිශීලක අංකය, ඊමේල් හෝ මුරපදය වැරදිය",
+    "errors_auth_invalid_token": "ඔබේ සැසිය අවසන් විය. කරුණාකර නැවත පිවිසෙන්න.",
+    "errors_auth_account_locked":
+        "අසාර්ථක උත්සාහයන් හේතුවෙන් ගිණුම තාවකාලිකව අත්හිටුවා ඇත",
+    "errors_auth_deactivated":
+        "ඔබගේ ගිණුම අක්‍රිය කර ඇත. කරුණාකර පරිපාලක අමතන්න.",
+    "errors_auth_initial_password_expired":
+        "ආරම්භක මුරපදය කල් ඉකුත් වී ඇත. යළි සැකසීමට කරුණාකර ඔබේ පරිපාලක අමතන්න.",
+    "errors_auth_mobile_restricted":
+        "මෙම භූමිකාව වෙබ් පමණක් වන අතර ජංගම යෙදුම් ප්‍රවේශය නොමැත.",
+    "apiError_ACCOUNT_DEACTIVATED":
+        "ඔබගේ ගිණුම අක්‍රිය කර ඇත. කරුණාකර පරිපාලක අමතන්න.",
+    "apiError_PASSWORD_EXPIRED":
+        "ආරම්භක මුරපදය කල් ඉකුත් වී ඇත. යළි සැකසීමට කරුණාකර ඔබේ පරිපාලක අමතන්න.",
+    "apiError_ACCOUNT_LOCKED":
+        "අසාර්ථක උත්සාහයන් හේතුවෙන් ගිණුම තාවකාලිකව අත්හිටුවා ඇත",
+    "apiError_MOBILE_ACCESS_RESTRICTED":
+        "මෙම භූමිකාව වෙබ් පමණක් වන අතර ජංගම යෙදුම් ප්‍රවේශය නොමැත.",
+    "apiError_PLATFORM_LOCKED":
+        "වේදිකාව දැනට අගුළු දමා ඇත. කරුණාකර ඔබේ පරිපාලක අමතන්න.",
+    "apiError_AUTH_INVALID": "පරිශීලක අංකය, ඊමේල් හෝ මුරපදය වැරදිය",
+    "apiError_EMAIL_ALREADY_IN_USE":
+        "මෙම ඊමේල් ලිපිනය වෙනත් ගිණුමක් විසින් දැනටමත් භාවිත කරයි.",
+    "apiError_TOO_MANY_ATTEMPTS":
+        "වැරදි උත්සාහ වැඩියි. කරුණාකර නව කේතයක් ඉල්ලන්න.",
+    "apiError_CODE_EXPIRED_OR_NOT_FOUND":
+        "සත්‍යාපන කේතය කල් ඉකුත් වී ඇත. කරුණාකර නව කේතයක් ඉල්ලන්න.",
+    "apiError_INVALID_CODE":
+        "සත්‍යාපන කේතය වැරදියි. කරුණාකර නැවත උත්සාහ කරන්න.",
+    "apiError_SCOPE_RESTRICTED": "ඔබට මෙම ප්‍රදේශයට ප්‍රවේශය නොමැත.",
+    "apiError_OUT_OF_SCOPE": "ඔබට මෙම ප්‍රදේශයට ප්‍රවේශය නොමැත.",
+    "apiError_OUT_OF_SCOPE_HOUSEHOLD": "මෙම වාර්තාව ඔබේ කණ්ඩායමට පවරා නැත.",
+    "apiError_OUT_OF_SCOPE_RECORD": "මෙම වාර්තාව ඔබේ කණ්ඩායමට පවරා නැත.",
+    "apiError_TEAM_MEMBER_LIMIT_EXCEEDED":
+        "කණ්ඩායමේ උපරිම සාමාජික සීමාවට ළඟා වී ඇත. තවත් සාමාජිකයින් එක් කළ නොහැක.",
+    "apiError_INVALID_PHONE": "දුරකථන අංකය වලංගු නැත.",
+    "apiError_INVALID_NAME": "නම අවශ්‍යයි",
+    "apiError_RECORD_LOCKED":
+        "මෙම වාර්තාව අගුළු දමා ඇති අතර සංස්කරණය කළ නොහැක.",
+    "apiError_HOUSEHOLD_DELETED":
+        "මෙම සේවාලාභියාට අදාළ නිවස 4 වන මට්ටම මඟින් ඉවත් කර ඇත. තීරණය C6 අනුව සේවාලාභියා රඳවා ගනු ලැබේ.",
+    "validation_less_than_8_chars": "මුරපදය අවම වශයෙන් අක්ෂර 8ක් විය යුතුය",
+    "pleaseUpdateApp": "කරුණාකර යෙදුම යාවත්කාලීන කරන්න.",
+    "apiError_CANNOT_ASSIGN_HOUSES": "මෙම නිවාස පැවරිය නොහැක.",
+    "apiError_CANNOT_CREATE_HOUSEHOLD": "ඔබට මෙහි නිවසක් සෑදිය නොහැක.",
+    "apiError_CANNOT_REASSIGN_HOUSE": "මෙම නිවස නැවත පැවරිය නොහැක.",
+    "apiError_CANNOT_UNASSIGN_HOUSE": "මෙම නිවසේ පැවරුම ඉවත් කළ නොහැක.",
+    "apiError_INVALID_CLIENT_ID": "ප්‍රතිලාභී වාර්තා හැඳුනුම අංකය වලංගු නැත.",
+    "apiError_INVALID_HOUSEHOLD_ID": "නිවස හඳුනාගැනීමේ අංකය වලංගු නැත.",
+    "apiError_INVALID_ID": "හඳුනාගැනීමේ අංකය වලංගු නැත.",
+    "apiError_INVALID_DISTRICT_HIERARCHY":
+        "තෝරාගත් ප්‍රදේශය ඔබේ පැවරුමට නොගැළපේ.",
+    "apiError_MISSING_GN_ID": "ග්‍රාම නිලධාරී කොට්ඨාශය අවශ්‍යයි.",
+    "apiError_RECORD_DELETED": "මෙම වාර්තාව සේවාදායකයේ මකා දමා ඇත.",
+    "apiError_ROLE_UNAUTHORIZED": "ඔබේ භූමිකාවට මෙය කිරීමට අවසර නැත.",
+    "apiError_P2002": "මෙම වාර්තාව දැනටමත් පවතී.",
+    "apiError_HOUSEHOLD_OUT_OF_SCOPE": "මෙම වාර්තාව ඔබේ කණ්ඩායමට පවරා නැත.",
+    "apiError_INVALID_EDU_CODE":
+        "ඔබ තෝරාගත් විකල්පයක් තවදුරටත් වලංගු නැත. කරුණාකර නැවත තෝරන්න.",
+    "apiError_INVALID_FUTURE_HOPES":
+        "ඔබ තෝරාගත් විකල්පයක් තවදුරටත් වලංගු නැත. කරුණාකර නැවත තෝරන්න.",
+    "apiError_INVALID_INFO_PROVIDED_BY":
+        "ඔබ තෝරාගත් විකල්පයක් තවදුරටත් වලංගු නැත. කරුණාකර නැවත තෝරන්න.",
+    "apiError_INVALID_DS_HIERARCHY": "තෝරාගත් ප්‍රදේශය ඔබේ පැවරුමට නොගැළපේ.",
+    "apiError_INVALID_TEAM_HIERARCHY": "තෝරාගත් ප්‍රදේශය ඔබේ පැවරුමට නොගැළපේ.",
+    "apiError_TEAM_GN_MISMATCH": "තෝරාගත් ප්‍රදේශය ඔබේ පැවරුමට නොගැළපේ.",
   };
 
   static const Map<String, String> ta = {
@@ -1186,6 +1804,344 @@ class AppTranslations {
     "platformLockedTitle": "அணுகல் நிறுத்தப்பட்டது",
     "platformLockedMessage":
         "{scope} கணினி நிர்வாகியால் தற்காலிகமாக பூட்டப்பட்டுள்ளது. உங்கள் மேற்பார்வையாளரை தொடர்பு கொள்ளவும்.",
+    "changeEmailButton": "மின்னஞ்சலை மாற்றவும்",
+    "ageOutOfRange":
+        "வயது 18 முதல் 35 வரை மட்டுமே இருக்க வேண்டும். இந்த வரம்பிற்கு வெளியே பதிவு செய்ய முடியாது.",
+    "nonBeneficiary": "பயனாளியற்றவர்",
+    "proceedToBeneficiaryForm": "பயனாளி படிவத்திற்கு தொடரவும்",
+    "selectLevelHint": "நிலையைத் தேர்ந்தெடுக்கவும்",
+    "selectStreamHint": "துறையைத் தேர்ந்தெடுக்கவும்",
+    "selectRoleHint": "பங்கைத் தேர்ந்தெடுக்கவும்",
+    "enterValidAge": "சரியான வயதை உள்ளிடவும்",
+    "epfContributor": "ஈ.பி.எஃப் பங்களிப்பாளர்",
+    "etfContributor": "ஈ.டி.எஃப் பங்களிப்பாளர்",
+    "ifOtherDescribe": "மற்றவை எனில், விவரிக்கவும்",
+    "correctionReasonMinChars":
+        "தயவுசெய்து சரியான திருத்தக் காரணத்தை வழங்கவும் (குறைந்தது 5 எழுத்துக்கள்)",
+    "householdRemovedClientRetained":
+        "இந்த பயனாளியுடன் தொடர்புடைய குடும்பம் நிலை 4 ஆல் அகற்றப்பட்டது. முடிவு C6 இன் படி பயனாளி தக்கவைக்கப்படுகிறார்.",
+    "selectEducation": "— கல்வியைத் தேர்ந்தெடுக்கவும் —",
+    "selectVocational": "— தொழிற்கல்வியைத் தேர்ந்தெடுக்கவும் —",
+    "selectStream": "— துறையைத் தேர்ந்தெடுக்கவும் —",
+    "selectJob": "— வேலையைத் தேர்ந்தெடுக்கவும் —",
+    "noTeamAvailableInGn": "இந்த கிராம அலுவலர் பிரிவில் குழு எதுவும் இல்லை.",
+    "targetTeam": "இலக்கு குழு",
+    "retry": "மீண்டும் முயற்சிக்கவும்",
+    "currentVersionLabel": "தற்போதைய: v{version}",
+    "checkingForUpdates": "புதுப்பிப்புகளைச் சரிபார்க்கிறது…",
+    "latestVersionNotice": "நீங்கள் சமீபத்திய பதிப்பில் உள்ளீர்கள்!",
+    "versionAvailable": "v{version} கிடைக்கிறது",
+    "appearanceSection": "தோற்றம்",
+    "accountSection": "கணக்கு",
+    "appSection": "பயன்பாடு",
+    "noHousesInAreaTitle": "இந்த பகுதியில் வீடுகள் இல்லை",
+    "noHousesInAreaSubtitle": "களப்பணியைத் தொடங்க பகுதி தரவைப் பதிவிறக்கவும்.",
+    "enterValidCount": "சரியான எண்ணிக்கையை உள்ளிடவும்",
+    "householdIdLabel": "குடும்ப அடையாள எண் (ID)",
+    "welfareAndSpecialStatus": "நலன்புரி மற்றும் சிறப்பு நிலை",
+    "databaseError": "தரவுத்தளப் பிழை: {error}",
+    "failedToSwitchArea": "பகுதியை மாற்றுவதில் தோல்வி: {error}",
+    "ageRequired": "வயது அவசியம்",
+    "futureHopes": "எதிர்கால நம்பிக்கைகள்",
+    "highestEducation": "உயர்ந்த கல்வித் தகைமை",
+    "highestVocational": "உயர்ந்த தொழிற்கல்வித் தகைமை",
+    "houseDetails": "வீட்டு விவரங்கள்",
+    "interestedJob": "விருப்பமான வேலை",
+    "interestedStream": "விருப்பமான தொழிற்றுறை",
+    "whatsappNumber": "WhatsApp எண்",
+    "error_server": "சேவையகப் பிழை. மீண்டும் முயற்சிக்கவும்.",
+    "error_rate_limit":
+        "அதிகமான கோரிக்கைகள். சிறிது நேரம் காத்திருந்து மீண்டும் முயற்சிக்கவும்.",
+    "error_upgrade_required":
+        "செயலியைப் புதுப்பிக்க வேண்டும். தயவுசெய்து செயலியைப் புதுப்பிக்கவும்.",
+    "auth_no_refresh_token": "உங்கள் அமர்வு முடிந்தது. மீண்டும் உள்நுழையவும்.",
+    "errors_auth_platform_locked":
+        "தளம் தற்போது பூட்டப்பட்டுள்ளது. உங்கள் நிர்வாகியைத் தொடர்புகொள்ளவும்.",
+    "errors_sync_download_failed":
+        "பகுதித் தரவைப் பதிவிறக்க முடியவில்லை. வலையமைப்பைச் சரிபார்க்கவும்.",
+    "initialPasswordExpired":
+        "ஆரம்பக் கடவுச்சொல் காலாவதியாகிவிட்டது. மீட்டமைக்க உங்கள் நிர்வாகியைத் தொடர்புகொள்ளவும்.",
+    "accountLockedMinutes":
+        "தோல்வியடைந்த முயற்சிகளால் கணக்கு தற்காலிகமாகப் பூட்டப்பட்டுள்ளது. {mins} நிமிடங்களில் மீண்டும் முயற்சிக்கவும்.",
+    "connectionFailedCheckNetwork":
+        "இணைப்பு தோல்வியடைந்தது. வலையமைப்பைச் சரிபார்க்கவும்.",
+    "failedToUpdatePassword":
+        "கடவுச்சொல்லைப் புதுப்பிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
+    "mobileRoleRestricted":
+        "இந்தப் பங்கு இணையத்துக்கு மட்டுமே; மொபைல் செயலி அணுகல் இல்லை.",
+    "genericErrorTryAgain": "ஒரு பிழை ஏற்பட்டது. மீண்டும் முயற்சிக்கவும்.",
+    "unexpectedErrorTryAgain":
+        "எதிர்பாராத பிழை ஏற்பட்டது. மீண்டும் முயற்சிக்கவும்.",
+    "syncCompleted": "ஒத்திசைவு நிறைவடைந்தது",
+    "syncPaused": "ஒத்திசைவு இடைநிறுத்தப்பட்டது",
+    "syncDeviceOffline": "சாதனம் ஆஃப்லைனில் உள்ளது.",
+    "syncThrottledRetrying":
+        "ஒத்திசைவு கட்டுப்படுத்தப்பட்டது. சிறிது நேரத்தில் மீண்டும் முயலும்.",
+    "syncAllUpToDate": "அனைத்துப் பதிவுகளும் புதுப்பிக்கப்பட்டுள்ளன.",
+    "syncUpdateRequired": "செயலி புதுப்பிப்பு தேவை (HTTP 426).",
+    "syncAccountDeactivated":
+        "கணக்கு செயலிழக்கப்பட்டது. நிர்வாகியைத் தொடர்புகொள்ளவும்.",
+    "syncThrottledPaused":
+        "ஒத்திசைவு கட்டுப்படுத்தப்பட்டது அல்லது இடைநிறுத்தப்பட்டது. பதிவுகள் சாதனத்தில் பாதுகாப்பாக உள்ளன.",
+    "syncPausedRecordsSafe":
+        "ஒத்திசைவு இடைநிறுத்தப்பட்டது. பதிவுகள் சாதனத்தில் பாதுகாப்பாக உள்ளன.",
+    "syncedRecordOne": "1 பதிவு ஒத்திசைக்கப்பட்டது",
+    "syncedRecordMany": "{count} பதிவுகள் ஒத்திசைக்கப்பட்டன",
+    "syncRejectedSuffix": " ({count} நிராகரிக்கப்பட்டது)",
+    "syncFailedSuffix": " ({count} தோல்வி)",
+    "syncRecordsFailedRetry":
+        "{count} பதிவு(கள்) தோல்வியடைந்தன. மீண்டும் முயலும்.",
+    "enterValidEmail": "செல்லுபடியாகும் மின்னஞ்சல் முகவரியை உள்ளிடவும்",
+    "codeMustBeSixDigits": "குறியீடு 6 இலக்கங்களாக இருக்க வேண்டும்",
+    "enterCodeSentTo":
+        "{email} க்கு அனுப்பப்பட்ட 6 இலக்கக் குறியீட்டை உள்ளிடவும்",
+    "emailCooldownWait":
+        "புதிய குறியீட்டைக் கோருவதற்கு முன் {secs} விநாடிகள் காத்திருக்கவும்.",
+    "emailAlreadyInUse":
+        "இந்த மின்னஞ்சல் முகவரி ஏற்கனவே வேறொரு கணக்கால் பயன்படுத்தப்படுகிறது.",
+    "tooManyIncorrectAttempts":
+        "அதிகமான தவறான முயற்சிகள். புதிய குறியீட்டைக் கோரவும்.",
+    "verificationCodeExpired":
+        "சரிபார்ப்புக் குறியீடு காலாவதியாகிவிட்டது. புதிய குறியீட்டைக் கோரவும்.",
+    "incorrectCodeRemaining":
+        "சரிபார்ப்புக் குறியீடு தவறு. இன்னும் {remaining} முயற்சிகள் உள்ளன.",
+    "incorrectCodeTryAgain":
+        "சரிபார்ப்புக் குறியீடு தவறு. மீண்டும் முயற்சிக்கவும்.",
+    "enterCurrentPassword": "உங்கள் தற்போதைய கடவுச்சொல்லை உள்ளிடவும்",
+    "passwordRequirementsHint":
+        "குறைந்தது 8 எழுத்துகள் · பெரிய எழுத்து · எண் · சிறப்பு எழுத்து",
+    "passwordRequirementsNotMet": "கடவுச்சொல் தேவைகளைப் பூர்த்தி செய்யவில்லை",
+    "passwordMinEightChars":
+        "கடவுச்சொல் குறைந்தது 8 எழுத்துகளாக இருக்க வேண்டும்",
+    "enterGrsIdOrEmail": "உங்கள் GRS அடையாளம் அல்லது மின்னஞ்சலை உள்ளிடவும்",
+    "pleaseEnterPassword": "உங்கள் கடவுச்சொல்லை உள்ளிடவும்",
+    "loginSystemName": "உலகளாவிய ஆய்வு மற்றும் கணக்கெடுப்பு அமைப்பு",
+    "loginProgramName": "உலகளாவிய ஆய்வு மற்றும் கணக்கெடுப்புத் திட்டம்",
+    "createdPoweredByZyntrix":
+        "Zyntrix Systems ஆல் உருவாக்கப்பட்டு இயக்கப்படுகிறது",
+    "poweredByZyntrix": "Zyntrix Systems ஆல் இயக்கப்படுகிறது",
+    "zyntrixTagline": "தரவு முடிவுகளாக மாறும் இடம்",
+    "zyntrixAbout":
+        "தேசிய வீடு வீடாகக் கணக்கெடுப்பு மற்றும் திறன் ஆய்வு அமைப்புக்காக Zyntrix Systems ஆல் வடிவமைக்கப்பட்டு உருவாக்கப்பட்டது.",
+    "splashNationalEnumeration": "தேசிய களக் கணக்கெடுப்பு",
+    "splashTitle": "உலகளாவிய ஆய்வு மற்றும் கணக்கெடுப்பு",
+    "splashSubtitle": "வீடு வீடாகக் குடிசன மதிப்பீடு மற்றும் கள நடவடிக்கைகள்",
+    "splashSecuring": "உள்ளூர்ப் பணியிடத்தைப் பாதுகாக்கிறது...",
+    "splashEncryption": "256-பிட் குறியாக்கம் • ஆஃப்லைன் தயார்",
+    "splashDepartment":
+        "குடிசன மதிப்பீடு மற்றும் குடும்பப் புள்ளிவிவரத் திணைக்களம்",
+    "requiredVersion": "தேவையானது: v{version}",
+    "lockLevelGn": "கிராம சேவகர் பிரிவு",
+    "lockLevelDs": "பிரதேச செயலகப் பிரிவு",
+    "lockLevelDistrict": "மாவட்டம்",
+    "lockLevelPlatform": "தளம்",
+    "offlineBannerMessage":
+        "ஆஃப்லைன் பயன்முறை • பதிவுகள் சாதனத்தில் சேமிக்கப்பட்டு மீண்டும் இணைந்ததும் ஒத்திசைக்கப்படும்.",
+    "onlineLabel": "ஆன்லைன்",
+    "offlineModeLabel": "ஆஃப்லைன் பயன்முறை",
+    "targetAgeRange": "இலக்கு (18-35): பெண் {female} / ஆண் {male}",
+    "specialNeedsTag": "சிறப்புத் தேவைகள்",
+    "samurdhiTag": "சமுர்த்தி",
+    "aswesumaTag": "அஸ்வெசும",
+    "noBeneficiariesYet": "இன்னும் பயனாளிகள் பதிவு செய்யப்படவில்லை.",
+    "ageGenderLine": "வயது {age} · {gender}",
+    "ageYearsGender": "{age} வயது • {gender}",
+    "houseNoLabel": "வீடு #{houseNo}",
+    "noRecordsForFilter": "\"{filter}\" க்குப் பதிவுகள் இல்லை",
+    "reasonLabel": "காரணம்: {reason}",
+    "serverRejectionDialogBody":
+        "சேவையகம் நிராகரித்ததற்கான காரணம்:\n\n{reason}\n\nபிழைகளைச் சரிசெய்து மீண்டும் சமர்ப்பிக்கவும்.",
+    "validationFailed": "சரிபார்ப்பு தோல்வியடைந்தது",
+    "noGnDivisionAssignedError":
+        "பயனருக்கு கிராம சேவகர் பிரிவு ஒதுக்கப்படவில்லை.",
+    "settingsClose": "மூடு",
+    "settingsIdLine": "அடையாளம்: {userCode}",
+    "teamMemberDefaultName": "குழு உறுப்பினர்",
+    "teamCredentialsTitle": "GRS குழு உறுப்பினர் உள்நுழைவு விவரங்கள்:",
+    "credentialName": "பெயர்",
+    "credentialUserId": "பயனர் அடையாளம்",
+    "credentialInitialPassword": "ஆரம்பக் கடவுச்சொல்",
+    "credentialPassword": "கடவுச்சொல்",
+    "credentialGrsAccount": "GRS கணக்கு",
+    "teamMemberIdRole": "அடையாளம்: {userCode}  •  பங்கு: {role}",
+    "fullNameExample": "எ.கா: கசுன் சில்வா",
+    "recordsCount": "{count} பதிவுகள்",
+    "idLine": "அடையாளம்: {userCode}",
+    "failedToCalculateProgress": "முன்னேற்றத்தைக் கணக்கிட முடியவில்லை: {error}",
+    "correctClientRecord": "பயனாளர் பதிவைத் திருத்து",
+    "onlineRequiredForCorrection":
+        "மேற்பார்வையாளரின் அதிகாரப்பூர்வத் திருத்தங்களைச் சமர்ப்பிக்க இணைய இணைப்பு தேவை.",
+    "serverUnreachableCached":
+        "சேவையகத்தை அணுக முடியவில்லை: சாதனத்தில் சேமிக்கப்பட்ட பதிவுகள் காட்டப்படுகின்றன.",
+    "failedToLoadRecords": "பதிவுகளை ஏற்ற முடியவில்லை: {error}",
+    "noticeWithCode": "அறிவிப்பு: {code}",
+    "nameRequired": "பெயர் அவசியம்",
+    "unnamedClient": "பெயரில்லை",
+    "epfBadge": "EPF",
+    "etfBadge": "ETF",
+    "verifiedEmailHint": "சரிபார்க்கப்பட்ட கணக்கு மின்னஞ்சல்",
+    "apiError_VALIDATION_FAILED":
+        "சில விவரங்கள் செல்லுபடியாகாது. சரிபார்த்து மீண்டும் முயற்சிக்கவும்.",
+    "apiError_FORBIDDEN_SCOPE": "இந்தப் பகுதிக்கு உங்களுக்கு அணுகல் இல்லை.",
+    "apiError_OUT_OF_SCOPE_GN":
+        "இந்தப் பதிவு உங்கள் கிராம சேவகர் பிரிவுக்கு வெளியே உள்ளது.",
+    "apiError_OUT_OF_SCOPE_DS":
+        "இந்தப் பதிவு உங்கள் பிரதேச செயலகப் பிரிவுக்கு வெளியே உள்ளது.",
+    "apiError_OUT_OF_SCOPE_DISTRICT":
+        "இந்தப் பதிவு உங்கள் மாவட்டத்துக்கு வெளியே உள்ளது.",
+    "apiError_OUT_OF_SCOPE_TEAM":
+        "இந்தப் பதிவு உங்கள் குழுவுக்கு ஒதுக்கப்படவில்லை.",
+    "apiError_GN_NOT_FOUND": "கிராம சேவகர் பிரிவு கிடைக்கவில்லை.",
+    "apiError_TEAM_NOT_FOUND": "குழு கிடைக்கவில்லை.",
+    "apiError_USER_NOT_FOUND": "பயனர் கிடைக்கவில்லை.",
+    "apiError_HOUSEHOLD_NOT_FOUND": "குடும்பம் கிடைக்கவில்லை.",
+    "apiError_CLIENT_NOT_FOUND": "பயனாளர் பதிவு கிடைக்கவில்லை.",
+    "apiError_FORBIDDEN_FIELD":
+        "உங்கள் கிராம சேவகர் அலுவலகச் செயலாளரின் தொடர்பு விவரங்களை மட்டுமே புதுப்பிக்க முடியும்.",
+    "apiError_TEAM_ALREADY_HAS_LEADER":
+        "இந்தக் குழுவுக்கு ஏற்கனவே தலைவர் இருக்கிறார்.",
+    "apiError_GN_ALREADY_HAS_LEADER":
+        "இந்த கிராம சேவகர் பிரிவுக்கு ஏற்கனவே தலைவர் இருக்கிறார்.",
+    "apiError_INVALID_PHONE_NUMBER": "தொலைபேசி எண் செல்லுபடியாகாது.",
+    "apiError_INVALID_WHATSAPP": "WhatsApp எண் செல்லுபடியாகாது.",
+    "apiError_INVALID_AGE": "வயது 18 முதல் 35 வரை இருக்க வேண்டும்.",
+    "apiError_INVALID_GENDER": "பாலினம் செல்லுபடியாகாது.",
+    "apiError_INVALID_LOOKUP":
+        "நீங்கள் தேர்ந்தெடுத்த விருப்பம் இனி செல்லுபடியாகாது. மீண்டும் தேர்ந்தெடுக்கவும்.",
+    "apiError_CONSENT_REQUIRED":
+        "பயனாளரைப் பதிவு செய்வதற்கு முன் ஒப்புதல் அவசியம்.",
+    "apiError_LOCKED_RECORD":
+        "இந்தப் பதிவு பூட்டப்பட்டுள்ளது; திருத்த முடியாது.",
+    "apiError_LOCKED_HOUSEHOLD":
+        "ஒத்திசைவுக்குப் பிறகு இந்தக் குடும்பம் பூட்டப்பட்டுள்ளது; நீக்க முடியாது.",
+    "apiError_HOUSEHOLD_HAS_CLIENTS":
+        "இந்தக் குடும்பத்தில் பயனாளர் பதிவுகள் உள்ளன; நீக்க முடியாது.",
+    "apiError_DUPLICATE_HOUSE_NUMBER":
+        "இந்த வீட்டு எண் இந்த கிராம சேவகர் பிரிவில் ஏற்கனவே உள்ளது.",
+    "apiError_INVALID_HOUSE_NO": "வீட்டு எண் அவசியம்.",
+    "apiError_HOUSE_CLAIM_CONFLICT":
+        "இந்த வீடுகளில் ஒன்றை வேறொரு குழு உறுப்பினர் ஏற்கனவே தேர்ந்தெடுத்துள்ளார்.",
+    "apiError_TOO_MANY_HOUSES":
+        "ஒரே நேரத்தில் அதிகபட்சம் 200 வீடுகளை ஒதுக்கலாம்.",
+    "apiError_EMPTY_HOUSE_LIST": "குறைந்தது ஒரு வீட்டைத் தேர்ந்தெடுக்கவும்.",
+    "apiError_HOUSE_NOT_IN_TEAM":
+        "இந்த வீடு உங்கள் குழுவுக்கு ஒதுக்கப்படவில்லை.",
+    "apiError_RECORD_OWNED_BY_ANOTHER_USER":
+        "இந்தப் பதிவு வேறொரு பயனருக்குரியது.",
+    "apiError_RACE_CONFLICT":
+        "இந்தப் பதிவு சேவையகத்தில் மாறியுள்ளது. ஒத்திசைத்து மீண்டும் முயற்சிக்கவும்.",
+    "apiError_DUPLICATE_IN_BATCH":
+        "ஒரே பதிவேற்றத்தில் நகல் பதிவுகள் காணப்பட்டன.",
+    "validation_invalid": "செல்லுபடியாகாத மதிப்பு",
+    "validation_empty": "இந்தப் புலம் அவசியம்",
+    "validation_whitespace_only": "இடைவெளிகள் மட்டும் இருக்கக் கூடாது",
+    "validation_too_short": "மிகவும் குறுகியது",
+    "validation_too_long": "மிக நீளமானது",
+    "validation_digits_only": "இலக்கங்கள் மட்டும் இருக்கக் கூடாது",
+    "validation_no_letter": "குறைந்தது ஓர் எழுத்தாவது இருக்க வேண்டும்",
+    "validation_non_integer": "முழு எண்ணை உள்ளிடவும்",
+    "validation_negative": "எதிர்மறை மதிப்பாக இருக்கக் கூடாது",
+    "validation_below_min": "மதிப்பு மிகச் சிறியது",
+    "validation_above_max": "மதிப்பு மிகப் பெரியது",
+    "validation_must_be_F_or_M": "பெண் அல்லது ஆண் என்பதைத் தேர்ந்தெடுக்கவும்",
+    "validation_invalid_enum": "செல்லுபடியாகாத தேர்வு",
+    "validation_non_numeric": "இலக்கங்கள் மட்டும்",
+    "validation_non_digit": "இலக்கங்கள் மட்டும்",
+    "validation_wrong_length": "நீளம் சரியில்லை",
+    "validation_wrong_prefix": "தொடக்கம் சரியில்லை",
+    "validation_invalid_sl_format":
+        "செல்லுபடியாகும் இலங்கைத் தொலைபேசி எண்ணை உள்ளிடவும்",
+    "validation_invalid_whatsapp_format":
+        "செல்லுபடியாகும் WhatsApp எண்ணை உள்ளிடவும்",
+    "validation_bad_format": "வடிவம் செல்லுபடியாகாது",
+    "validation_out_of_range": "மதிப்பு வரம்புக்கு வெளியே உள்ளது",
+    "validation_min_greater_than_max":
+        "குறைந்தபட்சம் அதிகபட்சத்தை விடப் பெரிதாக இருக்கக் கூடாது",
+    "validation_unknown_code": "அறியப்படாத விருப்பம் தேர்ந்தெடுக்கப்பட்டது",
+    "validation_duplicates_not_allowed": "நகல் தேர்வுகள் அனுமதிக்கப்படாது",
+    "validation_common_password":
+        "இந்தக் கடவுச்சொல் மிகவும் பொதுவானது. வலுவான ஒன்றைத் தேர்ந்தெடுக்கவும்.",
+    "noHouseholdsDownloadFirst":
+        "குடும்பங்கள் எதுவும் இல்லை. முதலில் பகுதித் தரவைப் பதிவிறக்கவும்.",
+    "doorToDoorCampaign": "வீடு வீடாகச் சென்று திறன்கள் கணக்கெடுப்பு",
+    "gender": "பாலினம்",
+    "auth_invalid_credentials":
+        "பயனர் குறியீடு, மின்னஞ்சல் அல்லது கடவுச்சொல் தவறானது",
+    "errors_auth_invalid_token":
+        "உங்கள் அமர்வு முடிந்தது. மீண்டும் உள்நுழையவும்.",
+    "errors_auth_account_locked":
+        "தவறான முயற்சிகள் காரணமாக கணக்கு தற்காலிகமாக முடக்கப்பட்டுள்ளது",
+    "errors_auth_deactivated":
+        "உங்கள் கணக்கு செயலிழக்கச் செய்யப்பட்டுள்ளது. நிர்வாகியைத் தொடர்பு கொள்ளவும்.",
+    "errors_auth_initial_password_expired":
+        "ஆரம்பக் கடவுச்சொல் காலாவதியாகிவிட்டது. மீட்டமைக்க உங்கள் நிர்வாகியைத் தொடர்புகொள்ளவும்.",
+    "errors_auth_mobile_restricted":
+        "இந்தப் பங்கு இணையத்துக்கு மட்டுமே; மொபைல் செயலி அணுகல் இல்லை.",
+    "apiError_ACCOUNT_DEACTIVATED":
+        "உங்கள் கணக்கு செயலிழக்கச் செய்யப்பட்டுள்ளது. நிர்வாகியைத் தொடர்பு கொள்ளவும்.",
+    "apiError_PASSWORD_EXPIRED":
+        "ஆரம்பக் கடவுச்சொல் காலாவதியாகிவிட்டது. மீட்டமைக்க உங்கள் நிர்வாகியைத் தொடர்புகொள்ளவும்.",
+    "apiError_ACCOUNT_LOCKED":
+        "தவறான முயற்சிகள் காரணமாக கணக்கு தற்காலிகமாக முடக்கப்பட்டுள்ளது",
+    "apiError_MOBILE_ACCESS_RESTRICTED":
+        "இந்தப் பங்கு இணையத்துக்கு மட்டுமே; மொபைல் செயலி அணுகல் இல்லை.",
+    "apiError_PLATFORM_LOCKED":
+        "தளம் தற்போது பூட்டப்பட்டுள்ளது. உங்கள் நிர்வாகியைத் தொடர்புகொள்ளவும்.",
+    "apiError_AUTH_INVALID":
+        "பயனர் குறியீடு, மின்னஞ்சல் அல்லது கடவுச்சொல் தவறானது",
+    "apiError_EMAIL_ALREADY_IN_USE":
+        "இந்த மின்னஞ்சல் முகவரி ஏற்கனவே வேறொரு கணக்கால் பயன்படுத்தப்படுகிறது.",
+    "apiError_TOO_MANY_ATTEMPTS":
+        "அதிகமான தவறான முயற்சிகள். புதிய குறியீட்டைக் கோரவும்.",
+    "apiError_CODE_EXPIRED_OR_NOT_FOUND":
+        "சரிபார்ப்புக் குறியீடு காலாவதியாகிவிட்டது. புதிய குறியீட்டைக் கோரவும்.",
+    "apiError_INVALID_CODE":
+        "சரிபார்ப்புக் குறியீடு தவறு. மீண்டும் முயற்சிக்கவும்.",
+    "apiError_SCOPE_RESTRICTED": "இந்தப் பகுதிக்கு உங்களுக்கு அணுகல் இல்லை.",
+    "apiError_OUT_OF_SCOPE": "இந்தப் பகுதிக்கு உங்களுக்கு அணுகல் இல்லை.",
+    "apiError_OUT_OF_SCOPE_HOUSEHOLD":
+        "இந்தப் பதிவு உங்கள் குழுவுக்கு ஒதுக்கப்படவில்லை.",
+    "apiError_OUT_OF_SCOPE_RECORD":
+        "இந்தப் பதிவு உங்கள் குழுவுக்கு ஒதுக்கப்படவில்லை.",
+    "apiError_TEAM_MEMBER_LIMIT_EXCEEDED":
+        "குழு உறுப்பினர் வரம்பை எட்டியுள்ளது. மேலும் உறுப்பினர்களைச் சேர்க்க முடியாது.",
+    "apiError_INVALID_PHONE": "தொலைபேசி எண் செல்லுபடியாகாது.",
+    "apiError_INVALID_NAME": "பெயர் அவசியம்",
+    "apiError_RECORD_LOCKED":
+        "இந்தப் பதிவு பூட்டப்பட்டுள்ளது; திருத்த முடியாது.",
+    "apiError_HOUSEHOLD_DELETED":
+        "இந்த பயனாளியுடன் தொடர்புடைய குடும்பம் நிலை 4 ஆல் அகற்றப்பட்டது. முடிவு C6 இன் படி பயனாளி தக்கவைக்கப்படுகிறார்.",
+    "validation_less_than_8_chars":
+        "கடவுச்சொல் குறைந்தது 8 எழுத்துகளாக இருக்க வேண்டும்",
+    "pleaseUpdateApp": "தயவுசெய்து செயலியைப் புதுப்பிக்கவும்.",
+    "apiError_CANNOT_ASSIGN_HOUSES": "இந்த வீடுகளை ஒதுக்க முடியாது.",
+    "apiError_CANNOT_CREATE_HOUSEHOLD": "இங்கே குடும்பத்தை உருவாக்க முடியாது.",
+    "apiError_CANNOT_REASSIGN_HOUSE": "இந்த வீட்டை மீண்டும் ஒதுக்க முடியாது.",
+    "apiError_CANNOT_UNASSIGN_HOUSE":
+        "இந்த வீட்டின் ஒதுக்கீட்டை நீக்க முடியாது.",
+    "apiError_INVALID_CLIENT_ID": "பயனாளர் பதிவு அடையாளம் செல்லுபடியாகாது.",
+    "apiError_INVALID_HOUSEHOLD_ID": "குடும்ப அடையாளம் செல்லுபடியாகாது.",
+    "apiError_INVALID_ID": "அடையாளம் செல்லுபடியாகாது.",
+    "apiError_INVALID_DISTRICT_HIERARCHY":
+        "தேர்ந்தெடுத்த பகுதி உங்கள் ஒதுக்கீட்டுடன் பொருந்தவில்லை.",
+    "apiError_MISSING_GN_ID": "கிராம சேவகர் பிரிவு அவசியம்.",
+    "apiError_RECORD_DELETED": "இந்தப் பதிவு சேவையகத்தில் நீக்கப்பட்டுள்ளது.",
+    "apiError_ROLE_UNAUTHORIZED": "உங்கள் பங்குக்கு இதைச் செய்ய அனுமதி இல்லை.",
+    "apiError_P2002": "இந்தப் பதிவு ஏற்கனவே உள்ளது.",
+    "apiError_HOUSEHOLD_OUT_OF_SCOPE":
+        "இந்தப் பதிவு உங்கள் குழுவுக்கு ஒதுக்கப்படவில்லை.",
+    "apiError_INVALID_EDU_CODE":
+        "நீங்கள் தேர்ந்தெடுத்த விருப்பம் இனி செல்லுபடியாகாது. மீண்டும் தேர்ந்தெடுக்கவும்.",
+    "apiError_INVALID_FUTURE_HOPES":
+        "நீங்கள் தேர்ந்தெடுத்த விருப்பம் இனி செல்லுபடியாகாது. மீண்டும் தேர்ந்தெடுக்கவும்.",
+    "apiError_INVALID_INFO_PROVIDED_BY":
+        "நீங்கள் தேர்ந்தெடுத்த விருப்பம் இனி செல்லுபடியாகாது. மீண்டும் தேர்ந்தெடுக்கவும்.",
+    "apiError_INVALID_DS_HIERARCHY":
+        "தேர்ந்தெடுத்த பகுதி உங்கள் ஒதுக்கீட்டுடன் பொருந்தவில்லை.",
+    "apiError_INVALID_TEAM_HIERARCHY":
+        "தேர்ந்தெடுத்த பகுதி உங்கள் ஒதுக்கீட்டுடன் பொருந்தவில்லை.",
+    "apiError_TEAM_GN_MISMATCH":
+        "தேர்ந்தெடுத்த பகுதி உங்கள் ஒதுக்கீட்டுடன் பொருந்தவில்லை.",
   };
 
   static Map<String, String> get(String lang) {

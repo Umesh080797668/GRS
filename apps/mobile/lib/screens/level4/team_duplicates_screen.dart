@@ -102,7 +102,7 @@ class _TeamDuplicatesScreenState extends ConsumerState<TeamDuplicatesScreen> {
       setState(() {
         _isLoading = false;
         _isLoadingMore = false;
-        _errorMessage = e.toString();
+        _errorMessage = GrsL10n.of(context).describeError(e);
       });
     }
   }
@@ -130,7 +130,7 @@ class _TeamDuplicatesScreenState extends ConsumerState<TeamDuplicatesScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            l10n.translate('failedWithError', {'error': e.toString()}),
+            l10n.translate('failedWithError', {'error': l10n.describeError(e)}),
           ),
         ),
       );
@@ -158,7 +158,7 @@ class _TeamDuplicatesScreenState extends ConsumerState<TeamDuplicatesScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            l10n.translate('failedWithError', {'error': e.toString()}),
+            l10n.translate('failedWithError', {'error': l10n.describeError(e)}),
           ),
         ),
       );
@@ -282,7 +282,7 @@ class _TeamDuplicatesScreenState extends ConsumerState<TeamDuplicatesScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-              '$age yrs • $gender • $phone${houseNo != null ? ' • #$houseNo' : ''}',
+              '${l10n.translate('ageYearsGender', {'age': age, 'gender': gender == 'F' ? l10n.get('female') : (gender == 'M' ? l10n.get('male') : gender)})} • $phone${houseNo != null ? ' • #$houseNo' : ''}',
               style: GrsTypography.bodyMedium(color: secondary),
             ),
           ],

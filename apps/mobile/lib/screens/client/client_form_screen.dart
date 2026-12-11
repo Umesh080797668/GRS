@@ -528,7 +528,9 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
                         enabled: !_isLocked,
                         validator: (val) {
                           final res = GrsValidators.validateName(val);
-                          return res.isValid ? null : res.error;
+                          return res.isValid
+                              ? null
+                              : l10n.validationMessage(res.error);
                         },
                       ),
                     ),

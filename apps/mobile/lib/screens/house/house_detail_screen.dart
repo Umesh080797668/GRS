@@ -179,12 +179,18 @@ class HouseDetailScreen extends ConsumerWidget {
                                       if (isEpf) _buildTag('EPF', isDark),
                                       if (isEtf) _buildTag('ETF', isDark),
                                       if (isAswesuma)
-                                        _buildTag('Aswesuma', isDark),
+                                        _buildTag(
+                                          l10n.get('aswesumaTag'),
+                                          isDark,
+                                        ),
                                       if (isSamurdhi)
-                                        _buildTag('Samurdhi', isDark),
+                                        _buildTag(
+                                          l10n.get('samurdhiTag'),
+                                          isDark,
+                                        ),
                                       if (hasSpecialNeeds)
                                         _buildTag(
-                                          'Special Needs',
+                                          l10n.get('specialNeedsTag'),
                                           isDark,
                                           isAlert: true,
                                         ),
@@ -488,7 +494,7 @@ class _EmptyBeneficiaries extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'No beneficiaries recorded yet.',
+            GrsL10n.of(context).get('noBeneficiariesYet'),
             style: GrsTypography.bodyMedium(
               color: isDark
                   ? GrsColors.textSecondaryDark
@@ -573,7 +579,12 @@ class _BeneficiaryCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Age $age · ${isFemale ? 'Female' : 'Male'}',
+                  GrsL10n.of(context).translate('ageGenderLine', {
+                    'age': '$age',
+                    'gender': GrsL10n.of(
+                      context,
+                    ).get(isFemale ? 'female' : 'male'),
+                  }),
                   style: GrsTypography.bodyMedium(
                     color: isDark
                         ? GrsColors.textSecondaryDark

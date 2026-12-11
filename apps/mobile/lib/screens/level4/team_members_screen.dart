@@ -123,9 +123,10 @@ class _TeamMembersScreenState extends ConsumerState<TeamMembersScreen> {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _errorMessage = GrsL10n.of(
-            context,
-          ).translate('failedToLoadTeamMembers', {'error': e.toString()});
+          _errorMessage = GrsL10n.of(context).translate(
+            'failedToLoadTeamMembers',
+            {'error': GrsL10n.of(context).describeError(e)},
+          );
         });
       }
     }
@@ -239,7 +240,10 @@ class _TeamMembersScreenState extends ConsumerState<TeamMembersScreen> {
               .whereType<Map<String, dynamic>>()
               .map<Map<String, String>>(
                 (u) => {
-                  'fullName': (u['fullName'] ?? 'Team Member').toString(),
+                  'fullName':
+                      (u['fullName'] ??
+                              GrsL10n.of(context).get('teamMemberDefaultName'))
+                          .toString(),
                   'userCode': (u['userCode'] ?? '').toString(),
                   'initialPassword': (u['initialPassword'] ?? '').toString(),
                 },
@@ -262,13 +266,16 @@ class _TeamMembersScreenState extends ConsumerState<TeamMembersScreen> {
   Future<void> _showEphemeralCredentialsModal(
     List<Map<String, String>> credentials,
   ) async {
+    final shareL10n = GrsL10n.of(context);
     final buffer = StringBuffer();
-    buffer.writeln('GRS Team Member Credentials:');
+    buffer.writeln(shareL10n.get('teamCredentialsTitle'));
     buffer.writeln('--------------------------------');
     for (final c in credentials) {
-      buffer.writeln('Name: ${c['fullName']}');
-      buffer.writeln('User ID: ${c['userCode']}');
-      buffer.writeln('Initial Password: ${c['initialPassword']}');
+      buffer.writeln('${shareL10n.get('credentialName')}: ${c['fullName']}');
+      buffer.writeln('${shareL10n.get('credentialUserId')}: ${c['userCode']}');
+      buffer.writeln(
+        '${shareL10n.get('credentialInitialPassword')}: ${c['initialPassword']}',
+      );
       buffer.writeln('--------------------------------');
     }
     final formattedCredentials = buffer.toString();
@@ -363,7 +370,7 @@ class _TeamMembersScreenState extends ConsumerState<TeamMembersScreen> {
                     const SizedBox(height: GrsSpacing.md),
                     ...credentials.map((c) {
                       final memberText =
-                          'GRS Account:\nName: ${c['fullName']}\nUser ID: ${c['userCode']}\nPassword: ${c['initialPassword']}';
+                          '${modalL10n.get('credentialGrsAccount')}:\n${modalL10n.get('credentialName')}: ${c['fullName']}\n${modalL10n.get('credentialUserId')}: ${c['userCode']}\n${modalL10n.get('credentialPassword')}: ${c['initialPassword']}';
                       return Container(
                         margin: const EdgeInsets.only(bottom: GrsSpacing.sm),
                         padding: const EdgeInsets.all(GrsSpacing.sm),
@@ -568,10 +575,11 @@ class _TeamMembersScreenState extends ConsumerState<TeamMembersScreen> {
 
   void _handleError(dynamic e) {
     final l10n = GrsL10n.of(context);
-    String msg = e.toString();
-    if (msg.contains('TEAM_MEMBER_LIMIT_EXCEEDED') ||
-        msg.contains('capacity') ||
-        msg.contains('limit exceeded')) {
+    final raw = e.toString();
+    String msg = l10n.describeError(e);
+    if (raw.contains('TEAM_MEMBER_LIMIT_EXCEEDED') ||
+        raw.contains('capacity') ||
+        raw.contains('limit exceeded')) {
       msg = l10n.get('teamCapacityLimit');
     }
 
@@ -798,7 +806,10 @@ class _TeamMembersScreenState extends ConsumerState<TeamMembersScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'ID: $userCode  •  Role: $role',
+                                  GrsL10n.of(context).translate(
+                                    'teamMemberIdRole',
+                                    {'userCode': '$userCode', 'role': '$role'},
+                                  ),
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: secondary,
@@ -888,7 +899,7 @@ class _AddSingleMemberDialogState extends State<_AddSingleMemberDialog> {
               GrsTextField(
                 controller: _nameCtrl,
                 label: dlgL10n.get('fullName'),
-                hint: 'e.g. Kasun Silva',
+                hint: GrsL10n.of(context).get('fullNameExample'),
                 prefixIcon: const Icon(Icons.person_outline),
                 validator: (val) {
                   if (val == null || val.trim().isEmpty) {

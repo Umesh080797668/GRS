@@ -21,12 +21,12 @@ class PlatformLockedScreen extends ConsumerWidget {
 
     final lockReason = ref.watch(authProvider).lockReason;
     final reasonLabel = lockReason == 'gn'
-        ? 'GN Division'
+        ? l10n.get('lockLevelGn')
         : lockReason == 'ds'
-        ? 'DS Division'
+        ? l10n.get('lockLevelDs')
         : lockReason == 'district'
-        ? 'District'
-        : 'Platform';
+        ? l10n.get('lockLevelDistrict')
+        : l10n.get('lockLevelPlatform');
 
     return Scaffold(
       appBar: AppBar(

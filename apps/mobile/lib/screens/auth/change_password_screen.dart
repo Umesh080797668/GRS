@@ -107,7 +107,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                   // ── Error banner ────────────────────────────────────────
                   if (authState.errorMessage != null) ...[
                     _ErrorBanner(
-                      message: authState.errorMessage!,
+                      message: l10n.translateMessage(authState.errorMessage!),
                       isDark: isDark,
                     ),
                     const SizedBox(height: 20),
@@ -126,7 +126,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                       ),
                       validator: (val) {
                         if (val == null || val.isEmpty) {
-                          return 'Please enter your current password';
+                          return l10n.get('enterCurrentPassword');
                         }
                         return null;
                       },
@@ -144,13 +144,13 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                         Icons.lock_person_outlined,
                         size: 20,
                       ),
-                      helperText:
-                          'Min 8 chars · uppercase · number · special character',
+                      helperText: l10n.get('passwordRequirementsHint'),
                       validator: (val) {
                         final result = GrsValidators.validatePassword(val);
                         if (!result.isValid) {
-                          return result.error ??
-                              'Password does not meet requirements';
+                          return result.error != null
+                              ? l10n.validationMessage(result.error)
+                              : l10n.get('passwordRequirementsNotMet');
                         }
                         return null;
                       },

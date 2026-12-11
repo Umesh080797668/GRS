@@ -114,7 +114,7 @@ void main() {
           return http.Response(
             jsonEncode({
               'code': 'UPGRADE_REQUIRED',
-              'message_key': 'error.upgrade_required',
+              'message_key': 'error_upgrade_required',
               'details': {'min_version': '1.3.0'},
             }),
             426,
@@ -316,7 +316,7 @@ void main() {
             return http.Response(
               jsonEncode({
                 'code': 'MOBILE_ACCESS_RESTRICTED',
-                'message_key': 'errors.auth.mobile_restricted',
+                'message_key': 'errors_auth_mobile_restricted',
                 'message': 'Web-only role',
               }),
               403,

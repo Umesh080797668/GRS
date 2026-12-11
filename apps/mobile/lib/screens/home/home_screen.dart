@@ -75,18 +75,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (!mounted) return;
     final state = ref.read(areaDownloadProgressProvider);
     if (state.error != null) {
-      final msg =
-          (state.error == 'downloadFailed' ||
-              state.error!.startsWith('errors.'))
-          ? l10n.get(state.error!)
-          : state.error!;
+      final msg = l10n.translateMessage(state.error!);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              msg.isNotEmpty
-                  ? msg
-                  : 'Failed to download area data. Check network.',
+              msg.isNotEmpty ? msg : l10n.get('errors_sync_download_failed'),
             ),
             backgroundColor: GrsColors.syncRejected,
           ),
@@ -118,11 +112,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (houses.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            l10n.get('noHousesFound').isNotEmpty
-                ? l10n.get('noHousesFound')
-                : 'No households found. Please download area data first.',
-          ),
+          content: Text(l10n.get('noHouseholdsDownloadFirst')),
           backgroundColor: GrsColors.syncPending,
         ),
       );
@@ -252,8 +242,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     await ref.read(syncProvider.notifier).pullChanges();
     if (!mounted) return;
     final syncState = ref.read(syncProvider);
-    final msg =
-        syncState.lastMessage ?? (ok ? 'Sync completed' : 'Sync paused');
+    final msg = GrsL10n.of(context).translateMessage(
+      syncState.lastMessage ?? (ok ? 'syncCompleted' : 'syncPaused'),
+    );
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating),
     );
@@ -430,13 +421,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             ),
           ] else if (!isOnline) ...[
             GrsFadeIn(
-              child: const Padding(
-                padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.all(Radius.circular(10)),
+                  borderRadius: const BorderRadius.all(Radius.circular(10)),
                   child: GrsOfflineBanner(
-                    message:
-                        'Offline Mode • Records saved locally and will sync when back online.',
+                    message: l10n.get('offlineBannerMessage'),
                   ),
                 ),
               ),
@@ -1072,7 +1062,10 @@ class _HouseCard extends StatelessWidget {
                 if (targetFemale > 0 || targetMale > 0) ...[
                   const SizedBox(height: 3),
                   Text(
-                    'Target (18-35): ${targetFemale}F / ${targetMale}M',
+                    l10n.translate('targetAgeRange', {
+                      'female': '$targetFemale',
+                      'male': '$targetMale',
+                    }),
                     style: GrsTypography.labelSmall(
                       color: isDark
                           ? GrsColors.textTertiaryDark
@@ -1110,7 +1103,7 @@ class _HouseCard extends StatelessWidget {
                         ),
                       if (hasSpecialNeeds)
                         _buildMiniTag(
-                          'Special Needs',
+                          l10n.get('specialNeedsTag'),
                           const Color(0xFFFEE2E2),
                           const Color(0xFF991B1B),
                         ),

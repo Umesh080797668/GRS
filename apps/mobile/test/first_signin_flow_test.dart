@@ -62,7 +62,7 @@ void main() {
           return http.Response(
             jsonEncode({
               'code': 'AUTH_FAILED',
-              'message_key': 'auth.invalid_credentials',
+              'message_key': 'auth_invalid_credentials',
               'details': {},
             }),
             401,

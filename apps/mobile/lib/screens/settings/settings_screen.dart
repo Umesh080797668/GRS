@@ -155,7 +155,9 @@ class SettingsScreen extends ConsumerWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'ID: ${profile.userCode}',
+                            l10n.translate('settingsIdLine', {
+                              'userCode': profile.userCode,
+                            }),
                             style: GrsTypography.bodyMedium(color: secondary),
                           ),
                           const SizedBox(height: 4),
@@ -211,7 +213,9 @@ class SettingsScreen extends ConsumerWidget {
                                     ),
                                     const SizedBox(width: 5),
                                     Text(
-                                      isOnline ? 'Online' : 'Offline Mode',
+                                      isOnline
+                                          ? l10n.get('onlineLabel')
+                                          : l10n.get('offlineModeLabel'),
                                       style: GrsTypography.labelSmall(
                                         color: isOnline
                                             ? GrsColors.syncSynced
@@ -467,7 +471,7 @@ class SettingsScreen extends ConsumerWidget {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Where Data Becomes Decisions',
+                            l10n.get('zyntrixTagline'),
                             style: GrsTypography.bodyMedium(
                               color: isDark
                                   ? GrsColors.textSecondaryDark
@@ -477,7 +481,7 @@ class SettingsScreen extends ConsumerWidget {
                           ),
                           const SizedBox(height: 16),
                           Text(
-                            'Designed and engineered by Zyntrix Systems for the National Door-to-Door Enumeration and Skills Survey System.',
+                            l10n.get('zyntrixAbout'),
                             style: GrsTypography.bodyMedium(
                               color: isDark
                                   ? GrsColors.textSecondaryDark
@@ -490,7 +494,7 @@ class SettingsScreen extends ConsumerWidget {
                       actions: [
                         TextButton(
                           onPressed: () => Navigator.of(ctx).pop(),
-                          child: const Text('Close'),
+                          child: Text(l10n.get('settingsClose')),
                         ),
                       ],
                     ),
@@ -530,7 +534,7 @@ class SettingsScreen extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Powered by Zyntrix Systems',
+                              l10n.get('poweredByZyntrix'),
                               style: GrsTypography.bodyLarge(color: ink)
                                   .copyWith(
                                     fontWeight: FontWeight.w600,
@@ -539,7 +543,7 @@ class SettingsScreen extends ConsumerWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'Where Data Becomes Decisions',
+                              l10n.get('zyntrixTagline'),
                               style: GrsTypography.labelSmall(color: secondary),
                             ),
                           ],

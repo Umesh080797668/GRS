@@ -144,7 +144,18 @@ class _MyRecordsScreenState extends ConsumerState<MyRecordsScreen> {
                                     ),
                                     const SizedBox(height: 16),
                                     Text(
-                                      'No records for "$_selectedFilter"',
+                                      l10n.translate('noRecordsForFilter', {
+                                        'filter': l10n.get(
+                                          const {
+                                                'all': 'all',
+                                                'draft': 'statusDraft',
+                                                'pending': 'statusPending',
+                                                'synced': 'statusSynced',
+                                                'rejected': 'statusRejected',
+                                              }[_selectedFilter] ??
+                                              'all',
+                                        ),
+                                      }),
                                       style: GrsTypography.bodyMedium(
                                         color: secondary,
                                       ),
@@ -250,7 +261,12 @@ class _MyRecordsScreenState extends ConsumerState<MyRecordsScreen> {
                                             ),
                                             const SizedBox(height: 2),
                                             Text(
-                                              'Age $age · ${isFemale ? 'Female' : 'Male'}',
+                                              l10n.translate('ageGenderLine', {
+                                                'age': '$age',
+                                                'gender': l10n.get(
+                                                  isFemale ? 'female' : 'male',
+                                                ),
+                                              }),
                                               style: GrsTypography.bodyMedium(
                                                 color: secondary,
                                               ),
@@ -260,7 +276,11 @@ class _MyRecordsScreenState extends ConsumerState<MyRecordsScreen> {
                                                 lastError != null) ...[
                                               const SizedBox(height: 2),
                                               Text(
-                                                'Reason: $lastError',
+                                                l10n.translate('reasonLabel', {
+                                                  'reason': l10n.errorCodeText(
+                                                    lastError,
+                                                  ),
+                                                }),
                                                 style: GrsTypography.labelSmall(
                                                   color: GrsColors.syncRejected,
                                                 ),
@@ -313,7 +333,11 @@ class _MyRecordsScreenState extends ConsumerState<MyRecordsScreen> {
           ],
         ),
         content: Text(
-          'Server rejection reason:\n\n${reason ?? "Validation failed"}\n\nFix the errors and resubmit.',
+          l10n.translate('serverRejectionDialogBody', {
+            'reason': reason != null
+                ? l10n.errorCodeText(reason)
+                : l10n.get('validationFailed'),
+          }),
         ),
         actions: [
           TextButton(

@@ -374,7 +374,7 @@ class SyncNotifier extends StateNotifier<SyncState> {
       if (e.isAccountDeactivated ||
           (e.statusCode == 401 &&
               (e.code == 'ACCOUNT_DEACTIVATED' ||
-                  e.messageKey == 'errors.auth.deactivated'))) {
+                  e.messageKey == 'errors_auth_deactivated'))) {
         // Set authProvider state to deactivated ONLY when explicitly confirmed by server
         _ref.read(authProvider.notifier).setDeactivatedState();
         state = state.copyWith(

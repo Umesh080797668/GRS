@@ -90,7 +90,15 @@ class _AddHouseScreenState extends ConsumerState<AddHouseScreen> {
       final auth = ref.read(authProvider);
       final gnId = auth.profile?.gnId;
       if (gnId == null || gnId.isEmpty) {
-        throw Exception('User has no assigned GN division.');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(GrsL10n.of(context).get('noGnDivisionAssigned')),
+              backgroundColor: GrsColors.syncRejected,
+            ),
+          );
+        }
+        return;
       }
 
       final payload = {
@@ -202,8 +210,8 @@ class _AddHouseScreenState extends ConsumerState<AddHouseScreen> {
       }
     } catch (e) {
       if (mounted) {
-        String msg = e.toString();
-        if (msg.contains('HOUSEHOLD_ALREADY_EXISTS')) {
+        String msg = GrsL10n.of(context).describeError(e);
+        if (e.toString().contains('HOUSEHOLD_ALREADY_EXISTS')) {
           msg = GrsL10n.of(context).get('houseAlreadyExists');
         }
         ScaffoldMessenger.of(context).showSnackBar(

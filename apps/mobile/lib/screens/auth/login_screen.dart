@@ -120,7 +120,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Global Research & Survey System',
+                            l10n.get('loginSystemName'),
                             style: GrsTypography.bodyMedium(
                               color: Colors.white.withValues(alpha: 0.75),
                             ),
@@ -176,7 +176,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                   if (authState.errorMessage != null) ...[
                                     GrsRiseIn(
                                       child: _ErrorBanner(
-                                        message: l10n.translate(
+                                        message: l10n.translateMessage(
                                           authState.errorMessage!,
                                         ),
                                       ),
@@ -198,7 +198,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                       ),
                                       validator: (val) {
                                         if (val == null || val.trim().isEmpty) {
-                                          return 'Please enter your GRS ID or Email';
+                                          return l10n.get('enterGrsIdOrEmail');
                                         }
                                         return null;
                                       },
@@ -221,7 +221,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                       ),
                                       validator: (val) {
                                         if (val == null || val.isEmpty) {
-                                          return 'Please enter your password';
+                                          return l10n.get(
+                                            'pleaseEnterPassword',
+                                          );
                                         }
                                         return null;
                                       },
@@ -282,7 +284,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                               ),
                                               const SizedBox(width: 6),
                                               Text(
-                                                'Created & Powered by Zyntrix Systems',
+                                                l10n.get(
+                                                  'createdPoweredByZyntrix',
+                                                ),
                                                 style:
                                                     GrsTypography.labelSmall(
                                                       color: secondary,
@@ -295,7 +299,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                           ),
                                           const SizedBox(height: 2),
                                           Text(
-                                            'Global Research & Survey Program',
+                                            l10n.get('loginProgramName'),
                                             style: GrsTypography.labelSmall(
                                               color: secondary.withValues(
                                                 alpha: 0.65,

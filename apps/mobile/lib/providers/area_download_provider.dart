@@ -59,7 +59,7 @@ class AreaDownloadNotifier extends StateNotifier<AreaDownloadProgress> {
       if (e is GrsApiException) {
         errorMsg = e.messageKey.isNotEmpty
             ? e.messageKey
-            : 'errors.sync.download_failed';
+            : 'errors_sync_download_failed';
       } else {
         errorMsg = 'downloadFailed';
       }
