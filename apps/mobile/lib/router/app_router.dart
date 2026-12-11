@@ -113,9 +113,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isAuthRoute =
           location == '/login' ||
           location == '/forgot-password' ||
-          location == '/splash' ||
-          location == '/change-password' ||
-          location == '/add-email';
+          location == '/splash';
 
       if (status == AuthStatus.unauthenticated) {
         return (location == '/login' || location == '/forgot-password')
