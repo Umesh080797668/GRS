@@ -46,11 +46,11 @@ export type LoginResult =
 /** Web sessions keep the original 30-day sliding refresh window. */
 const WEB_REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 /**
- * Mobile sessions must never time out on their own. They end only when the user
- * logs out, an admin deactivates/deletes the account, credentials change (security),
- * or the app is reinstalled (no stored token). ~10 years == effectively no expiry.
+ * Mobile sessions end after 30 days without a refresh (sliding window). A phone
+ * that is lost or no longer used cannot stay signed in indefinitely. Unsynced
+ * records stay on the device and upload after the next sign-in.
  */
-const MOBILE_REFRESH_TTL_MS = 3650 * 24 * 60 * 60 * 1000;
+const MOBILE_REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 /**
  * Mobile only: a refresh token that was merely ROTATED (not logged out / revoked for
  * security) may be presented again for this long. Covers a lost refresh response, a slow
@@ -592,10 +592,13 @@ export class AuthService {
       });
     }
 
-    // Check expiration. Mobile device sessions never time out (see MOBILE_REFRESH_TTL_MS);
-    // this also covers mobile tokens issued before the no-expiry change.
-    const neverExpires = isMobileClient && !!tokenRecord.deviceId;
-    if (!neverExpires && tokenRecord.expiresAt < new Date()) {
+    // Check expiration. The createdAt test also ends tokens that were issued
+    // with the earlier 10-year lifetime.
+    const idleTooLong =
+      isMobileClient &&
+      !!tokenRecord.createdAt &&
+      Date.now() - tokenRecord.createdAt.getTime() > MOBILE_REFRESH_TTL_MS;
+    if (tokenRecord.expiresAt < new Date() || idleTooLong) {
       throw new UnauthorizedException({
         code: 'AUTH_INVALID',
         message_key: 'errors.auth.refresh_token_expired',
@@ -857,7 +860,7 @@ export class AuthService {
   }
 
   /**
-   * Generates JWT Access Token (15m) and Refresh Token (web: 30d sliding, mobile: no timeout).
+   * Generates JWT Access Token (15m) and Refresh Token (web and mobile: 30d sliding).
    */
   private async generateAuthSession(
     profile: any,

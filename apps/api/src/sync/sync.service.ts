@@ -301,6 +301,7 @@ export class SyncService {
       c?: { t: string; id: string };
       d?: { t: string; id: string };
       u?: { t: string; id: string };
+      x?: { t: string; id: string };
     } = {};
 
     if (cursor) {
@@ -369,16 +370,22 @@ export class SyncService {
       householdQueryArgs.skip = 1;
     }
 
-    const deletedQueryArgs: any = {
-      where: buildKeysetFilter(whereScope, 'deletedAt', parsedCursor.d),
-      select: {
-        id: true,
-        deletedAt: true,
-        deletedReason: true,
+    // Deleted rows are gone; the feed is served from the ID-only deleted_records.
+    // Its columns match the scope filters, apart from deletedAt: null.
+    const { deletedAt: _h, ...deletedHouseScope } = whereScope;
+    const { deletedAt: _c, ...deletedClientScope } = clientFilter;
+    const deletedArgs = (
+      entity: 'household' | 'client',
+      scope: Record<string, any>,
+      cursorObj?: { t: string; id: string },
+    ) => ({
+      where: {
+        AND: [{ entity }, buildKeysetFilter(scope, 'deletedAt', cursorObj)],
       },
-      orderBy: [{ deletedAt: 'asc' }, { id: 'asc' }],
+      select: { id: true, deletedAt: true },
+      orderBy: [{ deletedAt: 'asc' as const }, { id: 'asc' as const }],
       take: take + 1,
-    };
+    });
 
     // Level 4 works at GN scope, so a house leaving a team must not vanish from their phone.
     const unassignedQueryArgs: any =
@@ -412,14 +419,23 @@ export class SyncService {
       rawDeletedHouseholds,
       rawUnassignedFromTeam,
       rawUpdatedClients,
+      rawDeletedClients,
     ] = await Promise.all([
       this.prisma.household.findMany(householdQueryArgs),
-      this.prisma.household.findMany(deletedQueryArgs),
+      this.prisma.deletedRecord?.findMany(
+        deletedArgs('household', deletedHouseScope, parsedCursor.d),
+      ) ?? Promise.resolve([]),
       unassignedQueryArgs
         ? this.prisma.householdUnassignment.findMany(unassignedQueryArgs)
         : Promise.resolve([]),
       this.prisma.client.findMany(clientQueryArgs),
+      this.prisma.deletedRecord?.findMany(
+        deletedArgs('client', deletedClientScope, parsedCursor.x),
+      ) ?? Promise.resolve([]),
     ]);
+
+    const hasMoreDeletedClients = rawDeletedClients.length > take;
+    const deletedClients = rawDeletedClients.slice(0, take);
 
     const hasMoreHouseholds = rawUpdatedHouseholds.length > take;
     const updatedHouseholds = hasMoreHouseholds
@@ -445,7 +461,8 @@ export class SyncService {
       hasMoreHouseholds ||
       hasMoreDeleted ||
       hasMoreUnassigned ||
-      hasMoreClients;
+      hasMoreClients ||
+      hasMoreDeletedClients;
 
     let nextCursor: string | null = null;
     if (hasMore) {
@@ -491,6 +508,13 @@ export class SyncService {
         compositeObj.c = parsedCursor.c;
       }
 
+      const lastX = deletedClients[deletedClients.length - 1];
+      if (lastX) {
+        compositeObj.x = { t: lastX.deletedAt.toISOString(), id: lastX.id };
+      } else if (parsedCursor.x) {
+        compositeObj.x = parsedCursor.x;
+      }
+
       nextCursor = Buffer.from(JSON.stringify(compositeObj)).toString(
         'base64url',
       );
@@ -521,7 +545,7 @@ export class SyncService {
       deletedMap.set(d.id, {
         id: d.id,
         deletedAt: d.deletedAt!.toISOString(),
-        deletedReason: d.deletedReason,
+        deletedReason: 'deleted',
       });
     }
 
@@ -579,6 +603,7 @@ export class SyncService {
         updatedAt: h.updatedAt.toISOString(),
       })),
       deletedHouseholds: Array.from(deletedMap.values()),
+      deletedClients: deletedClients.map((d) => d.id),
       clients: updatedClients.map((c) => ({
         id: c.id,
         householdId: c.householdId,
@@ -1195,7 +1220,7 @@ export class SyncService {
     ];
 
     // Query 1 & Query 2 (dispatched together)
-    const [existingClients, households] = await Promise.all([
+    const [existingClients, households, deletedRows] = await Promise.all([
       this.prisma.client.findMany({
         where: { id: { in: clientIds } },
         select: {
@@ -1218,7 +1243,12 @@ export class SyncService {
           deletedAt: true,
         },
       }),
+      this.prisma.deletedRecord?.findMany({
+        where: { id: { in: clientIds } },
+        select: { id: true },
+      }) ?? Promise.resolve([]),
     ]);
+    const deletedIds = new Set(deletedRows.map((d) => d.id));
 
     const existingMap = new Map<string, (typeof existingClients)[0]>(
       existingClients.map((c) => [c.id, c]),
@@ -1246,6 +1276,16 @@ export class SyncService {
       const rec = item.record;
       const norm = item.normalized;
       const household = householdMap.get(norm.householdId);
+
+      if (deletedIds.has(rec.id)) {
+        results[idx] = {
+          id: rec.id,
+          status: 'forbidden',
+          code: 'RECORD_DELETED',
+          message: 'This record was deleted and cannot be uploaded again',
+        };
+        continue;
+      }
 
       // Check household existence
       if (!household) {

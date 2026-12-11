@@ -641,6 +641,19 @@ class AppDatabase {
     }
   }
 
+  /// Removes local copies of clients that were permanently deleted on the server.
+  Future<void> deleteClientsByIds(Iterable<String> ids) async {
+    final list = ids.toList();
+    for (var i = 0; i < list.length; i += 200) {
+      final chunk = list.sublist(i, (i + 200).clamp(0, list.length));
+      final placeholders = List.filled(chunk.length, '?').join(',');
+      await _executor.runCustom(
+        'DELETE FROM clients WHERE id IN ($placeholders);',
+        chunk,
+      );
+    }
+  }
+
   /// Clears deletion/unassignment flags on clients when a household is re-claimed/upserted.
   Future<void> clearHouseholdClientErrors(String householdId) async {
     await _executor.runCustom(
@@ -831,7 +844,7 @@ class AppDatabase {
         client.infoProvidedByOther,
         client.consentGiven ? 1 : 0,
         client.consentAt?.toIso8601String() ?? now,
-        client.consentGiven ? (consentVersion ?? 'consent.v0') : '',
+        client.consentGiven ? (consentVersion ?? 'consent.v1') : '',
         status.name,
         1,
         baseVersion,

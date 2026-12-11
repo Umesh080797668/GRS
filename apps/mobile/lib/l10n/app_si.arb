@@ -891,5 +891,17 @@
         "type": "String"
       }
     }
-  }
+  },
+  "appLockSetTitle": "ඉලක්කම් 6ක යෙදුම් PIN අංකයක් සාදන්න",
+  "@appLockSetTitle": {},
+  "appLockConfirmTitle": "PIN අංකය නැවත ඇතුළත් කරන්න",
+  "@appLockConfirmTitle": {},
+  "appLockEnterTitle": "ඔබගේ යෙදුම් PIN අංකය ඇතුළත් කරන්න",
+  "@appLockEnterTitle": {},
+  "appLockMismatch": "PIN අංක නොගැළපේ",
+  "@appLockMismatch": {},
+  "appLockWrong": "වැරදි PIN අංකයකි",
+  "@appLockWrong": {},
+  "appLockForgot": "PIN අංකය අමතකද? නැවත පිවිසෙන්න",
+  "@appLockForgot": {}
 }

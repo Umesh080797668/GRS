@@ -88,7 +88,7 @@ export class UpdateConfigDto {
   })
   web_entry_roles?: string[];
 
-  @ApiPropertyOptional({ example: 'consent.v0' })
+  @ApiPropertyOptional({ example: 'consent.v1' })
   @IsOptional()
   @IsString()
   consent_version?: string;

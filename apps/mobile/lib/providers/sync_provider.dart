@@ -246,6 +246,12 @@ class SyncNotifier extends StateNotifier<SyncState> {
           );
         }
 
+        final deletedClients =
+            changes['deletedClients'] as List<dynamic>? ?? [];
+        if (deletedClients.isNotEmpty) {
+          await db.deleteClientsByIds(deletedClients.cast<String>());
+        }
+
         final hasMore = changes['hasMore'] as bool? ?? false;
         final nextCursor = changes['nextCursor'] as String?;
         if (hasMore && nextCursor != null && nextCursor.isNotEmpty) {

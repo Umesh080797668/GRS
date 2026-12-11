@@ -41,6 +41,8 @@ export interface SyncChangesResponse {
     deletedReason?: string | null;
   }>;
   clients: any[];
+  /** IDs of permanently deleted clients; devices remove their local copy. */
+  deletedClients: string[];
   nextCursor?: string | null;
   hasMore: boolean;
 }

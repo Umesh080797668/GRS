@@ -477,7 +477,7 @@ describe('AuthService (Task M1.3 & Invariant 14)', () => {
       expect(prisma.refreshToken.updateMany).not.toHaveBeenCalled();
     });
 
-    describe('Mobile sessions never time out', () => {
+    describe('Mobile sessions end after 30 idle days', () => {
       const mobileProfile = { ...mockProfile, role: UserRole.team_member, isActive: true };
       const activeMobileToken = (over: Record<string, any> = {}) => ({
         id: 'rt-mobile',
@@ -485,12 +485,13 @@ describe('AuthService (Task M1.3 & Invariant 14)', () => {
         deviceId: 'mobile-device',
         revokedAt: null,
         replacedBy: null,
-        expiresAt: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000), // long past
+        createdAt: new Date(),
+        expiresAt: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000),
         profile: mobileProfile,
         ...over,
       });
 
-      it('mobile refresh ignores a long-past expiresAt (no timeout) and rotates the token', async () => {
+      it('mobile refresh rotates the token and slides the expiry by 30 days', async () => {
         prisma.refreshToken.findFirst.mockResolvedValue(activeMobileToken());
 
         const session = await service.refreshTokens(
@@ -499,11 +500,10 @@ describe('AuthService (Task M1.3 & Invariant 14)', () => {
         );
 
         expect(session.refreshToken).toBeDefined();
-        // New token row is effectively non-expiring (> 5 years)
         const createArg = prisma.refreshToken.create.mock.calls[0][0];
-        expect(createArg.data.expiresAt.getTime()).toBeGreaterThan(
-          Date.now() + 5 * 365 * 24 * 60 * 60 * 1000,
-        );
+        const days =
+          (createArg.data.expiresAt.getTime() - Date.now()) / 86_400_000;
+        expect(Math.round(days)).toBe(30);
         // Old token revoked and linked to its successor
         expect(prisma.refreshToken.updateMany).toHaveBeenCalledWith({
           where: { id: 'rt-mobile', revokedAt: null },
@@ -511,9 +511,24 @@ describe('AuthService (Task M1.3 & Invariant 14)', () => {
         });
       });
 
+      it('rejects an old 10-year token that has been idle for over 30 days', async () => {
+        prisma.refreshToken.findFirst.mockResolvedValue(
+          activeMobileToken({
+            createdAt: new Date(Date.now() - 31 * 24 * 60 * 60 * 1000),
+            expiresAt: new Date(Date.now() + 3000 * 24 * 60 * 60 * 1000),
+          }),
+        );
+        await expect(
+          service.refreshTokens({ refreshToken: 'oldToken' }, 'mobile'),
+        ).rejects.toThrow(UnauthorizedException);
+      });
+
       it('web refresh still enforces expiry', async () => {
         prisma.refreshToken.findFirst.mockResolvedValue(
-          activeMobileToken({ profile: { ...mockProfile, role: UserRole.sda } }),
+          activeMobileToken({
+            expiresAt: new Date(Date.now() - 1000),
+            profile: { ...mockProfile, role: UserRole.sda },
+          }),
         );
         await expect(
           service.refreshTokens({ refreshToken: 'webToken' }, 'web'),

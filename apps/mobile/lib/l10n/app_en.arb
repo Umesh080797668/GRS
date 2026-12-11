@@ -889,5 +889,17 @@
     "placeholders": {
       "scope": {}
     }
-  }
+  },
+  "appLockSetTitle": "Create a 6-digit app PIN",
+  "@appLockSetTitle": {},
+  "appLockConfirmTitle": "Enter the PIN again",
+  "@appLockConfirmTitle": {},
+  "appLockEnterTitle": "Enter your app PIN",
+  "@appLockEnterTitle": {},
+  "appLockMismatch": "PINs do not match",
+  "@appLockMismatch": {},
+  "appLockWrong": "Wrong PIN",
+  "@appLockWrong": {},
+  "appLockForgot": "Forgot PIN? Sign in again",
+  "@appLockForgot": {}
 }

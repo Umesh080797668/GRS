@@ -889,5 +889,17 @@
     "placeholders": {
       "scope": {}
     }
-  }
+  },
+  "appLockSetTitle": "6 இலக்க செயலி PIN ஒன்றை உருவாக்கவும்",
+  "@appLockSetTitle": {},
+  "appLockConfirmTitle": "PIN ஐ மீண்டும் உள்ளிடவும்",
+  "@appLockConfirmTitle": {},
+  "appLockEnterTitle": "உங்கள் செயலி PIN ஐ உள்ளிடவும்",
+  "@appLockEnterTitle": {},
+  "appLockMismatch": "PIN கள் பொருந்தவில்லை",
+  "@appLockMismatch": {},
+  "appLockWrong": "தவறான PIN",
+  "@appLockWrong": {},
+  "appLockForgot": "PIN மறந்துவிட்டதா? மீண்டும் உள்நுழையவும்",
+  "@appLockForgot": {}
 }

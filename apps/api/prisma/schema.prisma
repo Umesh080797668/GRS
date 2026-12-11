@@ -801,3 +801,20 @@ model AccessLog {
   @@index([at])
   @@map("access_log")
 }
+
+/// IDs of permanently deleted rows (no personal data) — Migration 16
+model DeletedRecord {
+  id          String   @id @db.Uuid
+  entity      String   @db.VarChar(10) // household, client
+  districtId  String   @map("district_id") @db.Uuid
+  dsId        String   @map("ds_id") @db.Uuid
+  gnId        String   @map("gn_id") @db.Uuid
+  teamId      String?  @map("team_id") @db.Uuid
+  createdBy   String?  @map("created_by") @db.Uuid
+  collectedBy String?  @map("collected_by") @db.Uuid
+  deletedBy   String?  @map("deleted_by") @db.Uuid
+  deletedAt   DateTime @default(now()) @map("deleted_at") @db.Timestamptz(6)
+
+  @@index([entity, deletedAt, id])
+  @@map("deleted_records")
+}

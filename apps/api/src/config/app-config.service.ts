@@ -88,7 +88,7 @@ export class AppConfigService {
           web_data_entry_enabled: map.get('web_data_entry_enabled') ?? false,
           web_entry_roles:
             map.get('web_entry_roles') ?? DEFAULT_WEB_ENTRY_ROLES,
-          consent_version: map.get('consent_version') ?? 'consent.v0',
+          consent_version: map.get('consent_version') ?? 'consent.v1',
           platform_locked: map.get('platform_locked') ?? false,
           area_locks: areaLocks,
         });
@@ -126,7 +126,7 @@ export class AppConfigService {
       this.getSetting<unknown>('initial_password_ttl_days', 30),
       this.getSetting<unknown>('web_data_entry_enabled', false),
       this.getSetting<unknown>('web_entry_roles', DEFAULT_WEB_ENTRY_ROLES),
-      this.getSetting<unknown>('consent_version', 'consent.v0'),
+      this.getSetting<unknown>('consent_version', 'consent.v1'),
     ]);
 
     return this.buildConfigFromValues({
@@ -165,7 +165,7 @@ export class AppConfigService {
       ),
       initialPasswordTtlDays: toNumberVal(values.initial_password_ttl_days, 30),
       webEntryRoles,
-      consentVersion: this.asString(values.consent_version, 'consent.v0'),
+      consentVersion: this.asString(values.consent_version, 'consent.v1'),
       platformLocked: Boolean(values.platform_locked ?? false),
       areaLocks: (values.area_locks as Record<string, boolean>) || {},
       features: {
@@ -187,8 +187,8 @@ export class AppConfigService {
    * Returns current consent version string setting.
    */
   async getConsentVersion(): Promise<string> {
-    const val = await this.getSetting<unknown>('consent_version', 'consent.v0');
-    return this.asString(val, 'consent.v0');
+    const val = await this.getSetting<unknown>('consent_version', 'consent.v1');
+    return this.asString(val, 'consent.v1');
   }
 
   /**

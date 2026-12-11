@@ -13,6 +13,7 @@ class SecureStorageService {
   static const String _keyAccessToken = 'grs_access_token';
   static const String _keyRefreshToken = 'grs_refresh_token';
   static const String _keyActiveProfile = 'grs_active_profile';
+  static const String _keyAppLock = 'grs_app_lock_v1';
   static const String _keyPreferredLanguage = 'grs_pref_lang';
   static const String _keyApiBaseUrl = 'grs_api_base_url';
   static const String _keyThemeMode = 'grs_theme_mode';
@@ -134,4 +135,12 @@ class SecureStorageService {
   Future<void> wipeAll() async {
     await _storage.deleteAll();
   }
+
+  // --- App PIN lock ---
+  Future<String?> getAppLock() => _storage.read(key: _keyAppLock);
+
+  Future<void> saveAppLock(String data) =>
+      _storage.write(key: _keyAppLock, value: data);
+
+  Future<void> deleteAppLock() => _storage.delete(key: _keyAppLock);
 }

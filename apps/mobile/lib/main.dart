@@ -12,11 +12,12 @@ import 'providers/api_client_provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/theme_provider.dart';
 import 'router/app_router.dart';
+import 'screens/guard/app_lock_gate.dart';
 import 'services/background_sync_service.dart';
 import 'providers/sync_provider.dart';
 
-/// Global HTTP overrides ensuring seamless SSL and connection reliability
-/// on Android 10+ and Android 14+ (where Conscrypt APEX containers manage CA roots).
+/// Accepts self-signed certificates from local development servers in debug
+/// builds only. Real servers always need a valid certificate.
 class GrsHttpOverrides extends HttpOverrides {
   @override
   HttpClient createHttpClient(SecurityContext? context) {
@@ -30,11 +31,6 @@ class GrsHttpOverrides extends HttpOverrides {
                 host.startsWith('10.')) {
               return true;
             }
-          }
-          if (host.endsWith('gov.lk') ||
-              host.endsWith('vercel.app') ||
-              host.endsWith('supabase.co')) {
-            return true;
           }
           return false;
         };
@@ -191,6 +187,8 @@ class _GrsMobileAppState extends ConsumerState<GrsMobileApp>
       title: 'GRS Mobile',
       debugShowCheckedModeBanner: false,
       routerConfig: router,
+      builder: (context, child) =>
+          AppLockGate(child: child ?? const SizedBox.shrink()),
       locale: Locale(currentLang),
       supportedLocales: const [Locale('en'), Locale('si'), Locale('ta')],
       localizationsDelegates: const [

@@ -219,6 +219,9 @@ class SyncEngine {
                   result.code ??
                   'RECORD_LOCKED: Confirmed record cannot be edited by field agents (Decision C2)',
             );
+          } else if (result.code == 'RECORD_DELETED') {
+            // Deleted on the server: this device must not keep a copy.
+            await db.deleteClientsByIds([result.id]);
           } else if (result.status == 'rejected' ||
               result.status == 'forbidden') {
             batchRejected++;
@@ -498,7 +501,7 @@ class SyncEngine {
           'info_provided_by_other': row['info_provided_by_other'],
           'consent_given': (row['consent_given'] as int?) == 1,
           'consent_at': row['consent_at'],
-          'consent_version': row['consent_version'] ?? 'consent.v0',
+          'consent_version': row['consent_version'] ?? 'consent.v1',
         },
       );
     }).toList();

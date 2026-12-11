@@ -26,6 +26,9 @@ describe('SyncService — M3.1 Contract & Scaling Tests (§8.3 & §8.5)', () => 
 
   beforeEach(async () => {
     mockPrisma = {
+      deletedRecord: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
       client: {
         findMany: jest.fn().mockResolvedValue([]),
       },
@@ -853,6 +856,44 @@ describe('SyncService — M3.1 Contract & Scaling Tests (§8.3 & §8.5)', () => 
     });
   });
 
+  it('never accepts a record that was permanently deleted', async () => {
+    const id = '99999999-9999-4999-8999-999999999999';
+    mockPrisma.deletedRecord.findMany.mockResolvedValueOnce([{ id }]);
+    const queryRaw = mockPrisma.$queryRawUnsafe;
+    queryRaw.mockClear();
+
+    const res = await service.pushRecords(
+      {
+        userId: '11111111-1111-1111-1111-111111111111',
+        role: UserRole.team_member,
+        teamId: '22222222-2222-2222-2222-222222222222',
+      },
+      {
+        device_id: 'dev-1',
+        app_version: '2.0.0',
+        schema_version: 2,
+        records: [
+          {
+            id,
+            base_version: 0,
+            data: {
+              household_id: '77777777-7777-7777-7777-777777777777',
+              name: 'Nimal Bandara',
+              age: 30,
+              gender: 'M',
+              info_provided_by: 'self',
+              consent_given: true,
+              consent_version: 'consent.v0',
+            },
+          },
+        ],
+      },
+    );
+
+    expect(res.results[0].code).toBe('RECORD_DELETED');
+    expect(queryRaw).not.toHaveBeenCalled();
+  });
+
   it('Incremental Changes: GET /v1/sync/changes returns updated and deleted households', async () => {
     const mockUpdatedHouseholds = [
       {
@@ -893,9 +934,10 @@ describe('SyncService — M3.1 Contract & Scaling Tests (§8.3 & §8.5)', () => 
       },
     ];
 
-    mockPrisma.household.findMany
-      .mockResolvedValueOnce(mockUpdatedHouseholds)
-      .mockResolvedValueOnce(mockDeletedHouseholds);
+    mockPrisma.household.findMany.mockResolvedValueOnce(mockUpdatedHouseholds);
+    mockPrisma.deletedRecord.findMany
+      .mockResolvedValueOnce(mockDeletedHouseholds)
+      .mockResolvedValueOnce([{ id: 'client-deleted-1', deletedAt: new Date() }]);
 
     const changes = await service.getChanges(caller, '2026-10-30T00:00:00Z');
     expect(changes.serverTime).toBeDefined();
@@ -903,6 +945,7 @@ describe('SyncService — M3.1 Contract & Scaling Tests (§8.3 & §8.5)', () => 
     expect(changes.households[0].id).toBe('house-updated-1');
     expect(changes.deletedHouseholds.length).toBe(1);
     expect(changes.deletedHouseholds[0].id).toBe('house-deleted-2');
+    expect(changes.deletedClients).toEqual(['client-deleted-1']);
   });
 
   it('drops unassignments for houses currently on team (re-claimed houses) and returns clients', async () => {
@@ -1071,7 +1114,6 @@ describe('SyncService — M3.1 Contract & Scaling Tests (§8.3 & §8.5)', () => 
         return Promise.resolve(all600Households.slice(0, 501));
       },
     );
-    (mockPrisma.household.findMany as jest.Mock).mockResolvedValueOnce([]); // deletedHouseholds
     (mockPrisma.client.findMany as jest.Mock).mockResolvedValueOnce([]); // updatedClients
 
     const page1 = await service.getChanges(
@@ -1097,7 +1139,6 @@ describe('SyncService — M3.1 Contract & Scaling Tests (§8.3 & §8.5)', () => 
         return Promise.resolve(all600Households.slice(500));
       },
     );
-    (mockPrisma.household.findMany as jest.Mock).mockResolvedValueOnce([]); // deletedHouseholds
     (mockPrisma.client.findMany as jest.Mock).mockResolvedValueOnce([]); // updatedClients
 
     const page2 = await service.getChanges(

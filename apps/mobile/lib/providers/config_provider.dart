@@ -34,7 +34,7 @@ final appConfigProvider = FutureProvider<AppConfigModel>((ref) async {
     return AppConfigModel(
       minSupportedVersion: minVer ?? '1.0.0',
       agentCanEditSynced: canEdit == 'true',
-      consentVersion: consentVer ?? 'consent.v0',
+      consentVersion: consentVer ?? 'consent.v1',
       lookupVersion: lookupVer ?? 'v1',
       syncJitterMaxS: int.tryParse(jitter ?? '') ?? 30,
       syncBatchMax: int.tryParse(batch ?? '') ?? 50,

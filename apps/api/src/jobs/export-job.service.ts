@@ -1398,16 +1398,7 @@ export class ExportJobService {
           : new Map<string, any>();
 
       for (const d of districts) {
-        const s = statMap.get(d.id) || liveMap.get(d.id);
-        const housesAssigned = s?.housesAssigned ?? liveMap.get(d.id)?.housesAssigned ?? 0;
-        const housesStarted = s?.housesStarted ?? liveMap.get(d.id)?.housesStarted ?? 0;
-        const housesDone = s?.housesDone ?? liveMap.get(d.id)?.housesDone ?? 0;
-        const clientsCount = s?.clientsCount ?? liveMap.get(d.id)?.clientsCount ?? 0;
-        const epfCount = s?.epfCount ?? liveMap.get(d.id)?.epfCount ?? 0;
-        const etfCount = s?.etfCount ?? liveMap.get(d.id)?.etfCount ?? 0;
-        const aswesumaCount = s?.aswesumaCount ?? liveMap.get(d.id)?.aswesumaCount ?? 0;
-        const samurdhiCount = s?.samurdhiCount ?? liveMap.get(d.id)?.samurdhiCount ?? 0;
-        const specialNeedsCount = s?.specialNeedsCount ?? liveMap.get(d.id)?.specialNeedsCount ?? 0;
+        const s = statMap.get(d.id);
         rows.push({
           scopeLevel: formatScopeLevelLabel('district', lang),
           areaId: d.id,
@@ -1415,16 +1406,19 @@ export class ExportJobService {
           areaName: pickLocalizedGeo(d, lang),
           gnNumber: '',
           teamNo: null,
-          housesAssigned,
-          housesStarted,
-          housesDone,
-          completionRate: computeRate(housesDone, housesAssigned),
-          clientsCount,
-          epfCount,
-          etfCount,
-          aswesumaCount,
-          samurdhiCount,
-          specialNeedsCount,
+          housesAssigned: s?.housesAssigned ?? 0,
+          housesStarted: s?.housesStarted ?? 0,
+          housesDone: s?.housesDone ?? 0,
+          completionRate: computeRate(
+            s?.housesDone ?? 0,
+            s?.housesAssigned ?? 0,
+          ),
+          clientsCount: s?.clientsCount ?? 0,
+          epfCount: s?.epfCount ?? 0,
+          etfCount: s?.etfCount ?? 0,
+          aswesumaCount: s?.aswesumaCount ?? 0,
+          samurdhiCount: s?.samurdhiCount ?? 0,
+          specialNeedsCount: s?.specialNeedsCount ?? 0,
           refreshedAt: formatColomboTimestamp(s?.refreshedAt),
         });
       }
@@ -1444,16 +1438,7 @@ export class ExportJobService {
           : new Map<string, any>();
 
       for (const ds of dsList) {
-        const s = statMap.get(ds.id) || liveMap.get(ds.id);
-        const housesAssigned = s?.housesAssigned ?? liveMap.get(ds.id)?.housesAssigned ?? 0;
-        const housesStarted = s?.housesStarted ?? liveMap.get(ds.id)?.housesStarted ?? 0;
-        const housesDone = s?.housesDone ?? liveMap.get(ds.id)?.housesDone ?? 0;
-        const clientsCount = s?.clientsCount ?? liveMap.get(ds.id)?.clientsCount ?? 0;
-        const epfCount = s?.epfCount ?? liveMap.get(ds.id)?.epfCount ?? 0;
-        const etfCount = s?.etfCount ?? liveMap.get(ds.id)?.etfCount ?? 0;
-        const aswesumaCount = s?.aswesumaCount ?? liveMap.get(ds.id)?.aswesumaCount ?? 0;
-        const samurdhiCount = s?.samurdhiCount ?? liveMap.get(ds.id)?.samurdhiCount ?? 0;
-        const specialNeedsCount = s?.specialNeedsCount ?? liveMap.get(ds.id)?.specialNeedsCount ?? 0;
+        const s = statMap.get(ds.id);
         rows.push({
           scopeLevel: formatScopeLevelLabel('ds', lang),
           areaId: ds.id,
@@ -1461,16 +1446,19 @@ export class ExportJobService {
           areaName: pickLocalizedGeo(ds, lang),
           gnNumber: '',
           teamNo: null,
-          housesAssigned,
-          housesStarted,
-          housesDone,
-          completionRate: computeRate(housesDone, housesAssigned),
-          clientsCount,
-          epfCount,
-          etfCount,
-          aswesumaCount,
-          samurdhiCount,
-          specialNeedsCount,
+          housesAssigned: s?.housesAssigned ?? 0,
+          housesStarted: s?.housesStarted ?? 0,
+          housesDone: s?.housesDone ?? 0,
+          completionRate: computeRate(
+            s?.housesDone ?? 0,
+            s?.housesAssigned ?? 0,
+          ),
+          clientsCount: s?.clientsCount ?? 0,
+          epfCount: s?.epfCount ?? 0,
+          etfCount: s?.etfCount ?? 0,
+          aswesumaCount: s?.aswesumaCount ?? 0,
+          samurdhiCount: s?.samurdhiCount ?? 0,
+          specialNeedsCount: s?.specialNeedsCount ?? 0,
           refreshedAt: formatColomboTimestamp(s?.refreshedAt),
         });
       }
@@ -1490,16 +1478,7 @@ export class ExportJobService {
           : new Map<string, any>();
 
       for (const gn of gnList) {
-        const s = statMap.get(gn.id) || liveMap.get(gn.id);
-        const housesAssigned = s?.housesAssigned ?? liveMap.get(gn.id)?.housesAssigned ?? 0;
-        const housesStarted = s?.housesStarted ?? liveMap.get(gn.id)?.housesStarted ?? 0;
-        const housesDone = s?.housesDone ?? liveMap.get(gn.id)?.housesDone ?? 0;
-        const clientsCount = s?.clientsCount ?? liveMap.get(gn.id)?.clientsCount ?? 0;
-        const epfCount = s?.epfCount ?? liveMap.get(gn.id)?.epfCount ?? 0;
-        const etfCount = s?.etfCount ?? liveMap.get(gn.id)?.etfCount ?? 0;
-        const aswesumaCount = s?.aswesumaCount ?? liveMap.get(gn.id)?.aswesumaCount ?? 0;
-        const samurdhiCount = s?.samurdhiCount ?? liveMap.get(gn.id)?.samurdhiCount ?? 0;
-        const specialNeedsCount = s?.specialNeedsCount ?? liveMap.get(gn.id)?.specialNeedsCount ?? 0;
+        const s = statMap.get(gn.id);
         rows.push({
           scopeLevel: formatScopeLevelLabel('gn', lang),
           areaId: gn.id,
@@ -1507,16 +1486,19 @@ export class ExportJobService {
           areaName: `${gn.gnNumber} - ${gn.gnName}`,
           gnNumber: gn.gnNumber,
           teamNo: null,
-          housesAssigned,
-          housesStarted,
-          housesDone,
-          completionRate: computeRate(housesDone, housesAssigned),
-          clientsCount,
-          epfCount,
-          etfCount,
-          aswesumaCount,
-          samurdhiCount,
-          specialNeedsCount,
+          housesAssigned: s?.housesAssigned ?? 0,
+          housesStarted: s?.housesStarted ?? 0,
+          housesDone: s?.housesDone ?? 0,
+          completionRate: computeRate(
+            s?.housesDone ?? 0,
+            s?.housesAssigned ?? 0,
+          ),
+          clientsCount: s?.clientsCount ?? 0,
+          epfCount: s?.epfCount ?? 0,
+          etfCount: s?.etfCount ?? 0,
+          aswesumaCount: s?.aswesumaCount ?? 0,
+          samurdhiCount: s?.samurdhiCount ?? 0,
+          specialNeedsCount: s?.specialNeedsCount ?? 0,
           refreshedAt: formatColomboTimestamp(s?.refreshedAt),
         });
       }
@@ -1536,16 +1518,7 @@ export class ExportJobService {
           : new Map<string, any>();
       const teamWord = formatScopeLevelLabel('team', lang);
       for (const t of teams) {
-        const s = statMap.get(t.id) || liveMap.get(t.id);
-        const housesAssigned = s?.housesAssigned ?? liveMap.get(t.id)?.housesAssigned ?? 0;
-        const housesStarted = s?.housesStarted ?? liveMap.get(t.id)?.housesStarted ?? 0;
-        const housesDone = s?.housesDone ?? liveMap.get(t.id)?.housesDone ?? 0;
-        const clientsCount = s?.clientsCount ?? liveMap.get(t.id)?.clientsCount ?? 0;
-        const epfCount = s?.epfCount ?? liveMap.get(t.id)?.epfCount ?? 0;
-        const etfCount = s?.etfCount ?? liveMap.get(t.id)?.etfCount ?? 0;
-        const aswesumaCount = s?.aswesumaCount ?? liveMap.get(t.id)?.aswesumaCount ?? 0;
-        const samurdhiCount = s?.samurdhiCount ?? liveMap.get(t.id)?.samurdhiCount ?? 0;
-        const specialNeedsCount = s?.specialNeedsCount ?? liveMap.get(t.id)?.specialNeedsCount ?? 0;
+        const s = statMap.get(t.id);
         rows.push({
           scopeLevel: teamWord,
           areaId: t.id,
@@ -1553,16 +1526,19 @@ export class ExportJobService {
           areaName: `${teamWord} ${t.teamNo}`,
           gnNumber: summaryRow.gnNumber,
           teamNo: t.teamNo,
-          housesAssigned,
-          housesStarted,
-          housesDone,
-          completionRate: computeRate(housesDone, housesAssigned),
-          clientsCount,
-          epfCount,
-          etfCount,
-          aswesumaCount,
-          samurdhiCount,
-          specialNeedsCount,
+          housesAssigned: s?.housesAssigned ?? 0,
+          housesStarted: s?.housesStarted ?? 0,
+          housesDone: s?.housesDone ?? 0,
+          completionRate: computeRate(
+            s?.housesDone ?? 0,
+            s?.housesAssigned ?? 0,
+          ),
+          clientsCount: s?.clientsCount ?? 0,
+          epfCount: s?.epfCount ?? 0,
+          etfCount: s?.etfCount ?? 0,
+          aswesumaCount: s?.aswesumaCount ?? 0,
+          samurdhiCount: s?.samurdhiCount ?? 0,
+          specialNeedsCount: s?.specialNeedsCount ?? 0,
           refreshedAt: formatColomboTimestamp(s?.refreshedAt),
         });
       }
@@ -2256,7 +2232,7 @@ export class ExportJobService {
           where: { teamId: filters.teamId },
           select: { clientsCount: true },
         });
-        if (ts && ts.clientsCount > 0) return ts.clientsCount;
+        if (ts) return ts.clientsCount;
       } else if (this.prisma.areaStat?.findUnique) {
         const areaType = filters.gnId
           ? 'gn'
@@ -2271,14 +2247,11 @@ export class ExportJobService {
           where: { areaType_areaId: { areaType, areaId } },
           select: { clientsCount: true },
         });
-        if (stat && stat.clientsCount > 0) return stat.clientsCount;
+        if (stat) return stat.clientsCount;
       }
     }
 
     // Fallback when secondary attribute filters are applied or summary hasn't run yet
-    if (typeof this.prisma.client?.count === 'function') {
-      return this.prisma.client.count({ where: baseWhere });
-    }
     const probe = await this.prisma.client.findMany({
       where: baseWhere,
       select: { id: true },

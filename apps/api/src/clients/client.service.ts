@@ -950,7 +950,7 @@ export class ClientService {
   }
 
   /**
-   * Soft-deletes a client record with audit logging and dirty team stats marking.
+   * Permanently deletes a client record, its audit snapshots and duplicate links.
    * Decision C2: Level 5 cannot delete synced records. Level 4 restricted to own team.
    */
   async deleteClient(
@@ -985,52 +985,36 @@ export class ClientService {
       });
     }
 
-    const now = new Date();
-    const deleteReason = dto?.reason?.trim() || 'Record deleted by supervisor';
-
+    // Permanent deletion. The free-text reason is deliberately not stored: it can
+    // contain names, and nothing about the person should outlive the record.
     return this.prisma.$transaction(async (tx) => {
-      await tx.clientAudit.create({
+      await tx.deletedRecord.create({
         data: {
-          clientId: id,
-          changedBy: caller.userId,
-          reason: deleteReason,
-          before: client,
-          after: {
-            ...client,
-            deletedAt: now.toISOString(),
-            deletedReason: deleteReason,
-          },
+          id,
+          entity: 'client',
+          districtId: client.districtId,
+          dsId: client.dsId,
+          gnId: client.gnId,
+          teamId: client.teamId,
+          collectedBy: client.collectedBy,
+          deletedBy: caller.userId,
         },
       });
 
-      await tx.client.update({
-        where: { id },
-        data: {
-          deletedAt: now,
-          serverVersion: { increment: 1 },
-          updatedBy: caller.userId,
-          updatedAt: now,
-        },
+      await tx.client.updateMany({
+        where: { duplicateOf: id },
+        data: { duplicateOf: null },
       });
-
-      if ((tx as any).duplicateCandidate?.updateMany) {
-        await (tx as any).duplicateCandidate.updateMany({
-          where: {
-            status: 'open',
-            OR: [{ clientA: id }, { clientB: id }],
-          },
-          data: {
-            status: 'dismissed',
-            reviewedBy: caller.userId,
-            reviewedAt: now,
-          },
-        });
-      }
+      await tx.duplicateCandidate.deleteMany({
+        where: { OR: [{ clientA: id }, { clientB: id }] },
+      });
+      await tx.clientAudit.deleteMany({ where: { clientId: id } });
+      await tx.client.delete({ where: { id } });
 
       if (client.teamId) {
         await tx.team.update({
           where: { id: client.teamId },
-          data: { statsDirtyAt: now },
+          data: { statsDirtyAt: new Date() },
         });
       }
 

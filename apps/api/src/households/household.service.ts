@@ -610,9 +610,9 @@ export class HouseholdService {
 
     return this.prisma.$transaction(
       async (tx) => {
-        // Decision C6 check: Are any ACTIVE clients attached to this household?
+        // Decision C6 check: Are any clients attached to this household?
         const clientCount = await tx.client.count({
-          where: { householdId: id, deletedAt: null },
+          where: { householdId: id },
         });
 
         if (clientCount > 0) {
@@ -624,15 +624,20 @@ export class HouseholdService {
           });
         }
 
-        await tx.household.update({
-          where: { id },
+        // Permanent deletion. Only IDs are kept, so phones can drop their copy.
+        await tx.deletedRecord.create({
           data: {
-            deletedAt: new Date(),
-            deletedReason: dto?.reason?.trim() || 'Deleted by user',
-            version: { increment: 1 },
-            updatedBy: caller.userId,
+            id,
+            entity: 'household',
+            districtId: household.districtId,
+            dsId: household.dsId,
+            gnId: household.gnId,
+            teamId: household.teamId,
+            createdBy: household.createdBy,
+            deletedBy: caller.userId,
           },
         });
+        await tx.household.delete({ where: { id } });
 
         return { success: true, id };
       },

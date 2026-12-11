@@ -139,7 +139,7 @@ export default function DataEntryPage() {
   const [infoProvidedBy, setInfoProvidedBy] = useState<'self' | 'mother' | 'father' | 'sister' | 'other'>('self');
   const [infoProvidedByOther, setInfoProvidedByOther] = useState('');
   const [consentGiven, setConsentGiven] = useState(false);
-  const [consentVersion, setConsentVersion] = useState('consent.v0');
+  const [consentVersion, setConsentVersion] = useState('consent.v1');
 
   // Submission state
   const [submitting, setSubmitting] = useState(false);
@@ -810,7 +810,7 @@ export default function DataEntryPage() {
         infoProvidedBy: draft.infoProvidedBy,
         infoProvidedByOther: draft.infoProvidedBy === 'other' ? (draft.infoProvidedByOther.trim() || undefined) : undefined,
         consentGiven: draft.consentGiven,
-        consentVersion: draft.consentVersion || 'consent.v0',
+        consentVersion: draft.consentVersion || 'consent.v1',
       });
 
       return { success: true };

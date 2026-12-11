@@ -547,8 +547,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   /// Called by the API client when the server definitively rejects the session during a
-  /// token refresh. Mobile sessions have no timeout, so this only happens for real reasons:
-  /// logged out elsewhere, account deleted/deactivated, password changed or token theft.
+  /// token refresh. This happens after 30 days without a sync, or when the session is
+  /// logged out, the account deleted/deactivated, the password reset or a token stolen.
   Future<void> handleSessionInvalidated(GrsApiException error) async {
     // Cold start and login handle their own rejections
     if (state.status == AuthStatus.initial ||

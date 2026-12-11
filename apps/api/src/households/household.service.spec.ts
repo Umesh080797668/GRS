@@ -108,7 +108,14 @@ describe('HouseholdService (M4.1, M4.2, Milestone 4 Invariants)', () => {
         return Promise.resolve({ id: where.id, ...data });
       }),
     },
+    deletedRecord: {
+      create: jest.fn().mockResolvedValue({}),
+    },
     household: {
+      delete: jest.fn().mockImplementation(({ where }: any) => {
+        const index = mockHouseholds.findIndex((h) => h.id === where.id);
+        return Promise.resolve(mockHouseholds.splice(index, 1)[0]);
+      }),
       findFirst: jest.fn().mockImplementation(({ where }) => {
         const found = mockHouseholds.find(
           (h) =>
@@ -408,7 +415,7 @@ describe('HouseholdService (M4.1, M4.2, Milestone 4 Invariants)', () => {
       expect(check.deletedAt).toBeNull();
     });
 
-    it('Decision C6: permits soft delete when no clients exist', async () => {
+    it('Decision C6: permanently deletes a house with no clients', async () => {
       const house = await service.createHousehold(cdcSecretaryScope, {
         gnId: mockGnId,
         houseNo: '101',
@@ -420,33 +427,10 @@ describe('HouseholdService (M4.1, M4.2, Milestone 4 Invariants)', () => {
       });
 
       expect(res.success).toBe(true);
-      expect(
-        mockHouseholds.find((h) => h.id === house.id)?.deletedAt,
-      ).toBeDefined();
-    });
-
-    it('Decision C6: permits soft delete when attached clients are already soft-deleted', async () => {
-      const house = await service.createHousehold(cdcSecretaryScope, {
-        gnId: mockGnId,
-        houseNo: '101-SD',
-        houseLeaderName: 'Leader SoftDeleted Client',
+      expect(mockHouseholds.some((h) => h.id === house.id)).toBe(false);
+      expect(mockPrisma.deletedRecord.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ id: house.id, entity: 'household' }),
       });
-
-      // Attach client that is soft-deleted
-      mockClients.push({
-        id: 'client-soft-deleted',
-        householdId: house.id,
-        deletedAt: new Date(),
-      });
-
-      const res = await service.deleteHousehold(sdaScope, house.id, {
-        reason: 'Demolished with soft deleted clients',
-      });
-
-      expect(res.success).toBe(true);
-      expect(
-        mockHouseholds.find((h) => h.id === house.id)?.deletedAt,
-      ).toBeDefined();
     });
 
     it('validates hierarchy (district, DS, team) against GN division', async () => {

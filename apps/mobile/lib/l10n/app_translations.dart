@@ -192,6 +192,12 @@ class AppTranslations {
         "Synced with server. Any new edits will be marked pending sync.",
     "userSwitchBlockedUnsynced":
         "Unsynced records from the previous user exist on this device. Please sign in as the previous user to sync before switching accounts.",
+    "appLockSetTitle": "Create a 6-digit app PIN",
+    "appLockConfirmTitle": "Enter the PIN again",
+    "appLockEnterTitle": "Enter your app PIN",
+    "appLockMismatch": "PINs do not match",
+    "appLockWrong": "Wrong PIN",
+    "appLockForgot": "Forgot PIN? Sign in again",
     "sessionEnded":
         "Your session has ended. Please sign in again. Records saved on this device are kept and will sync after you sign in.",
     "recordLockedNotice":
@@ -576,6 +582,12 @@ class AppTranslations {
         "සේවාදායකය සමඟ සමමුහුර්ත කර ඇත. නව සංස්කරණයන් නැවත සමමුහුර්ත කිරීම සඳහා අපේක්ෂිත ලෙස සලකුණු කෙරේ.",
     "userSwitchBlockedUnsynced":
         "පෙර පරිශීලකයාගේ සමමුහුර්ත නොකළ දත්ත මෙම උපාංගයේ පවතී. ගිණුම් මාරු කිරීමට පෙර එම පරිශීලකයා ලෙස ඇතුළු වී දත්ත සමමුහුර්ත කරන්න.",
+    "appLockSetTitle": "ඉලක්කම් 6ක යෙදුම් PIN අංකයක් සාදන්න",
+    "appLockConfirmTitle": "PIN අංකය නැවත ඇතුළත් කරන්න",
+    "appLockEnterTitle": "ඔබගේ යෙදුම් PIN අංකය ඇතුළත් කරන්න",
+    "appLockMismatch": "PIN අංක නොගැළපේ",
+    "appLockWrong": "වැරදි PIN අංකයකි",
+    "appLockForgot": "PIN අංකය අමතකද? නැවත පිවිසෙන්න",
     "sessionEnded":
         "ඔබගේ සැසිය අවසන් විය. කරුණාකර නැවත ඇතුළු වන්න. මෙම උපාංගයේ සුරකින ලද දත්ත ආරක්ෂිතව පවතින අතර ඔබ ඇතුළු වූ පසු සමමුහුර්ත වේ.",
     "recordLockedNotice":
@@ -970,6 +982,12 @@ class AppTranslations {
         "சேவையகத்துடன் ஒத்திசைக்கப்பட்டது. புதிய திருத்தங்கள் மீண்டும் ஒத்திசைக்க நிலுவையில் உள்ளதாக குறிக்கப்படும்.",
     "userSwitchBlockedUnsynced":
         "முந்தைய பயனரின் ஒத்திசைக்கப்படாத தரவு இந்த சாதனத்தில் உள்ளது. கணக்கை மாற்றுவதற்கு முன் முந்தைய பயனராக உள்நுழைந்து ஒத்திசைக்கவும்.",
+    "appLockSetTitle": "6 இலக்க செயலி PIN ஒன்றை உருவாக்கவும்",
+    "appLockConfirmTitle": "PIN ஐ மீண்டும் உள்ளிடவும்",
+    "appLockEnterTitle": "உங்கள் செயலி PIN ஐ உள்ளிடவும்",
+    "appLockMismatch": "PIN கள் பொருந்தவில்லை",
+    "appLockWrong": "தவறான PIN",
+    "appLockForgot": "PIN மறந்துவிட்டதா? மீண்டும் உள்நுழையவும்",
     "sessionEnded":
         "உங்கள் அமர்வு முடிந்துவிட்டது. மீண்டும் உள்நுழையவும். இந்த சாதனத்தில் சேமிக்கப்பட்ட பதிவுகள் பாதுகாக்கப்படும்; உள்நுழைந்த பிறகு ஒத்திசைக்கப்படும்.",
     "recordLockedNotice":

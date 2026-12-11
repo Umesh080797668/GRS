@@ -48,6 +48,11 @@ describe('ClientService (M4.4 Team Records & Decision C2/C13 Corrections)', () =
 
   const mockPrisma: any = {
     client: {
+      delete: jest.fn().mockImplementation(({ where }) => {
+        const index = mockClients.findIndex((c) => c.id === where.id);
+        return Promise.resolve(mockClients.splice(index, 1)[0]);
+      }),
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       findUnique: jest.fn().mockImplementation(({ where }) => {
         const found = mockClients.find((c) => c.id === where.id);
         return Promise.resolve(found || null);
@@ -116,12 +121,16 @@ describe('ClientService (M4.4 Team Records & Decision C2/C13 Corrections)', () =
         mockAuditLogs.push(data);
         return Promise.resolve(data);
       }),
+      deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
     },
     appSetting: {
       findUnique: jest.fn().mockResolvedValue(null),
     },
     duplicateCandidate: {
-      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
+    deletedRecord: {
+      create: jest.fn().mockResolvedValue({}),
     },
     $transaction: jest.fn().mockImplementation(async (cb) => {
       return cb(mockPrisma);
@@ -588,7 +597,7 @@ describe('ClientService (M4.4 Team Records & Decision C2/C13 Corrections)', () =
       expect(errors.length).toBe(0);
     });
 
-    it('deleteClient: soft-deletes in scope, logs client_audit, dismisses open duplicates, and blocks L5/L4', async () => {
+    it('deleteClient: permanently removes the record and its audit trail, keeps only IDs, and blocks L5/L4', async () => {
       mockClients.push(
         {
           id: 'client-del-1',
@@ -638,18 +647,16 @@ describe('ClientService (M4.4 Team Records & Decision C2/C13 Corrections)', () =
         },
       );
       expect(res).toEqual({ success: true, id: 'client-del-1' });
-      const deletedRow = mockClients.find((c) => c.id === 'client-del-1');
-      expect(deletedRow.deletedAt).toBeInstanceOf(Date);
-      expect(deletedRow.serverVersion).toBe(2);
-      expect(mockPrisma.duplicateCandidate.updateMany).toHaveBeenCalled();
+      expect(mockClients.some((c) => c.id === 'client-del-1')).toBe(false);
+      expect(mockPrisma.clientAudit.deleteMany).toHaveBeenCalledWith({
+        where: { clientId: 'client-del-1' },
+      });
+      expect(mockPrisma.duplicateCandidate.deleteMany).toHaveBeenCalled();
       expect(mockPrisma.team.update).toHaveBeenCalled();
-      expect(
-        mockAuditLogs.some(
-          (a) =>
-            a.clientId === 'client-del-1' &&
-            a.reason === 'Duplicate manual cleanup',
-        ),
-      ).toBe(true);
+      // The deletion marker holds no personal data and not the typed reason
+      const marker = mockPrisma.deletedRecord.create.mock.calls.at(-1)[0].data;
+      expect(marker).toMatchObject({ id: 'client-del-1', entity: 'client' });
+      expect(JSON.stringify(marker)).not.toMatch(/Delete Target|Duplicate manual/);
     });
 
     it('SDA (Level 3): allows read, create, correct, and delete across teams in own DS division and blocks other DS divisions or missing dsId', async () => {
