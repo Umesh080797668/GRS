@@ -54,8 +54,19 @@ async function sheet(frames, labels, cellW, cellH, cols, path) {
   await helper.setViewport({ width: cols * cellW, height: rows * (cellH + 22), dsf: 1 });
   await helper.eval((a) => {
     document.body.style.cssText = `margin:0;background:#777;display:grid;grid-template-columns:repeat(${a.cols},${a.cellW}px);font:12px/22px system-ui;color:#fff`;
-    document.body.innerHTML = a.frames.map((s, i) => `<figure style="margin:0"><img src="data:image/jpeg;base64,${s}" style="width:${a.cellW}px;height:${a.cellH}px;display:block;outline:1px solid #777"><figcaption style="padding-left:6px;background:#111">${a.labels[i]}</figcaption></figure>`).join('');
-    return Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
+    document.body.replaceChildren(...a.frames.map((s, i) => {
+      const fig = document.createElement('figure');
+      fig.style.margin = '0';
+      const img = document.createElement('img');
+      img.src = `data:image/jpeg;base64,${s}`;
+      img.style.cssText = `width:${a.cellW}px;height:${a.cellH}px;display:block;outline:1px solid #777`;
+      const cap = document.createElement('figcaption');
+      cap.style.cssText = 'padding-left:6px;background:#111';
+      cap.textContent = a.labels[i];
+      fig.append(img, cap);
+      return fig;
+    }));
+    return Promise.all([...document.images].map((i) => i.decode().catch(() => { })));
   }, { frames, labels, cellW, cellH, cols });
   await helper.screenshot({ path, quality: 78 });
 }
@@ -67,7 +78,7 @@ const rel = (p) => relative(process.cwd(), p).split('\\').join('/');
 async function run(label, vp) {
   const page = await browser.newPage(vp);
   await page.goto(url, { timeoutMs: 40000, settleMs: 1200 });
-  await page.eval('document.fonts.ready.then(() => true)').catch(() => {});
+  await page.eval('document.fonts.ready.then(() => true)').catch(() => { });
   await sleep(500);
   const scenes = await page.eval(SCENES);
   if (!scenes.length) console.log(`${label}: no <section class="scene"> on the page`);
@@ -79,7 +90,7 @@ async function run(label, vp) {
     const span = Math.max(0, sc.height - H);
     const points = [{ y: Math.max(0, sc.top - H * 0.5), l: 'before' }, ...Array.from({ length: STEPS + 1 }, (_, k) => ({ y: sc.top + (span * k) / STEPS, l: `${Math.round((k / STEPS) * 100)}%` })), { y: sc.top + span + H * 0.6, l: 'after' }];
     for (const p of points) {
-      await page.eval(go(Math.round(p.y))).catch(() => {});
+      await page.eval(go(Math.round(p.y))).catch(() => { });
       await sleep(WAIT);
       frames.push(await page.screenshot({ quality: 72 }));
       labels.push(`${sc.id} ${p.l}`);
@@ -91,7 +102,7 @@ async function run(label, vp) {
   }
   if (label === 'desktop' && scenes.length) {
     // frame timing while the page is wheeled through its scenes
-    await page.eval(go(Math.max(0, scenes[0].top - H))).catch(() => {});
+    await page.eval(go(Math.max(0, scenes[0].top - H))).catch(() => { });
     await sleep(400);
     await page.eval(`(() => { window.__f = []; let last = performance.now(); const tick = (t) => { window.__f.push(t - last); last = t; if (window.__f.length < 600) requestAnimationFrame(tick); }; requestAnimationFrame(tick); })()`);
     await page.wheel(Math.min(scenes.reduce((a, s) => a + s.height, 0), 9000), { step: 120, pauseMs: 16 });

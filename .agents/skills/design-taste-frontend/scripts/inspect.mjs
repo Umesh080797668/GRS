@@ -39,7 +39,7 @@ if (!target || target === '-h' || target.startsWith('--')) {
 // Allowances granted by the drawn direction (written by draw.mjs) apply automatically.
 for (const p of ['.taste-skill/direction.json', join(outDir, '..', 'direction.json')]) {
   const resolvedP = resolve(p);
-  if (existsSync(resolvedP)) { try { const d = JSON.parse(readFileSync(resolvedP, 'utf8')); allow = [...new Set([...allow, ...(d.allow || [])])]; if (d.kind === 'app') appMode = true; if (Array.isArray(d.scenes) && d.scenes.length) film = true; dealtFonts = (d.input?.keep || []).includes('type') ? [] : d.kind === 'app' ? [d.style?.tokens?.font?.family].filter(Boolean) : [d.type?.display?.family, d.type?.text?.family].filter(Boolean); } catch {} break; }
+  if (existsSync(resolvedP)) { try { const d = JSON.parse(readFileSync(resolvedP, 'utf8')); allow = [...new Set([...allow, ...(d.allow || [])])]; if (d.kind === 'app') appMode = true; if (Array.isArray(d.scenes) && d.scenes.length) film = true; dealtFonts = (d.input?.keep || []).includes('type') ? [] : d.kind === 'app' ? [d.style?.tokens?.font?.family].filter(Boolean) : [d.type?.display?.family, d.type?.text?.family].filter(Boolean); } catch { } break; }
 }
 // A local file is served over http from a throwaway server on 127.0.0.1, so the browser never has to
 // open a file path (some sandboxes show Node and the browser different views of the disk) and relative
@@ -109,8 +109,13 @@ async function sheet(frames, cols, cellW, cellH, path) {
   await helper.setViewport({ width: cols * cellW, height: rows * cellH, dsf: 1 });
   await helper.eval((a) => {
     document.body.style.cssText = `margin:0;background:#888;display:grid;grid-template-columns:repeat(${a.cols},${a.cellW}px)`;
-    document.body.innerHTML = a.frames.map((s) => `<img src="data:image/jpeg;base64,${s}" style="width:${a.cellW}px;height:${a.cellH}px;display:block;outline:1px solid #888">`).join('');
-    return Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
+    document.body.replaceChildren(...a.frames.map((s) => {
+      const img = document.createElement('img');
+      img.src = `data:image/jpeg;base64,${s}`;
+      img.style.cssText = `width:${a.cellW}px;height:${a.cellH}px;display:block;outline:1px solid #888`;
+      return img;
+    }));
+    return Promise.all([...document.images].map((i) => i.decode().catch(() => { })));
   }, { frames, cols, cellW, cellH });
   await helper.screenshot({ path, quality: 76 });
 }
@@ -121,13 +126,13 @@ try {
     const label = name(w);
     const imageLabel = screenshotLabel(w, widths);
     const page = await browser.newPage({ width: w, height: h, dsf: 1, mobile: w < 600 });
-    await page.send('Page.addScriptToEvaluateOnNewDocument', { source: MOTION_RECORDER }).catch(() => {});
+    await page.send('Page.addScriptToEvaluateOnNewDocument', { source: MOTION_RECORDER }).catch(() => { });
     const how = await page.goto(url, { timeoutMs: 30000, settleMs: 600 });
     await sleep(600); // about 1.2s after the load event: is the title there to read yet?
     const early = await page.eval(TITLE_SEEN).catch(() => null);
     // a dev server is not what ships: bundlers and minifiers change the CSS a visitor receives
     const devServer = await page.eval(`(() => { const s = [...document.scripts].map((x) => x.src || '').join(' '); if (/@vite\\/client|webpack-dev-server|\\/_next\\/static\\/development\\/|react-refresh|webpack-hmr/.test(s)) return true; try { return !!(window.__NEXT_DATA__ && window.__NEXT_DATA__.buildId === 'development'); } catch { return false; } })()`).catch(() => false);
-    await page.eval('document.fonts.ready.then(() => true)').catch(() => {});
+    await page.eval('document.fonts.ready.then(() => true)').catch(() => { });
     await sleep(800); // let the load choreography finish before judging the first screen
     const fold = resolve(outDir, `${imageLabel}-fold.jpg`);
     if (!fold.startsWith(resolve(outDir))) throw new Error('Path traversal');
@@ -139,16 +144,16 @@ try {
     const frameChecks = [await page.eval(frame).catch(() => null)];
     const screens = Math.min(11, Math.max(0, Math.ceil(metrics.page.height / h) - 1));
     for (let i = 1; i <= screens; i++) {
-      await page.eval(`window.scrollTo({ top: ${i * h}, behavior: 'instant' })`).catch(() => {});
+      await page.eval(`window.scrollTo({ top: ${i * h}, behavior: 'instant' })`).catch(() => { });
       await page.wheel(2);
       await sleep(650);
       frames.push(await page.screenshot({ quality: 78 }));
       frameChecks.push(await page.eval(frame).catch(() => null));
-      await page.eval('window.__motionSample && window.__motionSample()').catch(() => {});
+      await page.eval('window.__motionSample && window.__motionSample()').catch(() => { });
     }
     const motion = await page.eval('window.__motion ? window.__motion() : null').catch(() => null);
     // re-measure after everything has revealed (catches content that only exists post-reveal)
-    await page.eval(`window.scrollTo({ top: 0, behavior: 'instant' })`).catch(() => {});
+    await page.eval(`window.scrollTo({ top: 0, behavior: 'instant' })`).catch(() => { });
     await sleep(350);
     const after = await page.eval(probe).catch(() => metrics);
     const m = after.headings.length >= metrics.headings.length ? after : metrics;
@@ -173,7 +178,7 @@ try {
     // scroll scene shows its in-between states, not only where each screen lands.
     const filmSheets = [];
     if (film && w >= 1100) {
-      await page.eval(`window.scrollTo({ top: 0, behavior: 'instant' })`).catch(() => {});
+      await page.eval(`window.scrollTo({ top: 0, behavior: 'instant' })`).catch(() => { });
       await sleep(700);
       const shots = []; let lastY = -1, still = 0;
       for (let i = 0; i < 96; i++) {
