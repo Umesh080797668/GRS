@@ -36,4 +36,25 @@ void main() {
     expect(await lock.check('000000'), PinCheck.locked);
     expect(await lock.check('481516'), PinCheck.locked);
   });
+
+  test('PIN is tied to the user who created it', () async {
+    final lock = AppLockService(_MemoryStorage());
+    await lock.setPin('481516', userId: 'user-a');
+
+    expect(await lock.belongsTo('user-a'), isTrue);
+    expect(await lock.belongsTo('user-b'), isFalse);
+    expect(await lock.check('481516'), PinCheck.ok);
+  });
+
+  test('resetFailures clears the wrong-entry counter', () async {
+    final lock = AppLockService(_MemoryStorage());
+    await lock.setPin('481516', userId: 'user-a');
+    await lock.check('000000');
+    await lock.check('000000');
+    await lock.resetFailures();
+
+    for (var i = 1; i < AppLockService.maxAttempts; i++) {
+      expect(await lock.check('000000'), PinCheck.wrong);
+    }
+  });
 }

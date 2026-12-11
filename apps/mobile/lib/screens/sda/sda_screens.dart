@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:grs_ui/grs_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../../providers/api_client_provider.dart';
@@ -168,8 +169,356 @@ Json pick(Json row, List<F> fields) => {
   for (final f in fields) f.key: row[f.key],
 };
 
-void toast(BuildContext c, Object e) =>
-    ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text('$e')));
+/// Translates a plain app key (e.g. `settings`) that is not part of the SDA
+/// namespace handled by [t].
+String tr(String key) =>
+    GrsL10n(Locale(lang), AppTranslations.get(lang)).translate(key);
+
+int _n(dynamic v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
+
+void toast(BuildContext c, Object e) => ScaffoldMessenger.of(c)
+  ..hideCurrentSnackBar()
+  ..showSnackBar(
+    SnackBar(content: Text('$e'), behavior: SnackBarBehavior.floating),
+  );
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Presentation helpers (GRS design tokens)
+// ─────────────────────────────────────────────────────────────────────────────
+
+extension _Look on BuildContext {
+  bool get isDark => Theme.of(this).brightness == Brightness.dark;
+  Color get ink =>
+      isDark ? GrsColors.textPrimaryDark : GrsColors.textPrimaryLight;
+  Color get muted =>
+      isDark ? GrsColors.textSecondaryDark : GrsColors.textSecondaryLight;
+  Color get line => isDark ? GrsColors.outlineDark : GrsColors.outlineLight;
+  Color get surface => isDark ? GrsColors.surfaceDark : GrsColors.surfaceLight;
+  Color get tint =>
+      isDark ? GrsColors.surfaceVariantDark : GrsColors.surfaceVariantLight;
+  Color get brand => isDark ? GrsColors.primaryDark : GrsColors.primaryLight;
+  Color get brandSoft =>
+      isDark ? GrsColors.primaryContainerDark : GrsColors.primaryContainerLight;
+  Color get onBrandSoft => isDark
+      ? GrsColors.onPrimaryContainerDark
+      : GrsColors.onPrimaryContainerLight;
+  Color get dangerBg =>
+      isDark ? GrsColors.syncRejectedBgDark : GrsColors.syncRejectedBg;
+}
+
+TextStyle _title(BuildContext c, {double size = 15}) =>
+    GrsTypography.titleMedium(
+      color: c.ink,
+      languageCode: lang,
+    ).copyWith(fontSize: size, fontWeight: FontWeight.w700);
+
+TextStyle _body(BuildContext c, {double size = 13, Color? color}) =>
+    GrsTypography.bodyMedium(
+      color: color ?? c.muted,
+      languageCode: lang,
+    ).copyWith(fontSize: size);
+
+class _IconTile extends StatelessWidget {
+  const _IconTile(this.icon, {this.size = 44});
+  final IconData icon;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: context.brandSoft,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Icon(icon, size: size * 0.5, color: context.onBrandSoft),
+  );
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill(this.label, {this.icon, this.fg, this.bg});
+  final String label;
+  final IconData? icon;
+  final Color? fg, bg;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = fg ?? context.onBrandSoft;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: bg ?? context.brandSoft,
+        borderRadius: GrsRadii.chip,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 13, color: color),
+            const SizedBox(width: 4),
+          ],
+          Flexible(
+            child: Text(
+              label,
+              style: GrsTypography.labelSmall(color: color, languageCode: lang),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader(this.label, {this.count, this.action});
+  final String label;
+  final int? count;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 12, bottom: 8),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: _title(context, size: 16),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        if (count != null) ...[const SizedBox(width: 8), _Pill('$count')],
+        if (action != null) ...[const SizedBox(width: 4), action!],
+      ],
+    ),
+  );
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState(this.icon, this.message);
+  final IconData icon;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 24),
+    child: Column(
+      children: [
+        _IconTile(icon, size: 56),
+        const SizedBox(height: 14),
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: _body(context, size: 14),
+        ),
+      ],
+    ),
+  );
+}
+
+class _ErrorState extends StatelessWidget {
+  const _ErrorState(this.message, this.onRetry);
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: context.dangerBg,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: const Icon(
+              Icons.cloud_off_rounded,
+              color: GrsColors.syncRejected,
+              size: 28,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: _body(context, size: 14),
+          ),
+          const SizedBox(height: 16),
+          GrsButton(
+            label: t('x.retry'),
+            icon: Icons.refresh_rounded,
+            variant: GrsButtonVariant.outline,
+            size: GrsButtonSize.small,
+            onPressed: onRetry,
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// A bordered group that holds a label and one or more controls.
+class _FieldGroup extends StatelessWidget {
+  const _FieldGroup({required this.label, required this.child});
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: context.surface,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: context.line),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: _title(context, size: 14)),
+        const SizedBox(height: 12),
+        child,
+      ],
+    ),
+  );
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat(this.icon, this.label, this.value);
+  final IconData icon;
+  final String label;
+  final int value;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: context.surface,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: context.line),
+    ),
+    child: Row(
+      children: [
+        _IconTile(icon, size: 36),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '$value',
+                style: _title(
+                  context,
+                  size: 20,
+                ).copyWith(fontWeight: FontWeight.w800, height: 1.2),
+              ),
+              Text(
+                label,
+                style: _body(context, size: 12),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Record card used by every list in the SDA / DC module.
+class _RecordCard extends StatelessWidget {
+  const _RecordCard({
+    required this.title,
+    required this.onTap,
+    this.subtitle = '',
+    this.leading,
+    this.badge,
+    this.footer,
+    this.onDelete,
+  });
+  final String title, subtitle;
+  final VoidCallback onTap;
+  final Widget? leading, badge, footer;
+  final VoidCallback? onDelete;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: GrsCard(
+      onTap: onTap,
+      padding: EdgeInsets.fromLTRB(14, 12, onDelete == null ? 12 : 4, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (leading != null) ...[leading!, const SizedBox(width: 12)],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: _title(context),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (subtitle.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: Text(
+                          subtitle,
+                          style: _body(context),
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (badge != null) ...[const SizedBox(width: 8), badge!],
+              if (onDelete != null)
+                IconButton(
+                  tooltip: t('delete'),
+                  icon: Icon(
+                    Icons.delete_outline_rounded,
+                    color: context.muted,
+                  ),
+                  onPressed: onDelete,
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.only(left: 4),
+                  child: Icon(
+                    Icons.chevron_right_rounded,
+                    color: context.muted,
+                  ),
+                ),
+            ],
+          ),
+          if (footer != null)
+            Padding(
+              padding: EdgeInsets.only(
+                top: 10,
+                right: onDelete == null ? 0 : 10,
+              ),
+              child: footer!,
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Generic form page
+// ─────────────────────────────────────────────────────────────────────────────
 
 class FormPage extends StatefulWidget {
   const FormPage(
@@ -232,21 +581,69 @@ class _FormPageState extends State<FormPage> {
     }
   }
 
+  static const _longText = {
+    'remarks',
+    'activityText',
+    'cancellationReason',
+    'alArtSubjects',
+    'alVocationalSubjects',
+    'selfEmploymentOpportunities',
+  };
+
   Widget field(F f) {
     final x = v[f.key];
     switch (f.type) {
       case 'info':
-        return ListTile(title: Text(t(f.label)));
+        return Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: context.brandSoft,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.info_outline_rounded, color: context.onBrandSoft),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  t(f.label),
+                  style: _body(context, size: 14, color: context.onBrandSoft),
+                ),
+              ),
+            ],
+          ),
+        );
       case 'bool':
-        return SwitchListTile(
-          title: Text(t(f.label)),
-          value: x == true,
-          onChanged: (b) => setState(() => v[f.key] = b),
+        return Container(
+          decoration: BoxDecoration(
+            color: context.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: x == true ? context.brand : context.line,
+              width: x == true ? 1.5 : 1,
+            ),
+          ),
+          child: SwitchListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 2,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            title: Text(
+              t(f.label),
+              style: _body(context, size: 14, color: context.ink),
+            ),
+            value: x == true,
+            onChanged: (b) => setState(() => v[f.key] = b),
+          ),
         );
       case 'choice':
         return DropdownButtonFormField<String>(
           isExpanded: true,
           initialValue: f.options!.containsKey(x) ? x as String : null,
+          icon: const Icon(Icons.keyboard_arrow_down_rounded),
           decoration: InputDecoration(labelText: t(f.label)),
           items: [
             for (final o in f.options!.entries)
@@ -259,25 +656,29 @@ class _FormPageState extends State<FormPage> {
         );
       case 'multi':
         final sel = List<String>.from(x ?? []);
-        return Wrap(
-          spacing: 8,
-          children: [
-            for (final o in f.options!.entries)
-              FilterChip(
-                label: Text(t(o.value)),
-                selected: sel.contains(o.key),
-                onSelected: (on) => setState(() {
-                  on ? sel.add(o.key) : sel.remove(o.key);
-                  v[f.key] = sel;
-                }),
-              ),
-          ],
+        return _FieldGroup(
+          label: t(f.label),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final o in f.options!.entries)
+                FilterChip(
+                  label: Text(t(o.value)),
+                  selected: sel.contains(o.key),
+                  showCheckmark: true,
+                  onSelected: (on) => setState(() {
+                    on ? sel.add(o.key) : sel.remove(o.key);
+                    v[f.key] = sel;
+                  }),
+                ),
+            ],
+          ),
         );
       case 'date':
       case 'time':
-        return ListTile(
-          title: Text(t(f.label)),
-          subtitle: Text(x?.toString() ?? t('select')),
+        return InkWell(
+          borderRadius: BorderRadius.circular(12),
           onTap: () async {
             String? s;
             if (f.type == 'date') {
@@ -289,102 +690,224 @@ class _FormPageState extends State<FormPage> {
               );
               s = d?.toIso8601String().substring(0, 10);
             } else {
-              final t = await showTimePicker(
+              final picked = await showTimePicker(
                 context: context,
                 initialTime: TimeOfDay.now(),
               );
-              if (t != null) {
-                s = '${'${t.hour}'.padLeft(2, '0')}:${'${t.minute}'.padLeft(2, '0')}';
+              if (picked != null) {
+                s = '${'${picked.hour}'.padLeft(2, '0')}:${'${picked.minute}'.padLeft(2, '0')}';
               }
             }
             if (s != null && mounted) setState(() => v[f.key] = s);
           },
-        );
-      case 'list':
-        final rows = List.from(x ?? []);
-        void edit(int? i) => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => FormPage(
-              t(f.label),
-              f.sub!,
-              i == null ? {} : Json.from(rows[i]),
-              (r) async {
-                setState(() {
-                  i == null ? rows.add(r) : rows[i] = r;
-                  v[f.key] = rows;
-                });
-              },
+          child: InputDecorator(
+            isEmpty: false,
+            decoration: InputDecoration(
+              labelText: t(f.label),
+              suffixIcon: Icon(
+                f.type == 'date'
+                    ? Icons.calendar_today_outlined
+                    : Icons.schedule_rounded,
+                size: 20,
+              ),
+            ),
+            child: Text(
+              x?.toString() ?? t('select'),
+              style: _body(
+                context,
+                size: 16,
+                color: x == null ? context.muted : context.ink,
+              ),
             ),
           ),
         );
-        return Column(
-          children: [
-            for (var i = 0; i < rows.length; i++)
-              ListTile(
-                title: Text('${rows[i]['name']}'),
-                onTap: () => edit(i),
-                trailing: IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => setState(() => v[f.key] = rows..removeAt(i)),
-                ),
+      case 'list':
+        {
+          final rows = List.from(x ?? []);
+          void edit(int? i) => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => FormPage(
+                t(f.label),
+                f.sub!,
+                i == null ? {} : Json.from(rows[i]),
+                (r) async {
+                  setState(() {
+                    i == null ? rows.add(r) : rows[i] = r;
+                    v[f.key] = rows;
+                  });
+                },
               ),
-            TextButton(
-              onPressed: () => edit(null),
-              child: Text('${t('add')}: ${t(f.label)}'),
             ),
-          ],
-        );
+          );
+          return _FieldGroup(
+            label: t(f.label),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < rows.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Material(
+                      color: context.tint,
+                      borderRadius: BorderRadius.circular(10),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () => edit(i),
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 12),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.menu_book_outlined,
+                                size: 20,
+                                color: context.brand,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  '${rows[i]['name']}',
+                                  style: _body(
+                                    context,
+                                    size: 14,
+                                    color: context.ink,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: t('delete'),
+                                icon: const Icon(Icons.close_rounded),
+                                onPressed: () => setState(
+                                  () => v[f.key] = rows..removeAt(i),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                GrsButton(
+                  label: '${t('add')}: ${t(f.label)}',
+                  icon: Icons.add_rounded,
+                  variant: GrsButtonVariant.outline,
+                  size: GrsButtonSize.small,
+                  isFullWidth: true,
+                  onPressed: () => edit(null),
+                ),
+              ],
+            ),
+          );
+        }
       default:
+        final long = f.type == 'text' && _longText.contains(f.key);
         return TextFormField(
           initialValue: x?.toString(),
           decoration: InputDecoration(labelText: t(f.label)),
-          keyboardType: f.type == 'int' ? TextInputType.number : null,
+          keyboardType: f.type == 'int'
+              ? TextInputType.number
+              : long
+              ? TextInputType.multiline
+              : null,
+          minLines: long ? 2 : 1,
+          maxLines: long ? 4 : 1,
+          textCapitalization: f.type == 'text'
+              ? TextCapitalization.sentences
+              : TextCapitalization.none,
           onChanged: (s) => setState(() => v[f.key] = s),
         );
     }
   }
 
+  /// Monthly plan: show "programmes" and "beneficiaries" side by side per month.
+  Widget? monthRow(F f) {
+    final m = RegExp(r'^n(\d+)$').firstMatch(f.key)?.group(1);
+    if (m == null || f.type != 'int') return null;
+    return _FieldGroup(
+      label: t('m.$m'),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: field(F('n$m', 'plan.programmes', 'int'))),
+          const SizedBox(width: 12),
+          Expanded(child: field(F('b$m', 'plan.beneficiaries', 'int'))),
+        ],
+      ),
+    );
+  }
+
+  Future<void> confirmLeave() async {
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        icon: const Icon(Icons.edit_note_rounded, size: 32),
+        title: Text(t('plan.unsaved'), textAlign: TextAlign.center),
+        actionsAlignment: MainAxisAlignment.spaceEvenly,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(t('cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(t('confirm')),
+          ),
+        ],
+      ),
+    );
+    if (leave == true && mounted) Navigator.pop(context);
+  }
+
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: jsonEncode(v) == jsonEncode(widget.initial) || busy,
-    onPopInvokedWithResult: (didPop, _) async {
-      if (didPop) return;
-      final leave = await showDialog<bool>(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: Text(t('plan.unsaved')),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: Text(t('cancel')),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: Text(t('confirm')),
-            ),
+  Widget build(BuildContext context) {
+    final visible = widget.fields.where((f) => f.when?.call(v) ?? true);
+    return PopScope(
+      canPop: jsonEncode(v) == jsonEncode(widget.initial) || busy,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) confirmLeave();
+      },
+      child: Scaffold(
+        appBar: AppBar(title: Text(widget.title)),
+        body: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          children: [
+            for (final f in visible)
+              if (!RegExp(r'^b\d+$').hasMatch(f.key) || f.type != 'int')
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: KeyedSubtree(
+                    key: ValueKey(f.key),
+                    child: monthRow(f) ?? field(f),
+                  ),
+                ),
           ],
         ),
-      );
-      if (leave == true && context.mounted) Navigator.pop(context);
-    },
-    child: Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final f in widget.fields.where((f) => f.when?.call(v) ?? true))
-              KeyedSubtree(key: ValueKey(f.key), child: field(f)),
-            const SizedBox(height: 16),
-            FilledButton(onPressed: busy ? null : save, child: Text(t('save'))),
-          ],
+        bottomNavigationBar: SafeArea(
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            decoration: BoxDecoration(
+              color: context.surface,
+              border: Border(top: BorderSide(color: context.line)),
+            ),
+            child: GrsButton(
+              label: t('save'),
+              icon: Icons.check_rounded,
+              size: GrsButtonSize.large,
+              isFullWidth: true,
+              isLoading: busy,
+              onPressed: busy ? null : save,
+            ),
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Home (SDA / DC)
+// ─────────────────────────────────────────────────────────────────────────────
 
 class SdaHomeScreen extends ConsumerStatefulWidget {
   const SdaHomeScreen({super.key});
@@ -459,6 +982,114 @@ class _SdaHomeState extends ConsumerState<SdaHomeScreen> {
     }
   }
 
+  static const _icons = [
+    Icons.domain_outlined,
+    Icons.calendar_month_outlined,
+    Icons.task_alt_outlined,
+    Icons.pending_actions_outlined,
+  ];
+
+  Widget hero(BuildContext context) {
+    final p = ref.watch(authProvider).profile;
+    final pending = store.queue.length;
+    const onHero = Colors.white;
+    final onHeroSoft = Colors.white.withValues(alpha: 0.78);
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: context.isDark
+            ? GrsColors.heroBannerBgDark
+            : GrsColors.heroBannerBg,
+        borderRadius: GrsRadii.card,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.16),
+              borderRadius: GrsRadii.chip,
+            ),
+            child: Text(
+              isDc ? 'DC' : 'SDA',
+              style: GrsTypography.labelMedium(
+                color: onHero,
+                languageCode: lang,
+              ).copyWith(fontWeight: FontWeight.w700, letterSpacing: 0.6),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            p?.fullName ?? '',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: GrsTypography.headlineMedium(
+              color: onHero,
+              languageCode: lang,
+            ),
+          ),
+          if (p != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                p.dsName ?? p.userCode,
+                style: _body(context, size: 14, color: onHeroSoft),
+              ),
+            ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              if (pending > 0)
+                Flexible(
+                  child: GrsSyncBadge(
+                    status: GrsSyncStatus.pending,
+                    label: '${t('x.pending')}: $pending',
+                    languageCode: lang,
+                  ),
+                )
+              else
+                const Spacer(),
+              if (pending > 0) const Spacer(),
+              Material(
+                color: Colors.white.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(10),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: sync,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.sync_rounded,
+                            size: 18,
+                            color: onHero,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            t('x.sync'),
+                            style: GrsTypography.labelMedium(
+                              color: onHero,
+                              languageCode: lang,
+                            ).copyWith(fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     lang = ref.watch(languageProvider);
@@ -468,81 +1099,211 @@ class _SdaHomeState extends ConsumerState<SdaHomeScreen> {
       t('nav.sda_activities'),
       t('nav.sda_upcoming'),
     ];
+    final blurbs = [
+      t('pk.subtitle'),
+      t('plan.subtitle'),
+      t('act.subtitle'),
+      t('up.subtitle'),
+    ];
+    final failed = store.queue.where((o) => o['error'] != null).toList();
+    final division = ds.where((d) => d['id'] == dsId).firstOrNull;
+
     return Scaffold(
       appBar: AppBar(
+        title: Text(t('nav.sda_records')),
         actions: [
           const LanguagePickerWidget(),
           IconButton(
-            tooltip: t('x.sync'),
-            icon: const Icon(Icons.sync),
-            onPressed: sync,
-          ),
-          IconButton(
-            icon: const Icon(Icons.settings),
+            tooltip: tr('settings'),
+            icon: const Icon(Icons.settings_outlined),
             onPressed: () => context.push('/settings'),
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (error != null)
-            ListTile(
-              title: Text(error!),
-              trailing: TextButton(onPressed: load, child: Text(t('x.retry'))),
-            ),
-          if (isDc)
-            DropdownButtonFormField<String>(
-              decoration: InputDecoration(labelText: t('ds_division')),
-              items: [
-                for (final d in ds)
-                  DropdownMenuItem(
-                    value: d['id'] as String,
-                    child: Text(nameOf(d)),
-                  ),
-              ],
-              onChanged: (s) {
-                setState(() => dsId = s);
-                prefetch();
-              },
-            ),
-          for (var i = 0; i < forms.length; i++)
-            Card(
-              child: ListTile(
-                title: Text(forms[i]),
-                enabled: dsId != null,
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () async {
-                  await Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => ModulePage(i, forms[i], call),
+      body: RefreshIndicator(
+        onRefresh: () async {
+          await sync();
+          await load();
+        },
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          children: [
+            hero(context),
+            const SizedBox(height: 16),
+            if (error != null)
+              Container(
+                margin: const EdgeInsets.only(bottom: 16),
+                padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+                decoration: BoxDecoration(
+                  color: context.dangerBg,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.error_outline_rounded,
+                      color: GrsColors.syncRejected,
                     ),
-                  );
-                  if (mounted) setState(() {});
-                },
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        error!,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: _body(
+                          context,
+                          size: 13,
+                          color: GrsColors.syncRejected,
+                        ),
+                      ),
+                    ),
+                    TextButton(onPressed: load, child: Text(t('x.retry'))),
+                  ],
+                ),
               ),
-            ),
-          if (store.queue.isNotEmpty)
-            ListTile(title: Text('${t('x.pending')}: ${store.queue.length}')),
-          for (final op in store.queue.where((o) => o['error'] != null))
-            ListTile(
-              title: Text('${op['p']}'),
-              subtitle: Text('${op['error']}'),
-              trailing: IconButton(
-                icon: const Icon(Icons.delete_outline),
-                onPressed: () async {
-                  store.queue.remove(op);
-                  await store.save();
-                  setState(() {});
-                },
+            if (isDc)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue: dsId,
+                  icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                  decoration: InputDecoration(
+                    labelText: t('ds_division'),
+                    prefixIcon: const Icon(Icons.location_city_outlined),
+                  ),
+                  items: [
+                    for (final d in ds)
+                      DropdownMenuItem(
+                        value: d['id'] as String,
+                        child: Text(nameOf(d), overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                  onChanged: (s) {
+                    setState(() => dsId = s);
+                    prefetch();
+                  },
+                ),
+              )
+            else if (division != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: GrsReadOnlyBadge(
+                  label: t('ds_division'),
+                  value: nameOf(division),
+                  languageCode: lang,
+                ),
               ),
-            ),
-        ],
+            _SectionHeader(t('nav.sda_records')),
+            for (var i = 0; i < forms.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Opacity(
+                  opacity: dsId == null ? 0.5 : 1,
+                  child: GrsCard(
+                    onTap: dsId == null
+                        ? null
+                        : () async {
+                            await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => ModulePage(i, forms[i], call),
+                              ),
+                            );
+                            if (mounted) setState(() {});
+                          },
+                    child: Row(
+                      children: [
+                        _IconTile(_icons[i]),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                forms[i],
+                                style: _title(context, size: 16),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                blurbs[i],
+                                style: _body(context),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Icon(Icons.chevron_right_rounded, color: context.muted),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            if (failed.isNotEmpty) ...[
+              _SectionHeader(t('x.pending'), count: failed.length),
+              for (final op in failed)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.fromLTRB(14, 8, 4, 8),
+                  decoration: BoxDecoration(
+                    color: context.dangerBg,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.error_rounded,
+                        color: GrsColors.syncRejected,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${op['p']}',
+                              style: _title(context, size: 14),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              '${op['error']}',
+                              style: _body(context, size: 12),
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: t('delete'),
+                        icon: const Icon(Icons.delete_outline_rounded),
+                        onPressed: () async {
+                          store.queue.remove(op);
+                          await store.save();
+                          setState(() {});
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ],
+        ),
       ),
     );
   }
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Module page (Pethikada / Plan / Activities / Upcoming)
+// ─────────────────────────────────────────────────────────────────────────────
 
 class ModulePage extends StatefulWidget {
   const ModulePage(this.index, this.title, this.call, {super.key});
@@ -621,80 +1382,110 @@ class _ModuleState extends State<ModulePage> {
     load();
   }
 
+  Future<void> confirmDelete(String path) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        icon: const Icon(
+          Icons.delete_outline_rounded,
+          size: 32,
+          color: GrsColors.syncRejected,
+        ),
+        title: Text(t('confirm_delete'), textAlign: TextAlign.center),
+        actionsAlignment: MainAxisAlignment.spaceEvenly,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(t('cancel')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: GrsColors.syncRejected,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(t('delete')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await widget.call('DELETE', path);
+      load();
+    } catch (e) {
+      if (mounted) toast(context, e);
+    }
+  }
+
   Widget row(
     String title,
     String subtitle,
-    VoidCallback onTap, [
+    VoidCallback onTap, {
     String? deletePath,
-  ]) => ListTile(
-    title: Text(title),
-    subtitle: Text(subtitle),
+    Widget? leading,
+    Widget? badge,
+    Widget? footer,
+  }) => _RecordCard(
+    title: title,
+    subtitle: subtitle,
     onTap: onTap,
-    trailing: deletePath == null
-        ? null
-        : IconButton(
-            icon: const Icon(Icons.delete_outline),
-            onPressed: () async {
-              final ok = await showDialog<bool>(
-                context: context,
-                builder: (c) => AlertDialog(
-                  title: Text(t('confirm_delete')),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(c, false),
-                      child: Text(t('cancel')),
-                    ),
-                    TextButton(
-                      onPressed: () => Navigator.pop(c, true),
-                      child: Text(t('delete')),
-                    ),
-                  ],
-                ),
-              );
-              if (ok != true) return;
-              try {
-                await widget.call('DELETE', deletePath);
-                load();
-              } catch (e) {
-                if (mounted) toast(context, e);
-              }
-            },
-          ),
+    leading: leading,
+    badge: badge,
+    footer: footer,
+    onDelete: deletePath == null ? null : () => confirmDelete(deletePath),
   );
 
   List<Widget> pethikada(Json d) {
-    List<Widget> section(String label, String path, List<F> fields) => [
-      ListTile(
-        title: Text(label, style: Theme.of(context).textTheme.titleMedium),
-        trailing: IconButton(
-          icon: const Icon(Icons.add),
-          onPressed: () =>
-              path == 'institutes' &&
-                  d['profile']?['noVocationalInstitute'] == true
-              ? toast(context, t('pk.no_institute_blocked'))
-              : open(
-                  label,
-                  fields,
-                  {},
-                  (b) async => widget.call('POST', 'pethikada/$path', b),
-                ),
-        ),
-      ),
-      for (final r in d[path] as List)
-        row(
-          '${r['name']}',
-          t(
-            'medium.${r['medium']}|type.${r['schoolType'] ?? r['instituteType']}',
+    List<Widget> section(
+      String label,
+      String path,
+      List<F> fields,
+      String emptyKey,
+    ) {
+      final items = d[path] as List;
+      return [
+        _SectionHeader(
+          label,
+          count: items.length,
+          action: IconButton.filledTonal(
+            tooltip: t('add'),
+            icon: const Icon(Icons.add_rounded),
+            onPressed: () =>
+                path == 'institutes' &&
+                    d['profile']?['noVocationalInstitute'] == true
+                ? toast(context, t('pk.no_institute_blocked'))
+                : open(
+                    label,
+                    fields,
+                    {},
+                    (b) async => widget.call('POST', 'pethikada/$path', b),
+                  ),
           ),
-          () => open(
-            label,
-            fields,
-            Json.from(r),
-            (b) async => widget.call('PATCH', 'pethikada/$path/${r['id']}', b),
-          ),
-          'pethikada/$path/${r['id']}',
         ),
-    ];
+        if (items.isEmpty) _EmptyState(Icons.inbox_outlined, t(emptyKey)),
+        for (final r in items)
+          row(
+            '${r['name']}',
+            t(
+              'medium.${r['medium']}|type.${r['schoolType'] ?? r['instituteType']}',
+            ),
+            () => open(
+              label,
+              fields,
+              Json.from(r),
+              (b) async =>
+                  widget.call('PATCH', 'pethikada/$path/${r['id']}', b),
+            ),
+            deletePath: 'pethikada/$path/${r['id']}',
+            leading: _IconTile(
+              path == 'schools' ? Icons.school_outlined : Icons.build_outlined,
+              size: 40,
+            ),
+          ),
+      ];
+    }
+
     return [
       row(
         t('pk.title'),
@@ -707,14 +1498,25 @@ class _ModuleState extends State<ModulePage> {
           ),
           (b) async => widget.call('PUT', 'pethikada/profile', b),
         ),
+        leading: const _IconTile(Icons.apartment_outlined),
       ),
-      ...section(t('pk.sec_schools'), 'schools', schoolFields),
-      ...section(t('pk.sec_institutes'), 'institutes', instituteFields),
+      ...section(
+        t('pk.sec_schools'),
+        'schools',
+        schoolFields,
+        'pk.empty_schools',
+      ),
+      ...section(
+        t('pk.sec_institutes'),
+        'institutes',
+        instituteFields,
+        'pk.empty_institutes',
+      ),
     ];
   }
 
-  String sum(Iterable cells) =>
-      '${t('plan.programmes')}: ${cells.fold<int>(0, (n, c) => n + (c['programmesCount'] as int? ?? 0))}, ${t('plan.beneficiaries')}: ${cells.fold<int>(0, (n, c) => n + (c['beneficiaries'] as int? ?? 0))}';
+  int total(Iterable cells, String key) =>
+      cells.fold<int>(0, (n, c) => n + _n(c[key]));
 
   List<Widget> plan(Json d) {
     final cells = d['cells'] as List;
@@ -722,7 +1524,7 @@ class _ModuleState extends State<ModulePage> {
       final mine = cells.where((c) => c['programmeCode'] == p['code']);
       return row(
         '${p['code']}. ${nameOf(p)}',
-        sum(mine),
+        '',
         () => open(
           '${nameOf(p)} (${month.year})',
           [
@@ -750,6 +1552,20 @@ class _ModuleState extends State<ModulePage> {
             ],
           }),
         ),
+        footer: Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            _Pill(
+              '${t('plan.programmes')}: ${total(mine, 'programmesCount')}',
+              icon: Icons.event_note_outlined,
+            ),
+            _Pill(
+              '${t('plan.beneficiaries')}: ${total(mine, 'beneficiaries')}',
+              icon: Icons.groups_outlined,
+            ),
+          ],
+        ),
       );
     }
 
@@ -758,16 +1574,10 @@ class _ModuleState extends State<ModulePage> {
         if ((d['programmes'] as List).any(
           (p) => p['inPlan'] == true && p['group'] == g['group'],
         )) ...[
-          ListTile(
-            title: Text(
-              nameOf(g),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-          ),
+          _SectionHeader(nameOf(g)),
           for (final p in d['programmes'] as List)
             if (p['inPlan'] == true && p['group'] == g['group']) programme(p),
         ],
-      ListTile(title: Text(t('total')), subtitle: Text(sum(cells))),
     ];
   }
 
@@ -850,128 +1660,250 @@ class _ModuleState extends State<ModulePage> {
     );
   }
 
+  Widget entryCard(Json d, Json r) {
+    final i = widget.index;
+    final programmes = d['programmes'] as List;
+    final prog = programmes.firstWhere(
+      (p) => p['code'] == r['programmeCode'],
+      orElse: () => <String, dynamic>{'nameEn': '${r['programmeCode']}'},
+    );
+    final date = '${r['entryDate']}';
+    final day = date.length >= 10 ? date.substring(8, 10) : date;
+    final time = r['entryTime'];
+    final cancelled = r['status'] == 'cancelled';
+    final planRef =
+        (d['cells'] as List)
+            .where(
+              (c) =>
+                  c['programmeCode'] == r['programmeCode'] &&
+                  c['month'] == month.month,
+            )
+            .firstOrNull?['programmesCount'] ??
+        '-';
+
+    final details = [
+      r['activityText'],
+      r['placeText'],
+      r['school']?['name'],
+      r['gn']?['gnName'],
+      if (r['beneficiariesCount'] != null)
+        '${t('plan.beneficiaries')}: ${r['beneficiariesCount']}',
+      r['remarks'],
+      r['cancellationReason'],
+    ].where((x) => x != null && x != '').join(' · ');
+
+    return row(
+      nameOf(prog),
+      details,
+      () => entry(d, Json.from(r)),
+      deletePath: '$kind/${r['id']}',
+      leading: Container(
+        width: 48,
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        decoration: BoxDecoration(
+          color: context.brandSoft,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          children: [
+            Text(
+              day,
+              style: _title(
+                context,
+                size: 18,
+              ).copyWith(color: context.onBrandSoft, height: 1.2),
+            ),
+            Text(
+              time == null || time == '' ? '—' : '$time',
+              style: _body(context, size: 10, color: context.onBrandSoft),
+            ),
+          ],
+        ),
+      ),
+      badge: i == 3
+          ? _Pill(
+              t('up.${r['status']}'),
+              icon: cancelled ? Icons.cancel_outlined : Icons.schedule_rounded,
+              fg: cancelled ? GrsColors.syncRejected : null,
+              bg: cancelled ? context.dangerBg : null,
+            )
+          : null,
+      footer: i == 3
+          ? Row(
+              children: [
+                _Pill('${t('entry.plan_ref')}: $planRef'),
+                const Spacer(),
+                TextButton(
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(48, 40),
+                    foregroundColor: cancelled
+                        ? context.brand
+                        : GrsColors.syncRejected,
+                  ),
+                  onPressed: () async {
+                    if (!cancelled) {
+                      return open(
+                        t('up.cancel_programme'),
+                        const [F('cancellationReason', 'up.cancel_reason')],
+                        {},
+                        (b) async => widget.call('PATCH', '$kind/${r['id']}', {
+                          ...b,
+                          'status': 'cancelled',
+                        }),
+                      );
+                    }
+                    try {
+                      await widget.call('PATCH', '$kind/${r['id']}', {
+                        'status': 'planned',
+                      });
+                      load();
+                    } catch (e) {
+                      if (mounted) toast(context, e);
+                    }
+                  },
+                  child: Text(
+                    t(cancelled ? 'up.reinstate' : 'up.cancel_programme'),
+                  ),
+                ),
+              ],
+            )
+          : null,
+    );
+  }
+
+  Widget periodBar() {
+    final i = widget.index;
+    void shift(int dir) {
+      month = DateTime(
+        month.year + (i == 1 ? dir : 0),
+        month.month + (i == 1 ? 0 : dir),
+      );
+      load();
+    }
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      decoration: BoxDecoration(
+        color: context.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: context.line),
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: MaterialLocalizations.of(context).previousMonthTooltip,
+            icon: const Icon(Icons.chevron_left_rounded),
+            onPressed: () => shift(-1),
+          ),
+          Expanded(
+            child: Text(
+              i == 1
+                  ? '${month.year}'
+                  : '${t('m.${month.month}')} ${month.year}',
+              textAlign: TextAlign.center,
+              style: _title(context, size: 16),
+            ),
+          ),
+          IconButton(
+            tooltip: MaterialLocalizations.of(context).nextMonthTooltip,
+            icon: const Icon(Icons.chevron_right_rounded),
+            onPressed: () => shift(1),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget summary(Json d) {
+    final i = widget.index;
+    final int programmes;
+    final int beneficiaries;
+    if (i == 1) {
+      final cells = d['cells'] as List;
+      programmes = total(cells, 'programmesCount');
+      beneficiaries = total(cells, 'beneficiaries');
+    } else {
+      final rows = d['rows'] as List;
+      programmes = rows.length;
+      beneficiaries = total(rows, 'beneficiariesCount');
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: _Stat(
+              Icons.event_note_outlined,
+              t('plan.programmes'),
+              programmes,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: _Stat(
+              Icons.groups_outlined,
+              t('plan.beneficiaries'),
+              beneficiaries,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final d = data;
     final i = widget.index;
+    const blurbs = [
+      'pk.subtitle',
+      'plan.subtitle',
+      'act.subtitle',
+      'up.subtitle',
+    ];
+
+    Widget body() {
+      if (error != null) return _ErrorState(error!, load);
+      if (d == null) return const Center(child: CircularProgressIndicator());
+      final rows = i > 1 ? d['rows'] as List : const [];
+      return RefreshIndicator(
+        onRefresh: load,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(t(blurbs[i]), style: _body(context, size: 14)),
+            ),
+            if (i > 0) summary(d),
+            ...switch (i) {
+              0 => pethikada(d),
+              1 => plan(d),
+              _ => [
+                if (rows.isEmpty)
+                  _EmptyState(Icons.event_busy_outlined, t('entry.empty')),
+                for (final r in rows) entryCard(d, Json.from(r)),
+              ],
+            },
+          ],
+        ),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
       floatingActionButton: i > 1 && d != null
-          ? FloatingActionButton(
+          ? FloatingActionButton.extended(
               onPressed: () => entry(d, null),
-              child: const Icon(Icons.add),
+              icon: const Icon(Icons.add_rounded),
+              label: Text(t(i == 2 ? 'act.add' : 'up.add')),
             )
           : null,
       body: Column(
         children: [
-          if (i > 0)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.chevron_left),
-                  onPressed: () {
-                    month = DateTime(
-                      month.year - (i == 1 ? 1 : 0),
-                      month.month - (i == 1 ? 0 : 1),
-                    );
-                    load();
-                  },
-                ),
-                Text(i == 1 ? '${month.year}' : ym),
-                IconButton(
-                  icon: const Icon(Icons.chevron_right),
-                  onPressed: () {
-                    month = DateTime(
-                      month.year + (i == 1 ? 1 : 0),
-                      month.month + (i == 1 ? 0 : 1),
-                    );
-                    load();
-                  },
-                ),
-              ],
-            ),
-          Expanded(
-            child: error != null
-                ? Center(
-                    child: TextButton(
-                      onPressed: load,
-                      child: Text('$error\n${t('x.retry')}'),
-                    ),
-                  )
-                : d == null
-                ? const Center(child: CircularProgressIndicator())
-                : ListView(
-                    padding: const EdgeInsets.only(bottom: 80),
-                    children: i == 0
-                        ? pethikada(d)
-                        : i == 1
-                        ? plan(d)
-                        : [
-                            if ((d['rows'] as List).isEmpty)
-                              ListTile(title: Text(t('entry.empty'))),
-                            for (final (n, r)
-                                in (d['rows'] as List).indexed) ...[
-                              row(
-                                '${n + 1}. ${r['entryDate']} ${r['entryTime'] ?? ''}  ${nameOf((d['programmes'] as List).firstWhere((p) => p['code'] == r['programmeCode']))}',
-                                [
-                                  r['activityText'],
-                                  r['placeText'],
-                                  r['school']?['name'],
-                                  r['gn']?['gnName'],
-                                  r['beneficiariesCount'],
-                                  r['remarks'],
-                                  if (i == 3) t('up.${r['status']}'),
-                                  r['cancellationReason'],
-                                  if (i == 3)
-                                    '${t('entry.plan_ref')}: ${(d['cells'] as List).where((c) => c['programmeCode'] == r['programmeCode'] && c['month'] == month.month).firstOrNull?['programmesCount'] ?? '-'}',
-                                ].where((x) => x != null && x != '').join(' · '),
-                                () => entry(d, Json.from(r)),
-                                '$kind/${r['id']}',
-                              ),
-                              if (i == 3)
-                                TextButton(
-                                  onPressed: () async {
-                                    if (r['status'] != 'cancelled') {
-                                      return open(
-                                        t('up.cancel_programme'),
-                                        const [
-                                          F(
-                                            'cancellationReason',
-                                            'up.cancel_reason',
-                                          ),
-                                        ],
-                                        {},
-                                        (b) async => widget.call(
-                                          'PATCH',
-                                          '$kind/${r['id']}',
-                                          {...b, 'status': 'cancelled'},
-                                        ),
-                                      );
-                                    }
-                                    try {
-                                      await widget.call(
-                                        'PATCH',
-                                        '$kind/${r['id']}',
-                                        {'status': 'planned'},
-                                      );
-                                      load();
-                                    } catch (e) {
-                                      if (context.mounted) toast(context, e);
-                                    }
-                                  },
-                                  child: Text(
-                                    t(
-                                      r['status'] == 'cancelled'
-                                          ? 'up.reinstate'
-                                          : 'up.cancel_programme',
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ],
-                  ),
-          ),
+          if (i > 0) periodBar(),
+          Expanded(child: body()),
         ],
       ),
     );

@@ -30,6 +30,7 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
 
   _Mode _mode = _Mode.open;
   bool _unlocked = false;
+  bool _signedOutSeen = false;
   bool _busy = false;
   String _entry = '';
   String _firstEntry = '';
@@ -59,12 +60,41 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
 
   void _onAuth(AuthState auth) {
     if (auth.status == AuthStatus.unauthenticated) {
-      // Signed out: the next sign-in chooses a new PIN.
+      // The PIN stays on the device across sign-outs. It is only removed when
+      // the user is locked out / forgets it, or a different account signs in.
       _unlocked = false;
-      unawaited(_lock.clear().catchError((_) {}));
+      _signedOutSeen = true;
       _show(_Mode.open);
     } else if (_needsLock(auth) && !_unlocked && _mode == _Mode.open) {
-      unawaited(_prompt());
+      if (_signedOutSeen) {
+        unawaited(_afterSignIn(auth));
+      } else {
+        unawaited(_prompt());
+      }
+    }
+  }
+
+  /// Fresh password sign-in: the user just proved who they are, so their own
+  /// existing PIN is not asked again. Another account's PIN is discarded.
+  Future<void> _afterSignIn(AuthState auth) async {
+    _signedOutSeen = false;
+    _show(_Mode.checking);
+    final userId = auth.profile?.id;
+    var ownPin = false;
+    try {
+      if (userId != null && await _lock.belongsTo(userId)) {
+        await _lock.resetFailures();
+        ownPin = true;
+      } else {
+        await _lock.clear();
+      }
+    } catch (_) {}
+    if (!mounted || _mode != _Mode.checking) return;
+    if (ownPin) {
+      _unlocked = true;
+      _show(_Mode.open);
+    } else {
+      _show(_Mode.create);
     }
   }
 
@@ -134,7 +164,7 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
           if (pin != _firstEntry) {
             _show(_Mode.create, errorKey: 'appLockMismatch');
           } else {
-            await _lock.setPin(pin);
+            await _lock.setPin(pin, userId: ref.read(authProvider).profile?.id);
             _unlocked = true;
             _show(_Mode.open);
           }
@@ -158,8 +188,14 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
     }
   }
 
-  /// Unsynced records stay on the device; signing in again is required.
-  Future<void> _signOut() => ref.read(authProvider.notifier).logout();
+  /// Lockout or "forgot PIN": drop the PIN (a new one is created at the next
+  /// sign-in). Unsynced records stay on the device.
+  Future<void> _signOut() async {
+    try {
+      await _lock.clear();
+    } catch (_) {}
+    await ref.read(authProvider.notifier).logout();
+  }
 
   @override
   Widget build(BuildContext context) {

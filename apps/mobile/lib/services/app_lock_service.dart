@@ -19,7 +19,9 @@ class AppLockService {
 
   Future<bool> hasPin() async => await _storage.getAppLock() != null;
 
-  Future<void> setPin(String pin) async {
+  /// Stores a new PIN. [userId] ties it to the account that created it, so the
+  /// PIN survives sign-out but is never reused for a different account.
+  Future<void> setPin(String pin, {String? userId}) async {
     final random = Random.secure();
     final salt = List<int>.generate(16, (_) => random.nextInt(256));
     await _storage.saveAppLock(
@@ -27,8 +29,26 @@ class AppLockService {
         'salt': base64Encode(salt),
         'hash': _hash(pin, salt),
         'failed': 0,
+        'uid': ?userId,
       }),
     );
+  }
+
+  /// True when the stored PIN was created by [userId].
+  Future<bool> belongsTo(String userId) async {
+    final raw = await _storage.getAppLock();
+    if (raw == null) return false;
+    final data = jsonDecode(raw) as Map<String, dynamic>;
+    return data['uid'] == userId;
+  }
+
+  /// Clears the wrong-entry counter, e.g. after the owner signed in with their password.
+  Future<void> resetFailures() async {
+    final raw = await _storage.getAppLock();
+    if (raw == null) return;
+    final data = jsonDecode(raw) as Map<String, dynamic>;
+    if ((data['failed'] as int? ?? 0) == 0) return;
+    await _storage.saveAppLock(jsonEncode({...data, 'failed': 0}));
   }
 
   Future<PinCheck> check(String pin) async {
