@@ -1462,25 +1462,116 @@ class _SdaHomeState extends ConsumerState<SdaHomeScreen> {
             if (isDc)
               Padding(
                 padding: const EdgeInsets.only(bottom: 16),
-                child: DropdownButtonFormField<String>(
-                  isExpanded: true,
-                  initialValue: dsId,
-                  icon: const Icon(Icons.keyboard_arrow_down_rounded),
-                  decoration: InputDecoration(
-                    labelText: t('ds_division'),
-                    prefixIcon: const Icon(Icons.location_city_outlined),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: ds.isEmpty
+                      ? null
+                      : () async {
+                          final picked = await showModalBottomSheet<String>(
+                            context: context,
+                            isScrollControlled: true,
+                            useSafeArea: true,
+                            shape: const RoundedRectangleBorder(
+                              borderRadius: BorderRadius.vertical(
+                                top: Radius.circular(20),
+                              ),
+                            ),
+                            builder: (sheetContext) => DraggableScrollableSheet(
+                              expand: false,
+                              initialChildSize: 0.55,
+                              minChildSize: 0.35,
+                              maxChildSize: 0.85,
+                              builder: (_, scrollController) => Column(
+                                children: [
+                                  const SizedBox(height: 10),
+                                  Container(
+                                    width: 36,
+                                    height: 4,
+                                    decoration: BoxDecoration(
+                                      color: Theme.of(
+                                        sheetContext,
+                                      ).dividerColor,
+                                      borderRadius: BorderRadius.circular(2),
+                                    ),
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      20,
+                                      14,
+                                      20,
+                                      8,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            t('ds_division'),
+                                            style: Theme.of(
+                                              sheetContext,
+                                            ).textTheme.titleMedium,
+                                          ),
+                                        ),
+                                        IconButton(
+                                          icon: const Icon(Icons.close),
+                                          onPressed: () =>
+                                              Navigator.pop(sheetContext),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const Divider(height: 1),
+                                  Expanded(
+                                    child: ListView.builder(
+                                      controller: scrollController,
+                                      itemCount: ds.length,
+                                      itemBuilder: (_, idx) {
+                                        final d = ds[idx];
+                                        final id = d['id'] as String;
+                                        final selected = id == dsId;
+                                        return ListTile(
+                                          title: Text(
+                                            nameOf(d),
+                                            style: TextStyle(
+                                              fontWeight: selected
+                                                  ? FontWeight.w600
+                                                  : FontWeight.normal,
+                                            ),
+                                          ),
+                                          trailing: selected
+                                              ? Icon(
+                                                  Icons.check_rounded,
+                                                  color:
+                                                      sheetContext.onBrandSoft,
+                                                )
+                                              : null,
+                                          selected: selected,
+                                          onTap: () =>
+                                              Navigator.pop(sheetContext, id),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                          if (picked != null && picked != dsId && mounted) {
+                            setState(() => dsId = picked);
+                            prefetch();
+                          }
+                        },
+                  child: InputDecorator(
+                    decoration: InputDecoration(
+                      labelText: t('ds_division'),
+                      prefixIcon: const Icon(Icons.location_city_outlined),
+                      suffixIcon: const Icon(Icons.keyboard_arrow_down_rounded),
+                    ),
+                    isEmpty: division == null,
+                    child: Text(
+                      division != null ? nameOf(division) : '',
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                  items: [
-                    for (final d in ds)
-                      DropdownMenuItem(
-                        value: d['id'] as String,
-                        child: Text(nameOf(d), overflow: TextOverflow.ellipsis),
-                      ),
-                  ],
-                  onChanged: (s) {
-                    setState(() => dsId = s);
-                    prefetch();
-                  },
                 ),
               )
             else if (division != null)
