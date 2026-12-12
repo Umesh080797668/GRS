@@ -39,7 +39,6 @@ export interface SdaEntry {
   id: string;
   kind: 'activity' | 'upcoming';
   entryDate: string;
-  entryTime: string | null;
   programmeCode: string;
   beneficiariesCount: number | null;
   gnId: string | null;
@@ -55,7 +54,6 @@ export interface SdaEntry {
 
 export interface SdaEntryInput {
   entryDate: string;
-  entryTime?: string | null;
   programmeCode: string;
   beneficiariesCount?: number | null;
   gnId?: string | null;
@@ -156,7 +154,6 @@ export interface SdaReportEntryRow {
   id: string;
   dsId: string;
   entryDate: string;
-  entryTime: string | null;
   programmeCode: string;
   beneficiariesCount: number | null;
   gnName: string | null;

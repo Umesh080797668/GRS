@@ -92,7 +92,6 @@ export interface EntryRow {
   id: string;
   dsId: string;
   entryDate: string; // YYYY-MM-DD
-  entryTime: string | null;
   programmeCode: string;
   beneficiariesCount: number | null;
   gnName: string | null;

@@ -118,7 +118,6 @@ export class SdaEntriesService {
       id: row.id,
       kind: row.kind,
       entryDate: fmtDate(row.entryDate),
-      entryTime: row.entryTime,
       programmeCode: row.programmeCode,
       beneficiariesCount: row.beneficiariesCount,
       gnId: row.gnId,
@@ -149,7 +148,7 @@ export class SdaEntriesService {
     const rows = await this.prisma.sdaProgrammeEntry.findMany({
       where: { dsId, kind, entryDate: { gte: range.from, lt: range.to } },
       include: this.include,
-      orderBy: [{ entryDate: 'asc' }, { entryTime: 'asc' }, { createdAt: 'asc' }],
+      orderBy: [{ entryDate: 'asc' }, { createdAt: 'asc' }],
     });
     return { month: range.month, items: rows.map((r) => this.shape(r)) };
   }
@@ -168,7 +167,6 @@ export class SdaEntriesService {
         dsId,
         kind,
         entryDate: toDate(date)!,
-        entryTime: dto.entryTime ?? null,
         programmeCode: programme.code,
         beneficiariesCount: this.resolveBeneficiaries(programme, dto.beneficiariesCount),
         ...place,
@@ -227,7 +225,6 @@ export class SdaEntriesService {
       where: { id },
       data: {
         entryDate: toDate(date)!,
-        entryTime: dto.entryTime !== undefined ? dto.entryTime : existing.entryTime,
         programmeCode: programme.code,
         beneficiariesCount: this.resolveBeneficiaries(
           programme,

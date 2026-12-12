@@ -986,12 +986,49 @@ class _FormPageState extends State<FormPage> {
               child: Text(t(f.label), style: _title(c, size: 18)),
             ),
             for (final g in groups)
-              Theme(
-                data: Theme.of(c).copyWith(dividerColor: Colors.transparent),
-                child: ExpansionTile(
-                  key: PageStorageKey('grp-${g.key}'),
-                  initiallyExpanded: current.startsWith('${g.key}.'),
-                  tilePadding: const EdgeInsets.symmetric(horizontal: 4),
+              if (opts.keys.any((k) => k.startsWith('${g.key}.')))
+                Theme(
+                  data: Theme.of(c).copyWith(dividerColor: Colors.transparent),
+                  child: ExpansionTile(
+                    key: PageStorageKey('grp-${g.key}'),
+                    initiallyExpanded: current.startsWith('${g.key}.'),
+                    tilePadding: const EdgeInsets.symmetric(horizontal: 4),
+                    leading: _IconTile(Icons.folder_open_rounded, size: 36),
+                    title: Text(
+                      '${g.key}. ${g.value}',
+                      style: _title(c),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    children: [
+                      for (final p in opts.entries)
+                        if (!p.key.startsWith('#') &&
+                            p.key.startsWith('${g.key}.'))
+                          ListTile(
+                            contentPadding: const EdgeInsets.only(
+                              left: 32,
+                              right: 8,
+                            ),
+                            selected: p.key == current,
+                            title: Text(
+                              '${p.key}  ${p.value}',
+                              style: _body(c, size: 14, color: c.ink),
+                            ),
+                            trailing: p.key == current
+                                ? Icon(
+                                    Icons.check_circle_rounded,
+                                    color: c.brand,
+                                  )
+                                : null,
+                            onTap: () => Navigator.pop(c, p.key),
+                          ),
+                    ],
+                  ),
+                )
+              else if (opts.containsKey(g.key))
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                  selected: g.key == current,
                   leading: _IconTile(Icons.folder_open_rounded, size: 36),
                   title: Text(
                     '${g.key}. ${g.value}',
@@ -999,28 +1036,11 @@ class _FormPageState extends State<FormPage> {
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  children: [
-                    for (final p in opts.entries)
-                      if (!p.key.startsWith('#') &&
-                          p.key.startsWith('${g.key}.'))
-                        ListTile(
-                          contentPadding: const EdgeInsets.only(
-                            left: 32,
-                            right: 8,
-                          ),
-                          selected: p.key == current,
-                          title: Text(
-                            '${p.key}  ${p.value}',
-                            style: _body(c, size: 14, color: c.ink),
-                          ),
-                          trailing: p.key == current
-                              ? Icon(Icons.check_circle_rounded, color: c.brand)
-                              : null,
-                          onTap: () => Navigator.pop(c, p.key),
-                        ),
-                  ],
+                  trailing: g.key == current
+                      ? Icon(Icons.check_circle_rounded, color: c.brand)
+                      : null,
+                  onTap: () => Navigator.pop(c, g.key),
                 ),
-              ),
           ],
         ),
       ),
@@ -1334,7 +1354,16 @@ class _SdaHomeState extends ConsumerState<SdaHomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(t('nav.sda_records')),
+        titleSpacing: 20,
+        title: Text(
+          tr('appTitle'),
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.5,
+            color: context.ink,
+          ),
+        ),
         actions: [
           const LanguagePickerWidget(),
           IconButton(

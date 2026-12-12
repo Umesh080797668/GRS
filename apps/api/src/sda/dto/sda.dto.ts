@@ -221,10 +221,6 @@ export class CreateEntryDto {
   @IsISO8601({ strict: true })
   entryDate: string;
 
-  @IsOptional()
-  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'entryTime must be HH:mm' })
-  entryTime?: string | null;
-
   @IsString() @IsNotEmpty() @MaxLength(10)
   programmeCode: string;
 

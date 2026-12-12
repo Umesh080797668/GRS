@@ -27,7 +27,6 @@ interface Props {
 
 interface FormState {
   entryDate: string;
-  entryTime: string;
   programmeCode: string;
   beneficiariesCount: string;
   gnId: string;
@@ -39,7 +38,6 @@ interface FormState {
 
 const EMPTY: FormState = {
   entryDate: '',
-  entryTime: '',
   programmeCode: '',
   beneficiariesCount: '',
   gnId: '',
@@ -106,7 +104,6 @@ export default function ProgrammeEntryManager({ mode, context, programmes, group
     setEditing(e);
     setForm({
       entryDate: e.entryDate,
-      entryTime: e.entryTime || '',
       programmeCode: e.programmeCode,
       beneficiariesCount: e.beneficiariesCount == null ? '' : String(e.beneficiariesCount),
       gnId: e.gnId || '',
@@ -154,7 +151,6 @@ export default function ProgrammeEntryManager({ mode, context, programmes, group
     }
     const payload = {
       entryDate: form.entryDate,
-      entryTime: form.entryTime || null,
       programmeCode: form.programmeCode,
       beneficiariesCount: programme?.hasBeneficiaries === false ? null : Number(form.beneficiariesCount),
       activityText: form.activityText.trim() || null,
@@ -258,7 +254,6 @@ export default function ProgrammeEntryManager({ mode, context, programmes, group
             <tr>
               <th>{t('sda.serial_no')}</th>
               <th>{t('sda.date')}</th>
-              <th>{t('sda.time')}</th>
               <th>{t('sda.entry.programme')}</th>
               {isUpcoming && <th>{t('sda.entry.plan_ref')}</th>}
               <th>{countLabel}</th>
@@ -271,7 +266,7 @@ export default function ProgrammeEntryManager({ mode, context, programmes, group
           <tbody>
             {!loading && items.length === 0 && (
               <tr>
-                <td colSpan={isUpcoming ? 10 : 8} className="text-muted" style={{ textAlign: 'center', padding: '1.5rem' }}>
+                <td colSpan={isUpcoming ? 9 : 7} className="text-muted" style={{ textAlign: 'center', padding: '1.5rem' }}>
                   {t('sda.entry.empty')}
                 </td>
               </tr>
@@ -283,7 +278,6 @@ export default function ProgrammeEntryManager({ mode, context, programmes, group
                 <tr key={e.id} style={cancelled ? { opacity: 0.7 } : undefined}>
                   <td className="numeric">{idx + 1}</td>
                   <td>{e.entryDate}</td>
-                  <td>{e.entryTime || '—'}</td>
                   <td style={{ textDecoration: cancelled ? 'line-through' : undefined }}>{p ? programmeLabel(p, L) : e.programmeCode}{e.activityText ? ` — ${e.activityText}` : ''}</td>
                   {isUpcoming && <td>{e.programmeCode}</td>}
                   <td className="numeric">{e.beneficiariesCount ?? '—'}</td>
@@ -347,14 +341,10 @@ export default function ProgrammeEntryManager({ mode, context, programmes, group
               <button type="button" className="btn-ghost" onClick={() => setFormOpen(false)} aria-label={t('sda.close')}><X size={16} /></button>
             </div>
             <div className="modal-body" style={{ display: 'grid', gap: 12 }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 12 }}>
                 <div>
                   <label className="form-label">{t('sda.date')} *</label>
                   <input type="date" className="input-field" value={form.entryDate} max={isUpcoming ? undefined : todayValue()} onChange={(e) => set('entryDate', e.target.value)} required />
-                </div>
-                <div>
-                  <label className="form-label">{t('sda.time')}</label>
-                  <input type="time" className="input-field" value={form.entryTime} onChange={(e) => set('entryTime', e.target.value)} />
                 </div>
               </div>
 

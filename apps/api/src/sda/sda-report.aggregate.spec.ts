@@ -12,7 +12,6 @@ const entry = (over: Partial<EntryRow>): EntryRow => ({
   id: 'x',
   dsId: 'ds1',
   entryDate: '2026-03-10',
-  entryTime: null,
   programmeCode: '1.1',
   beneficiariesCount: 10,
   gnName: null,

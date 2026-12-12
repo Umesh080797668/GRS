@@ -148,13 +148,13 @@ export function buildSdaSheets(report: SdaReport, t: T, lang: Lang): SheetData[]
   });
 
   // 6. Activities
-  const entryHeader = [t('sda.ds_division'), t('sda.date'), t('sda.time'), t('sda.entry.programme'), t('sda.entry.activity_text'), t('sda.entry.beneficiaries'), t('sda.entry.place'), t('sda.entry.remarks')];
+  const entryHeader = [t('sda.ds_division'), t('sda.date'), t('sda.entry.programme'), t('sda.entry.activity_text'), t('sda.entry.beneficiaries'), t('sda.entry.place'), t('sda.entry.remarks')];
   sheets.push({
     name: 'Activities',
     rows: [
       entryHeader,
       ...report.activities.rows.map((e) => [
-        ds(e.dsId), e.entryDate, e.entryTime ?? '', progName(byCode[e.programmeCode], e.programmeCode, L),
+        ds(e.dsId), e.entryDate, progName(byCode[e.programmeCode], e.programmeCode, L),
         e.activityText ?? '', e.beneficiariesCount ?? '', entryPlaceText(e, byCode[e.programmeCode], labels), e.remarks ?? '',
       ]),
     ].map((r) => r.map(safeCell)),
@@ -164,9 +164,9 @@ export function buildSdaSheets(report: SdaReport, t: T, lang: Lang): SheetData[]
   sheets.push({
     name: 'Upcoming programmes',
     rows: [
-      [...entryHeader.slice(0, 5), t('sda.entry.target_beneficiaries'), t('sda.entry.place'), t('sda.up.status'), t('sda.up.cancel_reason'), t('sda.entry.remarks')],
+      [...entryHeader.slice(0, 4), t('sda.entry.target_beneficiaries'), t('sda.entry.place'), t('sda.up.status'), t('sda.up.cancel_reason'), t('sda.entry.remarks')],
       ...report.upcoming.rows.map((e) => [
-        ds(e.dsId), e.entryDate, e.entryTime ?? '', progName(byCode[e.programmeCode], e.programmeCode, L), e.activityText ?? '',
+        ds(e.dsId), e.entryDate, progName(byCode[e.programmeCode], e.programmeCode, L), e.activityText ?? '',
         e.beneficiariesCount ?? '', entryPlaceText(e, byCode[e.programmeCode], labels),
         e.status === 'cancelled' ? t('sda.up.cancelled') : t('sda.up.planned'), e.cancellationReason ?? '', e.remarks ?? '',
       ]),

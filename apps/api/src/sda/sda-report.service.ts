@@ -92,7 +92,7 @@ export class SdaReportService {
       this.prisma.sdaProgrammeEntry.findMany({
         where: { ...dsWhere, ...dateWhere },
         include: { gn: { select: { gnName: true, gnNumber: true } }, school: { select: { name: true } } },
-        orderBy: [{ entryDate: 'asc' }, { entryTime: 'asc' }, { createdAt: 'asc' }],
+        orderBy: [{ entryDate: 'asc' }, { createdAt: 'asc' }],
       }),
       this.prisma.gnDivision.count({ where: dsWhere }),
     ]);
@@ -129,7 +129,7 @@ export class SdaReportService {
       month: p.month, programmeCode: p.programmeCode, programmesCount: p.programmesCount, beneficiaries: p.beneficiaries,
     }));
     const toEntry = (e: (typeof entries)[number]): EntryRow => ({
-      id: e.id, dsId: e.dsId, entryDate: fmtDate(e.entryDate)!, entryTime: e.entryTime,
+      id: e.id, dsId: e.dsId, entryDate: fmtDate(e.entryDate)!,
       programmeCode: e.programmeCode, beneficiariesCount: e.beneficiariesCount,
       gnName: e.gn?.gnName ?? null, gnNumber: e.gn?.gnNumber ?? null, schoolName: e.school?.name ?? null,
       placeText: e.placeText, activityText: e.activityText, remarks: e.remarks,

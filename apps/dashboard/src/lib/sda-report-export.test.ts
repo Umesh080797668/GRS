@@ -32,7 +32,7 @@ const report = {
   plan: { byProgramme: { '1.1': { programmes: 2, beneficiaries: 40 } }, byMonth: [], matrix: { '1.1': { 3: { programmes: 2, beneficiaries: 40 } } }, totals: { programmes: 2, beneficiaries: 40 } },
   activities: {
     total: 1, beneficiaries: 0, byProgramme: {}, byMonth: [], leaveDays: {}, truncated: false,
-    rows: [{ id: 'a', dsId: 'd1', entryDate: '2026-03-02', entryTime: null, programmeCode: '11', beneficiariesCount: null, gnName: null, gnNumber: null, schoolName: null, placeText: null, activityText: null, remarks: null, status: 'done', cancellationReason: null }]
+    rows: [{ id: 'a', dsId: 'd1', entryDate: '2026-03-02', programmeCode: '11', beneficiariesCount: null, gnName: null, gnNumber: null, schoolName: null, placeText: null, activityText: null, remarks: null, status: 'done', cancellationReason: null }]
   },
   upcoming: { total: 0, planned: 0, cancelled: 0, cancellationRate: 0, byProgramme: {}, byMonth: [], cancellations: [], rows: [], truncated: false },
   achievement: [{ month: 3, plannedProgrammes: 2, actualProgrammes: 1, plannedBeneficiaries: 40, actualBeneficiaries: 5 }],

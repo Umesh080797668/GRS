@@ -107,16 +107,16 @@ export default function SdaRecordsPage() {
       <table className="data-table">
         <thead>
           <tr>
-            <th>{t('sda.serial_no')}</th><th>{t('sda.date')}</th><th>{t('sda.time')}</th><th>{t('sda.entry.programme')}</th>
+            <th>{t('sda.serial_no')}</th><th>{t('sda.date')}</th><th>{t('sda.entry.programme')}</th>
             <th>{upcoming ? t('sda.entry.target_beneficiaries') : t('sda.entry.beneficiaries')}</th><th>{t('sda.entry.place')}</th>
             {upcoming && <th>{t('sda.up.status')}</th>}<th>{t('sda.entry.remarks')}</th>
           </tr>
         </thead>
         <tbody>
-          {items.length === 0 && <tr><td colSpan={8} className="text-muted" style={{ textAlign: 'center', padding: '1rem' }}>{t('sda.entry.empty')}</td></tr>}
+          {items.length === 0 && <tr><td colSpan={7} className="text-muted" style={{ textAlign: 'center', padding: '1rem' }}>{t('sda.entry.empty')}</td></tr>}
           {items.map((e, i) => (
             <tr key={e.id}>
-              <td>{i + 1}</td><td>{e.entryDate}</td><td>{e.entryTime || '—'}</td>
+              <td>{i + 1}</td><td>{e.entryDate}</td>
               <td>{progName(e.programmeCode)}{e.activityText ? ` — ${e.activityText}` : ''}</td>
               <td>{e.beneficiariesCount ?? '—'}</td>
               <td>{entryPlaceText({ gnName: e.gn?.gnName ?? null, gnNumber: e.gn?.gnNumber ?? null, schoolName: e.school?.name ?? null, placeText: e.placeText }, byCode[e.programmeCode], labels) || '—'}</td>

@@ -96,7 +96,6 @@ export default function SdaReportView({ lang, districtId, dsId }: Props) {
             <th style={th}>{tr('sda.serial_no')}</th>
             {multiDs && <th style={th}>{tr('sda.ds_division')}</th>}
             <th style={th}>{tr('sda.date')}</th>
-            <th style={th}>{tr('sda.time')}</th>
             <th style={th}>{tr('sda.entry.programme')}</th>
             <th style={th}>{upcoming ? tr('sda.entry.target_beneficiaries') : tr('sda.entry.beneficiaries')}</th>
             <th style={th}>{tr('sda.entry.place')}</th>
@@ -110,7 +109,6 @@ export default function SdaReportView({ lang, districtId, dsId }: Props) {
               <td>{i + 1}</td>
               {multiDs && <td>{ds(e.dsId)}</td>}
               <td>{e.entryDate}</td>
-              <td>{e.entryTime || '—'}</td>
               <td>{progName(e.programmeCode)}{e.activityText ? ` — ${e.activityText}` : ''}</td>
               <td>{e.beneficiariesCount ?? '—'}</td>
               <td>{entryPlaceText(e, byCode[e.programmeCode], placeLabels) || '—'}</td>

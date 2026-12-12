@@ -762,7 +762,6 @@ model SdaProgrammeEntry {
   dsId               String   @map("ds_id") @db.Uuid
   kind               String   @db.VarChar(10)
   entryDate          DateTime @map("entry_date") @db.Date
-  entryTime          String?  @map("entry_time") @db.VarChar(5)
   programmeCode      String   @map("programme_code") @db.VarChar(10)
   beneficiariesCount Int?     @map("beneficiaries_count")
   gnId               String?  @map("gn_id") @db.Uuid
