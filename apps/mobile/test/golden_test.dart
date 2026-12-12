@@ -37,11 +37,11 @@ Future<void> _loadFonts() async {
   tamilLoader.addFont(loadFont('assets/fonts/NotoSansTamil-Bold.ttf'));
   await tamilLoader.load();
 
-  // 4. Inter font (GrsTypography.fontLatin)
-  final interLoader = FontLoader('Inter');
-  interLoader.addFont(loadFont('assets/fonts/NotoSans-Regular.ttf'));
-  interLoader.addFont(loadFont('assets/fonts/NotoSans-Bold.ttf'));
-  await interLoader.load();
+  // 4. D-DIN font (GrsTypography.fontLatin)
+  final dinLoader = FontLoader('DDin');
+  dinLoader.addFont(loadFont('assets/fonts/NotoSans-Regular.ttf'));
+  dinLoader.addFont(loadFont('assets/fonts/NotoSans-Bold.ttf'));
+  await dinLoader.load();
 
   // 5. Roboto font (default Material fallback)
   final robotoLoader = FontLoader('Roboto');
@@ -144,7 +144,7 @@ void main() {
         MaterialApp(
           theme: ThemeData.light().copyWith(
             textTheme: const TextTheme(
-              bodyMedium: TextStyle(fontFamily: 'Inter'),
+              bodyMedium: TextStyle(fontFamily: 'DDin'),
             ),
           ),
           home: const Scaffold(
@@ -273,7 +273,7 @@ void main() {
                         const Text(
                           'GRS Trilingual Typography System (M2.2)',
                           style: TextStyle(
-                            fontFamily: 'Inter',
+                            fontFamily: 'DDin',
                             fontSize: 22,
                             fontWeight: FontWeight.bold,
                             color: Color(0xFF1B365D),
@@ -284,7 +284,7 @@ void main() {
                         const Text(
                           'English: Democratic Socialist Republic of Sri Lanka - Field Survey',
                           style: TextStyle(
-                            fontFamily: 'Inter',
+                            fontFamily: 'DDin',
                             fontSize: 16,
                             height: 1.35,
                             color: Colors.black87,

@@ -81,6 +81,15 @@ flutter:
     - assets/images/
 
   fonts:
+    - family: DDin
+      fonts:
+        - asset: assets/fonts/DDin-Regular.ttf
+        - asset: assets/fonts/DDin-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/DDin-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/DDin-Bold.ttf
+          weight: 700
     - family: NotoSansSinhala
       fonts:
         - asset: assets/fonts/NotoSansSinhala-Regular.ttf

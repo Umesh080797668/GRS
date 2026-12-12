@@ -190,15 +190,15 @@ importers:
 
   apps/dashboard:
     dependencies:
-      '@fontsource/inter':
-        specifier: ^5.3.1
-        version: 5.3.1
       '@fontsource/noto-sans-sinhala':
         specifier: ^5.3.1
         version: 5.3.1
       '@fontsource/noto-sans-tamil':
         specifier: ^5.3.1
         version: 5.3.1
+      '@sarap422/font-d-din':
+        specifier: 1.0.6
+        version: 1.0.6
       lucide-react:
         specifier: ^1.66.0
         version: 1.66.0(@types/react@19.3.0)(react@19.3.0)
@@ -714,9 +714,6 @@ packages:
 
   '@fast-csv/parse@4.3.6':
     resolution: {integrity: sha512-uRsLYksqpbDmWaSmzvJcuApSEe38+6NQZBUsuAyMZKqHxH0g1wcJgsKUvN3WC8tewaqFjBMMGrkHmC+T7k8LvA==}
-
-  '@fontsource/inter@5.3.1':
-    resolution: {integrity: sha512-RaUCOltVCcHt10SO6RK5+93r+TfQkvgqZNetztdxEfEwb/+nLNGrDryDKg3giaDv5w5b9jL3WGFh4PIBUHhRHw==}
 
   '@fontsource/noto-sans-sinhala@5.3.1':
     resolution: {integrity: sha512-uf4yMhFnKqWxUZ4zAD8NdNmki28wW0oZJ4WUpoYNL1hPG0ESx0yj0P2Pe6n2lxJHdXJZrjy0sFTAV6WFfBeaLw==}
@@ -1686,6 +1683,9 @@ packages:
 
   '@rtsao/scc@1.1.0':
     resolution: {integrity: sha512-zt6OdqaDoOnJ1ZYsCYGt9YmWzDXl4vQdKTyJev62gFhRGKdx7mcT54V9KIjg+d2wi9EXsPvAPKe7i7WjfVWB8g==}
+
+  '@sarap422/font-d-din@1.0.6':
+    resolution: {integrity: sha512-tgmGbG8S5SeZlFg1gWBKKUSsI1geNGH9106/INav9rGHSjhSZ2aCsA9uRSi5+ZsIgtri7KnWlLvDWSXDKBK5MA==}
 
   '@scarf/scarf@1.4.0':
     resolution: {integrity: sha512-xxeapPiUXdZAE3che6f3xogoJPeZgig6omHEy1rIY5WVsB3H2BHNnZH+gHG6x91SCWyQCzWGsuL2Hh3ClO5/qQ==}
@@ -5562,8 +5562,6 @@ snapshots:
       lodash.isundefined: 3.0.1
       lodash.uniq: 4.5.0
 
-  '@fontsource/inter@5.3.1': {}
-
   '@fontsource/noto-sans-sinhala@5.3.1': {}
 
   '@fontsource/noto-sans-tamil@5.3.1': {}
@@ -6477,6 +6475,8 @@ snapshots:
       '@prisma/debug': 6.19.3
 
   '@rtsao/scc@1.1.0': {}
+
+  '@sarap422/font-d-din@1.0.6': {}
 
   '@scarf/scarf@1.4.0': {}
 

@@ -1,11 +1,6 @@
 import type { Metadata } from "next";
 // Fonts are served from our own origin so visitor IPs are not sent to Google.
-import "@fontsource/inter/300.css";
-import "@fontsource/inter/400.css";
-import "@fontsource/inter/500.css";
-import "@fontsource/inter/600.css";
-import "@fontsource/inter/700.css";
-import "@fontsource/inter/800.css";
+import "@sarap422/font-d-din/font-face.adjusted.css";
 import "@fontsource/noto-sans-sinhala/400.css";
 import "@fontsource/noto-sans-sinhala/500.css";
 import "@fontsource/noto-sans-sinhala/600.css";

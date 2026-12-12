@@ -89,10 +89,10 @@
   --radius-full: 9999px;
 
   /* Trilingual Fonts */
-  --font-sans: 'Inter', 'Noto Sans Sinhala', 'Noto Sans Tamil', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Inter', 'Noto Sans Sinhala', 'Noto Sans Tamil', sans-serif;
-  --font-sinhala: 'Noto Sans Sinhala', 'Noto Sans Tamil', 'Inter', sans-serif;
-  --font-tamil: 'Noto Sans Tamil', 'Noto Sans Sinhala', 'Inter', sans-serif;
+  --font-sans: 'D-DIN-PRO', 'Noto Sans Sinhala', 'Noto Sans Tamil', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'D-DIN-PRO', 'Noto Sans Sinhala', 'Noto Sans Tamil', sans-serif;
+  --font-sinhala: 'Noto Sans Sinhala', 'Noto Sans Tamil', 'D-DIN-PRO', sans-serif;
+  --font-tamil: 'Noto Sans Tamil', 'Noto Sans Sinhala', 'D-DIN-PRO', sans-serif;
 
   /* Sidebar Tokens */
   --sidebar-width: 256px;

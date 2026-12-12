@@ -314,7 +314,7 @@ export default function ShowcasePage() {
                   <span className="badge badge-info text-[10px]">Sinhala • Tamil • English</span>
                 </div>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Validates Noto Sans Sinhala, Noto Sans Tamil, and Inter typeface rendering and line-height vertical metrics across diverse display densities.
+                  Validates Noto Sans Sinhala, Noto Sans Tamil, and D-DIN typeface rendering and line-height vertical metrics across diverse display densities.
                 </p>
               </div>
             </div>
@@ -465,7 +465,7 @@ export default function ShowcasePage() {
                     <span className="badge badge-success text-xs font-semibold">
                       English Specimen
                     </span>
-                    <span className="text-xs font-semibold text-slate-700">Inter / System Sans</span>
+                    <span className="text-xs font-semibold text-slate-700">D-DIN / System Sans</span>
                   </div>
                   <span className="text-[11px] text-slate-400 font-mono">Latin Alphabets</span>
                 </div>

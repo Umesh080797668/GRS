@@ -15,9 +15,9 @@ import 'colors.dart';
 ///   Body: 0 (normal)
 ///   Labels: +0.2 (slightly loose for readability at small size)
 ///
-/// Two font families only: Inter (latin) and Noto regional variants.
+/// Two font families only: D-DIN (latin) and Noto regional variants.
 abstract final class GrsTypography {
-  static const String fontLatin = 'Inter';
+  static const String fontLatin = 'DDin';
   static const String fontSinhala = 'NotoSansSinhala';
   static const String fontTamil = 'NotoSansTamil';
 
