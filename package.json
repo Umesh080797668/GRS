@@ -34,7 +34,9 @@
       "@nestjs/platform-express": "^11.2.10",
       "minimatch": "^11.0.8",
       "nodemailer": "^10.6.3",
-      "glob": "^14.0.6"
+      "glob": "^14.0.6",
+      "qs": "^6.16.2",
+      "fs-extra": "^11.4.1"
     }
   }
 }
