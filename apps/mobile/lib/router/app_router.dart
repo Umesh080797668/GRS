@@ -130,7 +130,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       // SDA and DC accounts only get the four data-entry forms.
       if (status == AuthStatus.authenticated &&
           (notifier.role == 'sda' || notifier.role == 'dc')) {
-        return (location == '/sda' || location == '/settings') ? null : '/sda';
+        const allowed = {'/sda', '/settings', '/add-email', '/change-password'};
+        return allowed.contains(location) ? null : '/sda';
       }
 
       // Role check on Level 4 routes: only cdc_secretary and super_admin may access

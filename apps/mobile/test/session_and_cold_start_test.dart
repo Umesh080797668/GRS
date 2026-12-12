@@ -266,12 +266,12 @@ void main() {
     );
 
     test(
-      'Blocks web-only role (sda / Level 3 SDO) on cold start and clears cached session',
+      'Blocks web-only role (cg) on cold start and clears cached session',
       () async {
         const sdoProfile = ProfileModel(
           id: 'sdo-001',
           userCode: 'GRS0000000300',
-          role: 'sda',
+          role: 'cg',
           fullName: 'Nimal Perera',
           preferredLanguage: 'en',
           isActive: true,
@@ -309,7 +309,7 @@ void main() {
     );
 
     test(
-      'Blocks web-only role (sda / super_admin) on login both for 403 MOBILE_ACCESS_RESTRICTED and role guard',
+      'Blocks web-only role (cg / super_admin) on login both for 403 MOBILE_ACCESS_RESTRICTED and role guard',
       () async {
         final mockForbiddenClient = MockClient((request) async {
           if (request.url.path == '/v1/auth/login') {
@@ -354,7 +354,7 @@ void main() {
                 'profile': {
                   'id': 'sdo-001',
                   'userCode': 'GRS0000000300',
-                  'role': 'sda',
+                  'role': 'cg',
                   'fullName': 'SDO User',
                   'preferredLanguage': 'en',
                   'isActive': true,
@@ -395,7 +395,7 @@ void main() {
                 'profile': {
                   'id': 'dc-001',
                   'userCode': 'GRS0000000200',
-                  'role': 'dc',
+                  'role': 'admin',
                   'fullName': 'DC Officer',
                   'preferredLanguage': 'en',
                   'isActive': true,

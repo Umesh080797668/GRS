@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:grs_core/grs_core.dart';
 import 'package:sqlite3/open.dart' as sqlite_open;
 import 'package:sqlcipher_flutter_libs/sqlcipher_flutter_libs.dart';
+
 import 'canonical_lookups.dart';
 
 class InvalidDatabaseKeyException implements Exception {
@@ -440,7 +442,10 @@ class AppDatabase {
   }) async {
     final version = _cachedSchemaVersion ?? await getSchemaVersion();
     final hasNotes = version >= 2;
-    final effectiveStatus = status ?? h.visitStatus ?? 'not_started';
+    final pendingFinished = await getPendingFinishedHouseholdIds();
+    final effectiveStatus = pendingFinished.contains(h.id)
+        ? 'completed'
+        : (status ?? h.visitStatus ?? 'not_started');
 
     if (hasNotes) {
       await _executor.runInsert(
@@ -856,7 +861,11 @@ class AppDatabase {
     );
 
     // Update household status to in_progress or completed
-    await updateHouseholdStatus(client.householdId, 'in_progress');
+    // Never downgrade a finished house just because one of its clients was saved.
+    await _executor.runUpdate(
+      "UPDATE households SET status = 'in_progress', updated_at = ? WHERE id = ? AND status != 'completed'",
+      [now, client.householdId],
+    );
   }
 
   Future<List<Map<String, dynamic>>> getClientsForHousehold(

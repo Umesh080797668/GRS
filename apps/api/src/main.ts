@@ -59,7 +59,7 @@ export async function createNestServer(server: Express) {
     }
     for (const pattern of effectiveOrigins) {
       if (pattern.includes('*')) {
-        const escaped = escapeRegex(pattern).replace(/\\\*/g, '.*');
+        const escaped = escapeRegex(pattern).replace(/\\\*/g, '[A-Za-z0-9.-]*');
         const regex = new RegExp('^' + escaped + '$');
         if (regex.test(origin)) return true;
       }

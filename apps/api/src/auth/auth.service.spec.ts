@@ -276,8 +276,6 @@ describe('AuthService (Task M1.3 & Invariant 14)', () => {
     });
 
     it.each([
-      UserRole.sda,
-      UserRole.dc,
       UserRole.cg,
       UserRole.admin,
       UserRole.super_admin,
@@ -598,13 +596,13 @@ describe('AuthService (Task M1.3 & Invariant 14)', () => {
       });
     });
 
-    it('blocks web-only role sda from refreshing tokens via mobile client', async () => {
+    it('blocks web-only role cg from refreshing tokens via mobile client', async () => {
       prisma.refreshToken.findFirst.mockResolvedValue({
         id: 'rt-active',
         profileId: mockProfile.id,
         revokedAt: null,
         expiresAt: new Date(Date.now() + 60 * 60 * 1000),
-        profile: { ...mockProfile, role: UserRole.sda },
+        profile: { ...mockProfile, role: UserRole.cg },
       });
 
       await expect(

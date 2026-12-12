@@ -58,7 +58,7 @@ test('buildSdaSheets produces the eight sheets with real data', () => {
   assert.equal(byName['Monthly plan'][1][1 + 2 * 2], 2);
   assert.equal(byName['Monthly plan'][1][2 + 2 * 2], 40);
   // leave day has no place and no beneficiaries
-  assert.equal(byName['Activities'][1][3], '11. Personal leave');
+  assert.equal(byName['Activities'][1][2], '11. Personal leave');
   assert.equal(byName['Activities'][1][5], '');
   assert.equal(byName['Plan vs actual'][1][2], 1);
 });

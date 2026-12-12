@@ -221,6 +221,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           } else {
                             await context.push('/houses/$id/consent');
                           }
+                          if (!mounted) return;
                           ref
                               .read(recordsRevisionProvider.notifier)
                               .increment();

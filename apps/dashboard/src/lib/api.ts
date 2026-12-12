@@ -208,6 +208,8 @@ export class ApiClient {
     localStorage.removeItem('grs_access_token');
     localStorage.removeItem('grs_refresh_token');
     localStorage.removeItem('grs_user');
+    // The DS a DC was working on must not carry over to the next sign-in.
+    if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem('sdaDsId');
   }
 
   public getStoredUser(): SessionTokens['user'] | null {

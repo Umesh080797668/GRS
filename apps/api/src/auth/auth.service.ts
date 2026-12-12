@@ -681,7 +681,9 @@ export class AuthService {
       });
     }
 
-    if (isMobile && isWebOnlyRole(role) && role !== UserRole.sda && role !== UserRole.dc) {
+    // SDA and DC may use the mobile app (data-entry forms only).
+    const mobileDataEntryRole = role === UserRole.sda || role === UserRole.dc;
+    if (isMobile && isWebOnlyRole(role) && !mobileDataEntryRole) {
       throw new ForbiddenException({
         code: 'MOBILE_ACCESS_RESTRICTED',
         message_key: 'errors.auth.mobile_restricted',

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:grs_core/grs_core.dart';
 import 'package:grs_ui/grs_ui.dart';
+
 import '../../l10n/l10n.dart';
 import '../../providers/auth_provider.dart';
 
@@ -28,22 +30,27 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
     super.dispose();
   }
 
-  void _submit() {
-    if (_formKey.currentState?.validate() ?? false) {
-      ref
-          .read(authProvider.notifier)
-          .changePassword(
-            _currentPasswordController.text,
-            _newPasswordController.text,
-          );
-    }
+  bool _busy = false;
+
+  Future<void> _submit() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _busy = true);
+    final done = await ref
+        .read(authProvider.notifier)
+        .changePassword(
+          _currentPasswordController.text,
+          _newPasswordController.text,
+        );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (done && context.canPop()) context.pop();
   }
 
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
     final l10n = GrsL10n.of(context);
-    final isLoading = authState.status == AuthStatus.authenticating;
+    final isLoading = authState.status == AuthStatus.authenticating || _busy;
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final ink = isDark ? GrsColors.textPrimaryDark : GrsColors.textPrimaryLight;

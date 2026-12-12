@@ -1,6 +1,8 @@
 import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grs_core/grs_core.dart';
+
 import '../data/local/secure_storage_service.dart';
 import 'api_client_provider.dart';
 import 'database_provider.dart';
@@ -77,6 +79,7 @@ class AuthState {
 class AuthNotifier extends StateNotifier<AuthState> {
   final GrsApiClient _apiClient;
   final SecureStorageService _storage;
+  final Ref? _ref;
 
   AuthNotifier({
     required GrsApiClient apiClient,
@@ -85,6 +88,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     AuthState? initialState,
   }) : _apiClient = apiClient,
        _storage = storage,
+       _ref = ref,
        super(initialState ?? AuthState.initial());
 
   bool _isJwtExpired(String? token) {
@@ -412,14 +416,22 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   /// Forced password change (M2.5)
-  Future<void> changePassword(
+  ///
+  /// Returns true only for a voluntary change made from Settings, where the user
+  /// stays signed in and the screen should close itself.
+  Future<bool> changePassword(
     String currentPassword,
     String newPassword,
   ) async {
-    state = state.copyWith(
-      status: AuthStatus.authenticating,
-      errorMessage: null,
-    );
+    final voluntary = state.status == AuthStatus.authenticated;
+    if (voluntary) {
+      state = state.copyWith(errorMessage: null);
+    } else {
+      state = state.copyWith(
+        status: AuthStatus.authenticating,
+        errorMessage: null,
+      );
+    }
 
     try {
       final res = await _apiClient.changePassword(
@@ -431,7 +443,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
       if (!isMobileAllowedRole(res.profile.role)) {
         await _rejectMobileRestricted();
-        return;
+        return false;
       }
 
       await _storage.saveTokens(
@@ -440,22 +452,36 @@ class AuthNotifier extends StateNotifier<AuthState> {
       );
       await _storage.saveActiveProfile(res.profile);
 
+      if (voluntary) {
+        state = AuthState(
+          status: AuthStatus.authenticated,
+          profile: res.profile,
+        );
+        return true;
+      }
+
       // Successfully updated password -> transition to optional Add Email screen
       state = AuthState(
         status: AuthStatus.addEmailOptional,
         profile: res.profile,
       );
+      return false;
     } on GrsApiException catch (e) {
       state = state.copyWith(
-        status: AuthStatus.mustChangePassword,
+        status: voluntary
+            ? AuthStatus.authenticated
+            : AuthStatus.mustChangePassword,
         errorMessage: e.messageKey,
       );
     } catch (_) {
       state = state.copyWith(
-        status: AuthStatus.mustChangePassword,
+        status: voluntary
+            ? AuthStatus.authenticated
+            : AuthStatus.mustChangePassword,
         errorMessage: 'Failed to update password. Try again.',
       );
     }
+    return false;
   }
 
   /// Optional Add Email (M2.5)
@@ -609,7 +635,25 @@ class AuthNotifier extends StateNotifier<AuthState> {
     );
   }
 
+  /// Pushes houses finished on this phone before the session ends, so a finish
+  /// that has not reached the server yet is not lost across sign-out / sign-in.
+  Future<void> _pushPendingFinishedHouses() async {
+    try {
+      final db = await _ref?.read(databaseProvider.future);
+      if (db == null) return;
+      for (final id in await db.getPendingFinishedHouseholdIds()) {
+        try {
+          await _apiClient
+              .finishHousehold(id)
+              .timeout(const Duration(seconds: 8));
+          await db.removePendingFinishedHouseholdIds([id]);
+        } catch (_) {}
+      }
+    } catch (_) {}
+  }
+
   Future<void> logout({String deviceId = 'mobile-device'}) async {
+    await _pushPendingFinishedHouses();
     try {
       await _apiClient.logout(deviceId: deviceId);
     } catch (_) {}
