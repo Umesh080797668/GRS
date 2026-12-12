@@ -12,6 +12,7 @@ import '../../providers/api_client_provider.dart';
 import 'sda_offline.dart';
 import '../../l10n/app_translations.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/connectivity_provider.dart';
 
 String lang = 'en';
 
@@ -1235,6 +1236,7 @@ class _SdaHomeState extends ConsumerState<SdaHomeScreen> {
 
   Widget hero(BuildContext context) {
     final p = ref.watch(authProvider).profile;
+    final isOnline = ref.watch(connectivityProvider);
     final pending = store.queue.length;
     const onHero = Colors.white;
     final onHeroSoft = Colors.white.withValues(alpha: 0.78);
@@ -1249,19 +1251,54 @@ class _SdaHomeState extends ConsumerState<SdaHomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.16),
-              borderRadius: GrsRadii.chip,
-            ),
-            child: Text(
-              isDc ? 'DC' : 'SDA',
-              style: GrsTypography.labelMedium(
-                color: onHero,
-                languageCode: lang,
-              ).copyWith(fontWeight: FontWeight.w700, letterSpacing: 0.6),
-            ),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.16),
+                  borderRadius: GrsRadii.chip,
+                ),
+                child: Text(
+                  isDc ? 'DC' : 'SDA',
+                  style: GrsTypography.labelMedium(
+                    color: onHero,
+                    languageCode: lang,
+                  ).copyWith(fontWeight: FontWeight.w700, letterSpacing: 0.6),
+                ),
+              ),
+              const Spacer(),
+              // Online / offline indicator (same as Level 4 / team member home)
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: isOnline
+                      ? GrsColors.syncSynced
+                      : const Color(0xFFF59E0B),
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 6),
+              if (!isOnline) ...[
+                const Icon(
+                  Icons.airplanemode_active_rounded,
+                  size: 12,
+                  color: Colors.white70,
+                ),
+                const SizedBox(width: 4),
+              ],
+              Text(
+                isOnline ? tr('online') : tr('offline'),
+                style: GrsTypography.labelSmall(
+                  color: Colors.white.withValues(alpha: 0.90),
+                  languageCode: lang,
+                ).copyWith(fontWeight: FontWeight.w600),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
           Text(
@@ -1383,6 +1420,13 @@ class _SdaHomeState extends ConsumerState<SdaHomeScreen> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
             hero(context),
+            if (!ref.watch(connectivityProvider)) ...[
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: const BorderRadius.all(Radius.circular(10)),
+                child: GrsOfflineBanner(message: tr('offlineBannerMessage')),
+              ),
+            ],
             const SizedBox(height: 16),
             if (error != null)
               Container(
