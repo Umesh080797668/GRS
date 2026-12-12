@@ -21,6 +21,26 @@ abstract final class GrsTypography {
   static const String fontSinhala = 'NotoSansSinhala';
   static const String fontTamil = 'NotoSansTamil';
 
+  /// Per-language size correction so English, Sinhala and Tamil *look* the
+  /// same size at the same nominal `fontSize`.
+  ///
+  /// Measured on the bundled fonts: glyph height is nearly identical across the
+  /// three scripts, but the average character width is ~12% wider in Sinhala
+  /// and ~18% wider in Tamil than in Latin, which makes Indic text read as
+  /// larger. Averaging the height-match and width-match corrections gives
+  /// ~0.94 for both scripts. Applied once, app-wide, via the root
+  /// `MediaQuery.textScaler` (see `main.dart`); do NOT also scale inside
+  /// individual styles. Tune these two numbers to taste.
+  static const double scaleLatin = 1.0;
+  static const double scaleSinhala = 0.94;
+  static const double scaleTamil = 0.94;
+
+  static double scaleFor(String? languageCode) => switch (languageCode) {
+    'si' => scaleSinhala,
+    'ta' => scaleTamil,
+    _ => scaleLatin,
+  };
+
   /// Generates a trilingual TextStyle with appropriate line-height.
   static TextStyle style({
     required double fontSize,

@@ -187,8 +187,19 @@ class _GrsMobileAppState extends ConsumerState<GrsMobileApp>
       title: 'GRS Mobile',
       debugShowCheckedModeBanner: false,
       routerConfig: router,
-      builder: (context, child) =>
-          AppLockGate(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) {
+        // Keep English / Sinhala / Tamil visually the same size app-wide while
+        // still honouring the phone's own accessibility font scale.
+        final mq = MediaQuery.of(context);
+        return MediaQuery(
+          data: mq.copyWith(
+            textScaler: TextScaler.linear(
+              mq.textScaler.scale(1.0) * GrsTypography.scaleFor(currentLang),
+            ),
+          ),
+          child: AppLockGate(child: child ?? const SizedBox.shrink()),
+        );
+      },
       locale: Locale(currentLang),
       supportedLocales: const [Locale('en'), Locale('si'), Locale('ta')],
       localizationsDelegates: const [
