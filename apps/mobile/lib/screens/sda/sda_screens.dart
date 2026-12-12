@@ -174,6 +174,14 @@ Json pick(Json row, List<F> fields) => {
 String tr(String key) =>
     GrsL10n(Locale(lang), AppTranslations.get(lang)).translate(key);
 
+String _dayStr(DateTime d) =>
+    '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
+
+String _shiftDay(String s, int by) {
+  final d = DateTime.tryParse(s) ?? DateTime.now();
+  return _dayStr(DateTime(d.year, d.month, d.day + by));
+}
+
 int _n(dynamic v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
 
 void toast(BuildContext c, Object e) => ScaffoldMessenger.of(c)
@@ -526,21 +534,47 @@ class FormPage extends StatefulWidget {
     this.fields,
     this.initial,
     this.onSave, {
+    this.nextDayKey,
     super.key,
   });
   final String title;
   final List<F> fields;
   final Json initial;
   final Future<void> Function(Json) onSave;
+
+  /// Key of a `day` field. When set, a "Save & next day" button is offered.
+  final String? nextDayKey;
   @override
   State<FormPage> createState() => _FormPageState();
 }
 
 class _FormPageState extends State<FormPage> {
   late final Json v = {...widget.initial};
+  late String _baseline = jsonEncode(widget.initial);
+  final _scroll = ScrollController();
+  int _gen = 0;
   bool busy = false;
 
-  Future<void> save() async {
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  bool get _capped => widget.fields
+      .where((f) => f.key == widget.nextDayKey)
+      .any((f) => f.options?['max'] == 'today');
+
+  bool get _canNext {
+    final k = widget.nextDayKey;
+    if (k == null) return false;
+    if (!_capped) return true;
+    final d = DateTime.tryParse('${v[k]}');
+    final n = DateTime.now();
+    return d != null && d.isBefore(DateTime(n.year, n.month, n.day));
+  }
+
+  Future<void> save({bool next = false}) async {
     final out = <String, dynamic>{};
     for (final f in widget.fields.where(
       (f) => f.type != 'info' && (f.when?.call(v) ?? true),
@@ -572,7 +606,22 @@ class _FormPageState extends State<FormPage> {
     setState(() => busy = true);
     try {
       await widget.onSave(out);
-      if (mounted) Navigator.pop(context);
+      if (!mounted) return;
+      if (next) {
+        final k = widget.nextDayKey!;
+        setState(() {
+          v
+            ..clear()
+            ..addAll({...widget.initial, k: _shiftDay('${out[k]}', 1)});
+          _baseline = jsonEncode(v);
+          _gen++;
+          busy = false;
+        });
+        if (_scroll.hasClients) _scroll.jumpTo(0);
+        toast(context, t('saved'));
+      } else {
+        Navigator.pop(context);
+      }
     } catch (e) {
       if (mounted) {
         toast(context, e);
@@ -675,6 +724,99 @@ class _FormPageState extends State<FormPage> {
             ],
           ),
         );
+      case 'day':
+        {
+          final cur = DateTime.tryParse('$x') ?? DateTime.now();
+          final now = DateTime.now();
+          final today = DateTime(now.year, now.month, now.day);
+          final capped = f.options?['max'] == 'today';
+          final day = DateTime(cur.year, cur.month, cur.day);
+          final atMax = capped && !day.isBefore(today);
+          void go(DateTime d) => setState(() => v[f.key] = _dayStr(d));
+          return Container(
+            decoration: BoxDecoration(
+              color: context.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: context.line),
+            ),
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: t('prev_day'),
+                  icon: const Icon(Icons.chevron_left_rounded),
+                  onPressed: () =>
+                      go(DateTime(day.year, day.month, day.day - 1)),
+                ),
+                Expanded(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () async {
+                      final last = capped ? today : DateTime(2100);
+                      final d = await showDatePicker(
+                        context: context,
+                        initialDate: day.isAfter(last) ? last : day,
+                        firstDate: DateTime(2020),
+                        lastDate: last,
+                      );
+                      if (d != null && mounted) go(d);
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Column(
+                        children: [
+                          Text(t(f.label), style: _body(context, size: 12)),
+                          const SizedBox(height: 2),
+                          Text(
+                            MaterialLocalizations.of(
+                              context,
+                            ).formatFullDate(day),
+                            textAlign: TextAlign.center,
+                            style: _title(context, size: 15),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: t('next_day'),
+                  icon: const Icon(Icons.chevron_right_rounded),
+                  onPressed: atMax
+                      ? null
+                      : () => go(DateTime(day.year, day.month, day.day + 1)),
+                ),
+              ],
+            ),
+          );
+        }
+      case 'programme':
+        {
+          final name = x == null ? null : f.options!['$x'];
+          return InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () async {
+              final c = await _pickProgramme(f, '$x');
+              if (c != null && mounted) setState(() => v[f.key] = c);
+            },
+            child: InputDecorator(
+              isEmpty: false,
+              decoration: InputDecoration(
+                labelText: t(f.label),
+                suffixIcon: const Icon(Icons.keyboard_arrow_down_rounded),
+              ),
+              child: Text(
+                name == null ? t('entry.select_programme') : '$x  $name',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: _body(
+                  context,
+                  size: 16,
+                  color: name == null ? context.muted : context.ink,
+                ),
+              ),
+            ),
+          );
+        }
       case 'date':
       case 'time':
         return InkWell(
@@ -819,6 +961,72 @@ class _FormPageState extends State<FormPage> {
     }
   }
 
+  /// Two-level picker: main topic (1, 2, ...) expands to its programmes (1.1, 1.2, ...).
+  Future<String?> _pickProgramme(F f, String current) {
+    final opts = f.options!;
+    final groups = [
+      for (final e in opts.entries)
+        if (e.key.startsWith('#')) MapEntry(e.key.substring(1), e.value),
+    ];
+    return showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (c) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.85,
+        maxChildSize: 0.95,
+        builder: (c, scroll) => ListView(
+          controller: scroll,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(t(f.label), style: _title(c, size: 18)),
+            ),
+            for (final g in groups)
+              Theme(
+                data: Theme.of(c).copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  key: PageStorageKey('grp-${g.key}'),
+                  initiallyExpanded: current.startsWith('${g.key}.'),
+                  tilePadding: const EdgeInsets.symmetric(horizontal: 4),
+                  leading: _IconTile(Icons.folder_open_rounded, size: 36),
+                  title: Text(
+                    '${g.key}. ${g.value}',
+                    style: _title(c),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  children: [
+                    for (final p in opts.entries)
+                      if (!p.key.startsWith('#') &&
+                          p.key.startsWith('${g.key}.'))
+                        ListTile(
+                          contentPadding: const EdgeInsets.only(
+                            left: 32,
+                            right: 8,
+                          ),
+                          selected: p.key == current,
+                          title: Text(
+                            '${p.key}  ${p.value}',
+                            style: _body(c, size: 14, color: c.ink),
+                          ),
+                          trailing: p.key == current
+                              ? Icon(Icons.check_circle_rounded, color: c.brand)
+                              : null,
+                          onTap: () => Navigator.pop(c, p.key),
+                        ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// Monthly plan: show "programmes" and "beneficiaries" side by side per month.
   Widget? monthRow(F f) {
     final m = RegExp(r'^n(\d+)$').firstMatch(f.key)?.group(1);
@@ -862,13 +1070,14 @@ class _FormPageState extends State<FormPage> {
   Widget build(BuildContext context) {
     final visible = widget.fields.where((f) => f.when?.call(v) ?? true);
     return PopScope(
-      canPop: jsonEncode(v) == jsonEncode(widget.initial) || busy,
+      canPop: jsonEncode(v) == _baseline || busy,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) confirmLeave();
       },
       child: Scaffold(
         appBar: AppBar(title: Text(widget.title)),
         body: ListView(
+          controller: _scroll,
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
           children: [
@@ -877,7 +1086,7 @@ class _FormPageState extends State<FormPage> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: KeyedSubtree(
-                    key: ValueKey(f.key),
+                    key: ValueKey('${f.key}#$_gen'),
                     child: monthRow(f) ?? field(f),
                   ),
                 ),
@@ -890,13 +1099,28 @@ class _FormPageState extends State<FormPage> {
               color: context.surface,
               border: Border(top: BorderSide(color: context.line)),
             ),
-            child: GrsButton(
-              label: t('save'),
-              icon: Icons.check_rounded,
-              size: GrsButtonSize.large,
-              isFullWidth: true,
-              isLoading: busy,
-              onPressed: busy ? null : save,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                GrsButton(
+                  label: t('save'),
+                  icon: Icons.check_rounded,
+                  size: GrsButtonSize.large,
+                  isFullWidth: true,
+                  isLoading: busy,
+                  onPressed: busy ? null : save,
+                ),
+                if (_canNext) ...[
+                  const SizedBox(height: 8),
+                  GrsButton(
+                    label: t('save_next_day'),
+                    icon: Icons.skip_next_rounded,
+                    variant: GrsButtonVariant.outline,
+                    isFullWidth: true,
+                    onPressed: busy ? null : () => save(next: true),
+                  ),
+                ],
+              ],
             ),
           ),
         ),
@@ -1196,7 +1420,7 @@ class _SdaHomeState extends ConsumerState<SdaHomeScreen> {
                 ),
               ),
             _SectionHeader(t('nav.sda_records')),
-            for (var i = 0; i < forms.length; i++)
+            for (final i in const [1, 2, 3, 0])
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Opacity(
@@ -1346,9 +1570,7 @@ class _ModuleState extends State<ModulePage> {
           final res = await c('GET', '$kind?month=$ym');
           d['rows'] = res['items']
             ..sort(
-              (a, b) => '${a['entryDate']}${a['entryTime']}'.compareTo(
-                '${b['entryDate']}${b['entryTime']}',
-              ),
+              (a, b) => '${a['entryDate']}'.compareTo('${b['entryDate']}'),
             );
           d['cells'] = widget.index == 3
               ? (await c('GET', 'plan?year=${month.year}'))['cells']
@@ -1371,12 +1593,14 @@ class _ModuleState extends State<ModulePage> {
     String title,
     List<F> fields,
     Json initial,
-    Future<void> Function(Json) onSave,
-  ) async {
+    Future<void> Function(Json) onSave, {
+    String? nextDayKey,
+  }) async {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => FormPage(title, fields, initial, onSave),
+        builder: (_) =>
+            FormPage(title, fields, initial, onSave, nextDayKey: nextDayKey),
       ),
     );
     load();
@@ -1581,7 +1805,14 @@ class _ModuleState extends State<ModulePage> {
     ];
   }
 
-  void entry(Json d, Json? r) {
+  String get defaultDate {
+    final n = DateTime.now();
+    return month.year == n.year && month.month == n.month
+        ? _dayStr(n)
+        : '$ym-01';
+  }
+
+  void entry(Json d, Json? r, {String? date}) {
     final byCode = {
       for (final p in d['programmes'] as List) p['code'] as String: p,
     };
@@ -1589,10 +1820,15 @@ class _ModuleState extends State<ModulePage> {
     bool place(Json v, List<String> types) =>
         types.contains(p(v)?['placeType']);
     final fields = [
-      const F('entryDate', 'date', 'date'),
-      const F('entryTime', 'time', 'time'),
-      F('programmeCode', 'entry.programme', 'choice', {
-        for (final e in byCode.entries) e.key: '${e.key}. ${nameOf(e.value)}',
+      F(
+        'entryDate',
+        'date',
+        'day',
+        kind == 'activities' ? const {'max': 'today'} : null,
+      ),
+      F('programmeCode', 'entry.programme', 'programme', {
+        for (final g in d['groups'] as List) '#${g['group']}': nameOf(g),
+        for (final e in byCode.entries) e.key: nameOf(e.value),
       }),
       F(
         'activityText',
@@ -1651,12 +1887,13 @@ class _ModuleState extends State<ModulePage> {
     open(
       t('${kind == 'upcoming' ? 'up' : 'act'}.${r == null ? 'add' : 'edit'}'),
       fields,
-      r ?? {'entryDate': '$ym-01'},
+      r ?? {'entryDate': date ?? defaultDate},
       (b) async => widget.call(
         r == null ? 'POST' : 'PATCH',
         r == null ? kind : '$kind/${r['id']}',
         b,
       ),
+      nextDayKey: r == null ? 'entryDate' : null,
     );
   }
 
@@ -1667,9 +1904,6 @@ class _ModuleState extends State<ModulePage> {
       (p) => p['code'] == r['programmeCode'],
       orElse: () => <String, dynamic>{'nameEn': '${r['programmeCode']}'},
     );
-    final date = '${r['entryDate']}';
-    final day = date.length >= 10 ? date.substring(8, 10) : date;
-    final time = r['entryTime'];
     final cancelled = r['status'] == 'cancelled';
     final planRef =
         (d['cells'] as List)
@@ -1693,33 +1927,10 @@ class _ModuleState extends State<ModulePage> {
     ].where((x) => x != null && x != '').join(' · ');
 
     return row(
-      nameOf(prog),
+      '${r['programmeCode']}  ${nameOf(prog)}',
       details,
       () => entry(d, Json.from(r)),
       deletePath: '$kind/${r['id']}',
-      leading: Container(
-        width: 48,
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        decoration: BoxDecoration(
-          color: context.brandSoft,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          children: [
-            Text(
-              day,
-              style: _title(
-                context,
-                size: 18,
-              ).copyWith(color: context.onBrandSoft, height: 1.2),
-            ),
-            Text(
-              time == null || time == '' ? '—' : '$time',
-              style: _body(context, size: 10, color: context.onBrandSoft),
-            ),
-          ],
-        ),
-      ),
       badge: i == 3
           ? _Pill(
               t('up.${r['status']}'),
@@ -1769,6 +1980,93 @@ class _ModuleState extends State<ModulePage> {
             )
           : null,
     );
+  }
+
+  Widget daySection(Json d, DateTime date, List items, DateTime today) {
+    final isToday = date == today;
+    final canAdd = widget.index == 3 || !date.isAfter(today);
+    final key = _dayStr(date);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: isToday ? context.brand : context.brandSoft,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '${date.day}',
+                    style: _title(context, size: 16).copyWith(
+                      color: isToday ? Colors.white : context.onBrandSoft,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    MaterialLocalizations.of(context).formatMediumDate(date),
+                    style: _title(context, size: 14),
+                  ),
+                ),
+                if (items.isNotEmpty) _Pill('${items.length}'),
+                if (canAdd)
+                  IconButton(
+                    tooltip: t('entry.add_for_day'),
+                    icon: Icon(
+                      Icons.add_circle_outline_rounded,
+                      color: context.brand,
+                    ),
+                    onPressed: () => entry(d, null, date: key),
+                  )
+                else
+                  const SizedBox(width: 8),
+              ],
+            ),
+          ),
+          if (items.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: context.tint,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(t('entry.no_programmes'), style: _body(context)),
+            )
+          else
+            for (final r in items) entryCard(d, Json.from(r)),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> days(Json d) {
+    final byDay = <String, List>{};
+    for (final r in d['rows'] as List) {
+      final k = '${r['entryDate']}'.substring(0, 10);
+      (byDay[k] ??= []).add(r);
+    }
+    final n = DateTime.now();
+    final today = DateTime(n.year, n.month, n.day);
+    final count = DateTime(month.year, month.month + 1, 0).day;
+    return [
+      for (var day = 1; day <= count; day++)
+        daySection(
+          d,
+          DateTime(month.year, month.month, day),
+          byDay[_dayStr(DateTime(month.year, month.month, day))] ?? const [],
+          today,
+        ),
+    ];
   }
 
   Widget periodBar() {
@@ -1865,7 +2163,6 @@ class _ModuleState extends State<ModulePage> {
     Widget body() {
       if (error != null) return _ErrorState(error!, load);
       if (d == null) return const Center(child: CircularProgressIndicator());
-      final rows = i > 1 ? d['rows'] as List : const [];
       return RefreshIndicator(
         onRefresh: load,
         child: ListView(
@@ -1880,11 +2177,7 @@ class _ModuleState extends State<ModulePage> {
             ...switch (i) {
               0 => pethikada(d),
               1 => plan(d),
-              _ => [
-                if (rows.isEmpty)
-                  _EmptyState(Icons.event_busy_outlined, t('entry.empty')),
-                for (final r in rows) entryCard(d, Json.from(r)),
-              ],
+              _ => days(d),
             },
           ],
         ),
