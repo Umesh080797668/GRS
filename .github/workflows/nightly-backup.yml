@@ -50,7 +50,7 @@ jobs:
         # For public repositories upload the file to private object storage instead
         # (Cloudflare R2 / Backblaze B2 both have a free tier), see docs/runbooks/backup-restore.md.
         if: vars.BACKUP_UPLOAD_ARTIFACT == 'true'
-        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: grs_backup
           path: grs_backup_*.dump.enc
