@@ -26,8 +26,10 @@ import { SyncService } from './sync.service';
 import { SyncAreaDto } from './dto/sync-area.dto';
 import { SyncPushDto } from './dto/sync-push.dto';
 import { SyncChangesDto } from './dto/sync-changes.dto';
+import { RateLimit } from '../common/security/rate-limit.guard';
 
 @ApiTags('sync')
+@RateLimit({ limit: 120, windowSeconds: 60, bucket: 'sync' })
 @Controller('v1/sync')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @ApiBearerAuth()

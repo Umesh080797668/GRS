@@ -1,5 +1,6 @@
 import { Injectable, LoggerService } from '@nestjs/common';
 import { PiiScrubber } from './pii-scrubber';
+import { getRequestId } from '../observability/request-context';
 
 export interface StructuredLogEntry {
   timestamp: string;
@@ -54,6 +55,7 @@ export class StructuredLoggerService implements LoggerService {
           ? scrubbedMessage
           : JSON.stringify(scrubbedMessage),
       data: scrubbedData,
+      traceId: getRequestId(),
     };
   }
 

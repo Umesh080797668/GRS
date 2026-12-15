@@ -487,13 +487,13 @@ describe('Security Vulnerability Fixes Verification', () => {
       }
     });
 
-    it('resets failed count to 1 when lock expires instead of immediately re-locking', async () => {
+    it('resets the failed count when the previous lock ended more than a day ago', async () => {
       mockPrisma.profile.findFirst.mockResolvedValue({
         id: 'u1',
         userCode: 'GRS0000000001',
         passwordHash: 'hash',
         failedLoginCount: 5,
-        lockedUntil: new Date(Date.now() - 60 * 1000), // lock expired 1 minute ago
+        lockedUntil: new Date(Date.now() - 25 * 60 * 60 * 1000), // lock ended 25 hours ago
         isActive: true,
       });
       mockCredentialService.verifyPassword.mockResolvedValue(false);
@@ -502,14 +502,36 @@ describe('Security Vulnerability Fixes Verification', () => {
         authService.login({ identifier: 'GRS0000000001', password: 'wrong' }),
       ).rejects.toThrow(UnauthorizedException);
 
-      // Verify that profile.update set failedLoginCount to 1, and lockedUntil to null!
       expect(mockPrisma.profile.update).toHaveBeenCalledWith({
         where: { id: 'u1' },
-        data: {
-          failedLoginCount: 1,
-          lockedUntil: null,
-        },
+        data: { failedLoginCount: 1, lockedUntil: null },
       });
+    });
+
+    it('escalates the lock instead of resetting when failures continue right after a lock', async () => {
+      mockPrisma.profile.findFirst.mockResolvedValue({
+        id: 'u1',
+        userCode: 'GRS0000000001',
+        passwordHash: 'hash',
+        failedLoginCount: 9,
+        lockedUntil: new Date(Date.now() - 60 * 1000), // lock expired 1 minute ago
+        isActive: true,
+      });
+      mockCredentialService.verifyPassword.mockResolvedValue(false);
+      mockPrisma.profile.update.mockResolvedValue({ failedLoginCount: 10 });
+
+      await expect(
+        authService.login({ identifier: 'GRS0000000001', password: 'wrong' }),
+      ).rejects.toThrow(UnauthorizedException);
+
+      // 10 failures -> one hour lock
+      const lockCall = mockPrisma.profile.update.mock.calls.find(
+        (c: any[]) => c[0]?.data?.lockedUntil instanceof Date,
+      );
+      expect(lockCall).toBeDefined();
+      const ms = lockCall[0].data.lockedUntil.getTime() - Date.now();
+      expect(ms).toBeGreaterThan(55 * 60 * 1000);
+      expect(ms).toBeLessThanOrEqual(60 * 60 * 1000);
     });
   });
 
@@ -558,7 +580,7 @@ describe('Security Vulnerability Fixes Verification', () => {
       expect(mockPrisma.refreshToken.updateMany).not.toHaveBeenCalled();
     });
 
-    it('revokes all user sessions if a revoked token is reused AFTER 15s grace window', async () => {
+    it('revokes the token family if a revoked token is reused AFTER 15s grace window', async () => {
       mockPrisma.refreshToken.findFirst.mockResolvedValue({
         id: 'tok1',
         profileId: 'u1',
@@ -572,9 +594,13 @@ describe('Security Vulnerability Fixes Verification', () => {
         authService.refreshTokens({ refreshToken: 'test-token' }),
       ).rejects.toThrow(UnauthorizedException);
 
-      // Verify that updateMany was called to revoke all sessions
+      // The replayed token's whole family is revoked
       expect(mockPrisma.refreshToken.updateMany).toHaveBeenCalledWith({
-        where: { profileId: 'u1' },
+        where: {
+          profileId: 'u1',
+          revokedAt: null,
+          OR: [{ familyId: 'tok1' }, { id: 'tok1' }],
+        },
         data: { revokedAt: expect.any(Date) },
       });
     });
@@ -709,38 +735,53 @@ describe('Security Vulnerability Fixes Verification', () => {
       });
     });
 
-    it('rejects missing X-App-Version when caller is a mobile role (team_member or cdc_secretary) even if X-Client-Type: web is sent', async () => {
+    const gateFor = () => {
+      const { VersionGateGuard } = require('../config/version-gate.guard');
+      const { JwtService } = require('@nestjs/jwt');
       const mockConfigService = {
-        getConfig: jest.fn().mockResolvedValue({
-          minSupportedVersion: '1.0.0',
-        }),
+        getConfig: jest.fn().mockResolvedValue({ minSupportedVersion: '1.0.0' }),
         compareSemver: jest.fn(),
       };
-      const { VersionGateGuard } = require('../config/version-gate.guard');
-      const guard = new VersionGateGuard(mockConfigService);
-
-      // Create a mobile role JWT payload
-      const payloadBase64 = Buffer.from(
-        JSON.stringify({ sub: 'user-1', role: 'team_member' }),
-      ).toString('base64');
-      const mockToken = `header.${payloadBase64}.signature`;
-
-      const mockContext = {
-        switchToHttp: () => ({
-          getRequest: () => ({
-            url: '/v1/households',
-            path: '/v1/households',
-            headers: {
-              'x-client-type': 'web',
-              authorization: `Bearer ${mockToken}`,
-            },
-          }),
+      return new VersionGateGuard(mockConfigService, new JwtService());
+    };
+    const ctxWithToken = (token: string) => ({
+      switchToHttp: () => ({
+        getRequest: () => ({
+          url: '/v1/households',
+          path: '/v1/households',
+          headers: { 'x-client-type': 'web', authorization: `Bearer ${token}` },
         }),
-      };
+      }),
+    });
 
-      await expect(guard.canActivate(mockContext)).rejects.toMatchObject({
-        status: 426,
-      });
+    it('rejects missing X-App-Version when a VERIFIED token belongs to a mobile role even if X-Client-Type: web is sent', async () => {
+      const prev = process.env.JWT_ACCESS_SECRET;
+      process.env.JWT_ACCESS_SECRET = 'gate-test-secret-0123456789abcdef';
+      try {
+        const jwt = require('jsonwebtoken');
+        const token = jwt.sign({ sub: 'user-1', role: 'team_member' }, process.env.JWT_ACCESS_SECRET, { algorithm: 'HS256' });
+        await expect(gateFor().canActivate(ctxWithToken(token))).rejects.toMatchObject({ status: 426 });
+      } finally {
+        process.env.JWT_ACCESS_SECRET = prev;
+      }
+    });
+
+    it('never trusts claims of an unsigned or forged token (no unverified fallback)', async () => {
+      const prev = process.env.JWT_ACCESS_SECRET;
+      process.env.JWT_ACCESS_SECRET = 'gate-test-secret-0123456789abcdef';
+      try {
+        const jwt = require('jsonwebtoken');
+        const unsigned = jwt.sign({ sub: 'user-1', role: 'team_member' }, '', { algorithm: 'none' });
+        const wrongKey = jwt.sign({ sub: 'user-1', role: 'team_member' }, 'some-other-secret', { algorithm: 'HS256' });
+        const hand = `header.${Buffer.from(JSON.stringify({ sub: 'u', role: 'team_member' })).toString('base64')}.sig`;
+        // The claims are ignored: the request is treated as an anonymous web call.
+        // It cannot read data either way; the auth guard rejects these tokens.
+        for (const token of [unsigned, wrongKey, hand]) {
+          await expect(gateFor().canActivate(ctxWithToken(token))).resolves.toBe(true);
+        }
+      } finally {
+        process.env.JWT_ACCESS_SECRET = prev;
+      }
     });
 
     it('rejects requests relying on removed spoofable headers (x-client-channel: web, sec-fetch-dest: document)', async () => {
@@ -960,7 +1001,7 @@ describe('Security Vulnerability Fixes Verification', () => {
           },
           '192.168.1.50',
         );
-      } catch (_) {}
+      } catch (_) { }
 
       // Key must include device ID to prevent an attacker from locking out real user
       expect(checkedKeys).toContain('login:id:GRS1000000001:real-user-phone-1');
@@ -1017,9 +1058,9 @@ describe('Security Vulnerability Fixes Verification', () => {
         setHeader: (name: string, val: string) => {
           headers[name.toLowerCase()] = val;
         },
-        removeHeader: () => {},
+        removeHeader: () => { },
       };
-      middleware(req, res, () => {});
+      middleware(req, res, () => { });
       expect(headers['x-content-type-options']).toBe('nosniff');
       expect(headers['x-frame-options']).toBe('SAMEORIGIN');
     });

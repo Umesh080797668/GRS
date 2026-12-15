@@ -39,8 +39,20 @@ jobs:
             echo "Running pg_dump..."
             TIMESTAMP=$(date +%Y%m%d_%H%M%S)
             pg_dump "$DIRECT_URL" --format=custom --file=dump.sql
-            echo "Encrypting dump with AES-256-CBC..."
-            openssl enc -aes-256-cbc -salt -in dump.sql -out "grs_backup_${TIMESTAMP}.dump.enc" -pass "pass:$BACKUP_ENCRYPTION_KEY"
+            echo "Encrypting dump with AES-256-CBC (PBKDF2, 600k iterations)..."
+            openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -in dump.sql -out "grs_backup_${TIMESTAMP}.dump.enc" -pass "pass:$BACKUP_ENCRYPTION_KEY"
             rm dump.sql
             echo "Encrypted backup created: grs_backup_${TIMESTAMP}.dump.enc"
           fi
+
+      - name: Keep the encrypted dump for the weekly restore drill
+        # Only for PRIVATE repositories: artifacts of public repositories are world-readable.
+        # For public repositories upload the file to private object storage instead
+        # (Cloudflare R2 / Backblaze B2 both have a free tier), see docs/runbooks/backup-restore.md.
+        if: vars.BACKUP_UPLOAD_ARTIFACT == 'true'
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
+        with:
+          name: grs_backup
+          path: grs_backup_*.dump.enc
+          retention-days: 14
+          if-no-files-found: ignore

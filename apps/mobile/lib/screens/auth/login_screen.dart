@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:grs_ui/grs_ui.dart';
 import '../../l10n/l10n.dart';
 import '../../providers/auth_provider.dart';
+import 'mfa_panel.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -56,6 +57,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
+    if (authState.pendingMfa != null) return const MfaPanel();
     final l10n = GrsL10n.of(context);
     final isLoading = authState.status == AuthStatus.authenticating;
     final theme = Theme.of(context);

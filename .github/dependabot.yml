@@ -1,0 +1,23 @@
+# Free dependency update PRs + security advisories for every ecosystem in the repo.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: pub
+    directory: /apps/mobile
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 3
+  - package-ecosystem: pub
+    directory: /packages/grs_core
+    schedule: { interval: weekly, day: monday }
+  - package-ecosystem: pub
+    directory: /packages/grs_ui
+    schedule: { interval: weekly, day: monday }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday }

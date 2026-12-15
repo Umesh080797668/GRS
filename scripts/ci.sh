@@ -57,6 +57,9 @@ if [ -f "apps/mobile/android/app/src/main/AndroidManifest.xml" ]; then
   echo "Android permissions valid: Only INTERNET, ACCESS_NETWORK_STATE, and REQUEST_INSTALL_PACKAGES (Decision C22 OTA in-app updater)."
 fi
 
+echo "Checking migrations are backward compatible (expand/contract)..."
+node scripts/check-migrations.mjs --from 17
+
 echo "Scanning client code for secret leaks (Invariant 5)..."
 LEAKS=$(grep -rn "SUPABASE_SERVICE_ROLE_KEY" apps/mobile apps/dashboard packages/ 2>/dev/null || true)
 if [ -n "$LEAKS" ]; then

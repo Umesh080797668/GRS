@@ -1,9 +1,23 @@
 import { translateMessageKey } from './translations.ts';
 import type { SdaReport, SdaContext, SdaEntry, SdaEntryInput, SdaPlanCell, SdaProgramme, SdaProgrammeGroup } from './sda.ts';
 
+/**
+ * Returned by sign-in / change-password when a second factor is needed.
+ * mfaRequired: the account has an authenticator; ask for a code.
+ * mfaSetupRequired: the role must enrol before it gets a session.
+ */
+export type MfaChallenge =
+  | { mfaRequired: true; mfaToken: string; methods?: string[] }
+  | { mfaSetupRequired: true; mfaToken: string };
+
+export function isMfaChallenge(value: unknown): value is MfaChallenge {
+  return !!value && typeof value === 'object' && 'mfaToken' in (value as object);
+}
+
 export interface SessionTokens {
   accessToken: string;
-  refreshToken: string;
+  /** Never sent to the browser: the refresh token lives in an HttpOnly cookie. */
+  refreshToken?: string;
   platformLocked?: boolean;
   lockReason?: string;
   user: {
@@ -189,16 +203,22 @@ export class ApiClient {
     return this.getToken();
   }
 
-  private getRefreshToken(): string | null {
-    if (typeof window === 'undefined') return null;
-    return localStorage.getItem('grs_refresh_token');
+  /**
+   * The refresh token is an HttpOnly cookie that script cannot read, so XSS cannot steal
+   * it. All we keep client-side is the non-secret profile, which also tells us whether a
+   * cookie session is worth trying to resume.
+   */
+  private hasSession(): boolean {
+    if (typeof window === 'undefined') return false;
+    return !!localStorage.getItem('grs_user');
   }
 
   public saveSession(tokens: SessionTokens) {
     this.inMemoryAccessToken = tokens.accessToken;
     if (typeof window === 'undefined') return;
     localStorage.removeItem('grs_access_token');
-    localStorage.setItem('grs_refresh_token', tokens.refreshToken);
+    // Clean up tokens stored by older versions of the dashboard.
+    localStorage.removeItem('grs_refresh_token');
     localStorage.setItem('grs_user', JSON.stringify(tokens.user));
   }
 
@@ -235,7 +255,7 @@ export class ApiClient {
     if (
       !token &&
       retryAuth &&
-      this.getRefreshToken() &&
+      this.hasSession() &&
       !path.includes('/v1/auth/login') &&
       !path.includes('/v1/auth/refresh')
     ) {
@@ -263,7 +283,7 @@ export class ApiClient {
     try {
       const dsId = url.includes('/v1/sda/') && typeof window !== 'undefined' ? window.sessionStorage.getItem('sdaDsId') : null;
       if (dsId) headers['X-Ds-Id'] = dsId;
-      const response = await fetch(url, { ...options, headers });
+      const response = await fetch(url, { ...options, headers, credentials: 'include' });
 
       // Handle 401 Refresh flow
       if (response.status === 401 && retryAuth) {
@@ -273,7 +293,7 @@ export class ApiClient {
           return this.request<T>(path, options, false);
         }
 
-        if (this.getRefreshToken()) {
+        if (this.hasSession()) {
           const outcome = await this.refreshSessionOutcome();
           if (outcome === 'ok') {
             return this.request<T>(path, options, false);
@@ -414,23 +434,87 @@ export class ApiClient {
 
   // --- AUTH ENDPOINTS ---
 
-  async login(identifier: string, password: string): Promise<SessionTokens> {
-    const data = await this.request<SessionTokens>('/v1/auth/login', {
+  async login(identifier: string, password: string): Promise<SessionTokens | MfaChallenge> {
+    const data = await this.request<SessionTokens | MfaChallenge>('/v1/auth/login', {
       method: 'POST',
       body: JSON.stringify({ identifier, password }),
+    }, false);
+    if (isMfaChallenge(data)) return data;
+    this.saveSession(data);
+    return data;
+  }
+
+  // --- Two-step verification (TOTP) ---
+
+  async mfaVerify(
+    mfaToken: string,
+    input: { code?: string; recoveryCode?: string },
+  ): Promise<SessionTokens> {
+    const data = await this.request<SessionTokens>('/v1/auth/mfa/verify', {
+      method: 'POST',
+      body: JSON.stringify({ mfaToken, ...input }),
     }, false);
     this.saveSession(data);
     return data;
   }
 
+  async mfaSetupStart(mfaToken: string): Promise<{ secret: string; otpauthUri: string }> {
+    return this.request('/v1/auth/mfa/setup/start', {
+      method: 'POST',
+      body: JSON.stringify({ mfaToken }),
+    }, false);
+  }
+
+  async mfaSetupConfirm(
+    mfaToken: string,
+    code: string,
+  ): Promise<SessionTokens & { recoveryCodes: string[] }> {
+    const data = await this.request<SessionTokens & { recoveryCodes: string[] }>(
+      '/v1/auth/mfa/setup/confirm',
+      { method: 'POST', body: JSON.stringify({ mfaToken, code }) },
+      false,
+    );
+    this.saveSession(data);
+    return data;
+  }
+
+  // --- Signed-in devices ---
+
+  async listSessions(): Promise<{
+    sessions: Array<{
+      id: string;
+      clientType: string | null;
+      userAgent: string | null;
+      ipMasked: string | null;
+      createdAt: string;
+      lastUsedAt: string | null;
+      current: boolean;
+    }>;
+  }> {
+    return this.request('/v1/auth/sessions');
+  }
+
+  async revokeSession(id: string): Promise<void> {
+    await this.request(`/v1/auth/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
+
+  async revokeOtherSessions(): Promise<{ revoked: number }> {
+    return this.request('/v1/auth/sessions/revoke-others', { method: 'POST', body: JSON.stringify({}) });
+  }
+
   async logout(): Promise<void> {
     try {
-      if (!this.getToken() && this.getRefreshToken()) {
-        await this.refreshSession().catch(() => false);
-      }
-      await this.request('/v1/auth/logout', {
+      // Works even when the access token has expired: revokes the cookie session
+      // and clears the cookie.
+      await this.request('/v1/auth/web/signout', {
         method: 'POST',
-      }, false);
+        body: JSON.stringify({}),
+      }, false).catch(() => undefined);
+      if (this.getToken()) {
+        await this.request('/v1/auth/logout', {
+          method: 'POST',
+        }, false);
+      }
     } catch {
       // Invariant: Silently handle network errors during sign-out
     } finally {
@@ -448,11 +532,12 @@ export class ApiClient {
     );
   }
 
-  async changePassword(currentPassword: string, newPassword: string): Promise<SessionTokens> {
-    const data = await this.request<SessionTokens>('/v1/auth/change-password', {
+  async changePassword(currentPassword: string, newPassword: string): Promise<SessionTokens | MfaChallenge> {
+    const data = await this.request<SessionTokens | MfaChallenge>('/v1/auth/change-password', {
       method: 'POST',
       body: JSON.stringify({ currentPassword, newPassword }),
     });
+    if (isMfaChallenge(data)) return data;
     this.saveSession(data);
     return data;
   }
@@ -494,25 +579,23 @@ export class ApiClient {
       return this.refreshPromise;
     }
 
-    if (!this.getRefreshToken()) return Promise.resolve('invalid');
+    if (!this.hasSession()) return Promise.resolve('invalid');
 
     this.refreshPromise = (async (): Promise<RefreshOutcome> => {
       try {
-        // Two attempts at most: if another browser tab rotated the refresh token while we were
-        // refreshing, our token is stale (401) but localStorage already holds the new one.
-        // Retry with it instead of logging out every tab.
+        // Two attempts at most: the cookie is shared by every tab, so if another tab
+        // rotated it while this request was in flight we simply retry once with the
+        // fresh cookie instead of logging every tab out.
         for (let attempt = 0; attempt < 2; attempt++) {
-          const rt = this.getRefreshToken();
-          if (!rt) return 'invalid';
-
           const res = await fetch(`${this.baseUrl}/v1/auth/refresh`, {
             method: 'POST',
+            credentials: 'include',
             headers: {
               'Content-Type': 'application/json',
               'X-Client-Type': 'web',
               'X-App-Version': APP_VERSION,
             },
-            body: JSON.stringify({ refreshToken: rt }),
+            body: JSON.stringify({}),
           });
 
           if (res.ok) {
@@ -523,15 +606,11 @@ export class ApiClient {
                 localStorage.removeItem('grs_access_token');
               }
             }
-            if (data.refreshToken && typeof window !== 'undefined') {
-              localStorage.setItem('grs_refresh_token', data.refreshToken);
-            }
             return 'ok';
           }
 
           if (res.status === 401 || res.status === 403) {
-            const latest = this.getRefreshToken();
-            if (latest && latest !== rt) continue; // another tab already rotated it
+            if (attempt === 0) continue;
             return 'invalid';
           }
 

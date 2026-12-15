@@ -9,8 +9,9 @@ typedef Remote =
       String method,
       String path,
       Object? body,
-      String? ds,
-    );
+      String? ds, [
+      String? idempotencyKey,
+    ]);
 
 /// Offline store: caches every read and queues writes until the server accepts them.
 class SdaStore {
@@ -55,7 +56,11 @@ class SdaStore {
     for (final op in List.from(queue)) {
       if (op['error'] != null || !queue.contains(op)) continue;
       try {
-        final res = await remote(op['m'], op['p'], op['b'], op['ds']);
+        // One key per queued write: if the response is lost and this is retried,
+        // the server returns the original result instead of creating a duplicate.
+        op['k'] ??= _newKey();
+        await save();
+        final res = await remote(op['m'], op['p'], op['b'], op['ds'], op['k']);
         queue.remove(op);
         // Later entries may point at a record that was created offline.
         if (op['m'] == 'POST' && res is Map && res['id'] != null) {
@@ -72,6 +77,10 @@ class SdaStore {
       await save();
     }
   }
+
+  static int _keyCounter = 0;
+  String _newKey() =>
+      'sda-$userId-${DateTime.now().microsecondsSinceEpoch}-${_keyCounter++}';
 
   Future<dynamic> call(String m, String p, Object? body, String? ds) async {
     await open();
@@ -95,6 +104,8 @@ class SdaStore {
         } else {
           queue[i]['b'] = {...queue[i]['b'], ...body as Map};
           queue[i].remove('error');
+          // The request changed, so it is a different write: new key.
+          queue[i].remove('k');
         }
       }
       await save();

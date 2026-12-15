@@ -1,7 +1,11 @@
 import { Module } from '@nestjs/common';
 import { PassportModule } from '@nestjs/passport';
 import { JwtModule } from '@nestjs/jwt';
-import { ConfigModule, ConfigService } from '@nestjs/config';
+import { JwtKeyService, jwtModuleOptions } from './jwt-keys.service';
+import { SessionsService } from './sessions.service';
+import { MfaService } from './mfa/mfa.service';
+import { MfaController } from './mfa/mfa.controller';
+import { SecurityAdminController } from './security-admin.controller';
 import { EmailModule } from '../email/email.module';
 import { AuthService } from './auth.service';
 import { CredentialService } from './credential.service';
@@ -16,23 +20,13 @@ import { SessionActivityService } from './session-activity.service';
     EmailModule,
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.registerAsync({
-      imports: [ConfigModule],
-      useFactory: async (configService: ConfigService) => {
-        const secret = configService.get<string>('JWT_ACCESS_SECRET');
-        if (!secret || secret.trim().length === 0) {
-          throw new Error(
-            'CRITICAL SECURITY ERROR: JWT_ACCESS_SECRET is not configured in environment variables. Application will not start without a secure JWT secret.',
-          );
-        }
-        return {
-          secret,
-          signOptions: { expiresIn: '15m' },
-        };
-      },
-      inject: [ConfigService],
+      // Keys come from JwtKeyService (global SecurityModule): RS256/ES256 with a
+      // `kid` header, or the legacy shared secret while migrating.
+      useFactory: (keys: JwtKeyService) => jwtModuleOptions(keys),
+      inject: [JwtKeyService],
     }),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, MfaController, SecurityAdminController],
   providers: [
     AuthService,
     CredentialService,
@@ -40,6 +34,8 @@ import { SessionActivityService } from './session-activity.service';
     JwtAuthGuard,
     RolesGuard,
     SessionActivityService,
+    SessionsService,
+    MfaService,
   ],
   exports: [
     AuthService,
@@ -48,6 +44,8 @@ import { SessionActivityService } from './session-activity.service';
     JwtAuthGuard,
     RolesGuard,
     SessionActivityService,
+    SessionsService,
+    MfaService,
     PassportModule,
     JwtModule,
   ],

@@ -26,6 +26,7 @@ import {
   ClipboardList,
   CalendarClock,
   Database,
+  ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -245,6 +246,12 @@ export function Shell({ children, activePath }: ShellProps) {
       key: 'nav.sync_health',
       href: '/progress#sync-health',
       icon: <Activity size={18} />,
+      roles: ['super_admin', 'admin', 'cg', 'dc', 'sda', 'cdc_secretary'],
+    },
+    {
+      key: 'nav.security',
+      href: '/security',
+      icon: <ShieldCheck size={18} />,
       roles: ['super_admin', 'admin', 'cg', 'dc', 'sda', 'cdc_secretary'],
     },
     ...(process.env.NODE_ENV !== 'production'

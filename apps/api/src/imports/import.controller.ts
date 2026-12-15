@@ -24,6 +24,7 @@ import type { ScopeContext } from '../common/scope/scope.types';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { ImportService } from './import.service';
 import { PreviewImportDto, ImportTemplateQueryDto } from './dto/import.dto';
+import { RateLimit } from '../common/security/rate-limit.guard';
 
 const ALLOWED_EXTENSIONS = ['.csv', '.xlsx', '.xls'];
 const ALLOWED_MIME_TYPES = [
@@ -75,10 +76,11 @@ export const importMulterOptions = {
   },
 };
 
+@RateLimit({ limit: 10, windowSeconds: 60, bucket: 'import' })
 @Controller('v1/imports')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class ImportController {
-  constructor(private readonly importService: ImportService) {}
+  constructor(private readonly importService: ImportService) { }
 
   @Post('preview')
   @Roles(UserRole.cdc_secretary, UserRole.admin, UserRole.super_admin)

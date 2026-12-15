@@ -8,20 +8,23 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --test src/lib/*.test.ts",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "gen:api-types": "npx --yes openapi-typescript@7.4.4 ../api/openapi/openapi.json -o src/lib/api-types.generated.ts"
   },
   "dependencies": {
-    "@sarap422/font-d-din": "1.0.6",
     "@fontsource/noto-sans-sinhala": "^5.3.1",
     "@fontsource/noto-sans-tamil": "^5.3.1",
+    "@sarap422/font-d-din": "1.0.6",
     "lucide-react": "^1.66.0",
     "next": "16.4.5",
+    "qrcode": "1.5.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "xlsx": "npm:@e965/xlsx@^0.20.3"
   },
   "devDependencies": {
     "@types/node": "^20",
+    "@types/qrcode": "1.5.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",

@@ -125,12 +125,91 @@ class GrsApiClient {
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       final json = jsonDecode(response.body) as Map<String, dynamic>;
+      final challenge = MfaChallengeException.tryParse(json);
+      if (challenge != null) throw challenge;
       final res = LoginResponse.fromJson(json);
       _accessToken = res.accessToken;
       _refreshToken = res.refreshToken;
       return res;
     }
 
+    _handleError(response);
+  }
+
+  /// POST /v1/auth/mfa/verify: completes sign-in with an authenticator or recovery code.
+  Future<LoginResponse> mfaVerify(
+    String mfaToken, {
+    String? code,
+    String? recoveryCode,
+    String? deviceId,
+  }) async {
+    final response = await _client.post(
+      Uri.parse('$baseUrl/v1/auth/mfa/verify'),
+      headers: _headers(authenticated: false),
+      body: jsonEncode({
+        'mfaToken': mfaToken,
+        'code': ?code,
+        'recoveryCode': ?recoveryCode,
+        'deviceId': ?deviceId,
+      }),
+    );
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      final res = LoginResponse.fromJson(
+        jsonDecode(response.body) as Map<String, dynamic>,
+      );
+      _accessToken = res.accessToken;
+      _refreshToken = res.refreshToken;
+      return res;
+    }
+    _handleError(response);
+  }
+
+  /// POST /v1/auth/mfa/setup/start: returns the shared secret and otpauth URI.
+  Future<({String secret, String otpauthUri})> mfaSetupStart(
+    String mfaToken,
+  ) async {
+    final response = await _client.post(
+      Uri.parse('$baseUrl/v1/auth/mfa/setup/start'),
+      headers: _headers(authenticated: false),
+      body: jsonEncode({'mfaToken': mfaToken}),
+    );
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      final json = jsonDecode(response.body) as Map<String, dynamic>;
+      return (
+        secret: json['secret'] as String,
+        otpauthUri: json['otpauthUri'] as String,
+      );
+    }
+    _handleError(response);
+  }
+
+  /// POST /v1/auth/mfa/setup/confirm: confirms enrolment, returns session + recovery codes.
+  Future<MfaSetupResult> mfaSetupConfirm(
+    String mfaToken,
+    String code, {
+    String? deviceId,
+  }) async {
+    final response = await _client.post(
+      Uri.parse('$baseUrl/v1/auth/mfa/setup/confirm'),
+      headers: _headers(authenticated: false),
+      body: jsonEncode({
+        'mfaToken': mfaToken,
+        'code': code,
+        'deviceId': ?deviceId,
+      }),
+    );
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      final json = jsonDecode(response.body) as Map<String, dynamic>;
+      final res = LoginResponse.fromJson(json);
+      _accessToken = res.accessToken;
+      _refreshToken = res.refreshToken;
+      return MfaSetupResult(
+        login: res,
+        recoveryCodes: [
+          for (final c in (json['recoveryCodes'] as List? ?? const [])) '$c',
+        ],
+      );
+    }
     _handleError(response);
   }
 
@@ -178,11 +257,16 @@ class GrsApiClient {
     String path, {
     Object? body,
     String? dsId,
+    String? idempotencyKey,
   }) async {
     final response = await _sendWithAuthRetry(() async {
       final req = http.Request(method, Uri.parse('$baseUrl/v1/sda/$path'));
       req.headers.addAll(_headers());
       if (dsId != null) req.headers['X-Ds-Id'] = dsId;
+      // Lets the server recognise a retry of the same write after a lost response.
+      if (idempotencyKey != null && method != 'GET') {
+        req.headers['Idempotency-Key'] = idempotencyKey;
+      }
       if (body != null) req.body = jsonEncode(body);
       return http.Response.fromStream(await _client.send(req));
     });
@@ -205,6 +289,8 @@ class GrsApiClient {
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       final json = jsonDecode(response.body) as Map<String, dynamic>;
+      final challenge = MfaChallengeException.tryParse(json);
+      if (challenge != null) throw challenge;
       final res = LoginResponse.fromJson(json);
       _accessToken = res.accessToken;
       _refreshToken = res.refreshToken;

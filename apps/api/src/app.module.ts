@@ -22,6 +22,12 @@ import { StatsModule } from './stats/stats.module';
 import { ImportModule } from './imports/import.module';
 import { DuplicatesModule } from './duplicates/duplicates.module';
 import { SdaModule } from './sda/sda.module';
+import { SecurityModule } from './common/security/security.module';
+import { RateLimitGuard } from './common/security/rate-limit.guard';
+import { PrivacyModule } from './privacy/privacy.module';
+import { MetricsInterceptor } from './common/observability/metrics.interceptor';
+import { MetricsController } from './common/observability/metrics.controller';
+import { IdempotencyInterceptor } from './common/idempotency/idempotency.interceptor';
 
 @Module({
   imports: [
@@ -30,6 +36,8 @@ import { SdaModule } from './sda/sda.module';
       envFilePath: ['.env.local', '.env'],
     }),
     PrismaModule,
+    SecurityModule,
+    PrivacyModule,
     ScopeModule,
     AuthModule,
     AccountModule,
@@ -47,9 +55,13 @@ import { SdaModule } from './sda/sda.module';
     DuplicatesModule,
     SdaModule,
   ],
-  controllers: [AppController],
+  controllers: [AppController, MetricsController],
   providers: [
     AppService,
+    {
+      provide: APP_GUARD,
+      useClass: RateLimitGuard,
+    },
     {
       provide: APP_GUARD,
       useClass: VersionGateGuard,
@@ -57,6 +69,14 @@ import { SdaModule } from './sda/sda.module';
     {
       provide: APP_INTERCEPTOR,
       useClass: ActivityInterceptor,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: MetricsInterceptor,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: IdempotencyInterceptor,
     },
   ],
 })

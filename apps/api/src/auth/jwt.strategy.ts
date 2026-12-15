@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { AppConfigService } from '../config/app-config.service';
 import { ScopeContext } from '../common/scope/scope.types';
+import { JwtKeyService } from './jwt-keys.service';
 
 export interface JwtPayload {
   sub: string;
@@ -25,7 +26,26 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     private readonly prisma: PrismaService,
     @Optional()
     private readonly appConfigService?: AppConfigService,
+    @Optional()
+    keys?: JwtKeyService,
   ) {
+    if (keys) {
+      // Asymmetric (or pinned HS256) verification: key chosen by `kid`, algorithm
+      // list is explicit and never taken from the token header.
+      super({
+        jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+        ignoreExpiration: false,
+        algorithms: keys.allowedAlgorithms,
+        secretOrKeyProvider: (_req: unknown, rawJwt: string, done: (err: Error | null, key?: string) => void) => {
+          const key = keys.getVerificationKey(rawJwt);
+          if (key) done(null, key);
+          else done(new Error('Unknown or disallowed signing key'));
+        },
+        passReqToCallback: true,
+      });
+      return;
+    }
+
     const secret = configService.get<string>('JWT_ACCESS_SECRET');
     if (!secret || secret.trim().length === 0) {
       throw new Error(
@@ -37,6 +57,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
       secretOrKey: secret,
+      algorithms: ['HS256'],
       passReqToCallback: true,
     });
   }
@@ -52,6 +73,14 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   ): Promise<ScopeContext> {
     const req = maybePayload ? reqOrPayload : undefined;
     const payload: JwtPayload = maybePayload || reqOrPayload;
+
+    // A second-factor challenge token is only valid at /v1/auth/mfa/*, never as a bearer token.
+    if (payload.scope === 'mfa') {
+      throw new UnauthorizedException({
+        code: 'SCOPE_RESTRICTED',
+        message_key: 'errors.auth.mfa_token_invalid',
+      });
+    }
 
     // Restricted scope check: tokens issued for password change cannot access other endpoints
     if (payload.scope === 'change-password') {

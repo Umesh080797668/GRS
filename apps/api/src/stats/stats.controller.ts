@@ -7,11 +7,13 @@ import { UserRole } from '../common/scope/scope.types';
 import { CurrentUser } from '../auth/current-user.decorator';
 import type { ScopeContext } from '../common/scope/scope.types';
 import { GetProgressDto } from './dto/get-progress.dto';
+import { RateLimit } from '../common/security/rate-limit.guard';
 
+@RateLimit({ limit: 60, windowSeconds: 60, bucket: 'report' })
 @Controller('v1/stats')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class StatsController {
-  constructor(private readonly statsService: StatsService) {}
+  constructor(private readonly statsService: StatsService) { }
 
   @Get('progress')
   @Roles(

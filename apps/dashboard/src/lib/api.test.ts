@@ -11,7 +11,7 @@ describe('ApiClient - Single-flight refresh (Bug 4)', () => {
   beforeEach(() => {
     localStorageMock = {
       grs_access_token: 'initial-expired-token',
-      grs_refresh_token: 'valid-refresh-token',
+      // The refresh token is an HttpOnly cookie now; nothing secret sits in localStorage.
       grs_user: JSON.stringify({ id: 'user-1', userCode: 'GRS1234567890', role: 'admin' }),
     };
 
@@ -106,7 +106,8 @@ describe('ApiClient - Single-flight refresh (Bug 4)', () => {
     // Access token is securely kept in memory, not left in localStorage
     assert.strictEqual(client.getAccessToken(), 'new-refreshed-access-token');
     assert.strictEqual(localStorageMock.grs_access_token, undefined);
-    assert.strictEqual(localStorageMock.grs_refresh_token, 'new-refreshed-refresh-token');
+    // Even if a (legacy) server echoed a refresh token, the browser never stores it.
+    assert.strictEqual(localStorageMock.grs_refresh_token, undefined);
   });
 
   it('calls clearSession when refresh itself fails', async () => {
@@ -143,7 +144,6 @@ describe('ApiClient - Single-flight refresh (Bug 4)', () => {
 
   it('keeps the session when the refresh endpoint is temporarily unavailable (5xx / network)', async () => {
     for (const mode of ['http503', 'network'] as const) {
-      localStorageMock.grs_refresh_token = 'valid-refresh-token';
       (globalThis as any).fetch = async (url: string) => {
         if (url.includes('/v1/auth/refresh')) {
           if (mode === 'network') throw new Error('Failed to fetch');
@@ -157,30 +157,48 @@ describe('ApiClient - Single-flight refresh (Bug 4)', () => {
       }, (err: any) => err instanceof ApiError && err.code === 'NETWORK_ERROR');
 
       // Session must NOT be cleared by a transient failure
-      assert.strictEqual(localStorageMock.grs_refresh_token, 'valid-refresh-token');
+      assert.ok(localStorageMock.grs_user);
       assert.ok(localStorageMock.grs_user);
     }
   });
 
-  it('does not log out every tab when another tab already rotated the refresh token', async () => {
-    const sentRefreshTokens: string[] = [];
+  it('never stores or sends a refresh token from script, and sends the cookie with credentials', async () => {
+    const seen: Array<{ body: string; credentials: string | undefined }> = [];
     (globalThis as any).fetch = async (url: string, options: any = {}) => {
       if (url.includes('/v1/auth/refresh')) {
-        const body = JSON.parse(options.body);
-        sentRefreshTokens.push(body.refreshToken);
-        if (body.refreshToken === 'valid-refresh-token') {
-          // Simulate the other tab rotating the token while this request is in flight
-          localStorageMock.grs_refresh_token = 'rotated-by-other-tab';
-          return { ok: false, status: 401, statusText: 'Unauthorized', json: async () => ({}) };
-        }
+        seen.push({ body: options.body, credentials: options.credentials });
         return {
           ok: true,
           status: 200,
-          json: async () => ({
-            accessToken: 'fresh-access',
-            refreshToken: 'fresh-refresh',
-          }),
+          json: async () => ({ accessToken: 'fresh-access' }),
         };
+      }
+      const auth = options.headers?.Authorization || '';
+      if (auth === 'Bearer fresh-access') {
+        return { ok: true, status: 200, text: async () => JSON.stringify({ ok: true }) };
+      }
+      return { ok: false, status: 401, statusText: 'Unauthorized', json: async () => ({}) };
+    };
+
+    const result = await (client as any).request('/test-cookie');
+
+    assert.deepStrictEqual(result, { ok: true });
+    assert.strictEqual(seen.length, 1);
+    assert.strictEqual(seen[0].body, '{}');
+    assert.strictEqual(seen[0].credentials, 'include');
+    assert.strictEqual(localStorageMock.grs_refresh_token, undefined);
+  });
+
+  it('does not log out every tab when another tab already rotated the cookie', async () => {
+    let attempts = 0;
+    (globalThis as any).fetch = async (url: string, options: any = {}) => {
+      if (url.includes('/v1/auth/refresh')) {
+        attempts++;
+        // First try uses the cookie another tab just rotated (401); the retry sees the new one.
+        if (attempts === 1) {
+          return { ok: false, status: 401, statusText: 'Unauthorized', json: async () => ({}) };
+        }
+        return { ok: true, status: 200, json: async () => ({ accessToken: 'fresh-access' }) };
       }
       const auth = options.headers?.Authorization || '';
       if (auth === 'Bearer fresh-access') {
@@ -192,8 +210,7 @@ describe('ApiClient - Single-flight refresh (Bug 4)', () => {
     const result = await (client as any).request('/test-multi-tab');
 
     assert.deepStrictEqual(result, { ok: true });
-    assert.deepStrictEqual(sentRefreshTokens, ['valid-refresh-token', 'rotated-by-other-tab']);
-    assert.strictEqual(localStorageMock.grs_refresh_token, 'fresh-refresh');
+    assert.strictEqual(attempts, 2);
     assert.ok(localStorageMock.grs_user);
   });
 
@@ -351,7 +368,6 @@ describe('ApiClient - Single-flight refresh (Bug 4)', () => {
     };
 
     client.setAccessToken('old-token');
-    localStorageMock['grs_refresh_token'] = 'valid-refresh-token';
 
     const csv = await client.downloadImportErrors('batch-123');
     assert.strictEqual(csv, 'house_no,errors\n101,Duplicate house\n');

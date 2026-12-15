@@ -1,5 +1,8 @@
 process.env.TZ = 'Asia/Colombo';
 
+// Must load before express so HTTP/Express are instrumented (no-op unless OTEL_EXPORTER_OTLP_ENDPOINT is set).
+import './tracing';
+
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -12,6 +15,8 @@ import * as Sentry from '@sentry/node';
 import { SentryEvent, SentryScrubber } from './common/logging/sentry-scrubber';
 import { StructuredLoggerService } from './common/logging/structured-logger.service';
 import { PrismaClientExceptionFilter } from './common/filters/prisma-client-exception.filter';
+import { requestContextMiddleware } from './common/observability/request-context';
+import { allowedOrigins, isOriginAllowed as originMatches } from './common/security/origins';
 
 const expressApp: Express = express();
 expressApp.set('trust proxy', 1);
@@ -36,36 +41,13 @@ export async function createNestServer(server: Express) {
     logger,
   });
 
-  // Secure CORS policy: Restrict to exact configured origins or localhost development
-  const allowedOrigins = process.env.CORS_ORIGINS
-    ? process.env.CORS_ORIGINS.split(',')
-      .map((o) => o.trim())
-      .filter(Boolean)
-    : [
-      'http://localhost:3000',
-      'http://localhost:5173',
-      'http://localhost:8080',
-    ];
+  // Request id first, so every log line and error report can be tied to one request.
+  app.use(requestContextMiddleware);
 
-  // Disallow bare wildcard '*' when credentials: true is enabled to prevent origin reflection
-  const effectiveOrigins = allowedOrigins.filter((o) => o !== '*');
-
-  const escapeRegex = (str: string) =>
-    str.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
-
-  const isOriginAllowed = (origin: string): boolean => {
-    if (effectiveOrigins.includes(origin)) {
-      return true;
-    }
-    for (const pattern of effectiveOrigins) {
-      if (pattern.includes('*')) {
-        const escaped = escapeRegex(pattern).replace(/\\\*/g, '[A-Za-z0-9.-]*');
-        const regex = new RegExp('^' + escaped + '$');
-        if (regex.test(origin)) return true;
-      }
-    }
-    return false;
-  };
+  // Secure CORS policy: exact configured origins (or https://*.example.lk patterns).
+  // A bare "*" is never honoured together with credentials.
+  const effectiveOrigins = allowedOrigins();
+  const isOriginAllowed = (origin: string): boolean => originMatches(origin, effectiveOrigins);
 
   // Apply Helmet with standard headers and Content Security Policy (CSP)
   app.use(helmet());
@@ -110,6 +92,15 @@ export async function createNestServer(server: Express) {
       'X-Device-ID',
       'X-Client-Type',
       'X-Ds-Id',
+      'Idempotency-Key',
+      'X-Request-Id',
+    ],
+    exposedHeaders: [
+      'X-Request-Id',
+      'Retry-After',
+      'Idempotent-Replayed',
+      'X-RateLimit-Limit',
+      'X-RateLimit-Remaining',
     ],
   });
 

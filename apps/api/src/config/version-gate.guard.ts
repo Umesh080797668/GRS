@@ -7,14 +7,14 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { AppConfigService } from './app-config.service';
+import { JwtKeyService } from '../auth/jwt-keys.service';
 
 @Injectable()
 export class VersionGateGuard implements CanActivate {
-  private readonly fallbackJwtService = new JwtService();
-
   constructor(
     private readonly configService: AppConfigService,
     @Optional() private readonly jwtService?: JwtService,
+    @Optional() private readonly keys?: JwtKeyService,
   ) { }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -34,38 +34,25 @@ export class VersionGateGuard implements CanActivate {
       typeof authHeader === 'string' &&
       authHeader.startsWith('Bearer ')
     ) {
-      try {
-        const token = authHeader.substring(7).trim();
-        const jwtSecret = process.env.JWT_ACCESS_SECRET;
-        const verifier = this.jwtService || this.fallbackJwtService;
-        let payload: any = null;
-        if (jwtSecret) {
-          try {
-            payload = verifier.verify(token, { secret: jwtSecret });
-          } catch {
-            payload = verifier.decode(token);
-          }
-        } else {
-          payload = verifier.decode(token);
+      // Only a token whose signature, algorithm and expiry verify may influence the
+      // decision. An unverifiable token is treated like no token: it cannot reach any
+      // data anyway (the auth guard rejects it), and it must never be trusted for a claim.
+      const token = authHeader.substring(7).trim();
+      let payload: any = null;
+      if (this.keys) {
+        payload = this.keys.verifyToken(token);
+      } else if (this.jwtService && process.env.JWT_ACCESS_SECRET) {
+        try {
+          payload = this.jwtService.verify(token, {
+            secret: process.env.JWT_ACCESS_SECRET,
+            algorithms: ['HS256'],
+          });
+        } catch {
+          payload = null;
         }
-        if (!payload) {
-          const parts = token.split('.');
-          if (parts.length >= 2) {
-            try {
-              payload = JSON.parse(
-                Buffer.from(parts[1], 'base64').toString('utf8'),
-              );
-            } catch { }
-          }
-        }
-        if (
-          payload?.role === 'team_member' ||
-          payload?.role === 'cdc_secretary'
-        ) {
-          isMobileCaller = true;
-        }
-      } catch {
-        // Verification failed or invalid token; ignore
+      }
+      if (payload?.role === 'team_member' || payload?.role === 'cdc_secretary') {
+        isMobileCaller = true;
       }
     }
 
@@ -92,6 +79,9 @@ export class VersionGateGuard implements CanActivate {
     if (
       path === '/' ||
       path === '/health' ||
+      path.startsWith('/health/') ||
+      path === '/metrics' ||
+      path === '/.well-known/jwks.json' ||
       path.startsWith('/v1/config') ||
       path.startsWith('/v1/releases') ||
       isDocsEndpoint ||

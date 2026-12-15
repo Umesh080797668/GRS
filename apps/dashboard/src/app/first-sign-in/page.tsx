@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import LanguageSwitch from '../../components/LanguageSwitch';
-import { api } from '../../lib/api';
+import { api, isMfaChallenge } from '../../lib/api';
 import { KeyRound, Mail, AlertCircle, CheckCircle, Loader2 } from 'lucide-react';
 
 export default function FirstSignInPage() {
@@ -59,7 +59,14 @@ export default function FirstSignInPage() {
     setError(null);
     setLoading(true);
     try {
-      await api.changePassword(currentPassword, newPassword);
+      const result = await api.changePassword(currentPassword, newPassword);
+      if (isMfaChallenge(result)) {
+        // The password is changed; a second factor is still needed to get a session.
+        api.clearSession();
+        sessionStorage.setItem('grs_mfa_challenge', JSON.stringify(result));
+        window.location.href = '/login';
+        return;
+      }
       // Note: Do not call refreshUser() here, as AuthContext would detect mustChangePassword=false
       // and immediately redirect away to /progress before the user can complete the email step.
       setSuccess(t('auth.success.password_updated'));

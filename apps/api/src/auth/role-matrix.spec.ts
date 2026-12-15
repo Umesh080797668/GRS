@@ -314,7 +314,11 @@ describe('Role × Endpoint Authorization Matrix (M1.10)', () => {
         const formattedKey = `${route.method} ${normalizedPath}`;
 
         // Root health check endpoints
-        if (formattedKey === 'GET /' || formattedKey === 'GET /health') {
+        if (formattedKey === 'GET /' ||
+          formattedKey === 'GET /health' ||
+          formattedKey === 'GET /health/live' ||
+          formattedKey === 'GET /health/ready' ||
+          formattedKey === 'GET /metrics') {
           continue;
         }
 

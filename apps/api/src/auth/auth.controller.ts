@@ -5,6 +5,9 @@ import {
   Patch,
   Body,
   Req,
+  Res,
+  Param,
+  Delete,
   UseGuards,
   HttpCode,
   HttpStatus,
@@ -31,11 +34,35 @@ import { JwtAuthGuard } from './jwt-auth.guard';
 import { CurrentUser } from './current-user.decorator';
 import { normalizeClientType } from './session-activity.service';
 import type { ScopeContext } from '../common/scope/scope.types';
+import * as crypto from 'crypto';
+import { SessionsService } from './sessions.service';
+import {
+  assertCookieRequestOrigin,
+  clearRefreshCookie,
+  deliverSession,
+  readCookie,
+  refreshCookieName,
+} from './refresh-cookie';
 
 @ApiTags('auth')
 @Controller('v1/auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) { }
+  constructor(
+    private readonly authService: AuthService,
+    private readonly sessionsService?: SessionsService,
+  ) { }
+
+  private userAgentOf(req?: any): string | undefined {
+    const ua = req?.headers?.['user-agent'];
+    return typeof ua === 'string' ? ua : undefined;
+  }
+
+  private ctxOf(req?: any) {
+    return {
+      ip: req?.ip || req?.socket?.remoteAddress,
+      userAgent: this.userAgentOf(req),
+    };
+  }
 
   private extractClientMeta(req?: any, explicitDeviceId?: string) {
     const headers = req?.headers ?? {};
@@ -72,13 +99,23 @@ export class AuthController {
     status: 401,
     description: 'Invalid credentials or account locked',
   })
-  async login(@Body() dto: LoginDto, @Req() req?: any) {
+  async login(
+    @Body() dto: LoginDto,
+    @Req() req?: any,
+    @Res({ passthrough: true }) res?: any,
+  ) {
     const clientIp = req?.ip || req?.socket?.remoteAddress || '127.0.0.1';
     const { clientType, deviceId } = this.extractClientMeta(req, dto.deviceId);
     if (!dto.deviceId && deviceId) {
       dto.deviceId = deviceId;
     }
-    return this.authService.login(dto, clientIp, clientType);
+    const result = await this.authService.login(
+      dto,
+      clientIp,
+      clientType,
+      this.userAgentOf(req),
+    );
+    return deliverSession(result, clientType, res);
   }
 
   @Post('change-password')
@@ -92,22 +129,108 @@ export class AuthController {
     @CurrentUser() user: ScopeContext,
     @Body() dto: ChangePasswordDto,
     @Req() req?: any,
+    @Res({ passthrough: true }) res?: any,
   ) {
     const { clientType, deviceId } = this.extractClientMeta(req);
-    return this.authService.changePassword(
+    const result = await this.authService.changePassword(
       user.userId,
       dto,
       clientType,
       deviceId,
+      this.ctxOf(req),
     );
+    return deliverSession(result, clientType, res);
   }
 
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Rotate refresh token and issue new session pair' })
-  async refresh(@Body() dto: RefreshTokenDto, @Req() req?: any) {
+  async refresh(
+    @Body() dto: RefreshTokenDto,
+    @Req() req?: any,
+    @Res({ passthrough: true }) res?: any,
+  ) {
     const { clientType } = this.extractClientMeta(req);
-    return this.authService.refreshTokens(dto, clientType);
+    let body = dto;
+    // Web: the token comes from the HttpOnly cookie, never from script-readable storage.
+    if (clientType === 'web' && !dto?.refreshToken) {
+      assertCookieRequestOrigin(req);
+      body = { ...dto, refreshToken: readCookie(req, refreshCookieName()) };
+    }
+    try {
+      const session = await this.authService.refreshTokens(
+        body,
+        clientType,
+        this.ctxOf(req),
+      );
+      return deliverSession(session, clientType, res);
+    } catch (err) {
+      // A rejected cookie is useless: drop it so the browser stops sending it.
+      if (clientType === 'web' && res) clearRefreshCookie(res);
+      throw err;
+    }
+  }
+
+  @Post('web/signout')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Web sign-out that works with an expired access token: revokes the cookie session and clears the cookie',
+  })
+  async webSignOut(@Req() req?: any, @Res({ passthrough: true }) res?: any) {
+    assertCookieRequestOrigin(req);
+    const raw = readCookie(req, refreshCookieName());
+    if (raw && this.sessionsService) {
+      const hash = crypto.createHash('sha256').update(raw).digest('hex');
+      const family = await this.sessionsService.familyOfToken(hash);
+      if (family) {
+        const owner = await this.authService.profileIdOfRefreshHash(hash);
+        if (owner) await this.sessionsService.revoke(owner, family).catch(() => undefined);
+      }
+    }
+    if (res) clearRefreshCookie(res);
+    return { success: true };
+  }
+
+  @Get('sessions')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'List signed-in devices (refresh-token families)' })
+  async listSessions(@CurrentUser() user: ScopeContext, @Req() req?: any) {
+    const raw = readCookie(req, refreshCookieName());
+    const current =
+      raw && this.sessionsService
+        ? await this.sessionsService.familyOfToken(
+          crypto.createHash('sha256').update(raw).digest('hex'),
+        )
+        : undefined;
+    return { sessions: await this.sessionsService!.list(user.userId, current) };
+  }
+
+  @Delete('sessions/:id')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Sign out one device' })
+  async revokeSession(@CurrentUser() user: ScopeContext, @Param('id') id: string) {
+    await this.sessionsService!.revoke(user.userId, id);
+    return { success: true };
+  }
+
+  @Post('sessions/revoke-others')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Sign out every device except this one' })
+  async revokeOtherSessions(@CurrentUser() user: ScopeContext, @Req() req?: any) {
+    const raw = readCookie(req, refreshCookieName());
+    const keep =
+      raw && this.sessionsService
+        ? await this.sessionsService.familyOfToken(
+          crypto.createHash('sha256').update(raw).digest('hex'),
+        )
+        : undefined;
+    return { revoked: await this.sessionsService!.revokeOthers(user.userId, keep) };
   }
 
   @Post('switch-area')
@@ -122,12 +245,14 @@ export class AuthController {
     @CurrentUser() user: ScopeContext,
     @Body() dto: SwitchAreaDto,
     @Req() req?: any,
+    @Res({ passthrough: true }) res?: any,
   ) {
     const { clientType, deviceId } = this.extractClientMeta(req, dto.deviceId);
     if (!dto.deviceId && deviceId) {
       dto.deviceId = deviceId;
     }
-    return this.authService.switchArea(user.userId, dto, clientType);
+    const session = await this.authService.switchArea(user.userId, dto, clientType);
+    return deliverSession(session, clientType, res);
   }
 
   @Get('assignments')
@@ -163,9 +288,12 @@ export class AuthController {
     @CurrentUser() user: ScopeContext,
     @Body() dto?: LogoutDto,
     @Req() req?: any,
+    @Res({ passthrough: true }) res?: any,
   ) {
     const { clientType, deviceId } = this.extractClientMeta(req, dto?.deviceId);
-    return this.authService.logout(user.userId, deviceId, clientType);
+    const result = await this.authService.logout(user.userId, deviceId, clientType);
+    if (clientType === 'web' && res) clearRefreshCookie(res);
+    return result;
   }
 
   @Post('email/add')

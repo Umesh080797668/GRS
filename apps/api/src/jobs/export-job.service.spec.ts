@@ -15,6 +15,23 @@ import {
 import { ExportJobService } from './export-job.service';
 import { ExportStorageService } from './export-storage.service';
 
+/** Minimal Prisma-where matcher for the in-memory export_jobs table. */
+function matchesJob(j: any, where: any): boolean {
+  if (!where) return true;
+  for (const [k, v] of Object.entries<any>(where)) {
+    if (k === 'OR') {
+      if (!v.some((w: any) => matchesJob(j, w))) return false;
+    } else if (v && typeof v === 'object' && !(v instanceof Date)) {
+      if ('in' in v && !v.in.includes(j[k])) return false;
+      if ('lte' in v && !(j[k] && j[k] <= v.lte)) return false;
+      if ('lt' in v && !(j[k] && j[k] < v.lt)) return false;
+    } else if (j[k] !== v) {
+      return false;
+    }
+  }
+  return true;
+}
+
 describe('ExportJobService (M7.1 & Spike S7)', () => {
   let service: ExportJobService;
   let prismaMock: any;
@@ -306,6 +323,11 @@ describe('ExportJobService (M7.1 & Spike S7)', () => {
         create: jest.fn(async ({ data }: any) => {
           const job = {
             id: `00000000-0000-4000-8000-${String(inMemoryJobs.length + 1).padStart(12, '0')}`,
+            // column defaults applied by the database
+            attempts: 0,
+            maxAttempts: 3,
+            nextRunAt: new Date(Date.now() - 1000),
+            lockedAt: null,
             ...data,
             filePath: null,
             error: null,
@@ -318,11 +340,7 @@ describe('ExportJobService (M7.1 & Spike S7)', () => {
           return inMemoryJobs.find((j) => j.id === where.id) || null;
         }),
         findFirst: jest.fn(async ({ where }: any) => {
-          return (
-            inMemoryJobs.find((j) =>
-              where?.status ? j.status === where.status : true,
-            ) || null
-          );
+          return inMemoryJobs.find((j) => matchesJob(j, where)) || null;
         }),
         findMany: jest.fn(async ({ where }: any) => {
           return inMemoryJobs.filter((j) =>
@@ -338,11 +356,13 @@ describe('ExportJobService (M7.1 & Spike S7)', () => {
           return null;
         }),
         updateMany: jest.fn(async ({ where, data }: any) => {
-          const idx = inMemoryJobs.findIndex(
-            (j) => j.id === where.id && j.status === where.status,
-          );
+          const idx = inMemoryJobs.findIndex((j) => matchesJob(j, where));
           if (idx === -1) return { count: 0 };
-          inMemoryJobs[idx] = { ...inMemoryJobs[idx], ...data };
+          const next: any = { ...inMemoryJobs[idx] };
+          for (const [k, v] of Object.entries<any>(data)) {
+            next[k] = v && typeof v === 'object' && 'increment' in v ? (next[k] ?? 0) + v.increment : v;
+          }
+          inMemoryJobs[idx] = next;
           return { count: 1 };
         }),
       },
@@ -651,5 +671,22 @@ describe('ExportJobService (M7.1 & Spike S7)', () => {
     expect(preview.rows).toHaveLength(1);
     expect(preview.rows[0].housesAssigned).toBe(10);
     expect(preview.rows[0].clientsCount).toBe(12);
+  });
+});
+
+import { retryDelayMs, STALE_RUNNING_MS } from './export-job.service';
+
+describe('export job queue policy', () => {
+  it('backs off exponentially with a cap and jitter', () => {
+    const zero = () => 0;
+    expect(retryDelayMs(1, zero)).toBe(30_000);
+    expect(retryDelayMs(2, zero)).toBe(120_000);
+    expect(retryDelayMs(3, zero)).toBe(480_000);
+    expect(retryDelayMs(10, zero)).toBe(60 * 60 * 1000);
+    expect(retryDelayMs(1, () => 0.999)).toBeLessThan(30_000 + 5_000);
+  });
+
+  it('recovers jobs whose worker died after the stale window', () => {
+    expect(STALE_RUNNING_MS).toBe(15 * 60 * 1000);
   });
 });

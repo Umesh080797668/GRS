@@ -67,6 +67,29 @@ export class EmailService {
   }
 
   /**
+   * Sends a plain security notice (new device, lockout, MFA change). Best effort:
+   * a delivery failure is logged and never blocks the caller.
+   */
+  async sendSecurityNotice(to: string, subject: string, text: string): Promise<void> {
+    const from =
+      this.configService.get<string>('SMTP_FROM') ||
+      this.configService.get<string>('SMTP_USER') ||
+      'no-reply@grs.local';
+    const promise = this.transporter
+      .sendMail({ from, to, subject, text })
+      .then(() => undefined)
+      .catch((err: Error) => {
+        this.logger.warn(`Security notice not delivered: ${err.message}`);
+      });
+    try {
+      waitUntil(promise);
+    } catch (_) {
+      // not running on Vercel
+    }
+    await promise;
+  }
+
+  /**
    * Generates a cryptographically secure 6-digit verification code.
    * Stores SHA-256 hash in database with 15-minute expiration (M1.15).
    * Enforces 60-second resend cooldown.

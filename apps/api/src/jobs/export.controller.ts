@@ -26,7 +26,9 @@ import {
   ReportPreviewQueryDto,
 } from './dto/export.dto';
 import { ExportJobService } from './export-job.service';
+import { RateLimit } from '../common/security/rate-limit.guard';
 
+@RateLimit({ limit: 10, windowSeconds: 60, bucket: 'export' })
 @Controller('v1/exports')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class ExportController {

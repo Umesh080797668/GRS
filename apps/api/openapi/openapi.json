@@ -1,0 +1,3588 @@
+{
+  "components": {
+    "schemas": {
+      "AddEmailDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "AssignAccountDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "AssignHousesDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "ChangePasswordDto": {
+        "properties": {
+          "currentPassword": {
+            "description": "Current or temporary password",
+            "type": "string"
+          },
+          "newPassword": {
+            "description": "New password chosen by user (minimum 8 characters)",
+            "example": "Secure#2026Password!",
+            "type": "string"
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ],
+        "type": "object"
+      },
+      "ConfirmDuplicateDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "CreateAccountDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "CreateBulkAccountsDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "CreateClientDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "CreateDsDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "CreateEntryDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "CreateExportBodyDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "CreateGnDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "CreateHouseholdDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "CreateInstituteDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "CreateReleaseDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "CreateSchoolDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "CreateTeamDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "CreateUpcomingDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "DeleteClientDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "DeleteHouseholdDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "DismissDuplicateDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "EndAssignmentDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "EraseSubjectDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "ForgotPasswordDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "HeartbeatDto": {
+        "properties": {
+          "deviceId": {
+            "description": "Device identifier for attribution across platforms",
+            "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ImportPilotAreaCsvDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "LoginDto": {
+        "properties": {
+          "deviceId": {
+            "description": "Device identifier for session tracking and pacing",
+            "example": "device-uuid-1234",
+            "type": "string"
+          },
+          "identifier": {
+            "description": "User ID (e.g. GRS1234567890) or verified email address",
+            "example": "GRS1234567890",
+            "type": "string"
+          },
+          "password": {
+            "description": "User password (grouped XXXX-XXXX-XXXX or plain)",
+            "example": "ABCD-EFGH-JKLM",
+            "type": "string"
+          }
+        },
+        "required": [
+          "identifier",
+          "password"
+        ],
+        "type": "object"
+      },
+      "LogoutDto": {
+        "properties": {
+          "deviceId": {
+            "description": "Device ID to terminate session for",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MfaCodeDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "MfaSetupConfirmDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "MfaSetupStartDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "MfaVerifyDto": {
+        "properties": {
+          "code": {
+            "description": "6-digit authenticator code",
+            "type": "string"
+          },
+          "mfaToken": {
+            "description": "Short-lived token returned by /login when MFA is required",
+            "type": "string"
+          },
+          "recoveryCode": {
+            "description": "One-time recovery code (xxxxx-xxxxx)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mfaToken"
+        ],
+        "type": "object"
+      },
+      "PreviewImportDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "RefreshTokenDto": {
+        "properties": {
+          "deviceId": {
+            "description": "Device ID",
+            "type": "string"
+          },
+          "refreshToken": {
+            "description": "Refresh token (mobile). Web clients omit it: the HttpOnly cookie is used instead.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResetPasswordDto": {
+        "properties": {
+          "code": {
+            "description": "6-digit verification code sent to the email",
+            "example": "123456",
+            "type": "string"
+          },
+          "email": {
+            "description": "Verified email address associated with the account",
+            "example": "user@grs.gov.lk",
+            "type": "string"
+          },
+          "newPassword": {
+            "description": "New password chosen by user (minimum 8 characters)",
+            "example": "NewSecure#Pass2026",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "code",
+          "newPassword"
+        ],
+        "type": "object"
+      },
+      "SavePlanDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "SwitchAreaDto": {
+        "properties": {
+          "deviceId": {
+            "description": "Device ID if called from mobile app",
+            "type": "string"
+          },
+          "gnId": {
+            "description": "GN Division UUID to switch active session to",
+            "type": "string"
+          }
+        },
+        "required": [
+          "gnId"
+        ],
+        "type": "object"
+      },
+      "SyncPushDto": {
+        "properties": {
+          "app_version": {
+            "description": "Client mobile application version",
+            "type": "string"
+          },
+          "device_id": {
+            "description": "Device unique identifier",
+            "type": "string"
+          },
+          "finishedHouseholdIds": {
+            "description": "Array of household IDs marked finished on device",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "records": {
+            "description": "Array of records to sync (up to 50 records per batch per Build Plan §8.3)",
+            "items": {
+              "$ref": "#/components/schemas/SyncRecordPayloadDto"
+            },
+            "type": "array"
+          },
+          "schema_version": {
+            "default": 1,
+            "description": "Database schema version",
+            "type": "number"
+          }
+        },
+        "required": [
+          "device_id",
+          "app_version",
+          "records"
+        ],
+        "type": "object"
+      },
+      "SyncRecordPayloadDto": {
+        "properties": {
+          "base_version": {
+            "default": 0,
+            "description": "Base server version known to client",
+            "type": "number"
+          },
+          "client_updated_at": {
+            "description": "Client update timestamp in ISO format",
+            "type": "string"
+          },
+          "data": {
+            "description": "Client record data payload with 47 fields",
+            "type": "object"
+          },
+          "id": {
+            "description": "Client record UUID",
+            "type": "string"
+          },
+          "type": {
+            "default": "client",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "data"
+        ],
+        "type": "object"
+      },
+      "TransferAccountDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "UpdateAccountDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "UpdateClientDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "UpdateConfigDto": {
+        "properties": {
+          "agent_can_edit_synced": {
+            "example": false,
+            "type": "boolean"
+          },
+          "apk_download_url": {
+            "example": "https://storage.example.com/grs-release.apk",
+            "type": "string"
+          },
+          "consent_version": {
+            "example": "consent.v1",
+            "type": "string"
+          },
+          "initial_password_ttl_days": {
+            "example": 30,
+            "type": "number"
+          },
+          "latest_version": {
+            "example": "1.2.0",
+            "type": "string"
+          },
+          "min_supported_version": {
+            "example": "1.0.0",
+            "type": "string"
+          },
+          "platform_locked": {
+            "example": false,
+            "type": "boolean"
+          },
+          "sync_batch_max": {
+            "example": 50,
+            "type": "number"
+          },
+          "sync_jitter_max_s": {
+            "example": 120,
+            "type": "number"
+          },
+          "web_data_entry_enabled": {
+            "example": false,
+            "type": "boolean"
+          },
+          "web_entry_roles": {
+            "description": "Roles permitted to perform direct web data entry (Decision C19)",
+            "example": [
+              "cdc_secretary",
+              "sda",
+              "dc",
+              "admin"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateDsDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "UpdateEntryDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "UpdateGnDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "UpdateHouseholdDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "UpdateInstituteDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "UpdateProfileDto": {
+        "properties": {
+          "preferredLanguage": {
+            "description": "Preferred interface language (en, si, ta)",
+            "enum": [
+              "en",
+              "si",
+              "ta"
+            ],
+            "example": "si",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateSchoolDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "UpdateTeamDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "UpdateUpcomingDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "UpsertDsProfileDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "VerifyEmailDto": {
+        "properties": {},
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "bearer": {
+        "bearerFormat": "JWT",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "contact": {},
+    "description": "Global Research & Survey App API Specification",
+    "title": "GRS API",
+    "version": "1.0.0"
+  },
+  "openapi": "3.0.0",
+  "paths": {
+    "/": {
+      "get": {
+        "operationId": "AppController_getHello",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "App"
+        ]
+      }
+    },
+    "/.well-known/jwks.json": {
+      "get": {
+        "operationId": "JwksController_jwks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Jwks"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "AppController_getHealth",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "App"
+        ]
+      }
+    },
+    "/health/live": {
+      "get": {
+        "operationId": "AppController_getLive",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "App"
+        ]
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "operationId": "AppController_getReady",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "App"
+        ]
+      }
+    },
+    "/metrics": {
+      "get": {
+        "operationId": "MetricsController_scrape",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Metrics"
+        ]
+      }
+    },
+    "/v1/accounts": {
+      "get": {
+        "operationId": "AccountController_listAccounts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Account"
+        ]
+      },
+      "post": {
+        "operationId": "AccountController_createAccount",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAccountDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/v1/accounts/activity": {
+      "get": {
+        "operationId": "AccountController_getActivity",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/v1/accounts/assignments": {
+      "get": {
+        "operationId": "AccountController_listAssignments",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/v1/accounts/batches/{id}/reissue": {
+      "post": {
+        "operationId": "AccountController_reissueBatch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/v1/accounts/bulk": {
+      "post": {
+        "operationId": "AccountController_createBulkAccounts",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBulkAccountsDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/v1/accounts/{id}": {
+      "delete": {
+        "operationId": "AccountController_deleteAccount",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Account"
+        ]
+      },
+      "patch": {
+        "operationId": "AccountController_updateAccount",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAccountDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/v1/accounts/{id}/activity": {
+      "get": {
+        "operationId": "AccountController_getAccountActivityDetail",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/v1/accounts/{id}/assign": {
+      "post": {
+        "operationId": "AccountController_assignAccount",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignAccountDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/v1/accounts/{id}/assignments": {
+      "get": {
+        "operationId": "AccountController_getProfileAssignments",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/v1/accounts/{id}/deactivate": {
+      "patch": {
+        "operationId": "AccountController_deactivateAccount",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/v1/accounts/{id}/end-assignment": {
+      "post": {
+        "operationId": "AccountController_endAssignment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndAssignmentDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/v1/accounts/{id}/reactivate": {
+      "patch": {
+        "operationId": "AccountController_reactivateAccount",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/v1/accounts/{id}/reissue-password": {
+      "post": {
+        "operationId": "AccountController_reissuePassword",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/v1/accounts/{id}/reset-password": {
+      "post": {
+        "operationId": "AccountController_resetPassword",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/v1/accounts/{id}/transfer": {
+      "post": {
+        "operationId": "AccountController_transferAssignment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferAccountDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/v1/areas/districts": {
+      "get": {
+        "operationId": "AreaController_getDistricts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Area"
+        ]
+      }
+    },
+    "/v1/areas/districts/seed": {
+      "post": {
+        "operationId": "AreaController_seedDistricts",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Area"
+        ]
+      }
+    },
+    "/v1/areas/districts/{id}": {
+      "get": {
+        "operationId": "AreaController_getDistrictById",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Area"
+        ]
+      }
+    },
+    "/v1/areas/ds": {
+      "get": {
+        "operationId": "AreaController_getDs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Area"
+        ]
+      },
+      "post": {
+        "operationId": "AreaController_createDs",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDsDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Area"
+        ]
+      }
+    },
+    "/v1/areas/ds/{id}": {
+      "delete": {
+        "operationId": "AreaController_deleteDs",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Area"
+        ]
+      },
+      "patch": {
+        "operationId": "AreaController_updateDs",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDsDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Area"
+        ]
+      }
+    },
+    "/v1/areas/gn": {
+      "get": {
+        "operationId": "AreaController_getGn",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Area"
+        ]
+      },
+      "post": {
+        "operationId": "AreaController_createGn",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateGnDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Area"
+        ]
+      }
+    },
+    "/v1/areas/gn/{id}": {
+      "delete": {
+        "operationId": "AreaController_deleteGn",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Area"
+        ]
+      },
+      "get": {
+        "operationId": "AreaController_getGnById",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Area"
+        ]
+      },
+      "patch": {
+        "operationId": "AreaController_updateGn",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateGnDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Area"
+        ]
+      }
+    },
+    "/v1/areas/import-csv": {
+      "post": {
+        "operationId": "AreaController_importPilotArea",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportPilotAreaCsvDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Area"
+        ]
+      }
+    },
+    "/v1/areas/teams": {
+      "get": {
+        "operationId": "AreaController_getTeams",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Area"
+        ]
+      },
+      "post": {
+        "operationId": "AreaController_createTeam",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTeamDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Area"
+        ]
+      }
+    },
+    "/v1/areas/teams/{id}": {
+      "delete": {
+        "operationId": "AreaController_deleteTeam",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Area"
+        ]
+      },
+      "patch": {
+        "operationId": "AreaController_updateTeam",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTeamDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Area"
+        ]
+      }
+    },
+    "/v1/auth/assignments": {
+      "get": {
+        "operationId": "AuthController_getAssignments",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List assigned GN divisions for current user",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/change-password": {
+      "post": {
+        "operationId": "AuthController_changePassword",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change password on first sign-in or user profile update",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/email/add": {
+      "post": {
+        "operationId": "AuthController_addEmail",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddEmailDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add pending email and dispatch 6-digit OTP code",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/email/verify": {
+      "post": {
+        "operationId": "AuthController_verifyEmail",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyEmailDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Verify 6-digit OTP code and promote pending email",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/forgot": {
+      "post": {
+        "operationId": "AuthController_forgotPassword",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Request password reset code via email (uniform 200)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/heartbeat": {
+      "post": {
+        "operationId": "AuthController_heartbeat",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HeartbeatDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Keep active user session alive and update lastActiveAt",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/login": {
+      "post": {
+        "operationId": "AuthController_login",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Authentication successful or password change required"
+          },
+          "401": {
+            "description": "Invalid credentials or account locked"
+          }
+        },
+        "summary": "Sign in with generated GRS ID or verified email and password",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogoutDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sign out and revoke active refresh tokens",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/mfa/enroll/confirm": {
+      "post": {
+        "operationId": "MfaController_enrollConfirm",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaCodeDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Confirm voluntary enrolment, receive recovery codes",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/mfa/enroll/start": {
+      "post": {
+        "operationId": "MfaController_enrollStart",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Voluntary enrolment: get a secret and otpauth URI",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/mfa/recovery-codes": {
+      "post": {
+        "operationId": "MfaController_regenerate",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaCodeDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Replace recovery codes (needs a current TOTP code)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/mfa/setup/confirm": {
+      "post": {
+        "operationId": "MfaController_setupConfirm",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaSetupConfirmDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Confirm enrolment, receive recovery codes and the session",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/mfa/setup/start": {
+      "post": {
+        "operationId": "MfaController_setupStart",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaSetupStartDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Begin mandatory enrolment (mfaToken from /login)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/mfa/status": {
+      "get": {
+        "operationId": "MfaController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "MFA enrolment status of the current user",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/mfa/verify": {
+      "post": {
+        "operationId": "MfaController_verify",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaVerifyDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Complete sign-in with a TOTP or recovery code",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/profile": {
+      "patch": {
+        "operationId": "AuthController_updateProfile",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update user profile settings (preferredLanguage)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/refresh": {
+      "post": {
+        "operationId": "AuthController_refresh",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Rotate refresh token and issue new session pair",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/reset": {
+      "post": {
+        "operationId": "AuthController_resetPassword",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Reset password using verified 6-digit email code",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/sessions": {
+      "get": {
+        "operationId": "AuthController_listSessions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List signed-in devices (refresh-token families)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/sessions/revoke-others": {
+      "post": {
+        "operationId": "AuthController_revokeOtherSessions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sign out every device except this one",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/sessions/{id}": {
+      "delete": {
+        "operationId": "AuthController_revokeSession",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sign out one device",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/switch-area": {
+      "post": {
+        "operationId": "AuthController_switchArea",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwitchAreaDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Switch active GN area session for multi-GN CDC secretary (Decision C20)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/web/signout": {
+      "post": {
+        "operationId": "AuthController_webSignOut",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Web sign-out that works with an expired access token: revokes the cookie session and clears the cookie",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/clients": {
+      "get": {
+        "operationId": "ClientController_getClients",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Client"
+        ]
+      },
+      "post": {
+        "operationId": "ClientController_createClient",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateClientDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Client"
+        ]
+      }
+    },
+    "/v1/clients/{id}": {
+      "delete": {
+        "operationId": "ClientController_deleteClient",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteClientDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Client"
+        ]
+      },
+      "patch": {
+        "operationId": "ClientController_updateClient",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateClientDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Client"
+        ]
+      }
+    },
+    "/v1/config": {
+      "get": {
+        "operationId": "AppConfigController_getConfig",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AppConfig"
+        ]
+      },
+      "patch": {
+        "operationId": "AppConfigController_updateConfig",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateConfigDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AppConfig"
+        ]
+      }
+    },
+    "/v1/config/area-lock": {
+      "patch": {
+        "operationId": "AppConfigController_updateAreaLock",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AppConfig"
+        ]
+      }
+    },
+    "/v1/config/area-locks": {
+      "get": {
+        "operationId": "AppConfigController_getAreaLocks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AppConfig"
+        ]
+      }
+    },
+    "/v1/duplicates": {
+      "get": {
+        "operationId": "DuplicatesController_listDuplicates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Duplicates"
+        ]
+      }
+    },
+    "/v1/duplicates/{id}/confirm": {
+      "post": {
+        "operationId": "DuplicatesController_confirmDuplicate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmDuplicateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Duplicates"
+        ]
+      }
+    },
+    "/v1/duplicates/{id}/dismiss": {
+      "post": {
+        "operationId": "DuplicatesController_dismissDuplicate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DismissDuplicateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Duplicates"
+        ]
+      }
+    },
+    "/v1/exports": {
+      "get": {
+        "operationId": "ExportController_listExports",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Export"
+        ]
+      },
+      "post": {
+        "operationId": "ExportController_createExport",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateExportBodyDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Export"
+        ]
+      }
+    },
+    "/v1/exports/preview": {
+      "get": {
+        "operationId": "ExportController_getReportPreview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Export"
+        ]
+      }
+    },
+    "/v1/exports/{id}": {
+      "get": {
+        "operationId": "ExportController_getExport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Export"
+        ]
+      }
+    },
+    "/v1/houses": {
+      "get": {
+        "operationId": "HouseholdController_getHouseholds",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Household"
+        ]
+      },
+      "post": {
+        "operationId": "HouseholdController_createHousehold",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateHouseholdDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Household"
+        ]
+      }
+    },
+    "/v1/houses/{id}": {
+      "delete": {
+        "operationId": "HouseholdController_deleteHousehold",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteHouseholdDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Household"
+        ]
+      },
+      "get": {
+        "operationId": "HouseholdController_getHouseholdById",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Household"
+        ]
+      },
+      "patch": {
+        "operationId": "HouseholdController_updateHousehold",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateHouseholdDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Household"
+        ]
+      }
+    },
+    "/v1/houses/{id}/finish": {
+      "post": {
+        "operationId": "HouseholdController_finishHousehold",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Household"
+        ]
+      }
+    },
+    "/v1/houses/{id}/reopen": {
+      "post": {
+        "operationId": "HouseholdController_reopenHousehold",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Household"
+        ]
+      }
+    },
+    "/v1/imports/preview": {
+      "post": {
+        "operationId": "ImportController_previewImport",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewImportDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Import"
+        ]
+      }
+    },
+    "/v1/imports/template": {
+      "get": {
+        "operationId": "ImportController_getTemplate",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Import"
+        ]
+      }
+    },
+    "/v1/imports/{id}": {
+      "get": {
+        "operationId": "ImportController_getImportBatch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Import"
+        ]
+      }
+    },
+    "/v1/imports/{id}/confirm": {
+      "post": {
+        "operationId": "ImportController_confirmImport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Import"
+        ]
+      }
+    },
+    "/v1/imports/{id}/errors": {
+      "get": {
+        "operationId": "ImportController_downloadErrorReport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Import"
+        ]
+      }
+    },
+    "/v1/lookups": {
+      "get": {
+        "operationId": "LookupController_getLookups",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Lookup"
+        ]
+      }
+    },
+    "/v1/lookups/seed": {
+      "post": {
+        "operationId": "LookupController_seedLookups",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Lookup"
+        ]
+      }
+    },
+    "/v1/lookups/version": {
+      "get": {
+        "operationId": "LookupController_getVersion",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Lookup"
+        ]
+      }
+    },
+    "/v1/privacy/subjects/{clientId}/erase": {
+      "post": {
+        "operationId": "PrivacyController_eraseSubject",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clientId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EraseSubjectDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Erasure request: remove personal identifiers, keep anonymous statistics",
+        "tags": [
+          "privacy"
+        ]
+      }
+    },
+    "/v1/privacy/subjects/{clientId}/export": {
+      "get": {
+        "operationId": "PrivacyController_exportSubject",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clientId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Subject access request: everything held about one person",
+        "tags": [
+          "privacy"
+        ]
+      }
+    },
+    "/v1/releases": {
+      "post": {
+        "operationId": "ReleasesController_createRelease",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReleaseDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Releases"
+        ]
+      }
+    },
+    "/v1/releases/check": {
+      "get": {
+        "operationId": "ReleasesController_checkUpdate",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "current_version",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-app-version",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Releases"
+        ]
+      }
+    },
+    "/v1/releases/download": {
+      "get": {
+        "operationId": "ReleasesController_downloadApk",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Releases"
+        ]
+      }
+    },
+    "/v1/releases/latest": {
+      "get": {
+        "operationId": "ReleasesController_getLatest",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "current_version",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-app-version",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Releases"
+        ]
+      }
+    },
+    "/v1/releases/manifest": {
+      "get": {
+        "operationId": "ReleasesController_getManifest",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "current_version",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-app-version",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Releases"
+        ]
+      }
+    },
+    "/v1/releases/sync": {
+      "post": {
+        "operationId": "ReleasesController_syncReleases",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Releases"
+        ]
+      }
+    },
+    "/v1/sda-admin/activities": {
+      "get": {
+        "operationId": "SdaAdminController_activities",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "SdaAdmin"
+        ]
+      }
+    },
+    "/v1/sda-admin/overview": {
+      "get": {
+        "operationId": "SdaAdminController_overview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "SdaAdmin"
+        ]
+      }
+    },
+    "/v1/sda-admin/pethikada": {
+      "get": {
+        "operationId": "SdaAdminController_pethikada",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "SdaAdmin"
+        ]
+      }
+    },
+    "/v1/sda-admin/plan": {
+      "get": {
+        "operationId": "SdaAdminController_plan",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "SdaAdmin"
+        ]
+      }
+    },
+    "/v1/sda-admin/upcoming": {
+      "get": {
+        "operationId": "SdaAdminController_upcoming",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "SdaAdmin"
+        ]
+      }
+    },
+    "/v1/sda-report": {
+      "get": {
+        "operationId": "SdaReportController_getReport",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "SdaReport"
+        ]
+      }
+    },
+    "/v1/sda/activities": {
+      "get": {
+        "operationId": "SdaController_listActivities",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Sda"
+        ]
+      },
+      "post": {
+        "operationId": "SdaController_createActivity",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEntryDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Sda"
+        ]
+      }
+    },
+    "/v1/sda/activities/{id}": {
+      "delete": {
+        "operationId": "SdaController_deleteActivity",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Sda"
+        ]
+      },
+      "patch": {
+        "operationId": "SdaController_updateActivity",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEntryDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Sda"
+        ]
+      }
+    },
+    "/v1/sda/context": {
+      "get": {
+        "operationId": "SdaController_getContext",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Sda"
+        ]
+      }
+    },
+    "/v1/sda/ds-divisions": {
+      "get": {
+        "operationId": "SdaController_getDsDivisions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Sda"
+        ]
+      }
+    },
+    "/v1/sda/pethikada": {
+      "get": {
+        "operationId": "SdaController_getPethikada",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Sda"
+        ]
+      }
+    },
+    "/v1/sda/pethikada/institutes": {
+      "post": {
+        "operationId": "SdaController_createInstitute",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInstituteDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Sda"
+        ]
+      }
+    },
+    "/v1/sda/pethikada/institutes/{id}": {
+      "delete": {
+        "operationId": "SdaController_deleteInstitute",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Sda"
+        ]
+      },
+      "patch": {
+        "operationId": "SdaController_updateInstitute",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateInstituteDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Sda"
+        ]
+      }
+    },
+    "/v1/sda/pethikada/profile": {
+      "put": {
+        "operationId": "SdaController_upsertProfile",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertDsProfileDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Sda"
+        ]
+      }
+    },
+    "/v1/sda/pethikada/schools": {
+      "post": {
+        "operationId": "SdaController_createSchool",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSchoolDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Sda"
+        ]
+      }
+    },
+    "/v1/sda/pethikada/schools/{id}": {
+      "delete": {
+        "operationId": "SdaController_deleteSchool",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Sda"
+        ]
+      },
+      "patch": {
+        "operationId": "SdaController_updateSchool",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSchoolDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Sda"
+        ]
+      }
+    },
+    "/v1/sda/plan": {
+      "get": {
+        "operationId": "SdaController_getPlan",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Sda"
+        ]
+      },
+      "put": {
+        "operationId": "SdaController_savePlan",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePlanDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Sda"
+        ]
+      }
+    },
+    "/v1/sda/programmes": {
+      "get": {
+        "operationId": "SdaController_getProgrammes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Sda"
+        ]
+      }
+    },
+    "/v1/sda/upcoming": {
+      "get": {
+        "operationId": "SdaController_listUpcoming",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Sda"
+        ]
+      },
+      "post": {
+        "operationId": "SdaController_createUpcoming",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUpcomingDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Sda"
+        ]
+      }
+    },
+    "/v1/sda/upcoming/{id}": {
+      "delete": {
+        "operationId": "SdaController_deleteUpcoming",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Sda"
+        ]
+      },
+      "patch": {
+        "operationId": "SdaController_updateUpcoming",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUpcomingDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Sda"
+        ]
+      }
+    },
+    "/v1/security-admin/accounts/{id}/reset-mfa": {
+      "post": {
+        "operationId": "SecurityAdminController_resetMfa",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove an account's second factor (the user must enrol again)",
+        "tags": [
+          "security-admin"
+        ]
+      }
+    },
+    "/v1/security-admin/accounts/{id}/revoke-sessions": {
+      "post": {
+        "operationId": "SecurityAdminController_revokeSessions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sign an account out of every device",
+        "tags": [
+          "security-admin"
+        ]
+      }
+    },
+    "/v1/stats/progress": {
+      "get": {
+        "operationId": "StatsController_getProgress",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Stats"
+        ]
+      }
+    },
+    "/v1/sync/area": {
+      "get": {
+        "operationId": "SyncController_downloadArea",
+        "parameters": [
+          {
+            "description": "Resumable pagination cursor (UUID of last received household)",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Number of households per page (max 500 per Build Plan §6.2)",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "type": "number"
+            }
+          },
+          {
+            "description": "Filter area download to specific assigned GN division UUID",
+            "in": "query",
+            "name": "gnId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paged households and active lookups returned"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Download initial area data (paged, resumable, houses + own scope lookups)",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/v1/sync/changes": {
+      "get": {
+        "operationId": "SyncController_getChanges",
+        "parameters": [
+          {
+            "description": "ISO-8601 timestamp of last sync cursor. Returns changes since this timestamp.",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Resumable pagination cursor (UUID of last received household in changes feed)",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Maximum number of updated households per page (default 500, max 1000)",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated and deleted households since timestamp returned"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Incremental sync delta since cursor (called on open and sync now)",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/v1/sync/push": {
+      "post": {
+        "operationId": "SyncController_pushSync",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncPushDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Per-record sync status results returned"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Bulk upsert client records (per-record results, revision guard)",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/v1/teams/{id}/houses": {
+      "post": {
+        "operationId": "TeamHousesController_assignHousesToTeam",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignHousesDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "TeamHouses"
+        ]
+      }
+    },
+    "/v1/teams/{id}/houses/{houseId}": {
+      "delete": {
+        "operationId": "TeamHousesController_unassignHouseFromTeam",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "houseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "TeamHouses"
+        ]
+      }
+    },
+    "/v1/teams/{id}/houses/{houseId}/reassign": {
+      "post": {
+        "operationId": "TeamHousesController_reassignHouseToTeam",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "houseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "TeamHouses"
+        ]
+      }
+    }
+  },
+  "servers": [],
+  "tags": []
+}

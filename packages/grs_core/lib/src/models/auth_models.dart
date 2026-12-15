@@ -236,6 +236,41 @@ class ProfileModel {
   };
 }
 
+/// Thrown by sign-in (and a forced password change) when the server wants a
+/// second factor before it issues a session.
+class MfaChallengeException implements Exception {
+  /// Short-lived token that identifies the half-finished sign-in.
+  final String mfaToken;
+
+  /// True when this role must enrol an authenticator first.
+  final bool setupRequired;
+
+  const MfaChallengeException({
+    required this.mfaToken,
+    required this.setupRequired,
+  });
+
+  static MfaChallengeException? tryParse(Map<String, dynamic> json) {
+    final token = json['mfaToken'] as String?;
+    if (token == null || token.isEmpty) return null;
+    return MfaChallengeException(
+      mfaToken: token,
+      setupRequired: json['mfaSetupRequired'] == true,
+    );
+  }
+
+  @override
+  String toString() => 'MfaChallengeException(setupRequired: $setupRequired)';
+}
+
+/// Result of confirming authenticator enrolment: the session plus one-time recovery codes.
+class MfaSetupResult {
+  final LoginResponse login;
+  final List<String> recoveryCodes;
+
+  const MfaSetupResult({required this.login, required this.recoveryCodes});
+}
+
 class LoginResponse {
   final String accessToken;
   final String refreshToken;

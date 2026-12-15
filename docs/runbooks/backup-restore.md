@@ -82,3 +82,39 @@ pg_restore --clean --if-exists --no-owner --no-privileges -d "$TARGET_DATABASE_U
 ```bash
 shred -u restore.dump
 ```
+
+---
+
+## 5. Recovery targets and free point-in-time options (added with the security hardening work)
+
+| | Today (nightly dump, manual) | Target with hourly dumps to free storage | Target with real PITR |
+|---|---|---|---|
+| **RPO** (data you may lose) | up to 24 h | up to 1 h | seconds to minutes |
+| **RTO** (time to be back) | 2-4 h | 2 h | 30-60 min |
+| **Cost** | free | free | free (self-hosted) or paid (Supabase Pro PITR) |
+
+Decision for the data-loss target: pick the column that matches how much survey work
+could be re-done by field teams. Offline-first phones keep unsynced records, which lowers
+the real exposure, but synced data that is lost is only recoverable from a backup.
+
+**Free ways to improve RPO**
+
+1. **Hourly logical dumps** (no PITR, RPO 1 h): run the Section 2 command hourly from any
+   always-on machine or a scheduled job, and upload the encrypted file to a free private
+   bucket: Cloudflare R2 (10 GB free, no egress fees) or Backblaze B2 (10 GB free). Keep
+   24 hourly, 30 daily and 12 monthly copies (lifecycle rules do this for free).
+2. **True PITR on free infrastructure**: run PostgreSQL yourself on an always-free VM
+   (for example Oracle Cloud Always Free) with `pgBackRest` or `WAL-G` archiving WAL to R2/B2.
+   Continuous archiving gives restore-to-the-second; the cost is that you operate the
+   database (patching, monitoring). Supabase's own PITR is a paid add-on.
+3. **Never store the encryption key next to the backups.** Keep `BACKUP_ENCRYPTION_KEY`
+   in your secrets manager and a sealed offline copy held by a second person.
+
+**Automated restore drill.** `.github/workflows/restore-verify.yml` restores the newest dump
+into a throw-away PostgreSQL 16 every Sunday (opt-in: repository variable `ENABLE_HOSTED_CI=true`,
+or run it manually) and fails if row counts are zero or the audit ledger chain does not verify
+(`SELECT grs_verify_audit_ledger();` must return NULL). Run it after every change to the backup
+process and record the result and the time it took: that time is your measured RTO.
+
+**Public repositories:** never upload dumps as workflow artifacts (they are world-readable even
+when encrypted). Use the object-storage route and pass its URL as `dump_url` to the drill.

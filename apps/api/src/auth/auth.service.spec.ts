@@ -244,7 +244,7 @@ describe('AuthService (Task M1.3 & Invariant 14)', () => {
       });
       jest.spyOn(credentialService, 'verifyPassword').mockResolvedValue(true);
 
-      const result = await service.login({
+      const result: any = await service.login({
         identifier: 'GRS1234567890',
         password: 'initialPassword',
       });
@@ -261,7 +261,7 @@ describe('AuthService (Task M1.3 & Invariant 14)', () => {
       prisma.profile.findFirst.mockResolvedValue(mockProfile);
       jest.spyOn(credentialService, 'verifyPassword').mockResolvedValue(true);
 
-      const result = await service.login({
+      const result: any = await service.login({
         identifier: 'GRS1234567890',
         password: 'correctPassword',
       });
@@ -308,7 +308,7 @@ describe('AuthService (Task M1.3 & Invariant 14)', () => {
       });
       jest.spyOn(credentialService, 'verifyPassword').mockResolvedValue(true);
 
-      const result = await service.login(
+      const result: any = await service.login(
         {
           identifier: 'GRS1234567890',
           password: 'correctPassword',
@@ -328,7 +328,7 @@ describe('AuthService (Task M1.3 & Invariant 14)', () => {
       });
       jest.spyOn(credentialService, 'verifyPassword').mockResolvedValue(true);
 
-      const result = await service.login(
+      const result: any = await service.login(
         {
           identifier: 'GRS1234567890',
           password: 'correctPassword',
@@ -436,8 +436,8 @@ describe('AuthService (Task M1.3 & Invariant 14)', () => {
         data: { revokedAt: expect.any(Date) },
       });
 
-      expect(result.mustChangePassword).toBe(false);
-      expect(result.accessToken).toBe('mock.jwt.token');
+      expect((result as any).mustChangePassword).toBe(false);
+      expect((result as any).accessToken).toBe('mock.jwt.token');
     });
   });
 
@@ -454,8 +454,13 @@ describe('AuthService (Task M1.3 & Invariant 14)', () => {
         service.refreshTokens({ refreshToken: 'stolenOrReusedToken' }),
       ).rejects.toThrow(UnauthorizedException);
 
+      // Only the replayed token's family is revoked (not the user's other devices)
       expect(prisma.refreshToken.updateMany).toHaveBeenCalledWith({
-        where: { profileId: mockProfile.id },
+        where: {
+          profileId: mockProfile.id,
+          revokedAt: null,
+          OR: [{ familyId: 'rt-old' }, { id: 'rt-old' }],
+        },
         data: { revokedAt: expect.any(Date) },
       });
     });
@@ -577,7 +582,11 @@ describe('AuthService (Task M1.3 & Invariant 14)', () => {
           service.refreshTokens({ refreshToken: 'ancientToken' }, 'mobile'),
         ).rejects.toThrow(UnauthorizedException);
         expect(prisma.refreshToken.updateMany).toHaveBeenCalledWith({
-          where: { profileId: mockProfile.id },
+          where: {
+            profileId: mockProfile.id,
+            revokedAt: null,
+            OR: [{ familyId: expect.any(String) }, { id: expect.any(String) }],
+          },
           data: { revokedAt: expect.any(Date) },
         });
       });
@@ -664,5 +673,18 @@ describe('AuthService (Task M1.3 & Invariant 14)', () => {
         },
       });
     });
+  });
+});
+
+import { lockDurationMs } from './auth.service';
+
+describe('lockDurationMs (progressive lockout)', () => {
+  it('escalates with repeated failures', () => {
+    expect(lockDurationMs(4)).toBe(0);
+    expect(lockDurationMs(5)).toBe(15 * 60 * 1000);
+    expect(lockDurationMs(9)).toBe(15 * 60 * 1000);
+    expect(lockDurationMs(10)).toBe(60 * 60 * 1000);
+    expect(lockDurationMs(15)).toBe(24 * 60 * 60 * 1000);
+    expect(lockDurationMs(40)).toBe(24 * 60 * 60 * 1000);
   });
 });

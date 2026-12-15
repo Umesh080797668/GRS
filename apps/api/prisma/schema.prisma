@@ -77,7 +77,8 @@ model Profile {
   passwordChangedAt  DateTime? @map("password_changed_at") @db.Timestamptz(6)
   role               UserRole
   fullName           String    @map("full_name") @db.VarChar(255)
-  phoneE164          String?   @map("phone_e164") @db.VarChar(20)
+  phoneE164          String?   @map("phone_e164") @db.Text
+  phoneE164Bidx      String?   @map("phone_e164_bidx") @db.Char(64)
   preferredLanguage  String    @default("si") @map("preferred_language") @db.VarChar(5)
   createdBy          String?   @map("created_by") @db.Uuid
   districtId         String?   @map("district_id") @db.Uuid
@@ -109,6 +110,9 @@ model Profile {
   assignmentsCreated AccountAssignment[]  @relation("AssignedBy")
   assignmentsEnded   AccountAssignment[]  @relation("EndedBy")
   sessions           UserSession[]
+  mfaFactor          MfaFactor?
+  mfaRecoveryCodes   MfaRecoveryCode[]
+  loginDevices       LoginDevice[]
   duplicateReviews   DuplicateCandidate[] @relation("DuplicateReviewer")
 
   @@index([createdBy])
@@ -131,11 +135,18 @@ model RefreshToken {
   revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(6)
   replacedBy   String?   @map("replaced_by") @db.Uuid
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  /// All tokens descended from one sign-in share a family; reuse revokes the whole family.
+  familyId     String?   @map("family_id") @db.Uuid
+  clientType   String?   @map("client_type") @db.VarChar(20)
+  userAgent    String?   @map("user_agent") @db.VarChar(200)
+  createdIp    String?   @map("created_ip") @db.VarChar(45)
+  lastUsedAt   DateTime? @map("last_used_at") @db.Timestamptz(6)
 
   profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
 
   @@index([profileId])
   @@index([tokenHash])
+  @@index([familyId])
   @@map("refresh_tokens")
 }
 
@@ -368,8 +379,9 @@ model Client {
   age                        Int
   gender                     Gender
   address                    String?        @db.Text
-  phoneRaw                   String?        @map("phone_raw") @db.VarChar(50)
-  phoneE164                  String?        @map("phone_e164") @db.VarChar(20)
+  phoneRaw                   String?        @map("phone_raw") @db.Text
+  phoneE164                  String?        @map("phone_e164") @db.Text
+  phoneE164Bidx              String?        @map("phone_e164_bidx") @db.Char(64)
   whatsappRaw                String?        @map("whatsapp_raw") @db.VarChar(50)
   whatsappE164               String?        @map("whatsapp_e164") @db.VarChar(20)
   highestEducation           String?        @map("highest_education") @db.VarChar(50)
@@ -555,6 +567,12 @@ model ExportJob {
   expiresAt   DateTime  @map("expires_at") @db.Timestamptz(6)
   error       String?   @db.Text
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(3) @map("max_attempts")
+  nextRunAt   DateTime  @default(now()) @map("next_run_at") @db.Timestamptz(6)
+  lockedAt    DateTime? @map("locked_at") @db.Timestamptz(6)
+  /// Identical active requests from one user share a job (partial unique index in the DB).
+  dedupeKey   String?   @map("dedupe_key") @db.VarChar(64)
 
   requester Profile @relation(fields: [requestedBy], references: [id])
 
@@ -816,4 +834,76 @@ model DeletedRecord {
 
   @@index([entity, deletedAt, id])
   @@map("deleted_records")
+}
+
+model MfaFactor {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profileId    String    @unique @map("profile_id") @db.Uuid
+  secretEnc    String    @map("secret_enc") @db.Text
+  confirmedAt  DateTime? @map("confirmed_at") @db.Timestamptz(6)
+  lastUsedStep BigInt    @default(0) @map("last_used_step")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@map("mfa_factors")
+}
+
+model MfaRecoveryCode {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profileId String    @map("profile_id") @db.Uuid
+  codeHash  String    @map("code_hash") @db.VarChar(64)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId])
+  @@map("mfa_recovery_codes")
+}
+
+model IdempotencyKey {
+  profileId    String    @map("profile_id") @db.Uuid
+  key          String    @db.VarChar(100)
+  method       String    @db.VarChar(10)
+  path         String    @db.VarChar(200)
+  requestHash  String    @map("request_hash") @db.VarChar(64)
+  statusCode   Int?      @map("status_code")
+  responseBody Json?     @map("response_body") @db.JsonB
+  lockedUntil  DateTime? @map("locked_until") @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(6)
+
+  @@id([profileId, key])
+  @@index([expiresAt])
+  @@map("idempotency_keys")
+}
+
+model LoginDevice {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profileId   String   @map("profile_id") @db.Uuid
+  fingerprint String   @db.VarChar(64)
+  label       String?  @db.VarChar(120)
+  firstSeenAt DateTime @default(now()) @map("first_seen_at") @db.Timestamptz(6)
+  lastSeenAt  DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  lastIp      String?  @map("last_ip") @db.VarChar(45)
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@unique([profileId, fingerprint])
+  @@map("login_devices")
+}
+
+model SecurityEvent {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profileId String?  @map("profile_id") @db.Uuid
+  eventType String   @map("event_type") @db.VarChar(50)
+  ip        String?  @db.VarChar(45)
+  userAgent String?  @map("user_agent") @db.VarChar(200)
+  meta      Json     @default("{}") @db.JsonB
+  at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([profileId, at])
+  @@index([eventType, at])
+  @@map("security_events")
 }

@@ -10,7 +10,9 @@ import { JobStatus, Prisma } from '@prisma/client';
 import * as ExcelJS from 'exceljs';
 import * as fs from 'fs';
 import * as os from 'os';
+import { jobsTotal } from '../common/observability/metrics';
 import * as path from 'path';
+import * as crypto from 'crypto';
 import { ScopeContext, UserRole } from '../common/scope/scope.types';
 import { CANONICAL_LOOKUPS } from '../lookups/lookup.data';
 import { LookupService } from '../lookups/lookup.service';
@@ -259,6 +261,27 @@ const VALID_KINDS = new Set<ExportKind>([
   'duplicates',
 ]);
 
+/** A job whose worker died is picked up again after this long without finishing. */
+export const STALE_RUNNING_MS = 15 * 60 * 1000;
+
+/** Retry delay: 30 s, 2 min, 8 min ... with a little jitter, capped at 1 hour. */
+export function retryDelayMs(attempt: number, random: () => number = Math.random): number {
+  const base = 30_000 * 4 ** Math.max(0, attempt - 1);
+  return Math.min(base, 60 * 60 * 1000) + Math.floor(random() * 5_000);
+}
+
+function stableStringify(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
+  if (value && typeof value === 'object') {
+    const o = value as Record<string, unknown>;
+    return `{${Object.keys(o)
+      .sort()
+      .map((k) => `${JSON.stringify(k)}:${stableStringify(o[k])}`)
+      .join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
+
 const EXPORT_TTL_MS = 24 * 60 * 60 * 1000;
 const CLIENT_BATCH_SIZE = 2000;
 const DUPLICATE_BATCH_SIZE = 1000;
@@ -333,15 +356,42 @@ export class ExportJobService {
       callerRole: caller.role,
     };
 
-    const job = await this.prisma.exportJob.create({
-      data: {
+    // Identical request still queued/running? Reuse it instead of starting a duplicate.
+    const dedupeKey = crypto
+      .createHash('sha256')
+      .update(`${caller.userId}|${kind}|${stableStringify(storedFilters)}`)
+      .digest('hex');
+    const active = await this.prisma.exportJob.findFirst?.({
+      where: {
         requestedBy: caller.userId,
-        kind,
-        filters: storedFilters as any,
-        status: JobStatus.queued,
-        expiresAt: new Date(Date.now() + EXPORT_TTL_MS),
+        dedupeKey,
+        status: { in: [JobStatus.queued, JobStatus.running] },
       },
     });
+    if (active) {
+      return { ...this.toJobView(active, null), runner: 'worker' } as ExportJobView;
+    }
+
+    let job;
+    try {
+      job = await this.prisma.exportJob.create({
+        data: {
+          requestedBy: caller.userId,
+          kind,
+          filters: storedFilters as any,
+          status: JobStatus.queued,
+          expiresAt: new Date(Date.now() + EXPORT_TTL_MS),
+          dedupeKey,
+        },
+      });
+    } catch (err: any) {
+      if (err?.code !== 'P2002') throw err;
+      const existing = await this.prisma.exportJob.findFirst({
+        where: { requestedBy: caller.userId, dedupeKey, status: { in: [JobStatus.queued, JobStatus.running] } },
+      });
+      if (!existing) throw err;
+      return { ...this.toJobView(existing, null), runner: 'worker' } as ExportJobView;
+    }
 
     this.logger.log(
       `Export queued: jobId=${job.id}, kind=${kind}, format=${format}, lang=${lang}, role=${caller.role}`,
@@ -554,7 +604,10 @@ export class ExportJobService {
    * Processes a single queued export job: streams Excel/CSV to a temp file, uploads to private
    * Storage, and updates export_jobs with object path & 24h expiry.
    */
-  async processExport(jobId: string): Promise<{
+  async processExport(
+    jobId: string,
+    opts: { retryable?: boolean } = {},
+  ): Promise<{
     jobId: string;
     rowCount: number;
     status: JobStatus;
@@ -635,6 +688,7 @@ export class ExportJobService {
         },
       });
 
+      jobsTotal.inc({ job: 'export', outcome: 'done' });
       this.logger.log(
         `Export completed: jobId=${jobId}, kind=${kind}, format=${format}, rows=${rowCount}`,
       );
@@ -652,14 +706,26 @@ export class ExportJobService {
         error instanceof Error
           ? error.message.slice(0, 500)
           : 'Export generation failed';
+      // Worker-claimed jobs are retried with backoff; after max_attempts they stay
+      // `failed` (dead-lettered) for an operator to inspect. Inline runs fail fast.
+      const attempts = (job as any).attempts ?? 0;
+      const maxAttempts = (job as any).maxAttempts ?? 3;
+      const willRetry = opts.retryable === true && attempts < maxAttempts;
       await this.prisma.exportJob.update({
         where: { id: jobId },
-        data: {
-          status: JobStatus.failed,
-          error: safeError,
-        },
+        data: willRetry
+          ? {
+            status: JobStatus.queued,
+            error: safeError,
+            lockedAt: null,
+            nextRunAt: new Date(Date.now() + retryDelayMs(attempts)),
+          }
+          : { status: JobStatus.failed, error: safeError, lockedAt: null },
       });
-      this.logger.error(`Export failed: jobId=${jobId}, reason=${safeError}`);
+      jobsTotal.inc({ job: 'export', outcome: willRetry ? 'retry' : 'failed' });
+      this.logger.error(
+        `Export failed: jobId=${jobId}, attempt=${attempts}/${maxAttempts}, willRetry=${willRetry}, reason=${safeError}`,
+      );
       throw error;
     } finally {
       await fs.promises.unlink(tmpFilePath).catch(() => undefined);
@@ -670,27 +736,46 @@ export class ExportJobService {
    * Claims and processes the next queued export job for standalone worker processes.
    */
   async claimAndProcessNextJob(specificJobId?: string): Promise<boolean> {
+    const now = new Date();
+    const staleBefore = new Date(now.getTime() - STALE_RUNNING_MS);
+    // Claimable: queued and due, or "running" for so long that its worker must have died.
+    const claimable = {
+      OR: [
+        { status: JobStatus.queued, nextRunAt: { lte: now } },
+        { status: JobStatus.running, lockedAt: { lt: staleBefore } },
+      ],
+    };
     const candidate = specificJobId
-      ? await this.prisma.exportJob.findUnique({ where: { id: specificJobId } })
+      ? await this.prisma.exportJob.findFirst({ where: { id: specificJobId, ...claimable } })
       : await this.prisma.exportJob.findFirst({
-        where: { status: JobStatus.queued },
+        where: claimable,
         orderBy: { createdAt: 'asc' },
       });
 
-    if (!candidate || candidate.status !== JobStatus.queued) {
+    if (!candidate) {
       return false;
     }
 
+    // Atomic claim: only one worker wins even if several poll at once.
     const claimed = await this.prisma.exportJob.updateMany({
-      where: { id: candidate.id, status: JobStatus.queued },
-      data: { status: JobStatus.running },
+      where: { id: candidate.id, ...claimable },
+      data: {
+        status: JobStatus.running,
+        lockedAt: now,
+        attempts: { increment: 1 },
+      },
     });
 
     if (claimed.count === 0) {
       return false;
     }
 
-    await this.processExport(candidate.id);
+    try {
+      await this.processExport(candidate.id, { retryable: true });
+    } catch {
+      // Outcome (retry or dead-letter) is already recorded on the job row; the worker
+      // keeps draining the queue instead of crashing on one bad job.
+    }
     return true;
   }
 

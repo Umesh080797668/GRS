@@ -22,6 +22,29 @@ import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { SwitchAreaDto } from './dto/switch-area.dto';
+import { SecurityEventsService } from '../common/security/security-events.service';
+import { PasswordPolicyService } from '../common/security/password-policy.service';
+import { DeviceTrackingService } from '../common/security/device-tracking.service';
+import { MfaService, MfaChallenge } from './mfa/mfa.service';
+
+/** Request context stored with each refresh token (device list, alerts). */
+export interface ClientContext {
+  ip?: string;
+  userAgent?: string;
+}
+
+/**
+ * Progressive account lockout. The counter resets on a successful sign-in, or
+ * after the previous lock expired more than a day ago.
+ */
+export function lockDurationMs(failedCount: number): number {
+  if (failedCount >= 15) return 24 * 60 * 60 * 1000;
+  if (failedCount >= 10) return 60 * 60 * 1000;
+  if (failedCount >= 5) return 15 * 60 * 1000;
+  return 0;
+}
+const LOCK_DECAY_MS = 24 * 60 * 60 * 1000;
+
 export type AuthSession = {
   mustChangePassword: false;
   accessToken: string;
@@ -41,7 +64,8 @@ export type LoginResult =
     platformLocked?: boolean;
     lockReason?: string;
   }
-  | AuthSession;
+  | AuthSession
+  | MfaChallenge;
 
 /** Web sessions keep the original 30-day sliding refresh window. */
 const WEB_REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -81,6 +105,14 @@ export class AuthService {
     private readonly sessionActivityService?: SessionActivityService,
     @Optional()
     private readonly appConfigService?: AppConfigService,
+    @Optional()
+    private readonly securityEvents?: SecurityEventsService,
+    @Optional()
+    private readonly passwordPolicy?: PasswordPolicyService,
+    @Optional()
+    private readonly deviceTracking?: DeviceTrackingService,
+    @Optional()
+    private readonly mfaService?: MfaService,
   ) { }
 
   private async runActivitySafe(
@@ -124,6 +156,7 @@ export class AuthService {
     dto: LoginDto,
     ip: string = '127.0.0.1',
     clientType?: string,
+    userAgent?: string,
   ): Promise<LoginResult> {
     if (
       !dto ||
@@ -248,34 +281,57 @@ export class AuthService {
     );
 
     if (!isPasswordValid) {
-      if (isLockExpired) {
-        // Lock has expired; reset fail count to 1 and clear lock
+      // A lock that ended long ago no longer counts against the user.
+      const staleLock =
+        isLockExpired &&
+        profile.lockedUntil !== null &&
+        now.getTime() - profile.lockedUntil.getTime() > LOCK_DECAY_MS;
+      let failedCount: number;
+      if (staleLock) {
         await this.prisma.profile.update({
           where: { id: profile.id },
-          data: {
-            failedLoginCount: 1,
-            lockedUntil: null,
-          },
+          data: { failedLoginCount: 1, lockedUntil: null },
         });
+        failedCount = 1;
       } else {
         // Atomic increment of failed attempts with RETURNING, then decide the lock
         const updated = await this.prisma.profile.update({
           where: { id: profile.id },
-          data: {
-            failedLoginCount: { increment: 1 },
-          },
+          data: { failedLoginCount: { increment: 1 } },
           select: { failedLoginCount: true },
         });
-
-        if (updated.failedLoginCount >= 5) {
+        failedCount = updated.failedLoginCount;
+        const lockMs = lockDurationMs(failedCount);
+        if (lockMs > 0) {
           await this.prisma.profile.update({
             where: { id: profile.id },
-            data: {
-              lockedUntil: new Date(Date.now() + 15 * 60 * 1000), // 15-minute temporary lockout
-            },
+            data: { lockedUntil: new Date(Date.now() + lockMs) },
           });
+          await this.securityEvents?.record({
+            type: 'account_locked',
+            profileId: profile.id,
+            ip: cleanIp,
+            userAgent,
+            meta: { failedCount, lockMinutes: Math.round(lockMs / 60000) },
+          });
+          if (profile.email) {
+            void this.emailService
+              .sendSecurityNotice?.(
+                profile.email,
+                'Your GRS account was temporarily locked',
+                `After ${failedCount} failed sign-in attempts your GRS account was locked for ${Math.round(lockMs / 60000)} minutes. If this was not you, contact your administrator and change your password once you can sign in.`,
+              )
+              ?.catch(() => undefined);
+          }
         }
       }
+      await this.securityEvents?.record({
+        type: 'login_failed',
+        profileId: profile.id,
+        ip: cleanIp,
+        userAgent,
+        meta: { failedCount },
+      });
 
       throw new UnauthorizedException({
         code: 'AUTH_INVALID',
@@ -376,12 +432,18 @@ export class AuthService {
       };
     }
 
+    // Second factor for privileged roles / enrolled users (RFC 6238 TOTP)
+    const challenge = await this.mfaService?.challengeFor(profile);
+    if (challenge) {
+      return challenge;
+    }
+
     // Standard Login Session
     const session = await this.generateAuthSession(
       profile,
       dto.deviceId,
       undefined,
-      { clientType },
+      { clientType, ip: cleanIp, userAgent },
     );
     await this.runActivitySafe('recordLoginSession', () =>
       this.sessionActivityService?.recordLoginSession({
@@ -391,6 +453,51 @@ export class AuthService {
         now: signedInAt,
       }),
     );
+    await this.deviceTracking?.noteLogin({
+      profile,
+      clientType,
+      deviceId: dto.deviceId,
+      ip: cleanIp,
+      userAgent,
+    });
+    return session;
+  }
+
+  /**
+   * Issues the full session once the second factor has been verified
+   * (or enrolled). Called by the MFA controller with a validated mfaToken subject.
+   */
+  async issueSessionAfterMfa(
+    profileId: string,
+    opts: { deviceId?: string; clientType?: string } & ClientContext,
+  ): Promise<AuthSession> {
+    const profile = await this.prisma.profile.findUnique({ where: { id: profileId } });
+    if (!profile || !profile.isActive) {
+      throw new UnauthorizedException({
+        code: 'AUTH_INVALID',
+        message_key: 'errors.auth.invalid_user',
+      });
+    }
+    this.assertClientChannelAllowed(profile.role, opts.clientType);
+    const session = await this.generateAuthSession(profile, opts.deviceId, undefined, {
+      clientType: opts.clientType,
+      ip: opts.ip,
+      userAgent: opts.userAgent,
+    });
+    await this.runActivitySafe('recordLoginSessionAfterMfa', () =>
+      this.sessionActivityService?.recordLoginSession({
+        profileId: profile.id,
+        clientType: opts.clientType,
+        deviceId: opts.deviceId,
+      }),
+    );
+    await this.deviceTracking?.noteLogin({
+      profile,
+      clientType: opts.clientType,
+      deviceId: opts.deviceId,
+      ip: opts.ip,
+      userAgent: opts.userAgent,
+    });
     return session;
   }
 
@@ -403,7 +510,8 @@ export class AuthService {
     dto: ChangePasswordDto,
     clientType?: string,
     deviceId?: string,
-  ): Promise<AuthSession> {
+    ctx?: ClientContext,
+  ): Promise<AuthSession | MfaChallenge> {
     if (typeof userId !== 'string' || !userId.trim()) {
       throw new UnauthorizedException({
         code: 'AUTH_INVALID',
@@ -473,6 +581,8 @@ export class AuthService {
       });
     }
 
+    await this.assertNotBreached(cleanNew, profile.id, ctx);
+
     const newHash = await this.credentialService.hashUserPassword(cleanNew);
 
     const updated = await this.prisma.profile.update({
@@ -500,11 +610,28 @@ export class AuthService {
       }),
     );
 
+    await this.securityEvents?.record({
+      type: 'password_changed',
+      profileId: userId,
+      ip: ctx?.ip,
+      userAgent: ctx?.userAgent,
+    });
+
+    // A forced change happens on a restricted token that never passed the second
+    // factor, so it must still be completed. A voluntary change from a full session
+    // already did.
+    const challenge = profile.mustChangePassword
+      ? await this.mfaService?.challengeFor(updated)
+      : null;
+    if (challenge) {
+      return challenge;
+    }
+
     const session = await this.generateAuthSession(
       updated,
       deviceId,
       undefined,
-      { clientType },
+      { clientType, ip: ctx?.ip, userAgent: ctx?.userAgent },
     );
     await this.runActivitySafe('recordLoginSessionAfterPasswordChange', () =>
       this.sessionActivityService?.recordLoginSession({
@@ -516,12 +643,45 @@ export class AuthService {
     return session;
   }
 
+  /** Owner of a refresh token (by hash); used by the cookie sign-out endpoint. */
+  async profileIdOfRefreshHash(tokenHash: string): Promise<string | undefined> {
+    const row = await this.prisma.refreshToken.findFirst({
+      where: { tokenHash },
+      select: { profileId: true },
+    });
+    return row?.profileId;
+  }
+
+  /** Rejects passwords that appear in public breach corpuses (k-anonymity check). */
+  private async assertNotBreached(
+    password: string,
+    profileId: string,
+    ctx?: ClientContext,
+  ): Promise<void> {
+    if (!this.passwordPolicy) return;
+    if (await this.passwordPolicy.isBreached(password)) {
+      await this.securityEvents?.record({
+        type: 'password_breached_rejected',
+        profileId,
+        ip: ctx?.ip,
+        userAgent: ctx?.userAgent,
+      });
+      throw new BadRequestException({
+        code: 'VALIDATION_FAILED',
+        message_key: 'errors.auth.password_breached',
+        message:
+          'This password appears in known data breaches. Please choose a different one.',
+      });
+    }
+  }
+
   /**
    * Rotates refresh tokens with reuse detection.
    */
   async refreshTokens(
     dto: RefreshTokenDto,
     clientType?: string,
+    ctx?: ClientContext,
   ): Promise<AuthSession> {
     if (
       !dto ||
@@ -581,10 +741,23 @@ export class AuthService {
         });
       }
 
-      // Security Incident: Revoke all refresh tokens for this user!
+      // Security incident: an old token of this family was replayed. Revoke the whole
+      // family (every descendant of the original sign-in), leave other devices alone.
+      const familyId = tokenRecord.familyId ?? tokenRecord.id;
       await this.prisma.refreshToken.updateMany({
-        where: { profileId: tokenRecord.profileId },
+        where: {
+          profileId: tokenRecord.profileId,
+          revokedAt: null,
+          OR: [{ familyId }, { id: familyId }],
+        },
         data: { revokedAt: new Date() },
+      });
+      await this.securityEvents?.record({
+        type: 'refresh_token_reuse',
+        profileId: tokenRecord.profileId,
+        ip: ctx?.ip,
+        userAgent: ctx?.userAgent,
+        meta: { familyId, clientType },
       });
       throw new UnauthorizedException({
         code: 'AUTH_INVALID',
@@ -646,6 +819,9 @@ export class AuthService {
       {
         clientType,
         rotateFromTokenId: isBenignMobileRetry ? undefined : tokenRecord.id,
+        familyId: tokenRecord.familyId ?? tokenRecord.id,
+        ip: ctx?.ip,
+        userAgent: ctx?.userAgent,
       },
     );
 
@@ -873,7 +1049,13 @@ export class AuthService {
       dsId?: string;
       districtId?: string;
     },
-    options?: { clientType?: string; rotateFromTokenId?: string },
+    options?: {
+      clientType?: string;
+      rotateFromTokenId?: string;
+      familyId?: string;
+      ip?: string;
+      userAgent?: string;
+    },
   ) {
     const effectiveGnId = activeArea?.gnId ?? profile.gnId;
     const effectiveTeamId = activeArea?.teamId ?? profile.teamId;
@@ -915,6 +1097,11 @@ export class AuthService {
         activeGnId: effectiveGnId,
         activeTeamId: effectiveTeamId,
         expiresAt,
+        familyId: options?.familyId ?? crypto.randomUUID(),
+        clientType: options?.clientType?.slice(0, 20),
+        userAgent: options?.userAgent?.slice(0, 200),
+        createdIp: options?.ip?.slice(0, 45),
+        lastUsedAt: new Date(),
       },
       select: { id: true },
     });
@@ -1216,6 +1403,8 @@ export class AuthService {
             : 'Password must be at least 8 characters long',
       });
     }
+
+    await this.assertNotBreached(cleanNew, profile.id, { ip: clientIp });
     if (
       cleanNew === profile.userCode ||
       (profile.email && cleanNew.toLowerCase() === profile.email.toLowerCase())

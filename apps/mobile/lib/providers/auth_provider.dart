@@ -40,6 +40,10 @@ class AuthState {
   final bool isSessionExpiredOffline;
   final String? lockReason;
 
+  /// Set while sign-in waits for a second factor (status stays unauthenticated).
+  final PendingMfa? pendingMfa;
+  final bool mfaBusy;
+
   const AuthState({
     required this.status,
     this.profile,
@@ -48,6 +52,8 @@ class AuthState {
     this.minVersionRequired,
     this.isSessionExpiredOffline = false,
     this.lockReason,
+    this.pendingMfa,
+    this.mfaBusy = false,
   });
 
   ProfileModel? get user => profile;
@@ -62,6 +68,8 @@ class AuthState {
     String? minVersionRequired,
     bool? isSessionExpiredOffline,
     String? lockReason,
+    PendingMfa? pendingMfa,
+    bool? mfaBusy,
   }) {
     return AuthState(
       status: status ?? this.status,
@@ -72,8 +80,39 @@ class AuthState {
       isSessionExpiredOffline:
           isSessionExpiredOffline ?? this.isSessionExpiredOffline,
       lockReason: lockReason ?? this.lockReason,
+      pendingMfa: pendingMfa ?? this.pendingMfa,
+      mfaBusy: mfaBusy ?? false,
     );
   }
+}
+
+/// A half-finished sign-in that needs an authenticator code (or enrolment).
+class PendingMfa {
+  final String mfaToken;
+  final bool setupRequired;
+  final String? secret;
+  final String? otpauthUri;
+  final List<String>? recoveryCodes;
+
+  const PendingMfa({
+    required this.mfaToken,
+    required this.setupRequired,
+    this.secret,
+    this.otpauthUri,
+    this.recoveryCodes,
+  });
+
+  PendingMfa copyWith({
+    String? secret,
+    String? otpauthUri,
+    List<String>? recoveryCodes,
+  }) => PendingMfa(
+    mfaToken: mfaToken,
+    setupRequired: setupRequired,
+    secret: secret ?? this.secret,
+    otpauthUri: otpauthUri ?? this.otpauthUri,
+    recoveryCodes: recoveryCodes ?? this.recoveryCodes,
+  );
 }
 
 class AuthNotifier extends StateNotifier<AuthState> {
@@ -291,6 +330,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     );
 
     try {
+      _loginDeviceId = deviceId;
       final res = await _apiClient.login(
         LoginRequest(
           identifier: identifier,
@@ -298,66 +338,91 @@ class AuthNotifier extends StateNotifier<AuthState> {
           deviceId: deviceId,
         ),
       );
+      await _finishLogin(res);
+    } catch (e, st) {
+      await _applyLoginError(e, st);
+    }
+  }
 
-      if (!isMobileAllowedRole(res.profile.role)) {
-        await _rejectMobileRestricted();
-        return;
-      }
+  String _loginDeviceId = 'mobile-device';
+  LoginResponse? _mfaSessionAwaitingAck;
 
-      if (!res.profile.isActive) {
-        state = AuthState(status: AuthStatus.deactivated, profile: res.profile);
-        return;
-      }
+  /// Everything that happens once the server has issued a session.
+  Future<void> _finishLogin(LoginResponse res) async {
+    if (!isMobileAllowedRole(res.profile.role)) {
+      await _rejectMobileRestricted();
+      return;
+    }
 
-      // User switch check (Build Plan §8.2 #7 & §12.4 #10)
-      final lastUserId = await _storage.getLastUserId();
-      if (lastUserId != null &&
-          lastUserId.isNotEmpty &&
-          lastUserId != res.profile.id) {
-        final hasUnsynced = await hasUnsyncedRecordsForUser(
-          userId: lastUserId,
-          storage: _storage,
-        );
-        if (hasUnsynced) {
-          state = const AuthState(
-            status: AuthStatus.unauthenticated,
-            errorMessage: 'userSwitchBlockedUnsynced',
-          );
-          return;
-        }
-        // All previous user data was synced: wipe previous user's database and key
-        await wipeUserDatabase(userId: lastUserId, storage: _storage);
-      }
-      await _storage.saveLastUserId(res.profile.id);
+    if (!res.profile.isActive) {
+      state = AuthState(status: AuthStatus.deactivated, profile: res.profile);
+      return;
+    }
 
-      await _storage.saveTokens(
-        accessToken: res.accessToken,
-        refreshToken: res.refreshToken,
+    // User switch check (Build Plan §8.2 #7 & §12.4 #10)
+    final lastUserId = await _storage.getLastUserId();
+    if (lastUserId != null &&
+        lastUserId.isNotEmpty &&
+        lastUserId != res.profile.id) {
+      final hasUnsynced = await hasUnsyncedRecordsForUser(
+        userId: lastUserId,
+        storage: _storage,
       );
-      await _storage.saveActiveProfile(res.profile);
-
-      if (res.platformLocked) {
-        state = AuthState(
-          status: AuthStatus.platformLocked,
-          profile: res.profile,
-          lockReason: res.lockReason,
+      if (hasUnsynced) {
+        state = const AuthState(
+          status: AuthStatus.unauthenticated,
+          errorMessage: 'userSwitchBlockedUnsynced',
         );
         return;
       }
+      // All previous user data was synced: wipe previous user's database and key
+      await wipeUserDatabase(userId: lastUserId, storage: _storage);
+    }
+    await _storage.saveLastUserId(res.profile.id);
 
-      if (res.mustChangePassword) {
-        state = AuthState(
-          status: AuthStatus.mustChangePassword,
-          profile: res.profile,
-        );
-      } else {
-        state = AuthState(
-          status: AuthStatus.authenticated,
-          profile: res.profile,
-          isOffline: false,
-        );
-      }
-    } on GrsApiException catch (e) {
+    await _storage.saveTokens(
+      accessToken: res.accessToken,
+      refreshToken: res.refreshToken,
+    );
+    await _storage.saveActiveProfile(res.profile);
+
+    if (res.platformLocked) {
+      state = AuthState(
+        status: AuthStatus.platformLocked,
+        profile: res.profile,
+        lockReason: res.lockReason,
+      );
+      return;
+    }
+
+    if (res.mustChangePassword) {
+      state = AuthState(
+        status: AuthStatus.mustChangePassword,
+        profile: res.profile,
+      );
+    } else {
+      state = AuthState(
+        status: AuthStatus.authenticated,
+        profile: res.profile,
+        isOffline: false,
+      );
+    }
+  }
+
+  /// Maps a sign-in failure (including the second-factor challenge) to UI state.
+  Future<void> _applyLoginError(Object e, StackTrace st) async {
+    if (e is MfaChallengeException) {
+      state = AuthState(
+        status: AuthStatus.unauthenticated,
+        pendingMfa: PendingMfa(
+          mfaToken: e.mfaToken,
+          setupRequired: e.setupRequired,
+        ),
+      );
+      if (e.setupRequired) await startMfaSetup();
+      return;
+    }
+    if (e is GrsApiException) {
       if (e.isVersionGate) {
         state = AuthState(
           status: AuthStatus.versionGate,
@@ -405,7 +470,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
           errorMessage: e.messageKey,
         );
       }
-    } catch (e, st) {
+      return;
+    }
+    {
       // ignore: avoid_print
       print('AuthNotifier.login unexpected error: $e\n$st');
       state = const AuthState(
@@ -413,6 +480,94 @@ class AuthNotifier extends StateNotifier<AuthState> {
         errorMessage: 'Connection failed. Please check network.',
       );
     }
+  }
+
+  // --- Two-step verification -------------------------------------------------
+
+  /// Completes sign-in with an authenticator code or a recovery code.
+  Future<void> submitMfa({String? code, String? recoveryCode}) async {
+    final pending = state.pendingMfa;
+    if (pending == null) return;
+    state = state.copyWith(errorMessage: null, mfaBusy: true);
+    try {
+      final res = await _apiClient.mfaVerify(
+        pending.mfaToken,
+        code: code,
+        recoveryCode: recoveryCode,
+        deviceId: _loginDeviceId,
+      );
+      await _finishLogin(res);
+    } on GrsApiException catch (e) {
+      // Wrong code keeps the challenge open; an expired challenge restarts sign-in.
+      if (e.isUnauthorized && e.code == 'MFA_TOKEN_INVALID') {
+        state = const AuthState(
+          status: AuthStatus.unauthenticated,
+          errorMessage: 'mfaExpired',
+        );
+      } else {
+        state = state.copyWith(
+          errorMessage: e.isUnauthorized ? 'mfaInvalidCode' : e.messageKey,
+          mfaBusy: false,
+        );
+      }
+    } catch (e, st) {
+      await _applyLoginError(e, st);
+    }
+  }
+
+  /// Fetches the authenticator secret for mandatory enrolment.
+  Future<void> startMfaSetup() async {
+    final pending = state.pendingMfa;
+    if (pending == null) return;
+    try {
+      final s = await _apiClient.mfaSetupStart(pending.mfaToken);
+      state = AuthState(
+        status: AuthStatus.unauthenticated,
+        pendingMfa: pending.copyWith(
+          secret: s.secret,
+          otpauthUri: s.otpauthUri,
+        ),
+      );
+    } on GrsApiException catch (e) {
+      state = state.copyWith(errorMessage: e.messageKey);
+    }
+  }
+
+  /// Confirms enrolment with the first code and reveals the recovery codes.
+  Future<void> confirmMfaSetup(String code) async {
+    final pending = state.pendingMfa;
+    if (pending == null) return;
+    state = state.copyWith(errorMessage: null, mfaBusy: true);
+    try {
+      final result = await _apiClient.mfaSetupConfirm(
+        pending.mfaToken,
+        code,
+        deviceId: _loginDeviceId,
+      );
+      _mfaSessionAwaitingAck = result.login;
+      state = AuthState(
+        status: AuthStatus.unauthenticated,
+        pendingMfa: pending.copyWith(recoveryCodes: result.recoveryCodes),
+      );
+    } on GrsApiException catch (e) {
+      state = state.copyWith(
+        errorMessage: e.isUnauthorized ? 'mfaInvalidCode' : e.messageKey,
+        mfaBusy: false,
+      );
+    }
+  }
+
+  /// The user has stored their recovery codes: finish signing in.
+  Future<void> acknowledgeRecoveryCodes() async {
+    final res = _mfaSessionAwaitingAck;
+    if (res == null) return;
+    _mfaSessionAwaitingAck = null;
+    await _finishLogin(res);
+  }
+
+  void cancelMfa() {
+    _mfaSessionAwaitingAck = null;
+    state = const AuthState(status: AuthStatus.unauthenticated);
   }
 
   /// Forced password change (M2.5)
@@ -465,6 +620,17 @@ class AuthNotifier extends StateNotifier<AuthState> {
         status: AuthStatus.addEmailOptional,
         profile: res.profile,
       );
+      return false;
+    } on MfaChallengeException catch (e) {
+      // Password changed on a restricted token: the second factor is still owed.
+      state = AuthState(
+        status: AuthStatus.unauthenticated,
+        pendingMfa: PendingMfa(
+          mfaToken: e.mfaToken,
+          setupRequired: e.setupRequired,
+        ),
+      );
+      if (e.setupRequired) await startMfaSetup();
       return false;
     } on GrsApiException catch (e) {
       state = state.copyWith(

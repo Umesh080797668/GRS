@@ -390,7 +390,7 @@ describe('Releases (Self-Hosted APK Update System)', () => {
         controller.createRelease(dto, mockReq),
       ).rejects.toMatchObject({
         response: {
-          code: 'FORBIDDEN_SCOPE',
+          code: 'SCOPE_RESTRICTED',
         },
       });
     });

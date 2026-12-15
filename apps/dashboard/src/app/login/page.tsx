@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import LanguageSwitch from '../../components/LanguageSwitch';
-import { api, ApiError } from '../../lib/api';
+import { api, ApiError, MfaChallenge } from '../../lib/api';
+import MfaStep from '../../components/auth/MfaStep';
 import { ShieldCheck, Lock, User, AlertCircle, CheckCircle, Loader2, Mail, ArrowLeft } from 'lucide-react';
 
 export default function LoginPage() {
@@ -14,6 +15,23 @@ export default function LoginPage() {
   const [success, setSuccess] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
+  const [challenge, setChallenge] = useState<MfaChallenge | null>(null);
+  const [mfaNotice, setMfaNotice] = useState<string | null>(null);
+
+  // A password change that still needs a second factor hands over here.
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem('grs_mfa_challenge');
+      if (raw) {
+        sessionStorage.removeItem('grs_mfa_challenge');
+        setChallenge(JSON.parse(raw));
+        setMfaNotice(t('auth.mfa.password_updated'));
+      }
+    } catch {
+      // ignore corrupted state
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const { t } = useLanguage();
 
   // Forgot password modal state
@@ -38,7 +56,11 @@ export default function LoginPage() {
     setSuccess(null);
     setLoading(true);
     try {
-      await login(identifier.trim(), password);
+      const next = await login(identifier.trim(), password);
+      if (next) {
+        setPassword('');
+        setChallenge(next);
+      }
     } catch (err: any) {
       if (err instanceof ApiError) {
         if (err.status === 426 || err.code === 'UPGRADE_REQUIRED') {
@@ -221,88 +243,99 @@ export default function LoginPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.125rem' }}>
-          <div>
-            <label className="form-label">
-              {t('auth.identifier')}
-            </label>
-            <div style={{ position: 'relative' }}>
-              <User
-                size={16}
-                color="var(--slate-400)"
-                style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)' }}
-              />
-              <input
-                type="text"
-                className="input-field"
-                placeholder="e.g. AGT-001 or admin@grs.gov.lk"
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                style={{ paddingLeft: '36px' }}
-                required
-              />
-            </div>
-          </div>
-
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
-              <label className="form-label" style={{ marginBottom: 0 }}>
-                {t('auth.password')}
+        {challenge ? (
+          <MfaStep
+            challenge={challenge}
+            notice={mfaNotice}
+            onBack={() => {
+              setChallenge(null);
+              setMfaNotice(null);
+            }}
+          />
+        ) : (
+          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.125rem' }}>
+            <div>
+              <label className="form-label">
+                {t('auth.identifier')}
               </label>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowForgotModal(true);
-                  setForgotError(null);
-                  setForgotSuccess(null);
-                }}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--primary)',
-                  fontSize: '11.5px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  padding: 0,
-                }}
-              >
-                {t('auth.forgot_password')}
-              </button>
+              <div style={{ position: 'relative' }}>
+                <User
+                  size={16}
+                  color="var(--slate-400)"
+                  style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)' }}
+                />
+                <input
+                  type="text"
+                  className="input-field"
+                  placeholder="e.g. AGT-001 or admin@grs.gov.lk"
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
+                  style={{ paddingLeft: '36px' }}
+                  required
+                />
+              </div>
             </div>
-            <div style={{ position: 'relative' }}>
-              <Lock
-                size={16}
-                color="var(--slate-400)"
-                style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)' }}
-              />
-              <input
-                type="password"
-                className="input-field"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                style={{ paddingLeft: '36px' }}
-                required
-              />
-            </div>
-          </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="btn-primary"
-            style={{ width: '100%', padding: '0.65rem', marginTop: '0.5rem', fontSize: '14px' }}
-          >
-            {loading ? (
-              <>
-                <Loader2 size={16} className="animate-spin" />
-                <span>Verifying...</span>
-              </>
-            ) : (
-              <span>{t('auth.login')}</span>
-            )}
-          </button>
-        </form>
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
+                <label className="form-label" style={{ marginBottom: 0 }}>
+                  {t('auth.password')}
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowForgotModal(true);
+                    setForgotError(null);
+                    setForgotSuccess(null);
+                  }}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: 'var(--primary)',
+                    fontSize: '11.5px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    padding: 0,
+                  }}
+                >
+                  {t('auth.forgot_password')}
+                </button>
+              </div>
+              <div style={{ position: 'relative' }}>
+                <Lock
+                  size={16}
+                  color="var(--slate-400)"
+                  style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)' }}
+                />
+                <input
+                  type="password"
+                  className="input-field"
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  style={{ paddingLeft: '36px' }}
+                  required
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="btn-primary"
+              style={{ width: '100%', padding: '0.65rem', marginTop: '0.5rem', fontSize: '14px' }}
+            >
+              {loading ? (
+                <>
+                  <Loader2 size={16} className="animate-spin" />
+                  <span>Verifying...</span>
+                </>
+              ) : (
+                <span>{t('auth.login')}</span>
+              )}
+            </button>
+          </form>
+        )}
 
         <div style={{ textAlign: 'center', marginTop: '1.5rem', borderTop: '1px solid var(--slate-100)', paddingTop: '1rem' }}>
           <p style={{ fontSize: '11px', color: 'var(--slate-400)', margin: 0, lineHeight: 1.4 }}>

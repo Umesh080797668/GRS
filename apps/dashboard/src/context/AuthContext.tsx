@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { api, SessionTokens } from '../lib/api';
+import { api, isMfaChallenge, MfaChallenge, SessionTokens } from '../lib/api';
 
 interface AuthContextType {
   user: SessionTokens['user'] | null;
@@ -10,7 +10,10 @@ interface AuthContextType {
   isLoading: boolean;
   isPlatformLocked: boolean;
   lockReason: string | undefined;
-  login: (identifier: string, pwd: string) => Promise<void>;
+  /** Resolves with a challenge when a second factor is needed, otherwise signs in. */
+  login: (identifier: string, pwd: string) => Promise<MfaChallenge | null>;
+  /** Finishes a sign-in whose session was already issued (after MFA). */
+  completeSession: (session: SessionTokens) => Promise<void>;
   logout: () => void;
   refreshUser: () => void;
   switchArea: (gnId: string) => Promise<void>;
@@ -22,7 +25,8 @@ const AuthContext = createContext<AuthContextType>({
   isLoading: true,
   isPlatformLocked: false,
   lockReason: undefined,
-  login: async () => { },
+  login: async () => null,
+  completeSession: async () => { },
   logout: () => { },
   refreshUser: () => { },
   switchArea: async () => { },
@@ -158,8 +162,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [userId, mustChangePassword]);
 
-  const login = async (identifier: string, pwd: string) => {
-    const session = await api.login(identifier, pwd);
+  const login = async (identifier: string, pwd: string): Promise<MfaChallenge | null> => {
+    const result = await api.login(identifier, pwd);
+    if (isMfaChallenge(result)) return result;
+    await completeSession(result);
+    return null;
+  };
+
+  const completeSession = async (session: SessionTokens) => {
     if (session.user.role === 'team_member') {
       api.clearSession();
       throw new Error(
@@ -240,6 +250,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isPlatformLocked,
         lockReason,
         login,
+        completeSession,
         logout,
         refreshUser,
         switchArea,

@@ -89,7 +89,7 @@ export class ReleasesController {
     private readonly releasesService: ReleasesService,
     private readonly prisma: PrismaService,
     @Optional() private readonly jwtService?: JwtService,
-  ) {}
+  ) { }
 
   /**
    * Validates that the request comes from an authorized publisher:
@@ -133,9 +133,14 @@ export class ReleasesController {
 
     let payload: any;
     try {
-      const jwtSecret = process.env.JWT_ACCESS_SECRET;
-      const verifier = this.jwtService || this.fallbackJwtService;
-      payload = verifier.verify(token, { secret: jwtSecret });
+      // The injected JwtService carries the configured key provider and the pinned
+      // algorithm list; only the bare fallback (tests) uses the shared secret.
+      payload = this.jwtService
+        ? this.jwtService.verify(token)
+        : this.fallbackJwtService.verify(token, {
+          secret: process.env.JWT_ACCESS_SECRET,
+          algorithms: ['HS256'],
+        });
     } catch {
       throw new UnauthorizedException({
         code: 'UNAUTHORIZED',
@@ -151,7 +156,7 @@ export class ReleasesController {
     }
 
     // A restricted first-sign-in token (must change password) is not a full session.
-    if (payload.scope === 'change-password') {
+    if (payload.scope === 'change-password' || payload.scope === 'mfa') {
       throw new ForbiddenException({
         code: 'SCOPE_RESTRICTED',
         message_key: 'errors.auth.password_change_required',

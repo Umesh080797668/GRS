@@ -1,0 +1,20 @@
+# Secret scanning rules (gitleaks). Extends the default ruleset.
+title = "GRS gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Known non-secrets"
+paths = [
+  '''pnpm-lock\.yaml''',
+  '''apps/api/openapi/openapi\.json''',
+  '''apps/mobile/pubspec\.lock''',
+  '''.*\.generated\.ts''',
+  '''.*\.spec\.ts''',
+  '''.*\.test\.ts''',
+  '''.*_test\.dart''',
+]
+regexes = [
+  '''test-only-jwt-secret-not-for-production-[0-9a-f]+''',
+]

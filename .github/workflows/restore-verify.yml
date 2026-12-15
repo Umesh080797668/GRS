@@ -1,0 +1,86 @@
+name: Restore drill
+
+# A backup you have never restored is a hope, not a backup. This job restores the
+# newest encrypted dump into a throw-away PostgreSQL and checks that the data and the
+# audit ledger are intact. Run it weekly (and after changing the backup process).
+# Opt-in: set repository variable ENABLE_HOSTED_CI=true or run manually.
+#
+# Needs: secret BACKUP_ENCRYPTION_KEY, and the encrypted dump as an artifact of the
+# "Nightly Backup" workflow (or pass dump_url to a downloadable location).
+on:
+  workflow_dispatch:
+    inputs:
+      dump_url:
+        description: 'HTTPS URL of an encrypted dump (leave empty to use the newest backup artifact)'
+        required: false
+  schedule:
+    - cron: '23 4 * * 0' # Sundays 04:23 UTC
+
+permissions: {}
+
+jobs:
+  restore:
+    name: Restore latest backup and verify
+    if: vars.ENABLE_HOSTED_CI == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: restore_check
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGPASSWORD: postgres
+      BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Fetch the encrypted dump
+        env:
+          DUMP_URL: ${{ github.event.inputs.dump_url }}
+        run: |
+          if [ -n "$DUMP_URL" ]; then
+            curl -fsSL "$DUMP_URL" -o backup.dump.enc
+          else
+            RUN_ID=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "Nightly Backup & Keep-Alive" --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+            [ -n "$RUN_ID" ] || { echo "::error::No successful backup run found"; exit 1; }
+            gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name grs_backup --dir dl
+            cp "$(ls dl/*/*.enc dl/*/*.gpg dl/*.enc dl/*.gpg 2>/dev/null | head -1)" backup.dump.enc
+          fi
+          ls -l backup.dump.enc
+
+      - name: Decrypt and restore
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client gnupg
+          # .gpg = current format (docs/runbooks/backup-restore.md); .enc = openssl formats.
+          if head -c 8 backup.dump.enc | grep -q "Salted__"; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in backup.dump.enc -out backup.dump -pass env:BACKUP_ENCRYPTION_KEY 2>/dev/null \
+              || openssl enc -d -aes-256-cbc -in backup.dump.enc -out backup.dump -pass env:BACKUP_ENCRYPTION_KEY
+          else
+            gpg --batch --pinentry-mode loopback --passphrase-fd 3 --output backup.dump --decrypt backup.dump.enc 3<<<"$BACKUP_ENCRYPTION_KEY"
+          fi
+          psql -h localhost -U postgres -d restore_check -c "CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN;" || true
+          pg_restore -h localhost -U postgres -d restore_check --no-owner --no-privileges --exit-on-error backup.dump \
+            || pg_restore -h localhost -U postgres -d restore_check --no-owner --no-privileges backup.dump
+
+      - name: Verify (row counts, audit ledger chain)
+        run: |
+          psql -h localhost -U postgres -d restore_check -v ON_ERROR_STOP=1 -At <<'SQL'
+          SELECT 'profiles', count(*) FROM profiles;
+          SELECT 'households', count(*) FROM households;
+          SELECT 'clients', count(*) FROM clients;
+          DO $$ BEGIN
+            IF to_regclass('audit_ledger') IS NOT NULL AND grs_verify_audit_ledger() IS NOT NULL THEN
+              RAISE EXCEPTION 'audit ledger chain is broken in the restored backup';
+            END IF;
+            IF (SELECT count(*) FROM profiles) = 0 THEN
+              RAISE EXCEPTION 'restored database has no profiles';
+            END IF;
+          END $$;
+          SQL
