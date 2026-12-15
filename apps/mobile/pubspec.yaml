@@ -38,7 +38,7 @@ dependencies:
   sqlite3: ^2.4.0
   # Pinned: 0.7.0+eol is a discontinued stub without openCipherOnAndroid, which
   # lib/data/local/database.dart needs. Migrating off it is a separate task.
-  sqlcipher_flutter_libs: 0.6.8
+  sqlcipher_flutter_libs: 0.7.0+eol
   flutter_secure_storage: ^9.2.2
   workmanager: ^0.10.0
   path_provider: ^2.1.5
