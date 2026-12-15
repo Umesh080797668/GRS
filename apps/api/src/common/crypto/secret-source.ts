@@ -25,7 +25,25 @@ export function readSecret(
   return undefined;
 }
 
-/** Turns "\n" escaped PEM text (common in .env files) into real newlines. */
+/**
+ * Turns a PEM that went through an env var or a hosting dashboard into one OpenSSL can read.
+ * Handles the usual damage: wrapping quotes, literal "\\n" instead of newlines, CRLF line
+ * endings, and newlines flattened into spaces. The base64 body is re-wrapped at 64 columns.
+ * Text that does not contain a PEM block is returned trimmed and otherwise unchanged.
+ */
 export function normalizePem(pem: string): string {
-  return pem.includes('\\n') ? pem.replace(/\\n/g, '\n') : pem;
+  let text = pem.trim();
+  if (
+    text.length >= 2 &&
+    ((text.startsWith('"') && text.endsWith('"')) ||
+      (text.startsWith("'") && text.endsWith("'")))
+  ) {
+    text = text.slice(1, -1).trim();
+  }
+  text = text.replace(/\\r/g, '').replace(/\\n/g, '\n').replace(/\r/g, '');
+  const m = text.match(/-----BEGIN ([A-Z0-9 ]+)-----([\s\S]*?)-----END \1-----/);
+  if (!m) return text;
+  const body = m[2].replace(/\s+/g, '');
+  const lines = body.match(/.{1,64}/g) ?? [];
+  return `-----BEGIN ${m[1]}-----\n${lines.join('\n')}\n-----END ${m[1]}-----\n`;
 }

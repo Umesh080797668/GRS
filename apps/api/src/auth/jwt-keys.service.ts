@@ -57,7 +57,16 @@ export class JwtKeyService {
     if (priv) {
       this.mode = 'asymmetric';
       this.algorithm = alg;
-      const privateKey = crypto.createPrivateKey(normalizePem(priv));
+      let privateKey: crypto.KeyObject;
+      try {
+        privateKey = crypto.createPrivateKey(normalizePem(priv));
+      } catch (err) {
+        throw new Error(
+          'JWT_SIGNING_KEY is not a valid unencrypted PEM private key (PKCS#8 "BEGIN PRIVATE KEY"). ' +
+          'Paste it without surrounding quotes; newlines may be real line breaks or the two characters \\n. ' +
+          `(${(err as Error).message})`,
+        );
+      }
       const expected = alg === 'RS256' ? 'rsa' : 'ec';
       if (privateKey.asymmetricKeyType !== expected) {
         throw new Error(`JWT_SIGNING_KEY is not a ${expected.toUpperCase()} key but JWT_ALGORITHM=${alg}`);
