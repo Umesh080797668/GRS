@@ -20,6 +20,8 @@ import { LookupService } from '../lookups/lookup.service';
 import { AppConfigService } from '../config/app-config.service';
 import { SyncService } from '../sync/sync.service';
 import { DuplicatesService } from '../duplicates/duplicates.service';
+import { FieldEncryptionService } from '../common/crypto/field-encryption.service';
+import { scopedRead } from '../prisma/rls-context';
 
 const VALID_INFO_PROVIDED_BY = new Set([
   'self',
@@ -39,6 +41,7 @@ export class ClientService {
     private readonly lookupService: LookupService,
     private readonly configService: AppConfigService,
     @Optional() private readonly duplicatesService?: DuplicatesService,
+    @Optional() private readonly fieldEncryption?: FieldEncryptionService,
   ) { }
 
   private async scoreClientSafely(clientId: string): Promise<void> {
@@ -162,7 +165,11 @@ export class ClientService {
 
     const limit = query.limit ?? 50;
 
-    const clientsPromise = this.prisma.client.findMany({
+    const [clients, totalCount] = await scopedRead(
+      this.prisma,
+      caller.userId,
+      async (db) => {
+    const clientsPromise = db.client.findMany({
       where: whereCondition,
       take: limit + 1,
       orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
@@ -185,13 +192,12 @@ export class ClientService {
     const shouldCount =
       query.includeCount === true || (query.includeCount as any) === 'true';
     const countPromise = shouldCount
-      ? this.prisma.client.count({ where: whereCondition })
+      ? db.client.count({ where: whereCondition })
       : Promise.resolve(undefined);
 
-    const [clients, totalCount] = await Promise.all([
-      clientsPromise,
-      countPromise,
-    ]);
+    return Promise.all([clientsPromise, countPromise]);
+      },
+    );
 
     let nextCursor: string | undefined;
     if (clients.length > limit) {
@@ -548,6 +554,7 @@ export class ClientService {
           address: dto.address?.trim() || household.address,
           phoneRaw: dto.phoneRaw?.trim() || null,
           phoneE164,
+          phoneE164Bidx: this.fieldEncryption?.phoneBlindIndex(phoneE164) ?? null,
           whatsappRaw: dto.whatsappRaw?.trim() || null,
           whatsappE164,
           highestEducation: dto.highestEducation || null,
@@ -913,6 +920,8 @@ export class ClientService {
           address: dto.address !== undefined ? mergedAddress : undefined,
           phoneRaw: dto.phoneRaw !== undefined ? resolvedPhoneRaw : undefined,
           phoneE164: resolvedPhoneE164,
+          phoneE164Bidx:
+            this.fieldEncryption?.phoneBlindIndex(resolvedPhoneE164) ?? null,
           whatsappRaw:
             dto.whatsappRaw !== undefined ? resolvedWhatsappRaw : undefined,
           whatsappE164: resolvedWhatsappE164,

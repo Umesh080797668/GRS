@@ -36,3 +36,21 @@ export async function withUserScope<T>(
     { timeout: options.timeoutMs ?? 20_000 },
   );
 }
+
+/**
+ * Feature-flagged entry point for call sites. When `RLS_SCOPE_ENABLED=true` the read
+ * runs through `withUserScope` (PostgreSQL enforces the caller's row-level-security
+ * policies as a second layer); otherwise it runs on the normal client exactly as
+ * before. The flag lets each environment prove `scripts/sql/verify-rls.sql` and the
+ * permission-matrix tests before switching it on.
+ */
+export async function scopedRead<T>(
+  prisma: PrismaClient,
+  userId: string,
+  fn: (db: Prisma.TransactionClient | PrismaClient) => Promise<T>,
+): Promise<T> {
+  if (process.env.RLS_SCOPE_ENABLED === 'true') {
+    return withUserScope(prisma, userId, (tx) => fn(tx));
+  }
+  return fn(prisma);
+}

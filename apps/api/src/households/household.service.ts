@@ -16,6 +16,7 @@ import {
   ListHouseholdsDto,
 } from './dto/household.dto';
 import { Prisma } from '@prisma/client';
+import { scopedRead } from '../prisma/rls-context';
 
 @Injectable()
 export class HouseholdService {
@@ -318,8 +319,9 @@ export class HouseholdService {
     const limit = query.limit ?? 50;
 
     const [households, totalCount, unassignedCount, finishedCount] =
-      await Promise.all([
-        this.prisma.household.findMany({
+      await scopedRead(this.prisma, caller.userId, (db) =>
+      Promise.all([
+        db.household.findMany({
           where: whereCondition,
           take: limit + 1,
           orderBy: [{ serialNo: 'asc' }, { id: 'asc' }],
@@ -335,20 +337,20 @@ export class HouseholdService {
             }
             : {}),
         }),
-        this.prisma.household.count({ where: baseCondition }),
-        this.prisma.household.count({
+        db.household.count({ where: baseCondition }),
+        db.household.count({
           where: {
             ...baseCondition,
             teamId: null,
           },
         }),
-        this.prisma.household.count({
+        db.household.count({
           where: {
             ...baseCondition,
             OR: [{ visitStatus: 'completed' }, { finishedAt: { not: null } }],
           },
         }),
-      ]);
+      ]));
 
     const assignedCount = Math.max(0, totalCount - unassignedCount);
 

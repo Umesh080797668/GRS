@@ -26,6 +26,12 @@ Adopt it first on the broad read paths where a single missed `WHERE` would leak 
 For each: add the wrapper, run the permission-matrix test and `scripts/sql/verify-rls.sql`, and compare p95 latency (the transaction
 adds one round trip; keep it for reads that return many rows).
 
+## Adoption status
+
+`scopedRead()` (same file as `withUserScope`) is the call-site entry point: it runs the read inside `withUserScope` only when `RLS_SCOPE_ENABLED=true`, otherwise exactly as before. It is applied to `ClientService.getClients` and `HouseholdService.getHouseholds`. Still to wrap: search, reports/exports (non-admin callers), SDA lists.
+
+Before turning the flag on in an environment: run `scripts/sql/verify-rls.sql`, run the permission-matrix tests against a real database, and check that each role still sees the rows the service-level filter returns (the `clients` list also includes `household` and `collector`, which are read from `households` and `profiles`, each with its own policy, so a policy mismatch would show up as missing relations).
+
 ## Prerequisites to check in each environment
 
 * `authenticated` has `SELECT/INSERT/UPDATE` privileges on the tables you wrap (Supabase grants these by default; plain PostgreSQL needs explicit `GRANT`s, see the top of `verify-rls.sql`).

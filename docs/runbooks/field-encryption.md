@@ -23,7 +23,7 @@ Turning it on is a data migration plus code changes, not a switch:
 
 ## Activation plan
 
-1. Add `phoneE164Bidx` writes everywhere `phoneE164` is written (non-breaking; run the backfill that fills the index for existing rows).
+1. **Done in code:** `phoneE164Bidx` is now written wherever the API writes `clients.phone_e164` (`ClientService` create/update and the `/sync/push` bulk upsert), via `FieldEncryptionService.phoneBlindIndex()`; it leaves the column empty (and never fails the save) if `BLIND_INDEX_KEY` is missing. **To do per environment:** set the production `BLIND_INDEX_KEY`, take a backup, then run `BLIND_INDEX_KEY=... node scripts/backfill-phone-bidx.cjs --dry-run` followed by the real run to index existing rows. Not yet covered: `profiles.phone_e164` writes (account service) and the import service.
 2. Switch duplicate lookups and search to the blind index. Release. Verify behaviour is unchanged.
 3. Encrypt on write behind a feature flag (`FIELD_ENCRYPTION_ENABLED`), reads decrypt transparently (legacy plaintext rows pass through unchanged, `decrypt()` already handles them).
 4. Backfill-encrypt existing rows in batches, then drop plaintext-dependent code paths.

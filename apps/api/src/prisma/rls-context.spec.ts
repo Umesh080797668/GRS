@@ -1,4 +1,4 @@
-import { withUserScope } from './rls-context';
+import { scopedRead, withUserScope } from './rls-context';
 
 describe('withUserScope', () => {
   const makePrisma = () => {
@@ -34,5 +34,30 @@ describe('withUserScope', () => {
     const { prisma } = makePrisma();
     await expect(withUserScope(prisma, "x'; DROP TABLE clients;--", async () => 1)).rejects.toThrow(/valid user id/);
     expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  describe('scopedRead', () => {
+    const OLD = process.env.RLS_SCOPE_ENABLED;
+    afterEach(() => {
+      if (OLD === undefined) delete process.env.RLS_SCOPE_ENABLED;
+      else process.env.RLS_SCOPE_ENABLED = OLD;
+    });
+
+    it('runs on the normal client when the flag is off', async () => {
+      delete process.env.RLS_SCOPE_ENABLED;
+      const { prisma } = makePrisma();
+      const out = await scopedRead(prisma, id, async (db) => db === prisma);
+      expect(out).toBe(true);
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('runs inside the RLS transaction when RLS_SCOPE_ENABLED=true', async () => {
+      process.env.RLS_SCOPE_ENABLED = 'true';
+      const { prisma, tx, calls } = makePrisma();
+      const out = await scopedRead(prisma, id, async (db) => db === tx);
+      expect(out).toBe(true);
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(calls).toContain('unsafe:SET LOCAL ROLE authenticated');
+    });
   });
 });

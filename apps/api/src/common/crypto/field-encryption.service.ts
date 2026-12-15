@@ -166,6 +166,21 @@ export class FieldEncryptionService {
     return this.encrypt(this.decrypt(stored));
   }
 
+  /** True when BLIND_INDEX_KEY (or the dev key) is available. */
+  get blindIndexEnabled(): boolean {
+    return this.indexKey !== null;
+  }
+
+  /**
+   * Blind index of a phone number already normalised to E.164, or null when the
+   * input is empty or no index key is configured. Never throws, so it is safe on
+   * write paths: a missing key leaves the index column empty instead of failing the save.
+   */
+  phoneBlindIndex(e164: string | null | undefined): string | null {
+    if (!e164 || !this.indexKey) return null;
+    return this.blindIndex(e164, (v) => v.trim());
+  }
+
   /** Keyed, deterministic digest for equality lookups. Normalise before hashing. */
   blindIndex(value: string, normalise: (v: string) => string = (v) => v.trim().toLowerCase()): string {
     if (!this.indexKey) throw new Error('BLIND_INDEX_KEY is not configured');

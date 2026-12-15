@@ -11,6 +11,7 @@ import { ScopeService } from '../common/scope/scope.service';
 import { AppConfigService } from '../config/app-config.service';
 import { GrsValidators } from '../common/validators/grs-validators';
 import { DuplicatesService } from '../duplicates/duplicates.service';
+import { FieldEncryptionService } from '../common/crypto/field-encryption.service';
 import { UserRole, type ScopeContext } from '../common/scope/scope.types';
 import {
   SyncPushDto,
@@ -40,6 +41,7 @@ export class SyncService {
     private readonly scopeService: ScopeService,
     private readonly configService: AppConfigService,
     @Optional() private readonly duplicatesService?: DuplicatesService,
+    @Optional() private readonly fieldEncryption?: FieldEncryptionService,
   ) { }
 
   /**
@@ -838,6 +840,7 @@ export class SyncService {
         address: string | null;
         phoneRaw: string | null;
         phoneE164: string | null;
+        phoneE164Bidx: string | null;
         whatsappRaw: string | null;
         whatsappE164: string | null;
         highestEducation: string | null;
@@ -1133,6 +1136,7 @@ export class SyncService {
         address: data.address ? String(data.address).trim() : null,
         phoneRaw: phoneRaw ? String(phoneRaw).trim() : null,
         phoneE164,
+        phoneE164Bidx: this.fieldEncryption?.phoneBlindIndex(phoneE164) ?? null,
         whatsappRaw: whatsappRaw ? String(whatsappRaw).trim() : null,
         whatsappE164,
         highestEducation:
@@ -1485,7 +1489,8 @@ export class SyncService {
           $${pIdx++},
           $${pIdx++}::timestamptz,
           $${pIdx++}::uuid,
-          $${pIdx++}::uuid
+          $${pIdx++}::uuid,
+          $${pIdx++}
         )`);
 
         queryParams.push(u.id, u.householdId, u.districtId, u.dsId, u.gnId);
@@ -1529,6 +1534,7 @@ export class SyncService {
           now.toISOString(),
           user.userId,
           user.userId,
+          norm.phoneE164Bidx,
         );
       }
 
@@ -1544,7 +1550,7 @@ export class SyncService {
           consent_given, consent_at, consent_version,
           collected_by, collected_at, device_id, client_updated_at,
           server_version, content_hash, received_at, app_version, schema_version,
-          synced_at, created_by, updated_by
+          synced_at, created_by, updated_by, phone_e164_bidx
         )
         VALUES
           ${valuePlaceholders.join(',\n')}
@@ -1561,6 +1567,7 @@ export class SyncService {
           address = EXCLUDED.address,
           phone_raw = EXCLUDED.phone_raw,
           phone_e164 = EXCLUDED.phone_e164,
+          phone_e164_bidx = EXCLUDED.phone_e164_bidx,
           whatsapp_raw = EXCLUDED.whatsapp_raw,
           whatsapp_e164 = EXCLUDED.whatsapp_e164,
           highest_education = EXCLUDED.highest_education,

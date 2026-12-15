@@ -51,6 +51,15 @@ describe('FieldEncryptionService', () => {
     expect(svc.blindIndex('abc')).toMatch(/^[0-9a-f]{64}$/);
   });
 
+  it('phoneBlindIndex is stable, trims, and returns null for empty input', () => {
+    const svc = new FieldEncryptionService();
+    expect(svc.phoneBlindIndex('+94771234567')).toBe(svc.phoneBlindIndex(' +94771234567 '));
+    expect(svc.phoneBlindIndex('+94771234567')).toBe(svc.blindIndex('+94771234567'));
+    expect(svc.phoneBlindIndex('+94771234567')).not.toBe(svc.phoneBlindIndex('+94771234568'));
+    expect(svc.phoneBlindIndex(null)).toBeNull();
+    expect(svc.phoneBlindIndex('')).toBeNull();
+  });
+
   it('rejects malformed key configuration', () => {
     process.env.DATA_ENCRYPTION_KEYS = 'k1:AAAA';
     expect(() => new FieldEncryptionService()).toThrow(/32 bytes/);
