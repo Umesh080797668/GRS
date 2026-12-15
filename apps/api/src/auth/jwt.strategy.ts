@@ -29,21 +29,31 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     @Optional()
     keys?: JwtKeyService,
   ) {
+    // Exactly one super() call at the top level: TypeScript only assigns the
+    // parameter properties (this.prisma, ...) after it. An early `return` after a
+    // super() in a branch skipped those assignments and left `this.prisma` undefined.
+    super(JwtStrategy.buildOptions(configService, keys));
+  }
+
+  private static buildOptions(configService: ConfigService, keys?: JwtKeyService) {
     if (keys) {
       // Asymmetric (or pinned HS256) verification: key chosen by `kid`, algorithm
       // list is explicit and never taken from the token header.
-      super({
+      return {
         jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
         ignoreExpiration: false,
         algorithms: keys.allowedAlgorithms,
-        secretOrKeyProvider: (_req: unknown, rawJwt: string, done: (err: Error | null, key?: string) => void) => {
+        secretOrKeyProvider: (
+          _req: unknown,
+          rawJwt: string,
+          done: (err: Error | null, key?: string) => void,
+        ) => {
           const key = keys.getVerificationKey(rawJwt);
           if (key) done(null, key);
           else done(new Error('Unknown or disallowed signing key'));
         },
-        passReqToCallback: true,
-      });
-      return;
+        passReqToCallback: true as const,
+      };
     }
 
     const secret = configService.get<string>('JWT_ACCESS_SECRET');
@@ -53,13 +63,13 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       );
     }
 
-    super({
+    return {
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
       secretOrKey: secret,
-      algorithms: ['HS256'],
-      passReqToCallback: true,
-    });
+      algorithms: ['HS256' as const],
+      passReqToCallback: true as const,
+    };
   }
 
   /**
