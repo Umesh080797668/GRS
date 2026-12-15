@@ -52,6 +52,14 @@ const hashList = Array.from(allHashes).sort().join(' ');
 
 // Formulate strict production CSP without 'unsafe-inline' or 'unsafe-eval', and connect-src strictly to exact API origin or 'self'
 const cspHeader = `default-src 'self'; script-src 'self' ${hashList}; style-src 'self' 'unsafe-inline'; style-src-elem 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src ${connectSrc}; font-src 'self' data:; object-src 'none';`;
+// Cloudflare Pages limits each _headers line to 2,000 characters. Keep the
+// hash-heavy script policy in the generated HTML meta tag and put the header-only
+// directives here (frame-ancestors is not supported in a meta CSP).
+const responseHeaderCsp = "base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none';";
+const responseHeaderLine = `  Content-Security-Policy: ${responseHeaderCsp}`;
+if (responseHeaderLine.length > 2000) {
+  throw new Error(`Cloudflare _headers CSP line is ${responseHeaderLine.length} characters; maximum is 2000.`);
+}
 
 console.log(`[generate-csp] Collected ${allHashes.size} unique script hashes across ${htmlFiles.length} HTML files.`);
 console.log(`[generate-csp] Setting connect-src to: ${connectSrc}`);
@@ -73,7 +81,7 @@ function updateHeadersFile(headersPath) {
     let headersContent = fs.readFileSync(headersPath, 'utf8');
     const cspRegex = /Content-Security-Policy:.*$/m;
     if (cspRegex.test(headersContent)) {
-      headersContent = headersContent.replace(cspRegex, `Content-Security-Policy: ${cspHeader}`);
+      headersContent = headersContent.replace(cspRegex, `Content-Security-Policy: ${responseHeaderCsp}`);
       fs.writeFileSync(headersPath, headersContent, 'utf8');
       console.log(`[generate-csp] Updated ${headersPath}`);
     }
