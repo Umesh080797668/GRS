@@ -12,6 +12,9 @@ updates:
       # v12 is ESM-only; the API compiles to CommonJS and crashes on startup with ERR_REQUIRE_ESM.
       - dependency-name: "@nestjs/swagger"
         update-types: ["version-update:semver-major"]
+      # v12 is ESM-only as well (ERR_REQUIRE_ESM on Vercel's CommonJS build).
+      - dependency-name: "@nestjs/jwt"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: pub
     directory: /apps/mobile
     schedule: { interval: weekly, day: monday }
