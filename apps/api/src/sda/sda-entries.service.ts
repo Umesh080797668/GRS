@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { scopedRead } from '../prisma/rls-context';
 import { PrismaService } from '../prisma/prisma.service';
 import { ScopeContext } from '../common/scope/scope.types';
 import {
@@ -140,16 +141,19 @@ export class SdaEntriesService {
   };
 
   async list(user: ScopeContext, kind: EntryKind, month?: string) {
-    return this.listForDs(requireSdaDs(user), kind, month);
+    return this.listForDs(requireSdaDs(user), kind, month, user.userId);
   }
 
-  async listForDs(dsId: string, kind: EntryKind, month?: string) {
+  /** `userId` (the signed-in SDA/DC) turns on the database-level scope check when RLS_SCOPE_ENABLED. */
+  async listForDs(dsId: string, kind: EntryKind, month?: string, userId?: string) {
     const range = this.monthRange(month);
-    const rows = await this.prisma.sdaProgrammeEntry.findMany({
-      where: { dsId, kind, entryDate: { gte: range.from, lt: range.to } },
-      include: this.include,
-      orderBy: [{ entryDate: 'asc' }, { createdAt: 'asc' }],
-    });
+    const query = (db: Pick<PrismaService, 'sdaProgrammeEntry'>) =>
+      db.sdaProgrammeEntry.findMany({
+        where: { dsId, kind, entryDate: { gte: range.from, lt: range.to } },
+        include: this.include,
+        orderBy: [{ entryDate: 'asc' }, { createdAt: 'asc' }],
+      });
+    const rows = await (userId ? scopedRead(this.prisma, userId, query) : query(this.prisma));
     return { month: range.month, items: rows.map((r) => this.shape(r)) };
   }
 

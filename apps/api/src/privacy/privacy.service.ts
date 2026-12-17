@@ -58,22 +58,7 @@ export class PrivacyService {
     await this.prisma.$transaction([
       this.prisma.client.update({
         where: { id: clientId },
-        data: {
-          name: '[erased]',
-          nameNorm: 'erased',
-          address: null,
-          phoneRaw: null,
-          phoneE164: null,
-          phoneE164Bidx: null,
-          whatsappRaw: null,
-          whatsappE164: null,
-          infoProvidedByOther: null,
-          deviceId: null,
-          futureHopes: [],
-          duplicateOf: null,
-          deletedAt: new Date(),
-          updatedBy: actorId,
-        },
+        data: PrivacyService.erasedFields(actorId),
       }),
       // The change history snapshots hold the same personal data.
       this.prisma.clientAudit.updateMany({
@@ -93,5 +78,77 @@ export class PrivacyService {
       meta: { clientId, reason: reason.slice(0, 200) },
     });
     return { success: true, clientId, erasedAt: new Date().toISOString() };
+  }
+
+  /**
+   * Programme-end / retention anonymisation: erases the personal identifiers of every
+   * record created before `before` (same rules as a single erasure request). Defaults to a
+   * dry run that only counts. Works in batches and returns how many are left, so a large
+   * backlog is cleared by calling it repeatedly.
+   */
+  async anonymiseCreatedBefore(
+    before: Date,
+    actorId: string,
+    options: { dryRun?: boolean; batchSize?: number; maxBatches?: number } = {},
+    ctx?: { ip?: string; userAgent?: string },
+  ) {
+    const dryRun = options.dryRun !== false;
+    const batchSize = Math.min(Math.max(options.batchSize ?? 500, 1), 1000);
+    const maxBatches = Math.min(Math.max(options.maxBatches ?? 10, 1), 50);
+    const where = { createdAt: { lt: before }, NOT: { name: '[erased]' } };
+
+    const total = await this.prisma.client.count({ where });
+    if (dryRun || total === 0) {
+      return { dryRun: true, matching: total, anonymised: 0, remaining: total };
+    }
+
+    let anonymised = 0;
+    for (let i = 0; i < maxBatches; i++) {
+      const rows = await this.prisma.client.findMany({ where, select: { id: true }, take: batchSize });
+      if (rows.length === 0) break;
+      const ids = rows.map((r) => r.id);
+      await this.prisma.$transaction([
+        this.prisma.client.updateMany({ where: { id: { in: ids } }, data: PrivacyService.erasedFields(actorId) }),
+        this.prisma.clientAudit.updateMany({
+          where: { clientId: { in: ids } },
+          data: { before: {}, after: {}, reason: 'erased' },
+        }),
+        this.prisma.duplicateCandidate.deleteMany({
+          where: { OR: [{ clientA: { in: ids } }, { clientB: { in: ids } }] },
+        }),
+      ]);
+      anonymised += ids.length;
+    }
+
+    await this.events.record({
+      type: 'retention_anonymise',
+      profileId: actorId,
+      ip: ctx?.ip,
+      userAgent: ctx?.userAgent,
+      meta: { before: before.toISOString(), anonymised },
+    });
+    return { dryRun: false, matching: total, anonymised, remaining: Math.max(total - anonymised, 0) };
+  }
+
+  /** The column values that replace a person's identifiers. */
+  static erasedFields(actorId: string) {
+    return {
+      name: '[erased]',
+      nameNorm: 'erased',
+      address: null,
+      phoneRaw: null,
+      phoneE164: null,
+      phoneE164Bidx: null,
+      whatsappRaw: null,
+      whatsappE164: null,
+      whatsappE164Bidx: null,
+      phoneLast4: null,
+      infoProvidedByOther: null,
+      deviceId: null,
+      futureHopes: [],
+      duplicateOf: null,
+      deletedAt: new Date(),
+      updatedBy: actorId,
+    };
   }
 }

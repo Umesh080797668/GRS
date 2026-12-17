@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { scopedRead } from '../prisma/rls-context';
 import { PrismaService } from '../prisma/prisma.service';
 import { ScopeContext } from '../common/scope/scope.types';
 import { SavePlanDto } from './dto/sda.dto';
@@ -10,15 +11,17 @@ export class SdaPlanService {
   constructor(private readonly prisma: PrismaService) { }
 
   async getPlan(user: ScopeContext, year?: number) {
-    return this.getPlanForDs(requireSdaDs(user), year);
+    return this.getPlanForDs(requireSdaDs(user), year, user.userId);
   }
 
-  async getPlanForDs(dsId: string, year?: number) {
+  async getPlanForDs(dsId: string, year?: number, userId?: string) {
     const y = year ?? Number(todayColombo().slice(0, 4));
-    const rows = await this.prisma.sdaPlanEntry.findMany({
-      where: { dsId, year: y },
-      orderBy: [{ programmeCode: 'asc' }, { month: 'asc' }],
-    });
+    const query = (db: Pick<PrismaService, 'sdaPlanEntry'>) =>
+      db.sdaPlanEntry.findMany({
+        where: { dsId, year: y },
+        orderBy: [{ programmeCode: 'asc' }, { month: 'asc' }],
+      });
+    const rows = await (userId ? scopedRead(this.prisma, userId, query) : query(this.prisma));
     const cells = rows.map((r) => ({
       programmeCode: r.programmeCode,
       month: r.month,

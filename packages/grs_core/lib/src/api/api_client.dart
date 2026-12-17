@@ -674,14 +674,34 @@ class GrsApiClient {
     _handleError(response);
   }
 
+  /// Deterministic 64-bit content fingerprint (two FNV-1a 32-bit passes), as 16 hex digits.
+  /// Not cryptographic: it only has to be identical for an identical request body.
+  static String _contentKey(String text) {
+    var h1 = 0x811c9dc5;
+    var h2 = 0x01000193 ^ 0x9e3779b9;
+    for (final byte in utf8.encode(text)) {
+      h1 = ((h1 ^ byte) * 0x01000193) & 0xffffffff;
+      h2 = ((h2 ^ byte) * 0x85ebca6b) & 0xffffffff;
+    }
+    String hex(int v) => v.toRadixString(16).padLeft(8, '0');
+    return '${hex(h1)}${hex(h2)}${text.length.toRadixString(16)}';
+  }
+
   /// POST /v1/sync/push
   Future<SyncPushResponse> pushSync(SyncPushRequest req) async {
     final uri = Uri.parse('$baseUrl/v1/sync/push');
+    final body = jsonEncode(req.toJson());
+    // The same batch always gets the same key, so if the response is lost and the batch
+    // is sent again the server replays its original answer instead of processing it twice.
+    final idempotencyKey = 'push-${_contentKey(body)}';
     final response = await _sendWithAuthRetry(
       () => _client.post(
         uri,
-        headers: _headers(authenticated: true),
-        body: jsonEncode(req.toJson()),
+        headers: {
+          ..._headers(authenticated: true),
+          'Idempotency-Key': idempotencyKey,
+        },
+        body: body,
       ),
     );
 

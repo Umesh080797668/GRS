@@ -16,6 +16,7 @@ import * as crypto from 'crypto';
 import { ScopeContext, UserRole } from '../common/scope/scope.types';
 import { CANONICAL_LOOKUPS } from '../lookups/lookup.data';
 import { LookupService } from '../lookups/lookup.service';
+import { scopedRead } from '../prisma/rls-context';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   buildLookupTranslationMap,
@@ -649,8 +650,8 @@ export class ExportJobService {
     try {
       const rowCount =
         format === 'csv'
-          ? await this.writeCsvExportFile(tmpFilePath, kind, filters, lang)
-          : await this.writeXlsxExportFile(tmpFilePath, kind, filters, lang);
+          ? await this.writeCsvExportFile(tmpFilePath, kind, filters, lang, job.requestedBy)
+          : await this.writeXlsxExportFile(tmpFilePath, kind, filters, lang, job.requestedBy);
 
       const objectPath = `exports/${jobId}/${kind}_${lang}_${jobId.slice(0, 8)}.${format}`;
       const contentType =
@@ -810,6 +811,7 @@ export class ExportJobService {
     kind: ExportKind,
     filters: ExportFilterParams,
     lang: ReportLanguage,
+    requesterId?: string,
   ): Promise<number> {
     const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({
       filename: filePath,
@@ -841,6 +843,7 @@ export class ExportJobService {
         (row) => {
           sheet.addRow(row).commit();
         },
+        requesterId,
       );
     } else if (kind === 'progress' || kind === 'beneficiaries') {
       const specs = REPORT_COLUMN_HEADERS_I18N[kind];
@@ -904,6 +907,7 @@ export class ExportJobService {
     kind: ExportKind,
     filters: ExportFilterParams,
     lang: ReportLanguage,
+    requesterId?: string,
   ): Promise<number> {
     const out = fs.createWriteStream(filePath, { encoding: 'utf8' });
     let rowCount = 0;
@@ -939,6 +943,7 @@ export class ExportJobService {
               formatCsvRow(R2_CLIENT_COLUMN_KEYS.map((key) => rowObj[key])),
             );
           },
+          requesterId,
         );
       } else if (kind === 'progress' || kind === 'beneficiaries') {
         const specs = REPORT_COLUMN_HEADERS_I18N[kind];
@@ -1002,8 +1007,13 @@ export class ExportJobService {
     lang: ReportLanguage,
     lookupMap: LookupTranslationMap,
     onRow: (row: Record<string, any>) => void | Promise<void>,
+    requesterId?: string,
   ): Promise<number> {
     const baseWhere = this.buildClientWhere(filters);
+    // Second layer: with RLS_SCOPE_ENABLED the database itself restricts each batch to
+    // the requester's area, even if the filters above were ever built wrongly.
+    const read = <T = any,>(fn: (db: any) => Promise<T>): Promise<T> =>
+      requesterId ? scopedRead(this.prisma, requesterId, fn) : fn(this.prisma);
 
     // Preload small geography tables to avoid multi-join bloat across 200k rows
     const [districts, dss, teams] = await Promise.all([
@@ -1034,11 +1044,13 @@ export class ExportJobService {
         }
         : baseWhere;
 
-      const batch: any[] = await this.prisma.client.findMany({
-        where,
-        orderBy: { id: 'asc' },
-        take: CLIENT_BATCH_SIZE,
-      });
+      const batch: any[] = await read((db) =>
+        db.client.findMany({
+          where,
+          orderBy: { id: 'asc' },
+          take: CLIENT_BATCH_SIZE,
+        }),
+      );
 
       if (batch.length === 0) break;
 
@@ -1059,10 +1071,12 @@ export class ExportJobService {
         }
       }
 
-      if (missingHouseholdIds.length > 0 && this.prisma.household?.findMany) {
-        const hhRows = await this.prisma.household.findMany({
-          where: { id: { in: Array.from(new Set(missingHouseholdIds)) } },
-        });
+      if (missingHouseholdIds.length > 0 && this.prisma.household) {
+        const hhRows = await read((db) =>
+          db.household.findMany({
+            where: { id: { in: Array.from(new Set(missingHouseholdIds)) } },
+          }),
+        );
         for (const h of hhRows) {
           householdCache.set(h.id, h);
         }

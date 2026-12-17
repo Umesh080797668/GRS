@@ -1375,6 +1375,14 @@ export const ROLE_ENDPOINT_POLICIES: EndpointPolicy[] = [
     scopeEnforcement: 'national',
     description: 'Reset an account second factor',
   },
+  {
+    method: 'POST',
+    path: '/privacy/retention/anonymise',
+    category: 'clients',
+    allowedRoles: ['super_admin'],
+    scopeEnforcement: 'national',
+    description: 'Anonymise records older than a date (retention); dry run by default',
+  },
 ];
 
 export class RoleMatrixEvaluator {

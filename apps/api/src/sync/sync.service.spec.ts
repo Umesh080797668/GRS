@@ -1,4 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { FieldEncryptionService } from '../common/crypto/field-encryption.service';
+import { PiiCodec } from '../common/crypto/pii-codec';
 import { SyncService } from './sync.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { LookupService } from '../lookups/lookup.service';
@@ -95,6 +97,9 @@ describe('SyncService — M3.1 Contract & Scaling Tests (§8.3 & §8.5)', () => 
       providers: [
         SyncService,
         ScopeService,
+        // Same wiring as production (SecurityModule): index + optional encryption of phone numbers.
+        FieldEncryptionService,
+        PiiCodec,
         { provide: PrismaService, useValue: mockPrisma },
         {
           provide: LookupService,
@@ -338,6 +343,46 @@ describe('SyncService — M3.1 Contract & Scaling Tests (§8.3 & §8.5)', () => 
     expect(rawSqlUpsertCalls).toBe(1); // Query 3: single bulk upsert with stats CTE
     expect(mockPrisma.team.updateMany).not.toHaveBeenCalled(); // Atomic stats update inside CTE, not separate query!
     expect(totalBatchQueries).toBeLessThanOrEqual(3);
+  });
+
+  it('bulk upsert: every SQL placeholder has a parameter, and phone numbers are indexed (blind index + last 4)', async () => {
+    const rec = {
+      id: 'c0000000-0000-0000-0000-0000000000a1',
+      base_version: 0,
+      data: {
+        household_id: validHouseholdId,
+        name: 'Index Member',
+        age: 30,
+        gender: 'F',
+        phone_raw: '0712345678',
+        future_hopes: ['local_job'],
+        info_provided_by: 'self',
+        consent_given: true,
+        consent_version: 'consent.v0',
+      },
+    };
+    mockPrisma.$queryRawUnsafe.mockResolvedValueOnce([{ id: rec.id, server_version: 1 }]);
+    await service.pushRecords(caller, {
+      device_id: 'idx-device',
+      app_version: '2.0.0',
+      schema_version: 2,
+      records: [rec],
+    } as SyncPushDto);
+
+    const call = mockPrisma.$queryRawUnsafe.mock.calls[0];
+    const sql: string = call[0];
+    const params: unknown[] = call.slice(1);
+    const placeholders = [...sql.matchAll(/\$(\d+)/g)].map((m) => Number(m[1]));
+    expect(Math.max(...placeholders)).toBe(params.length); // no missing / extra parameters
+    const columns = sql
+      .slice(sql.indexOf('INSERT INTO'), sql.indexOf('VALUES'))
+      .match(/"?[a-z_0-9]+"?(?=[,\s)])/g)!;
+    for (const col of ['phone_e164_bidx', 'whatsapp_e164_bidx', 'phone_last4']) {
+      expect(sql).toContain(col);
+    }
+    expect(params).toContain('5678'); // last 4 digits of +94712345678
+    expect(params.some((p) => typeof p === 'string' && /^[0-9a-f]{64}$/.test(p))).toBe(true); // blind index
+    expect(columns.length).toBeGreaterThan(30);
   });
 
   it('Batch Resilience: Duplicate client IDs in the same batch reject duplicate without Postgres 500', async () => {

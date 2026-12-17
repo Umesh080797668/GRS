@@ -18,6 +18,7 @@ export type SecurityEventType =
   | 'rate_limited'
   | 'dsar_export'
   | 'dsar_erase'
+  | 'retention_anonymise'
   | 'mfa_reset';
 
 export interface SecurityEventInput {

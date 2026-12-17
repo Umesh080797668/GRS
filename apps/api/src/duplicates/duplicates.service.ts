@@ -1,11 +1,14 @@
 import {
   Injectable,
+  Optional,
   Logger,
   ForbiddenException,
   BadRequestException,
   NotFoundException,
 } from '@nestjs/common';
 import { DuplicateStatus } from '@prisma/client';
+import { PiiCodec } from '../common/crypto/pii-codec';
+import { scopedRead } from '../prisma/rls-context';
 import { PrismaService } from '../prisma/prisma.service';
 import { ScopeService } from '../common/scope/scope.service';
 import { ScopeContext, UserRole } from '../common/scope/scope.types';
@@ -42,6 +45,7 @@ export class DuplicatesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly scopeService: ScopeService,
+    @Optional() private readonly pii?: PiiCodec,
   ) { }
 
   /**
@@ -191,77 +195,78 @@ export class DuplicatesService {
 
     const limit = query.limit ?? 50;
 
-    const [rows, openCount] = await Promise.all([
-      this.prisma.duplicateCandidate.findMany({
-        where,
-        take: limit + 1,
-        orderBy: [{ score: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }],
-        ...(query.cursor && query.cursor.trim().length > 0
-          ? { cursor: { id: query.cursor.trim() }, skip: 1 }
-          : {}),
-        include: {
-          clientARecord: {
-            select: {
-              id: true,
-              name: true,
-              nameNorm: true,
-              age: true,
-              gender: true,
-              address: true,
-              phoneRaw: true,
-              phoneE164: true,
-              whatsappRaw: true,
-              whatsappE164: true,
-              householdId: true,
-              gnId: true,
-              dsId: true,
-              districtId: true,
-              teamId: true,
-              duplicateOf: true,
-              createdAt: true,
-              household: {
-                select: {
-                  id: true,
-                  houseNo: true,
-                  serialNo: true,
-                  gnId: true,
+    const [rows, openCount] = await scopedRead(this.prisma, caller.userId, (db) =>
+      Promise.all([
+        db.duplicateCandidate.findMany({
+          where,
+          take: limit + 1,
+          orderBy: [{ score: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }],
+          ...(query.cursor && query.cursor.trim().length > 0
+            ? { cursor: { id: query.cursor.trim() }, skip: 1 }
+            : {}),
+          include: {
+            clientARecord: {
+              select: {
+                id: true,
+                name: true,
+                nameNorm: true,
+                age: true,
+                gender: true,
+                address: true,
+                phoneRaw: true,
+                phoneE164: true,
+                whatsappRaw: true,
+                whatsappE164: true,
+                householdId: true,
+                gnId: true,
+                dsId: true,
+                districtId: true,
+                teamId: true,
+                duplicateOf: true,
+                createdAt: true,
+                household: {
+                  select: {
+                    id: true,
+                    houseNo: true,
+                    serialNo: true,
+                    gnId: true,
+                  },
+                },
+              },
+            },
+            clientBRecord: {
+              select: {
+                id: true,
+                name: true,
+                nameNorm: true,
+                age: true,
+                gender: true,
+                address: true,
+                phoneRaw: true,
+                phoneE164: true,
+                whatsappRaw: true,
+                whatsappE164: true,
+                householdId: true,
+                gnId: true,
+                dsId: true,
+                districtId: true,
+                teamId: true,
+                duplicateOf: true,
+                createdAt: true,
+                household: {
+                  select: {
+                    id: true,
+                    houseNo: true,
+                    serialNo: true,
+                    gnId: true,
+                  },
                 },
               },
             },
           },
-          clientBRecord: {
-            select: {
-              id: true,
-              name: true,
-              nameNorm: true,
-              age: true,
-              gender: true,
-              address: true,
-              phoneRaw: true,
-              phoneE164: true,
-              whatsappRaw: true,
-              whatsappE164: true,
-              householdId: true,
-              gnId: true,
-              dsId: true,
-              districtId: true,
-              teamId: true,
-              duplicateOf: true,
-              createdAt: true,
-              household: {
-                select: {
-                  id: true,
-                  houseNo: true,
-                  serialNo: true,
-                  gnId: true,
-                },
-              },
-            },
-          },
-        },
-      }),
-      this.prisma.duplicateCandidate.count({ where: openCountWhere }),
-    ]);
+        }),
+        db.duplicateCandidate.count({ where: openCountWhere }),
+      ]));
 
     let nextCursor: string | undefined;
     if (rows.length > limit) {
@@ -333,16 +338,24 @@ export class DuplicatesService {
     const candidateQueries: Array<Promise<CandidateClientRow[]>> = [];
 
     if (phones.length > 0) {
+      // Numbers may be stored encrypted, so match the keyed blind index as well as
+      // legacy plaintext rows (both are correct before, during and after the backfill).
+      const phoneIndexes = phones
+        .map((p) => this.pii?.phoneIndex(p))
+        .filter((v): v is string => typeof v === 'string');
       candidateQueries.push(
         this.prisma.$queryRawUnsafe<CandidateClientRow[]>(
           `SELECT id, household_id, gn_id, name, name_norm, age, gender, phone_e164, whatsapp_e164
            FROM "clients"
-           WHERE "deleted_at" IS NULL AND "duplicate_of" IS NULL AND "phone_e164" = ANY($1::varchar[])
+           WHERE "deleted_at" IS NULL AND "duplicate_of" IS NULL
+             AND ("phone_e164" = ANY($1::text[]) OR "phone_e164_bidx" = ANY($2::text[]))
            UNION
            SELECT id, household_id, gn_id, name, name_norm, age, gender, phone_e164, whatsapp_e164
            FROM "clients"
-           WHERE "deleted_at" IS NULL AND "duplicate_of" IS NULL AND "whatsapp_e164" = ANY($1::varchar[])`,
+           WHERE "deleted_at" IS NULL AND "duplicate_of" IS NULL
+             AND ("whatsapp_e164" = ANY($1::text[]) OR "whatsapp_e164_bidx" = ANY($2::text[]))`,
           phones,
+          phoneIndexes,
         ),
       );
     }
@@ -377,6 +390,8 @@ export class DuplicatesService {
     }
 
     const candidateBatches = await Promise.all(candidateQueries);
+    // Raw SQL bypasses the ORM extension: decrypt stored numbers for scoring.
+    this.pii?.decryptDeep(candidateBatches);
     const pool = new Map<string, DuplicateScoringInput>();
 
     for (const t of targets) {

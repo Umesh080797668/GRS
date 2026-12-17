@@ -5,6 +5,9 @@ import {
   Logger,
 } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
+import { FieldEncryptionService } from '../common/crypto/field-encryption.service';
+import { PiiCodec } from '../common/crypto/pii-codec';
+import { createPiiExtension } from '../common/crypto/pii-extension';
 import * as dotenv from 'dotenv';
 dotenv.config();
 dotenv.config({ path: '.env.local' });
@@ -65,8 +68,7 @@ export function normalizeRuntimeDatabaseUrl(
 @Injectable()
 export class PrismaService
   extends PrismaClient
-  implements OnModuleInit, OnModuleDestroy
-{
+  implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(PrismaService.name);
 
   constructor() {
@@ -81,6 +83,16 @@ export class PrismaService
         { emit: 'stdout', level: 'warn' },
       ],
     });
+
+    // Personal-data protection (phone numbers): blind index + optional envelope
+    // encryption on write, transparent decryption on read, for every ORM query.
+    // The extended client shares this client's connection; lifecycle hooks are
+    // forwarded so Nest still connects and disconnects it.
+    const codec = new PiiCodec(new FieldEncryptionService());
+    const extended: any = this.$extends(createPiiExtension(codec));
+    extended.onModuleInit = () => this.onModuleInit();
+    extended.onModuleDestroy = () => this.onModuleDestroy();
+    return extended as this;
   }
 
   async onModuleInit() {

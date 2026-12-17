@@ -382,8 +382,11 @@ model Client {
   phoneRaw                   String?        @map("phone_raw") @db.Text
   phoneE164                  String?        @map("phone_e164") @db.Text
   phoneE164Bidx              String?        @map("phone_e164_bidx") @db.Char(64)
-  whatsappRaw                String?        @map("whatsapp_raw") @db.VarChar(50)
-  whatsappE164               String?        @map("whatsapp_e164") @db.VarChar(20)
+  whatsappRaw                String?        @map("whatsapp_raw") @db.Text
+  whatsappE164               String?        @map("whatsapp_e164") @db.Text
+  whatsappE164Bidx           String?        @map("whatsapp_e164_bidx") @db.Char(64)
+  /// Last 4 digits of the phone number, for partial search without decrypting.
+  phoneLast4                 String?        @map("phone_last4") @db.Char(4)
   highestEducation           String?        @map("highest_education") @db.VarChar(50)
   highestVocational          String?        @map("highest_vocational") @db.VarChar(50)
   interestedVocationalStream String?        @map("interested_vocational_stream") @db.VarChar(50)

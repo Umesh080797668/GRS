@@ -4,6 +4,8 @@ import {
   BadRequestException,
   Optional,
 } from '@nestjs/common';
+import { RateLimitService } from '../config/rate-limit.service';
+import { scopedRead } from '../prisma/rls-context';
 import { PrismaService } from '../prisma/prisma.service';
 import { ScopeService } from '../common/scope/scope.service';
 import { ScopeContext, UserRole } from '../common/scope/scope.types';
@@ -18,6 +20,8 @@ export class StatsService {
     private readonly scopeService: ScopeService,
     @Optional()
     private readonly statsRefreshService?: StatsRefreshService,
+    @Optional()
+    private readonly rateLimitService?: RateLimitService,
   ) { }
 
   async getProgress(
@@ -32,9 +36,17 @@ export class StatsService {
     }
 
     if (query?.refresh === 'true' && this.statsRefreshService) {
-      try {
-        await this.statsRefreshService.refreshStats();
-      } catch { }
+      // Single flight: at most one on-demand refresh per 30 s across ALL instances (shared
+      // database limiter). The pg_cron job refreshes every 5 minutes; this only shortens the wait,
+      // so skipping a refresh is harmless and a burst of ?refresh=true calls cannot pile up work.
+      const gate = this.rateLimitService
+        ? await this.rateLimitService.checkRateLimit('stats-refresh:inline', 1, 30)
+        : { allowed: true };
+      if (gate.allowed) {
+        try {
+          await this.statsRefreshService.refreshStats();
+        } catch { }
+      }
     }
 
     let targetAreaType = query?.areaType;
@@ -250,9 +262,11 @@ export class StatsService {
     let refreshedAt: Date | null = null;
 
     if (targetAreaType === 'team') {
-      const teamStat = await this.prisma.teamStat.findUnique({
-        where: { teamId: targetAreaId },
-      });
+      const teamStat = await scopedRead(this.prisma, caller.userId, (db) =>
+        db.teamStat.findUnique({
+          where: { teamId: targetAreaId },
+        }),
+      );
       if (teamStat) {
         refreshedAt = teamStat.refreshedAt;
         summary = {
@@ -268,14 +282,16 @@ export class StatsService {
         };
       }
     } else {
-      const areaStat = await this.prisma.areaStat.findUnique({
-        where: {
-          areaType_areaId: {
-            areaType: targetAreaType,
-            areaId: targetAreaId,
+      const areaStat = await scopedRead(this.prisma, caller.userId, (db) =>
+        db.areaStat.findUnique({
+          where: {
+            areaType_areaId: {
+              areaType: targetAreaType,
+              areaId: targetAreaId,
+            },
           },
-        },
-      });
+        }),
+      );
       if (areaStat) {
         refreshedAt = areaStat.refreshedAt;
         summary = {
@@ -408,9 +424,11 @@ export class StatsService {
       const districts = await this.prisma.district.findMany({
         orderBy: { nameEn: 'asc' },
       });
-      const districtStats = await this.prisma.areaStat.findMany({
-        where: { areaType: 'district' },
-      });
+      const districtStats = await scopedRead(this.prisma, caller.userId, (db) =>
+        db.areaStat.findMany({
+          where: { areaType: 'district' },
+        }),
+      );
       const statMap = new Map(districtStats.map((s) => [s.areaId, s]));
 
       let liveAssignedByDist = new Map<string, number>();
@@ -491,9 +509,11 @@ export class StatsService {
         where: { districtId: targetAreaId },
         orderBy: { nameEn: 'asc' },
       });
-      const dsStats = await this.prisma.areaStat.findMany({
-        where: { areaType: 'ds', areaId: { in: dsList.map((ds) => ds.id) } },
-      });
+      const dsStats = await scopedRead(this.prisma, caller.userId, (db) =>
+        db.areaStat.findMany({
+          where: { areaType: 'ds', areaId: { in: dsList.map((ds) => ds.id) } },
+        }),
+      );
       const statMap = new Map(dsStats.map((s) => [s.areaId, s]));
 
 
@@ -577,9 +597,11 @@ export class StatsService {
         where: { dsId: targetAreaId },
         orderBy: { gnNumber: 'asc' },
       });
-      const gnStats = await this.prisma.areaStat.findMany({
-        where: { areaType: 'gn', areaId: { in: gnList.map((gn) => gn.id) } },
-      });
+      const gnStats = await scopedRead(this.prisma, caller.userId, (db) =>
+        db.areaStat.findMany({
+          where: { areaType: 'gn', areaId: { in: gnList.map((gn) => gn.id) } },
+        }),
+      );
       const statMap = new Map(gnStats.map((s) => [s.areaId, s]));
 
 
@@ -662,9 +684,11 @@ export class StatsService {
         where: { gnId: targetAreaId },
         orderBy: { teamNo: 'asc' },
       });
-      const teamStats = await this.prisma.teamStat.findMany({
-        where: { gnId: targetAreaId },
-      });
+      const teamStats = await scopedRead(this.prisma, caller.userId, (db) =>
+        db.teamStat.findMany({
+          where: { gnId: targetAreaId },
+        }),
+      );
       const statMap = new Map(teamStats.map((s) => [s.teamId, s]));
 
 

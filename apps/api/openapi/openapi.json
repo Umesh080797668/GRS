@@ -5,6 +5,10 @@
         "properties": {},
         "type": "object"
       },
+      "AnonymiseDto": {
+        "properties": {},
+        "type": "object"
+      },
       "AssignAccountDto": {
         "properties": {},
         "type": "object"
@@ -2535,6 +2539,36 @@
         },
         "tags": [
           "Lookup"
+        ]
+      }
+    },
+    "/v1/privacy/retention/anonymise": {
+      "post": {
+        "operationId": "PrivacyController_anonymise",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnonymiseDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retention: anonymise every record created before a date (dry run by default; call repeatedly until remaining is 0)",
+        "tags": [
+          "privacy"
         ]
       }
     },

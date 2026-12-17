@@ -1,6 +1,7 @@
 import { Controller, Get, Global, Header, Module } from '@nestjs/common';
 import { EmailModule } from '../../email/email.module';
 import { FieldEncryptionService } from '../crypto/field-encryption.service';
+import { PiiCodec } from '../crypto/pii-codec';
 import { JwtKeyService } from '../../auth/jwt-keys.service';
 import { SecurityEventsService } from './security-events.service';
 import { PasswordPolicyService } from './password-policy.service';
@@ -24,6 +25,7 @@ export class JwksController {
   controllers: [JwksController],
   providers: [
     FieldEncryptionService,
+    PiiCodec,
     JwtKeyService,
     SecurityEventsService,
     PasswordPolicyService,
@@ -31,6 +33,7 @@ export class JwksController {
   ],
   exports: [
     FieldEncryptionService,
+    PiiCodec,
     JwtKeyService,
     SecurityEventsService,
     PasswordPolicyService,

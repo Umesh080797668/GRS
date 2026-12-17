@@ -6,6 +6,7 @@ import {
   BadRequestException,
   Optional,
 } from '@nestjs/common';
+import { PiiCodec } from '../common/crypto/pii-codec';
 import { PrismaService } from '../prisma/prisma.service';
 import { CredentialService } from '../auth/credential.service';
 import { SessionActivityService } from '../auth/session-activity.service';
@@ -44,7 +45,15 @@ export class AccountService {
     private readonly scopeService: ScopeService,
     @Optional()
     private readonly sessionActivityService?: SessionActivityService,
+    @Optional()
+    private readonly pii?: PiiCodec,
   ) { }
+
+  /** A phone number can only be searched exactly (blind index) once it is encrypted at rest. */
+  private exactPhoneCondition(search: string): Prisma.ProfileWhereInput[] {
+    const normalised = GrsValidators.normalizePhone(search);
+    return normalised.isValid && normalised.value ? [{ phoneE164: normalised.value }] : [];
+  }
 
   /**
    * Creates a single account with generated credentials.
@@ -1223,7 +1232,9 @@ export class AccountService {
         OR: [
           { fullName: { contains: query.search, mode: 'insensitive' } },
           { userCode: { contains: query.search, mode: 'insensitive' } },
-          { phoneE164: { contains: query.search, mode: 'insensitive' } },
+          ...(this.pii?.encrypting
+            ? this.exactPhoneCondition(query.search)
+            : [{ phoneE164: { contains: query.search, mode: 'insensitive' as const } }]),
         ],
       };
     }

@@ -20,7 +20,7 @@ import { LookupService } from '../lookups/lookup.service';
 import { AppConfigService } from '../config/app-config.service';
 import { SyncService } from '../sync/sync.service';
 import { DuplicatesService } from '../duplicates/duplicates.service';
-import { FieldEncryptionService } from '../common/crypto/field-encryption.service';
+import { PiiCodec } from '../common/crypto/pii-codec';
 import { scopedRead } from '../prisma/rls-context';
 
 const VALID_INFO_PROVIDED_BY = new Set([
@@ -41,8 +41,31 @@ export class ClientService {
     private readonly lookupService: LookupService,
     private readonly configService: AppConfigService,
     @Optional() private readonly duplicatesService?: DuplicatesService,
-    @Optional() private readonly fieldEncryption?: FieldEncryptionService,
+    @Optional() private readonly pii?: PiiCodec,
   ) { }
+
+  /**
+   * Phone search that keeps working when numbers are encrypted at rest: a full number
+   * matches exactly (blind index), 4 digits match the stored last-4. Substring matching
+   * on the number itself is only possible while the column is plaintext, so it is skipped
+   * once FIELD_ENCRYPTION_ENABLED=true (see docs/runbooks/field-encryption.md).
+   */
+  private phoneSearchConditions(search: string): Array<Record<string, any>> {
+    const conditions: Array<Record<string, any>> = [];
+    if (!this.pii?.encrypting) {
+      conditions.push({ phoneRaw: { contains: search } }, { phoneE164: { contains: search } });
+    }
+    if (/^[\d\s+()-]+$/.test(search)) {
+      const digits = search.replace(/\D/g, '');
+      if (digits.length === 4) {
+        conditions.push({ phoneLast4: digits });
+      } else if (digits.length >= 9) {
+        const normalised = GrsValidators.normalizePhone(search);
+        if (normalised.isValid && normalised.value) conditions.push({ phoneE164: normalised.value });
+      }
+    }
+    return conditions;
+  }
 
   private async scoreClientSafely(clientId: string): Promise<void> {
     if (!this.duplicatesService) return;
@@ -149,8 +172,7 @@ export class ClientService {
       searchCondition = {
         OR: [
           { name: { contains: s, mode: 'insensitive' } },
-          { phoneRaw: { contains: s } },
-          { phoneE164: { contains: s } },
+          ...this.phoneSearchConditions(s),
           { household: { houseNo: { contains: s, mode: 'insensitive' } } },
         ],
       };
@@ -169,33 +191,33 @@ export class ClientService {
       this.prisma,
       caller.userId,
       async (db) => {
-    const clientsPromise = db.client.findMany({
-      where: whereCondition,
-      take: limit + 1,
-      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
-      include: {
-        household: {
-          select: { id: true, houseNo: true, serialNo: true, address: true },
-        },
-        collector: {
-          select: { id: true, fullName: true, userCode: true },
-        },
-      },
-      ...(query.cursor && query.cursor.trim().length > 0
-        ? {
-          cursor: { id: query.cursor.trim() },
-          skip: 1,
-        }
-        : {}),
-    });
+        const clientsPromise = db.client.findMany({
+          where: whereCondition,
+          take: limit + 1,
+          orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+          include: {
+            household: {
+              select: { id: true, houseNo: true, serialNo: true, address: true },
+            },
+            collector: {
+              select: { id: true, fullName: true, userCode: true },
+            },
+          },
+          ...(query.cursor && query.cursor.trim().length > 0
+            ? {
+              cursor: { id: query.cursor.trim() },
+              skip: 1,
+            }
+            : {}),
+        });
 
-    const shouldCount =
-      query.includeCount === true || (query.includeCount as any) === 'true';
-    const countPromise = shouldCount
-      ? db.client.count({ where: whereCondition })
-      : Promise.resolve(undefined);
+        const shouldCount =
+          query.includeCount === true || (query.includeCount as any) === 'true';
+        const countPromise = shouldCount
+          ? db.client.count({ where: whereCondition })
+          : Promise.resolve(undefined);
 
-    return Promise.all([clientsPromise, countPromise]);
+        return Promise.all([clientsPromise, countPromise]);
       },
     );
 
@@ -231,13 +253,15 @@ export class ClientService {
       });
     }
     const cleanId = id.trim();
-    const client = await this.prisma.client.findUnique({
-      where: { id: cleanId },
-      include: {
-        household: true,
-        collector: { select: { id: true, fullName: true, userCode: true } },
-      },
-    });
+    const client = await scopedRead(this.prisma, caller.userId, (db) =>
+      db.client.findUnique({
+        where: { id: cleanId },
+        include: {
+          household: true,
+          collector: { select: { id: true, fullName: true, userCode: true } },
+        },
+      }),
+    );
 
     if (!client || client.deletedAt !== null) {
       throw new NotFoundException({
@@ -554,7 +578,6 @@ export class ClientService {
           address: dto.address?.trim() || household.address,
           phoneRaw: dto.phoneRaw?.trim() || null,
           phoneE164,
-          phoneE164Bidx: this.fieldEncryption?.phoneBlindIndex(phoneE164) ?? null,
           whatsappRaw: dto.whatsappRaw?.trim() || null,
           whatsappE164,
           highestEducation: dto.highestEducation || null,
@@ -920,8 +943,6 @@ export class ClientService {
           address: dto.address !== undefined ? mergedAddress : undefined,
           phoneRaw: dto.phoneRaw !== undefined ? resolvedPhoneRaw : undefined,
           phoneE164: resolvedPhoneE164,
-          phoneE164Bidx:
-            this.fieldEncryption?.phoneBlindIndex(resolvedPhoneE164) ?? null,
           whatsappRaw:
             dto.whatsappRaw !== undefined ? resolvedWhatsappRaw : undefined,
           whatsappE164: resolvedWhatsappE164,

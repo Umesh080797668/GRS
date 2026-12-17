@@ -1,38 +1,44 @@
-# Runbook: field-level (envelope) encryption
+# Runbook: protecting personal data at rest (phone and WhatsApp numbers)
 
-## What exists
+## What is protected
 
-`FieldEncryptionService` (`apps/api/src/common/crypto/`) implements envelope encryption:
+| Table | Columns | Stored as | Searchable by |
+|---|---|---|---|
+| `clients` | `phone_raw`, `phone_e164`, `whatsapp_raw`, `whatsapp_e164` | envelope-encrypted when `FIELD_ENCRYPTION_ENABLED=true` | full number: blind index (`phone_e164_bidx`, `whatsapp_e164_bidx`); last 4 digits: `phone_last4` |
+| `profiles` | `phone_e164` | same | full number: `phone_e164_bidx` |
 
-* every value gets its own random 256-bit data key (AES-256-GCM);
-* the data key is wrapped by a key-encryption key (KEK) from `DATA_ENCRYPTION_KEYS` (`kid:base64`, first entry encrypts, all decrypt → rotation without re-encrypting at once);
-* the KEK source is a small `KekProvider` interface: swap the env/file provider for **HashiCorp Vault Transit / OpenBao** (free, self-hosted) or a cloud KMS later without touching call sites;
-* `blindIndex(value)` = keyed HMAC-SHA256 of the normalised value for equality search (`WHERE phone_e164_bidx = $1`).
+* **Envelope encryption** (`FieldEncryptionService`): every value gets its own random 256-bit data key (AES-256-GCM); the data key is wrapped by a key-encryption key from `DATA_ENCRYPTION_KEYS` (`kid:base64`, first entry encrypts, all decrypt, so keys rotate without a big-bang re-encrypt). The key source is a small `KekProvider` interface: swap it for Vault Transit / OpenBao (free, self-hosted) or a cloud KMS without touching call sites.
+* **Blind index**: keyed HMAC-SHA256 of the number (`BLIND_INDEX_KEY`), equality only.
+* **Where it applies** (`PiiCodec` + a Prisma client extension in `PrismaService`):
+  * every ORM write maintains the index columns and, when enabled, encrypts the value;
+  * every ORM read decrypts, including nested includes, so services and the dashboard see plaintext;
+  * equality / `IN` filters on an indexed column become `blind index = x OR plaintext = x` (correct before, during and after the backfill);
+  * substring filters on an encrypted column throw instead of silently matching nothing;
+  * the two raw-SQL statements that touch these columns (sync upsert, duplicate lookup) call the codec explicitly.
+* **Product trade-off:** once enabled, client search by phone is **exact** (a full number) or by the **last 4 digits**; partial numbers such as "0771" no longer match. Duplicate detection keeps working through the blind index.
 
-Today it protects **MFA secrets**. Migration 18/19 already widened `clients.phone_e164`, `clients.phone_raw`, `profiles.phone_e164` to `text` and added `phone_e164_bidx` columns + indexes.
+## Turning it on (each step is safe to stop after)
 
-## Why client phone numbers are not encrypted yet (honest scope)
+Take a database backup first (`docs/runbooks/backup-restore.md`).
 
-Turning it on is a data migration plus code changes, not a switch:
+1. **Migrate** (`20_field_encryption_columns.sql`, then `21_field_encryption_indexes.sql` with psql because it uses `CONCURRENTLY`), set `BLIND_INDEX_KEY` and `DATA_ENCRYPTION_KEYS`, deploy the API. From now on every write fills the index columns. Nothing is encrypted yet.
+2. **Index existing rows:** `pnpm --filter api build`, then
+   `node apps/api/dist/src/scripts/field-encryption.cli.js --phase index` (dry run), then add `--apply`. (The older `scripts/backfill-phone-bidx.cjs` covers only `phone_e164`; this tool covers every indexed column.)
+3. **Check** search and duplicate detection against a few known numbers.
+4. **Encrypt existing rows:** `--phase encrypt` (dry run), then `--apply`. Idempotent and resumable; each row is updated only if it is unchanged since it was read, so values saved by the app meanwhile are never overwritten.
+5. **Switch on writes:** set `FIELD_ENCRYPTION_ENABLED=true` and deploy. (Reads already handle both forms, so this order never breaks anything. The API refuses to start with the flag on but without keys.)
+6. **Verify:** `--phase verify --require-complete` decrypts every value and fails if plaintext remains.
 
-1. **Raw SQL paths** read/write the columns directly: the sync upsert (`sync.service.ts`) and duplicate lookup (`phone_e164 = ANY(...)`) must use the blind index and the service.
-2. **Substring search** on phone (`contains` in client search) cannot work on ciphertext. Decide the product trade-off: exact-match search only (via blind index), or search by last 4 digits stored in a separate masked column.
-3. **Duplicate detection** compares normalised numbers: it must compare blind indexes.
-4. **Exports and reports** must decrypt (and be access-logged, which they already are).
-5. Existing rows need a one-off backfill.
+Rollback: set `FIELD_ENCRYPTION_ENABLED=false`. Existing ciphertext keeps being decrypted on read; new writes are plaintext again.
 
-## Activation plan
+## Key rotation
 
-1. **Done in code:** `phoneE164Bidx` is now written wherever the API writes `clients.phone_e164` (`ClientService` create/update and the `/sync/push` bulk upsert), via `FieldEncryptionService.phoneBlindIndex()`; it leaves the column empty (and never fails the save) if `BLIND_INDEX_KEY` is missing. **To do per environment:** set the production `BLIND_INDEX_KEY`, take a backup, then run `BLIND_INDEX_KEY=... node scripts/backfill-phone-bidx.cjs --dry-run` followed by the real run to index existing rows. Not yet covered: `profiles.phone_e164` writes (account service) and the import service.
-2. Switch duplicate lookups and search to the blind index. Release. Verify behaviour is unchanged.
-3. Encrypt on write behind a feature flag (`FIELD_ENCRYPTION_ENABLED`), reads decrypt transparently (legacy plaintext rows pass through unchanged, `decrypt()` already handles them).
-4. Backfill-encrypt existing rows in batches, then drop plaintext-dependent code paths.
-5. Consent records and other sensitive columns follow the same pattern.
-
-Do each step as its own release with a database backup taken first.
+1. Prepend a new key: `DATA_ENCRYPTION_KEYS=2027-06:<new>,2026-12:<old>`, deploy.
+2. `--phase rewrap --apply` re-seals values still under a retired key.
+3. When `--phase verify` shows nothing uses the old key, drop it. `BLIND_INDEX_KEY` must **never** change after rows are indexed (changing it means re-indexing everything with `--phase index` after clearing the index columns).
 
 ## Operating rules
 
-* Keys never live in the database or the repository; keep a sealed offline copy of `DATA_ENCRYPTION_KEYS`.
-* `BLIND_INDEX_KEY` must never change after data is indexed (changing it requires re-indexing everything).
-* Do not log decrypted values; the PII scrubber already redacts phone patterns.
+* Keys never live in the database or the repository; keep a sealed offline copy of `DATA_ENCRYPTION_KEYS` and `BLIND_INDEX_KEY`. Losing them makes the data unrecoverable.
+* Do not log decrypted values (the PII scrubber already redacts phone patterns).
+* Backups contain ciphertext once step 4 is done, and plaintext before. Backups taken earlier age out under the backup schedule.

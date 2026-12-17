@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { scopedRead } from '../prisma/rls-context';
 import { PrismaService } from '../prisma/prisma.service';
 import { ScopeContext } from '../common/scope/scope.types';
 import {
@@ -24,21 +25,25 @@ export class SdaPethikadaService {
 
   /** Everything the Sampath Pethikada form shows, in one call. */
   async getAll(user: ScopeContext) {
-    return this.getAllForDs(requireSdaDs(user));
+    return this.getAllForDs(requireSdaDs(user), user.userId);
   }
 
   /** Same data for an explicit DS (used by the read-only super admin view). */
-  async getAllForDs(dsId: string) {
-    const [profile, schools, institutes, gnCount] = await Promise.all([
-      this.prisma.sdaDsProfile.findUnique({ where: { dsId } }),
-      this.prisma.sdaSchool.findMany({ where: { dsId }, orderBy: { name: 'asc' } }),
-      this.prisma.sdaVocationalInstitute.findMany({
-        where: { dsId },
-        orderBy: { name: 'asc' },
-        include: { courses: { orderBy: { createdAt: 'asc' } } },
-      }),
-      this.prisma.gnDivision.count({ where: { dsId } }),
-    ]);
+  async getAllForDs(dsId: string, userId?: string) {
+    const query = (db: Pick<PrismaService, 'sdaDsProfile' | 'sdaSchool' | 'sdaVocationalInstitute' | 'gnDivision'>) =>
+      Promise.all([
+        db.sdaDsProfile.findUnique({ where: { dsId } }),
+        db.sdaSchool.findMany({ where: { dsId }, orderBy: { name: 'asc' } }),
+        db.sdaVocationalInstitute.findMany({
+          where: { dsId },
+          orderBy: { name: 'asc' },
+          include: { courses: { orderBy: { createdAt: 'asc' } } },
+        }),
+        db.gnDivision.count({ where: { dsId } }),
+      ]);
+    const [profile, schools, institutes, gnCount] = await (userId
+      ? scopedRead(this.prisma, userId, query)
+      : query(this.prisma));
 
     return {
       profile: profile

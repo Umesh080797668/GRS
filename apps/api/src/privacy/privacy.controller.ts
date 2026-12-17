@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Header, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { IsBoolean, IsDateString, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -9,6 +9,16 @@ import { UserRole } from '../common/scope/scope.types';
 import type { ScopeContext } from '../common/scope/scope.types';
 import { RateLimit } from '../common/security/rate-limit.guard';
 import { PrivacyService } from './privacy.service';
+
+class AnonymiseDto {
+  @IsDateString()
+  before!: string;
+
+  /** Defaults to true: only counts what would be anonymised. */
+  @IsOptional()
+  @IsBoolean()
+  dryRun?: boolean;
+}
 
 class EraseSubjectDto {
   @IsString()
@@ -51,5 +61,21 @@ export class PrivacyController {
       ip: req?.ip,
       userAgent: req?.headers?.['user-agent'],
     });
+  }
+
+  @Post('retention/anonymise')
+  @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.super_admin)
+  @ApiOperation({
+    summary:
+      'Retention: anonymise every record created before a date (dry run by default; call repeatedly until remaining is 0)',
+  })
+  anonymise(@CurrentUser() user: ScopeContext, @Body() dto: AnonymiseDto, @Req() req: any) {
+    return this.privacy.anonymiseCreatedBefore(
+      new Date(dto.before),
+      user.userId,
+      { dryRun: dto.dryRun },
+      { ip: req?.ip, userAgent: req?.headers?.['user-agent'] },
+    );
   }
 }

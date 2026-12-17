@@ -5,13 +5,14 @@ import {
   Optional,
 } from '@nestjs/common';
 import * as crypto from 'crypto';
+import { scopedRead } from '../prisma/rls-context';
 import { PrismaService } from '../prisma/prisma.service';
 import { LookupService } from '../lookups/lookup.service';
 import { ScopeService } from '../common/scope/scope.service';
 import { AppConfigService } from '../config/app-config.service';
 import { GrsValidators } from '../common/validators/grs-validators';
 import { DuplicatesService } from '../duplicates/duplicates.service';
-import { FieldEncryptionService } from '../common/crypto/field-encryption.service';
+import { PiiCodec } from '../common/crypto/pii-codec';
 import { UserRole, type ScopeContext } from '../common/scope/scope.types';
 import {
   SyncPushDto,
@@ -41,7 +42,7 @@ export class SyncService {
     private readonly scopeService: ScopeService,
     private readonly configService: AppConfigService,
     @Optional() private readonly duplicatesService?: DuplicatesService,
-    @Optional() private readonly fieldEncryption?: FieldEncryptionService,
+    @Optional() private readonly pii?: PiiCodec,
   ) { }
 
   /**
@@ -199,10 +200,10 @@ export class SyncService {
       queryArgs.skip = 1;
     }
 
-    const [households, totalCount] = await Promise.all([
-      this.prisma.household.findMany(queryArgs),
-      this.prisma.household.count({ where }),
-    ]);
+    // Second layer: with RLS_SCOPE_ENABLED the database itself hides other areas' rows.
+    const [households, totalCount] = await scopedRead(this.prisma, user.userId, (db) =>
+      Promise.all([db.household.findMany(queryArgs), db.household.count({ where })]),
+    );
 
     const hasMore = households.length > take;
     const items = hasMore ? households.slice(0, take) : households;
@@ -423,14 +424,14 @@ export class SyncService {
       rawUpdatedClients,
       rawDeletedClients,
     ] = await Promise.all([
-      this.prisma.household.findMany(householdQueryArgs),
+      scopedRead(this.prisma, user.userId, (db) => db.household.findMany(householdQueryArgs)),
       this.prisma.deletedRecord?.findMany(
         deletedArgs('household', deletedHouseScope, parsedCursor.d),
       ) ?? Promise.resolve([]),
       unassignedQueryArgs
         ? this.prisma.householdUnassignment.findMany(unassignedQueryArgs)
         : Promise.resolve([]),
-      this.prisma.client.findMany(clientQueryArgs),
+      scopedRead(this.prisma, user.userId, (db) => db.client.findMany(clientQueryArgs)),
       this.prisma.deletedRecord?.findMany(
         deletedArgs('client', deletedClientScope, parsedCursor.x),
       ) ?? Promise.resolve([]),
@@ -840,7 +841,6 @@ export class SyncService {
         address: string | null;
         phoneRaw: string | null;
         phoneE164: string | null;
-        phoneE164Bidx: string | null;
         whatsappRaw: string | null;
         whatsappE164: string | null;
         highestEducation: string | null;
@@ -1136,7 +1136,6 @@ export class SyncService {
         address: data.address ? String(data.address).trim() : null,
         phoneRaw: phoneRaw ? String(phoneRaw).trim() : null,
         phoneE164,
-        phoneE164Bidx: this.fieldEncryption?.phoneBlindIndex(phoneE164) ?? null,
         whatsappRaw: whatsappRaw ? String(whatsappRaw).trim() : null,
         whatsappE164,
         highestEducation:
@@ -1490,8 +1489,25 @@ export class SyncService {
           $${pIdx++}::timestamptz,
           $${pIdx++}::uuid,
           $${pIdx++}::uuid,
+          $${pIdx++},
+          $${pIdx++},
           $${pIdx++}
         )`);
+
+        // Phone numbers: blind index + last-4 always, ciphertext when encryption is on.
+        const sealed: Record<string, any> = this.pii
+          ? this.pii.transformData('Client', {
+            phoneRaw: norm.phoneRaw,
+            phoneE164: norm.phoneE164,
+            whatsappRaw: norm.whatsappRaw,
+            whatsappE164: norm.whatsappE164,
+          })
+          : {
+            phoneRaw: norm.phoneRaw,
+            phoneE164: norm.phoneE164,
+            whatsappRaw: norm.whatsappRaw,
+            whatsappE164: norm.whatsappE164,
+          };
 
         queryParams.push(u.id, u.householdId, u.districtId, u.dsId, u.gnId);
         if (u.teamId) {
@@ -1503,10 +1519,10 @@ export class SyncService {
           norm.age,
           norm.gender,
           norm.address,
-          norm.phoneRaw,
-          norm.phoneE164,
-          norm.whatsappRaw,
-          norm.whatsappE164,
+          sealed.phoneRaw,
+          sealed.phoneE164,
+          sealed.whatsappRaw,
+          sealed.whatsappE164,
           norm.highestEducation,
           norm.highestVocational,
           norm.interestedVocationalStream,
@@ -1534,7 +1550,9 @@ export class SyncService {
           now.toISOString(),
           user.userId,
           user.userId,
-          norm.phoneE164Bidx,
+          sealed.phoneE164Bidx ?? null,
+          sealed.whatsappE164Bidx ?? null,
+          sealed.phoneLast4 ?? null,
         );
       }
 
@@ -1550,7 +1568,8 @@ export class SyncService {
           consent_given, consent_at, consent_version,
           collected_by, collected_at, device_id, client_updated_at,
           server_version, content_hash, received_at, app_version, schema_version,
-          synced_at, created_by, updated_by, phone_e164_bidx
+          synced_at, created_by, updated_by,
+          phone_e164_bidx, whatsapp_e164_bidx, phone_last4
         )
         VALUES
           ${valuePlaceholders.join(',\n')}
@@ -1568,6 +1587,8 @@ export class SyncService {
           phone_raw = EXCLUDED.phone_raw,
           phone_e164 = EXCLUDED.phone_e164,
           phone_e164_bidx = EXCLUDED.phone_e164_bidx,
+          whatsapp_e164_bidx = EXCLUDED.whatsapp_e164_bidx,
+          phone_last4 = EXCLUDED.phone_last4,
           whatsapp_raw = EXCLUDED.whatsapp_raw,
           whatsapp_e164 = EXCLUDED.whatsapp_e164,
           highest_education = EXCLUDED.highest_education,

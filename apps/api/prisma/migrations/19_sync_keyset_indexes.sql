@@ -18,5 +18,6 @@ CREATE INDEX IF NOT EXISTS "clients_team_updated_idx"
   ON "clients"("team_id", "updated_at", "id");
 
 -- Blind index for equality search on encrypted phone numbers (see docs/runbooks/field-encryption.md).
+-- lint-allow: create-index-blocking: built in the maintenance window; the column is new and empty so the build is fast. For a large live table prefer CREATE INDEX CONCURRENTLY run with psql.
 CREATE INDEX IF NOT EXISTS "clients_phone_e164_bidx_idx"
   ON "clients"("phone_e164_bidx");

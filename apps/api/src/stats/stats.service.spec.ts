@@ -301,3 +301,34 @@ describe('StatsService (M5.6 & M5.7)', () => {
     expect(result.breakdown[0].name).toContain('Live GN');
   });
 });
+
+describe('StatsService on-demand refresh is single-flight', () => {
+  const make = (allowed: boolean) => {
+    const refresh = { refreshStats: jest.fn().mockResolvedValue({ refreshedTeams: 0, refreshedAt: new Date() }) };
+    const limiter = { checkRateLimit: jest.fn().mockResolvedValue({ allowed, limit: 1, remaining: 0 }) };
+    const prisma: any = {
+      areaStat: { findUnique: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]) },
+      teamStat: { findUnique: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]) },
+      team: { findUnique: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]), count: jest.fn().mockResolvedValue(0) },
+      district: { findMany: jest.fn().mockResolvedValue([]) },
+      divisionalSecretariat: { findMany: jest.fn().mockResolvedValue([]) },
+      gnDivision: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    const service = new StatsService(prisma, new ScopeService(), refresh as any, limiter as any);
+    return { service, refresh, limiter };
+  };
+  const admin = { userId: 'u1', role: UserRole.super_admin } as ScopeContext;
+
+  it('refreshes when the shared limiter allows it', async () => {
+    const { service, refresh, limiter } = make(true);
+    await service.getProgress(admin, { areaType: 'national', areaId: 'national', refresh: 'true' } as any).catch(() => undefined);
+    expect(limiter.checkRateLimit).toHaveBeenCalledWith('stats-refresh:inline', 1, 30);
+    expect(refresh.refreshStats).toHaveBeenCalledTimes(1);
+  });
+
+  it('skips the refresh (the 5-minute cron still runs) when another one just ran', async () => {
+    const { service, refresh } = make(false);
+    await service.getProgress(admin, { areaType: 'national', areaId: 'national', refresh: 'true' } as any).catch(() => undefined);
+    expect(refresh.refreshStats).not.toHaveBeenCalled();
+  });
+});

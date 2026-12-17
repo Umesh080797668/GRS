@@ -320,37 +320,37 @@ export class HouseholdService {
 
     const [households, totalCount, unassignedCount, finishedCount] =
       await scopedRead(this.prisma, caller.userId, (db) =>
-      Promise.all([
-        db.household.findMany({
-          where: whereCondition,
-          take: limit + 1,
-          orderBy: [{ serialNo: 'asc' }, { id: 'asc' }],
-          include: {
-            team: {
-              select: { id: true, teamNo: true },
+        Promise.all([
+          db.household.findMany({
+            where: whereCondition,
+            take: limit + 1,
+            orderBy: [{ serialNo: 'asc' }, { id: 'asc' }],
+            include: {
+              team: {
+                select: { id: true, teamNo: true },
+              },
             },
-          },
-          ...(query.cursor && query.cursor.trim().length > 0
-            ? {
-              cursor: { id: query.cursor.trim() },
-              skip: 1,
-            }
-            : {}),
-        }),
-        db.household.count({ where: baseCondition }),
-        db.household.count({
-          where: {
-            ...baseCondition,
-            teamId: null,
-          },
-        }),
-        db.household.count({
-          where: {
-            ...baseCondition,
-            OR: [{ visitStatus: 'completed' }, { finishedAt: { not: null } }],
-          },
-        }),
-      ]));
+            ...(query.cursor && query.cursor.trim().length > 0
+              ? {
+                cursor: { id: query.cursor.trim() },
+                skip: 1,
+              }
+              : {}),
+          }),
+          db.household.count({ where: baseCondition }),
+          db.household.count({
+            where: {
+              ...baseCondition,
+              teamId: null,
+            },
+          }),
+          db.household.count({
+            where: {
+              ...baseCondition,
+              OR: [{ visitStatus: 'completed' }, { finishedAt: { not: null } }],
+            },
+          }),
+        ]));
 
     const assignedCount = Math.max(0, totalCount - unassignedCount);
 
@@ -399,13 +399,15 @@ export class HouseholdService {
       });
     }
     const cleanId = id.trim();
-    const household = await this.prisma.household.findUnique({
-      where: { id: cleanId },
-      include: {
-        team: { select: { id: true, teamNo: true } },
-        gn: { select: { id: true, gnNumber: true, gnName: true } },
-      },
-    });
+    const household = await scopedRead(this.prisma, caller.userId, (db) =>
+      db.household.findUnique({
+        where: { id: cleanId },
+        include: {
+          team: { select: { id: true, teamNo: true } },
+          gn: { select: { id: true, gnNumber: true, gnName: true } },
+        },
+      }),
+    );
 
     if (!household || household.deletedAt !== null) {
       throw new NotFoundException({

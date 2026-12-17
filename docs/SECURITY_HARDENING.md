@@ -13,23 +13,23 @@ or workflow, not application code.
 | 4 | Version gate trusts verified claims only | **Done** | `config/version-gate.guard.ts` |
 | 5 | One limiter for all instances, global default, strict export/sync/report | **Done** (Postgres-backed, no Redis) | `common/security/rate-limit.guard.ts` |
 | 6 | Breached-password check, progressive lockout + alerts, new-device alerts, session management | **Done** | `password-policy.service.ts`, `auth.service.ts`, `device-tracking.service.ts`, `sessions.service.ts`, dashboard `/security` |
-| 7 | Field-level (envelope) encryption + blind index | **Foundation** (MFA secrets encrypted today; client phone numbers not yet) | `common/crypto/*` · [field-encryption](runbooks/field-encryption.md) |
-| 8 | Scope enforced in the database as well | **Foundation** (policies verified; opt-in helper) | `prisma/rls-context.ts`, `scripts/sql/verify-rls.sql` · [rls](runbooks/rls-defense-in-depth.md) |
+| 7 | Field-level (envelope) encryption + blind index | **Done** (phone/WhatsApp numbers; switch on with `FIELD_ENCRYPTION_ENABLED` after the backfill) | `common/crypto/*`, `scripts/field-encryption.cli.ts` · [field-encryption](runbooks/field-encryption.md) |
+| 8 | Scope enforced in the database as well | **Done** (flag `RLS_SCOPE_ENABLED`; policies fixed and proven by `verify-rls.sql`) | `prisma/rls-context.ts`, migration 22 · [rls](runbooks/rls-defense-in-depth.md) |
 | 9 | Tamper-evident audit trail | **Done** (hash-chained append-only ledger) | migration 18 · [audit-ledger](runbooks/audit-ledger.md) |
 | 10 | Pipeline: dependency/secret/static scanning, provenance, pinning | **Done** (hosted runs are opt-in) | `.github/*`, `scripts/security-scan.sh`, [pentest scope](security/pentest-scope.md) |
 | 11 | Observability: request id, metrics, tracing, probes | **Done** | `common/observability/*`, `tracing.ts` · [observability](runbooks/observability.md) |
-| 12 | Background jobs: retries, dead-letter, idempotent enqueue | **Done** (on Postgres, not BullMQ) | `jobs/export-job.service.ts`, migration 18 |
+| 12 | Background jobs: retries, dead-letter, idempotent enqueue | **Done** (on Postgres, not BullMQ; stats refresh is cron-driven and single-flight when triggered on demand) | `jobs/export-job.service.ts`, `stats/stats.service.ts`, migration 18 |
 | 13 | Backups, PITR options, restore drill, RPO/RTO | **Operational** | [backup-restore](runbooks/backup-restore.md), `restore-verify.yml` |
 | 14 | DB safety: pooler, timeouts, indexes, expand/contract migrations | **Done** | migration 19, `scripts/sql/db-safety.sql`, `scripts/check-migrations.mjs` · [zero-downtime](runbooks/zero-downtime-migrations.md) |
-| 15 | Idempotent writes (`Idempotency-Key`) | **Done** (API + SDA offline queue) | `common/idempotency/*`, `sda_offline.dart` |
+| 15 | Idempotent writes (`Idempotency-Key`) | **Done** (API, SDA offline queue and household sync push) | `common/idempotency/*`, `sda_offline.dart`, `api_client.dart` |
 | 16 | API versioning, typed clients, contract tests, deprecation policy | **Done** (TypeScript client; Dart client is a documented step) | `openapi/openapi.json`, `src/openapi/*` · [versioning](api/versioning-and-deprecation.md) |
 | 17 | Test depth | **Done** (real-DB suites run in CI only) | permission matrix, DTO fuzzing, `api-real-db.yml`, `tests/load/sync.k6.js` |
-| 18 | Retention, access/erasure requests, PDPA | **Foundation** (needs a legal review) | `privacy/*`, `grs_run_retention()` · [privacy](privacy/retention-policy.md) |
+| 18 | Retention, access/erasure requests, PDPA | **Done in code** (export, erasure, scheduled log retention, retention anonymisation); the periods and wording still need legal sign-off | `privacy/*`, `grs_run_retention()` · [privacy](privacy/retention-policy.md) |
 
 ## Rollout order (do not skip steps)
 
-1. Back up the database. Apply `18_security_hardening.sql`, then `19_sync_keyset_indexes.sql`
-   (psql, not in a transaction wrapper), then `node scripts/check-migrations.mjs --from 17`.
+1. Back up the database. Apply migrations `18` to `22` in order (`21` uses `CONCURRENTLY`, run it with psql, not in a
+   transaction wrapper), then `node scripts/check-migrations.mjs --from 17`.
 2. Run `node scripts/generate-security-keys.cjs`, store the output in your secrets manager,
    set `JWT_SIGNING_KEY`, `DATA_ENCRYPTION_KEYS`, `BLIND_INDEX_KEY`, `METRICS_TOKEN`.
    Keep `JWT_ACCEPT_LEGACY_HS256=true` for one deploy so no one is signed out, then remove it.
@@ -42,6 +42,9 @@ or workflow, not application code.
    so old app builds (which cannot show the MFA step) are retired.
 6. Set the role timeouts from `scripts/sql/db-safety.sql`.
 7. Turn on the hosted security workflows when ready (`ENABLE_HOSTED_SECURITY=true`).
+8. Protect personal data at rest: follow [field-encryption](runbooks/field-encryption.md) (index, encrypt, then
+   `FIELD_ENCRYPTION_ENABLED=true`).
+9. Enable the database-level scope check in staging first (`RLS_SCOPE_ENABLED=true`, see [rls](runbooks/rls-defense-in-depth.md)).
 
 ## New environment variables
 
@@ -55,6 +58,8 @@ or workflow, not application code.
 | `JWT_REQUIRE_ASYMMETRIC` | `false` | Refuse to start without `JWT_SIGNING_KEY` |
 | `DATA_ENCRYPTION_KEYS` / `_FILE` | – | `kid:base64(32 bytes)` list; first encrypts. Needed for MFA |
 | `BLIND_INDEX_KEY` / `_FILE` | – | HMAC key for searchable encrypted fields |
+| `FIELD_ENCRYPTION_ENABLED` | `false` | Encrypt phone/WhatsApp numbers on write (needs both keys; run the backfill first) |
+| `RLS_SCOPE_ENABLED` | `false` | Run broad reads under the caller's database role (second scope layer) |
 | `MFA_ENFORCEMENT` | `hard` | `hard` / `soft` / `off` |
 | `MFA_REQUIRED_ROLES` | `super_admin,admin,cg,dc` | Roles that must enrol |
 | `MFA_ENFORCE_AFTER` | – | ISO date before which `hard` behaves like `soft` |
@@ -79,7 +84,7 @@ secrets, Doppler/Infisical/Vault agents, SOPS-decrypted files).
 
 * Mobile builds older than this release cannot complete sign-in for roles that need MFA. Raise
   `minSupportedVersion` when you switch MFA to `hard`.
-* `phone_e164`/`phone_raw` are **not** encrypted yet (see field-encryption runbook for why).
+* After encryption is on, client search by phone is an exact number or the last 4 digits (see the field-encryption runbook).
 * Real-database test suites and the Flutter code could not be run in the environment where this
   work was prepared; run `bash scripts/ci.sh` and the `api-real-db` workflow before releasing.
 * WebAuthn/passkeys, a Redis rate limiter and BullMQ were deliberately not added (they need

@@ -44,3 +44,54 @@ describe('PrivacyService', () => {
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 });
+
+describe('PrivacyService retention anonymisation', () => {
+  const make = (matching: number, batches: Array<Array<{ id: string }>>) => {
+    const prisma: any = {
+      client: {
+        count: jest.fn().mockResolvedValue(matching),
+        findMany: jest.fn(),
+        updateMany: jest.fn((a: any) => ({ op: 'client.updateMany', a })),
+      },
+      clientAudit: { updateMany: jest.fn((a: any) => ({ op: 'audit.updateMany', a })) },
+      duplicateCandidate: { deleteMany: jest.fn((a: any) => ({ op: 'dup.delete', a })) },
+      $transaction: jest.fn(async (ops: any[]) => ops),
+    };
+    batches.forEach((b) => prisma.client.findMany.mockResolvedValueOnce(b));
+    prisma.client.findMany.mockResolvedValue([]);
+    const events = { record: jest.fn() };
+    return { svc: new PrivacyService(prisma, events as any), prisma, events };
+  };
+  const cutoff = new Date('2024-01-01T00:00:00Z');
+
+  it('is a dry run by default: counts and changes nothing', async () => {
+    const { svc, prisma, events } = make(1200, []);
+    const out = await svc.anonymiseCreatedBefore(cutoff, 'admin-1');
+    expect(out).toEqual({ dryRun: true, matching: 1200, anonymised: 0, remaining: 1200 });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(events.record).not.toHaveBeenCalled();
+  });
+
+  it('anonymises in batches, scrubs history, and reports what is left', async () => {
+    const { svc, prisma, events } = make(3, [[{ id: 'a' }, { id: 'b' }], [{ id: 'c' }]]);
+    const out = await svc.anonymiseCreatedBefore(cutoff, 'admin-1', { dryRun: false, batchSize: 2 });
+    expect(out).toMatchObject({ dryRun: false, matching: 3, anonymised: 3, remaining: 0 });
+    expect(prisma.$transaction).toHaveBeenCalledTimes(2);
+    expect(prisma.client.updateMany.mock.calls[0][0]).toMatchObject({
+      where: { id: { in: ['a', 'b'] } },
+      data: { name: '[erased]', phoneE164: null, phoneE164Bidx: null, phoneLast4: null },
+    });
+    expect(prisma.clientAudit.updateMany).toHaveBeenCalledWith({
+      where: { clientId: { in: ['a', 'b'] } },
+      data: { before: {}, after: {}, reason: 'erased' },
+    });
+    expect(events.record).toHaveBeenCalledWith(expect.objectContaining({ type: 'retention_anonymise', meta: expect.objectContaining({ anonymised: 3 }) }));
+  });
+
+  it('stops after maxBatches so one call cannot run forever', async () => {
+    const { svc, prisma } = make(10_000, Array.from({ length: 5 }, (_, i) => [{ id: `x${i}` }]));
+    const out = await svc.anonymiseCreatedBefore(cutoff, 'admin-1', { dryRun: false, maxBatches: 2 });
+    expect(prisma.$transaction).toHaveBeenCalledTimes(2);
+    expect(out.remaining).toBe(9_998);
+  });
+});
