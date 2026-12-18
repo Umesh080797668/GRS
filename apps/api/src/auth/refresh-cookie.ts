@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { ForbiddenException } from '@nestjs/common';
 import { isOriginAllowed } from '../common/security/origins';
 
@@ -55,6 +56,26 @@ function appendCookie(res: any, value: string): void {
   const prev = res.getHeader?.('Set-Cookie');
   const list = Array.isArray(prev) ? prev : prev ? [String(prev)] : [];
   res.setHeader('Set-Cookie', [...list, value]);
+}
+
+export const deviceCookieName = () =>
+  process.env.AUTH_DEVICE_COOKIE_NAME || (isProd() ? '__Secure-grs_did' : 'grs_did');
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DEVICE_COOKIE_TTL_MS = 365 * 24 * 60 * 60 * 1000;
+
+/**
+ * Random id that marks one browser. It survives sign-out, so signing in again from the
+ * same browser replaces its entry in the signed-in devices list instead of adding one.
+ * It only labels a browser: it never authenticates anything.
+ */
+export function ensureDeviceCookie(req: any, res: any): string | undefined {
+  const existing = readCookie(req, deviceCookieName());
+  if (existing && UUID_RE.test(existing)) return existing.toLowerCase();
+  if (!res?.setHeader) return undefined;
+  const id = randomUUID();
+  appendCookie(res, `${deviceCookieName()}=${id}; ${cookieAttributes(DEVICE_COOKIE_TTL_MS)}`);
+  return id;
 }
 
 export const WEB_REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000;

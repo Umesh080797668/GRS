@@ -411,3 +411,47 @@ class ResetPasswordRequest {
     'newPassword': newPassword,
   };
 }
+
+/// One signed-in device of the current user (GET /v1/auth/sessions).
+class SignedInDevice {
+  final String id;
+  final String deviceName;
+  final String deviceKind; // mobile | tablet | desktop | unknown
+  final String? os;
+  final String? browser;
+  final String? appVersion;
+  final String? ipMasked;
+  final DateTime? signedInAt;
+  final DateTime? lastActiveAt;
+  final bool current;
+
+  const SignedInDevice({
+    required this.id,
+    required this.deviceName,
+    required this.deviceKind,
+    this.os,
+    this.browser,
+    this.appVersion,
+    this.ipMasked,
+    this.signedInAt,
+    this.lastActiveAt,
+    this.current = false,
+  });
+
+  factory SignedInDevice.fromJson(Map<String, dynamic> json) {
+    DateTime? date(Object? v) =>
+        v is String ? DateTime.tryParse(v)?.toLocal() : null;
+    return SignedInDevice(
+      id: json['id'] as String? ?? '',
+      deviceName: json['deviceName'] as String? ?? 'Unknown device',
+      deviceKind: json['deviceKind'] as String? ?? 'unknown',
+      os: json['os'] as String?,
+      browser: json['browser'] as String?,
+      appVersion: json['appVersion'] as String?,
+      ipMasked: json['ipMasked'] as String?,
+      signedInAt: date(json['signedInAt'] ?? json['createdAt']),
+      lastActiveAt: date(json['lastUsedAt'] ?? json['createdAt']),
+      current: json['current'] == true,
+    );
+  }
+}

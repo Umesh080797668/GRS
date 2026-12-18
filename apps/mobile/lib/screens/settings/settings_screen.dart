@@ -380,6 +380,20 @@ class SettingsScreen extends ConsumerWidget {
                     onTap: () => context.push('/change-password'),
                     isDark: isDark,
                   ),
+                  Divider(
+                    height: 1,
+                    color: isDark
+                        ? GrsColors.outlineDark
+                        : GrsColors.outlineLight,
+                    indent: 16,
+                    endIndent: 16,
+                  ),
+                  _SettingsTile(
+                    icon: Icons.devices_rounded,
+                    title: l10n.get('signedInDevicesTitle'),
+                    onTap: () => context.push('/signed-in-devices'),
+                    isDark: isDark,
+                  ),
                 ],
               ),
             ),

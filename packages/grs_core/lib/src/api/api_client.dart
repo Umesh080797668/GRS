@@ -17,6 +17,14 @@ class GrsApiClient {
   final String appVersion;
   String? _accessToken;
   String? _refreshToken;
+
+  /// Descriptive User-Agent (app version, OS, device model) so the server can show
+  /// this phone by name in the user's signed-in devices list.
+  String? _userAgent;
+
+  /// Random id of this app install (survives logout) so signing in again on the same
+  /// phone replaces its entry in the signed-in devices list.
+  String? _installId;
   final Future<void> Function(String newAccess, String newRefresh)?
   onTokenRefreshed;
 
@@ -55,6 +63,14 @@ class GrsApiClient {
     _refreshToken = refreshToken;
   }
 
+  void setUserAgent(String? userAgent) {
+    _userAgent = userAgent;
+  }
+
+  void setInstallId(String? installId) {
+    _installId = installId;
+  }
+
   void clearTokens() {
     _accessToken = null;
     _refreshToken = null;
@@ -69,6 +85,10 @@ class GrsApiClient {
       'Accept': 'application/json',
       'X-App-Version': appVersion,
       'X-Client-Type': 'mobile',
+      if (_userAgent != null && _userAgent!.isNotEmpty)
+        'User-Agent': _userAgent!,
+      if (_installId != null && _installId!.isNotEmpty)
+        'X-Install-Id': _installId!,
     };
     if (authenticated && _accessToken != null && _accessToken!.isNotEmpty) {
       headers['Authorization'] = 'Bearer $_accessToken';
@@ -417,6 +437,60 @@ class GrsApiClient {
     } finally {
       clearTokens();
     }
+  }
+
+  /// Headers for the signed-in-devices calls. The refresh token tells the server
+  /// which entry is this device (the mobile app has no cookie).
+  Map<String, String> _deviceHeaders() {
+    final headers = _headers(authenticated: true);
+    final refresh = _refreshToken;
+    if (refresh != null && refresh.isNotEmpty) {
+      headers['X-Refresh-Token'] = refresh;
+    }
+    return headers;
+  }
+
+  /// GET /v1/auth/sessions: devices where this account is signed in.
+  Future<List<SignedInDevice>> listSignedInDevices() async {
+    final uri = Uri.parse('$baseUrl/v1/auth/sessions');
+    final response = await _sendWithAuthRetry(
+      () => _client.get(uri, headers: _deviceHeaders()),
+    );
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final list =
+          (body['devices'] ?? body['sessions']) as List<dynamic>? ?? const [];
+      return list
+          .whereType<Map<String, dynamic>>()
+          .map(SignedInDevice.fromJson)
+          .toList();
+    }
+    _handleError(response);
+  }
+
+  /// DELETE /v1/auth/sessions/:id: signs one device out.
+  Future<void> signOutDevice(String id) async {
+    final uri = Uri.parse(
+      '$baseUrl/v1/auth/sessions/${Uri.encodeComponent(id)}',
+    );
+    final response = await _sendWithAuthRetry(
+      () => _client.delete(uri, headers: _deviceHeaders()),
+    );
+    if (response.statusCode >= 200 && response.statusCode < 300) return;
+    _handleError(response);
+  }
+
+  /// POST /v1/auth/sessions/revoke-others: signs out every other device.
+  Future<int> signOutOtherDevices() async {
+    final uri = Uri.parse('$baseUrl/v1/auth/sessions/revoke-others');
+    final response = await _sendWithAuthRetry(
+      () => _client.post(uri, headers: _deviceHeaders(), body: jsonEncode({})),
+    );
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      return (body['revoked'] as num?)?.toInt() ?? 0;
+    }
+    _handleError(response);
   }
 
   /// POST /v1/auth/heartbeat

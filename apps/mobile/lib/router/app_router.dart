@@ -20,6 +20,7 @@ import '../screens/home/home_screen.dart';
 import '../screens/house/house_detail_screen.dart';
 import '../screens/records/my_records_screen.dart';
 import '../screens/settings/settings_screen.dart';
+import '../screens/settings/signed_in_devices_screen.dart';
 import '../screens/sda/sda_screens.dart';
 import '../screens/level4/gn_setup_screen.dart';
 import '../screens/level4/add_house_screen.dart';
@@ -130,7 +131,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       // SDA and DC accounts only get the four data-entry forms.
       if (status == AuthStatus.authenticated &&
           (notifier.role == 'sda' || notifier.role == 'dc')) {
-        const allowed = {'/sda', '/settings', '/add-email', '/change-password'};
+        const allowed = {
+          '/sda',
+          '/settings',
+          '/add-email',
+          '/change-password',
+          '/signed-in-devices',
+        };
         return allowed.contains(location) ? null : '/sda';
       }
 
@@ -288,6 +295,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/settings',
         builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: '/signed-in-devices',
+        builder: (context, state) => const SignedInDevicesScreen(),
       ),
     ],
   );

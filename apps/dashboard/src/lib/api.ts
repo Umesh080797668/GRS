@@ -489,6 +489,12 @@ export class ApiClient {
       createdAt: string;
       lastUsedAt: string | null;
       current: boolean;
+      deviceName: string;
+      deviceKind: 'mobile' | 'tablet' | 'desktop' | 'unknown';
+      os: string | null;
+      browser: string | null;
+      appVersion: string | null;
+      signedInAt: string;
     }>;
   }> {
     return this.request('/v1/auth/sessions');

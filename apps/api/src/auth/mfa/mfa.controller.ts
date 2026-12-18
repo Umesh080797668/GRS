@@ -1,10 +1,12 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Optional, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuthService } from '../auth.service';
 import { JwtAuthGuard } from '../jwt-auth.guard';
 import { CurrentUser } from '../current-user.decorator';
 import { normalizeClientType } from '../session-activity.service';
 import { deliverSession } from '../refresh-cookie';
+import { SessionsService } from '../sessions.service';
+import { bindSessionToDevice } from '../device-binding';
 import type { ScopeContext } from '../../common/scope/scope.types';
 import { MfaService } from './mfa.service';
 import { MfaCodeDto, MfaSetupConfirmDto, MfaSetupStartDto, MfaVerifyDto } from './mfa.dto';
@@ -30,6 +32,7 @@ export class MfaController {
     private readonly mfa: MfaService,
     private readonly auth: AuthService,
     private readonly prisma: PrismaService,
+    @Optional() private readonly sessions?: SessionsService,
   ) { }
 
   // ---- login completion (uses the short-lived mfaToken, no bearer token) ----
@@ -45,6 +48,7 @@ export class MfaController {
       ...m,
       deviceId: dto.deviceId || m.deviceId,
     });
+    await bindSessionToDevice(this.sessions, req, res, m.clientType, session);
     return deliverSession(session, m.clientType, res);
   }
 
@@ -67,6 +71,7 @@ export class MfaController {
       ...m,
       deviceId: dto.deviceId || m.deviceId,
     });
+    await bindSessionToDevice(this.sessions, req, res, m.clientType, session);
     return { ...deliverSession(session, m.clientType, res), recoveryCodes };
   }
 

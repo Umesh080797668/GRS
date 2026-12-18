@@ -4,6 +4,7 @@ import '../config/api_endpoint_resolver.dart';
 import '../config/env.dart';
 import 'auth_provider.dart';
 import 'database_provider.dart';
+import '../services/device_descriptor.dart';
 
 export '../config/api_endpoint_resolver.dart';
 export '../config/env.dart';
@@ -33,6 +34,12 @@ final Provider<GrsApiClient> apiClientProvider = Provider<GrsApiClient>((ref) {
       await ref.read(authProvider.notifier).handleSessionInvalidated(error);
     },
   );
+
+  // Describe this phone to the server (shown in Settings > Signed-in devices)
+  DeviceDescriptor.userAgent(
+    AppEnv.appVersion,
+  ).then(client.setUserAgent).catchError((_) {});
+  DeviceDescriptor.installId().then(client.setInstallId).catchError((_) {});
 
   // Restore tokens from storage immediately to prevent unauthenticated requests
   storage

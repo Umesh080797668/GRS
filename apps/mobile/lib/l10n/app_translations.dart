@@ -883,6 +883,21 @@ class AppTranslations {
     "sdaXPending": "Waiting to sync",
     "sdaXSync": "Sync now",
     "sdaXOffline": "Not available offline yet. Connect once to download.",
+    "signedInDevicesTitle": "Signed-in devices",
+    "signedInDevicesIntro": "Devices where your account is signed in. Sign out any you do not recognise.",
+    "thisDevice": "This device",
+    "deviceSignedIn": "Signed in",
+    "deviceLastActive": "Last active",
+    "deviceIpAddress": "IP address",
+    "deviceAppVersion": "App version",
+    "deviceMobileApp": "Mobile app",
+    "deviceWebBrowser": "Web browser",
+    "signOutDevice": "Sign out",
+    "signOutOtherDevices": "Sign out other devices",
+    "signOutDeviceConfirm": "Sign this device out of your account?",
+    "signOutOtherDevicesConfirm": "Sign out every device except this one?",
+    "noDevicesFound": "No signed-in devices found.",
+    "devicesLoadError": "Could not load your devices. Check your connection and try again.",
   };
 
   static const Map<String, String> si = {
@@ -1783,6 +1798,21 @@ class AppTranslations {
     "sdaXPending": "සමමුහුර්ත වීමට බලා සිටී",
     "sdaXSync": "දැන් සමමුහුර්ත කරන්න",
     "sdaXOffline": "තවම නොබැඳිව නොමැත. බාගත කිරීමට වරක් සම්බන්ධ වන්න.",
+    "signedInDevicesTitle": "පිවිස ඇති උපාංග",
+    "signedInDevicesIntro": "ඔබගේ ගිණුම පිවිස ඇති උපාංග. ඔබ හඳුනන්නේ නැති ඒවා ඉවත් කරන්න.",
+    "thisDevice": "මෙම උපාංගය",
+    "deviceSignedIn": "ඇතුල් වූ වේලාව",
+    "deviceLastActive": "අවසන් ක්‍රියාකාරකම",
+    "deviceIpAddress": "IP ලිපිනය",
+    "deviceAppVersion": "යෙදුම් අනුවාදය",
+    "deviceMobileApp": "ජංගම යෙදුම",
+    "deviceWebBrowser": "වෙබ් බ්‍රවුසරය",
+    "signOutDevice": "ඉවත් වන්න",
+    "signOutOtherDevices": "අනෙක් උපාංග වලින් ඉවත් කරන්න",
+    "signOutDeviceConfirm": "මෙම උපාංගය ඔබගේ ගිණුමෙන් ඉවත් කරන්නද?",
+    "signOutOtherDevicesConfirm": "මෙම උපාංගය හැර අනෙක් සියලු උපාංග ඉවත් කරන්නද?",
+    "noDevicesFound": "පිවිස ඇති උපාංග හමු නොවීය.",
+    "devicesLoadError": "ඔබගේ උපාංග පූරණය කළ නොහැකි විය. සම්බන්ධතාව පරීක්ෂා කර නැවත උත්සාහ කරන්න.",
   };
 
   static const Map<String, String> ta = {
@@ -2713,6 +2743,21 @@ class AppTranslations {
     "sdaXSync": "இப்போது ஒத்திசைக்கவும்",
     "sdaXOffline":
         "இன்னும் இணையமின்றிக் கிடைக்காது. பதிவிறக்க ஒருமுறை இணைக்கவும்.",
+    "signedInDevicesTitle": "உள்நுழைந்த சாதனங்கள்",
+    "signedInDevicesIntro": "உங்கள் கணக்கு உள்நுழைந்துள்ள சாதனங்கள். அடையாளம் தெரியாதவற்றை வெளியேற்றவும்.",
+    "thisDevice": "இந்தச் சாதனம்",
+    "deviceSignedIn": "உள்நுழைந்தது",
+    "deviceLastActive": "கடைசியாகச் செயல்பட்டது",
+    "deviceIpAddress": "IP முகவரி",
+    "deviceAppVersion": "செயலி பதிப்பு",
+    "deviceMobileApp": "மொபைல் செயலி",
+    "deviceWebBrowser": "இணைய உலாவி",
+    "signOutDevice": "வெளியேறு",
+    "signOutOtherDevices": "பிற சாதனங்களை வெளியேற்று",
+    "signOutDeviceConfirm": "இந்தச் சாதனத்தை உங்கள் கணக்கிலிருந்து வெளியேற்றவா?",
+    "signOutOtherDevicesConfirm": "இதைத் தவிர அனைத்துச் சாதனங்களையும் வெளியேற்றவா?",
+    "noDevicesFound": "உள்நுழைந்த சாதனங்கள் எதுவும் இல்லை.",
+    "devicesLoadError": "சாதனங்களை ஏற்ற முடியவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.",
   };
 
   static Map<String, String> get(String lang) {

@@ -36,6 +36,7 @@ import { normalizeClientType } from './session-activity.service';
 import type { ScopeContext } from '../common/scope/scope.types';
 import * as crypto from 'crypto';
 import { SessionsService } from './sessions.service';
+import { bindSessionToDevice } from './device-binding';
 import {
   assertCookieRequestOrigin,
   clearRefreshCookie,
@@ -115,6 +116,7 @@ export class AuthController {
       clientType,
       this.userAgentOf(req),
     );
+    await bindSessionToDevice(this.sessionsService, req, res, clientType, result);
     return deliverSession(result, clientType, res);
   }
 
@@ -139,6 +141,7 @@ export class AuthController {
       deviceId,
       this.ctxOf(req),
     );
+    await bindSessionToDevice(this.sessionsService, req, res, clientType, result);
     return deliverSession(result, clientType, res);
   }
 
@@ -192,19 +195,27 @@ export class AuthController {
     return { success: true };
   }
 
+  /**
+   * Family of the caller's own refresh token. The web app sends it as a cookie;
+   * the mobile app has no cookie jar and presents it in X-Refresh-Token.
+   */
+  private async currentFamily(req?: any): Promise<string | undefined> {
+    if (!this.sessionsService) return undefined;
+    const header = req?.headers?.['x-refresh-token'];
+    const raw = readCookie(req, refreshCookieName()) || (typeof header === 'string' ? header : undefined);
+    if (!raw) return undefined;
+    return this.sessionsService.familyOfToken(crypto.createHash('sha256').update(raw).digest('hex'));
+  }
+
   @Get('sessions')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'List signed-in devices (refresh-token families)' })
+  @ApiOperation({ summary: 'List signed-in devices with device details (refresh-token families)' })
   async listSessions(@CurrentUser() user: ScopeContext, @Req() req?: any) {
-    const raw = readCookie(req, refreshCookieName());
-    const current =
-      raw && this.sessionsService
-        ? await this.sessionsService.familyOfToken(
-          crypto.createHash('sha256').update(raw).digest('hex'),
-        )
-        : undefined;
-    return { sessions: await this.sessionsService!.list(user.userId, current) };
+    const current = await this.currentFamily(req);
+    const devices = await this.sessionsService!.list(user.userId, current);
+    // `sessions` kept for older clients; `devices` is the same list.
+    return { sessions: devices, devices };
   }
 
   @Delete('sessions/:id')
@@ -223,13 +234,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Sign out every device except this one' })
   async revokeOtherSessions(@CurrentUser() user: ScopeContext, @Req() req?: any) {
-    const raw = readCookie(req, refreshCookieName());
-    const keep =
-      raw && this.sessionsService
-        ? await this.sessionsService.familyOfToken(
-          crypto.createHash('sha256').update(raw).digest('hex'),
-        )
-        : undefined;
+    const keep = await this.currentFamily(req);
     return { revoked: await this.sessionsService!.revokeOthers(user.userId, keep) };
   }
 
@@ -252,6 +257,7 @@ export class AuthController {
       dto.deviceId = deviceId;
     }
     const session = await this.authService.switchArea(user.userId, dto, clientType);
+    await bindSessionToDevice(this.sessionsService, req, res, clientType, session);
     return deliverSession(session, clientType, res);
   }
 
