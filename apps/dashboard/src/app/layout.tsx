@@ -21,9 +21,9 @@ export const metadata: Metadata = {
 };
 
 const isProd = process.env.NODE_ENV === "production";
-const apiOrigin =
-  process.env.NEXT_PUBLIC_API_BASE_URL ||
-  (isProd ? "http://localhost:3000" : "http://localhost:3000");
+const configuredApiOrigin = (process.env.NEXT_PUBLIC_API_BASE_URL || "").trim();
+// Production with the variable unset = same-origin API (proxied by the Worker): 'self' covers it.
+const apiOrigin = configuredApiOrigin || (isProd ? "" : "http://localhost:3000");
 
 // In development, Next.js HMR requires 'unsafe-inline' and 'unsafe-eval'.
 // In production, postbuild generation computes sha256 hashes for all static scripts,

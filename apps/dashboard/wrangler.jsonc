@@ -1,9 +1,19 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "grs",
+  "main": "worker/index.mjs",
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./out",
-    "not_found_handling": "single-page-application"
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // Only API calls run the Worker first; static pages are still served directly.
+    "run_worker_first": [
+      "/v1/*"
+    ]
+  },
+  "vars": {
+    // Real API host that /v1/* is proxied to (no trailing slash).
+    "API_ORIGIN": "https://grs-umber-eight.vercel.app"
   }
 }

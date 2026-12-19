@@ -223,11 +223,18 @@ export class ApiClient {
   private inMemoryAccessToken: string | null = null;
 
   constructor() {
+    // In production builds, NEXT_PUBLIC_API_BASE_URL unset (or empty) means "same origin":
+    // the dashboard host proxies /v1/* to the API (see worker/index.mjs). That keeps the
+    // HttpOnly SameSite=Strict refresh cookie first-party, which is what lets a page reload
+    // resume the session. Set the variable only if the API really is on another host.
+    const configured = (process.env.NEXT_PUBLIC_API_BASE_URL || '').trim();
     this.baseUrl =
-      process.env.NEXT_PUBLIC_API_BASE_URL ||
-      (typeof window !== 'undefined' && window.location.hostname === 'localhost'
-        ? 'http://localhost:3000'
-        : DEFAULT_API_URL);
+      configured ||
+      (process.env.NODE_ENV === 'production'
+        ? ''
+        : typeof window !== 'undefined' && window.location.hostname === 'localhost'
+          ? 'http://localhost:3000'
+          : DEFAULT_API_URL);
   }
 
   public getToken(): string | null {

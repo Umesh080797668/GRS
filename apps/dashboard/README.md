@@ -31,7 +31,7 @@ Configure the following in the Cloudflare Pages **Settings → Environment varia
 
 | Variable | Recommended Production Value | Description |
 |---|---|---|
-| **`NEXT_PUBLIC_API_BASE_URL`** | `https://grs-umber-eight.vercel.app` | NestJS REST API endpoint |
+| **`NEXT_PUBLIC_API_BASE_URL`** | *(do not set; delete it if present)* | Leave UNSET so the dashboard calls the API same-origin through the Worker proxy (`worker/index.mjs`, `API_ORIGIN` in `wrangler.jsonc`). A different-site API makes the `SameSite=Strict` refresh cookie unusable and signs users out on every page reload. |
 | **`NODE_VERSION`** | `20.18.0` (or `22.x`) | Node runtime for build step |
 
 ### 3. Client Routing & SPA Deep-Linking
