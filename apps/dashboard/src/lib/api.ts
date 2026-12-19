@@ -45,6 +45,55 @@ export interface SessionTokens {
   };
 }
 
+export type AuditSource = 'action' | 'read' | 'account' | 'client' | 'security' | 'session';
+
+export interface AuditFeedParams {
+  actorId?: string;
+  sources?: AuditSource[];
+  from?: string;
+  to?: string;
+  q?: string;
+  outcome?: 'success' | 'failure';
+  cursor?: string;
+  limit?: number;
+}
+
+export interface AuditFeedItem {
+  id: string;
+  at: string;
+  source: AuditSource;
+  actor: { id: string; userCode: string | null; fullName: string | null; role: string | null } | null;
+  action: string;
+  entity: string | null;
+  entityId: string | null;
+  outcome: 'success' | 'failure';
+  ip: string | null;
+  detail: Record<string, unknown> | null;
+}
+
+export interface AuditFeedPage {
+  items: AuditFeedItem[];
+  nextCursor: string | null;
+  window: { from: string; to: string };
+}
+
+export interface AuditActor {
+  id: string;
+  userCode: string;
+  fullName: string;
+  role: string;
+  isActive: boolean;
+  lastActiveAt: string | null;
+}
+
+export interface AuditActorSummary {
+  profile: AuditActor & { lastLoginAt: string | null };
+  days: number;
+  counts: Record<AuditSource, number>;
+  topRoutes: Array<{ method: string; route: string; count: number }>;
+  lastActionAt: string | null;
+}
+
 export class ApiError extends Error {
   public readonly status: number;
   public readonly code?: string;
@@ -863,6 +912,30 @@ export class ApiClient {
     return this.request<AccountActivityDetailResponse>(
       `/v1/accounts/${profileId}/activity`,
     );
+  }
+
+  // --- SUPER ADMIN AUDIT TRAIL ---
+
+  async getAuditActions(params?: AuditFeedParams): Promise<AuditFeedPage> {
+    const search = new URLSearchParams();
+    if (params?.actorId) search.set('actorId', params.actorId);
+    if (params?.sources?.length) search.set('sources', params.sources.join(','));
+    if (params?.from) search.set('from', params.from);
+    if (params?.to) search.set('to', params.to);
+    if (params?.q) search.set('q', params.q);
+    if (params?.outcome) search.set('outcome', params.outcome);
+    if (params?.cursor) search.set('cursor', params.cursor);
+    if (params?.limit) search.set('limit', String(params.limit));
+    const qs = search.toString();
+    return this.request<AuditFeedPage>(`/v1/admin/audit/actions${qs ? `?${qs}` : ''}`);
+  }
+
+  async searchAuditActors(q: string): Promise<AuditActor[]> {
+    return this.request<AuditActor[]>(`/v1/admin/audit/actors?q=${encodeURIComponent(q)}`);
+  }
+
+  async getAuditActorSummary(id: string, days = 30): Promise<AuditActorSummary> {
+    return this.request<AuditActorSummary>(`/v1/admin/audit/actors/${id}/summary?days=${days}`);
   }
 
   // --- GEOGRAPHIC HIERARCHY & TEAMS (M5.3) ---

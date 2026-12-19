@@ -27,6 +27,7 @@ import {
   CalendarClock,
   Database,
   ShieldCheck,
+  ScrollText,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -154,6 +155,12 @@ export function Shell({ children, activePath }: ShellProps) {
       key: 'nav.activity',
       href: '/activity',
       icon: <Radio size={18} />,
+      roles: ['super_admin'],
+    },
+    {
+      key: 'nav.audit',
+      href: '/audit',
+      icon: <ScrollText size={18} />,
       roles: ['super_admin'],
     },
     {

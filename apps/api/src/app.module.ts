@@ -30,6 +30,7 @@ import { MetricsController } from './common/observability/metrics.controller';
 import { IdempotencyInterceptor } from './common/idempotency/idempotency.interceptor';
 import { CacheModule } from './common/cache/cache.module';
 import { CacheAdminModule } from './common/cache/cache.controller';
+import { AuditModule } from './audit/audit.module';
 
 @Module({
   imports: [
@@ -40,6 +41,7 @@ import { CacheAdminModule } from './common/cache/cache.controller';
     PrismaModule,
     CacheModule,
     CacheAdminModule,
+    AuditModule,
     SecurityModule,
     PrivacyModule,
     ScopeModule,
