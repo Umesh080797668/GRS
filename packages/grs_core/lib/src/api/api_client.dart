@@ -671,11 +671,20 @@ class GrsApiClient {
   }
 
   /// GET /v1/releases/latest
-  Future<AppReleaseModel> getLatestRelease({String? currentVersion}) async {
-    final query = currentVersion != null
-        ? '?current_version=$currentVersion'
-        : '';
-    final uri = Uri.parse('$baseUrl/v1/releases/latest$query');
+  ///
+  /// [flavor] selects which app's release to return (full, sda, dc, cdc, team).
+  /// Omitted = the original all-in-one app.
+  Future<AppReleaseModel> getLatestRelease({
+    String? currentVersion,
+    String? flavor,
+  }) async {
+    final params = <String, String>{
+      'current_version': ?currentVersion,
+      if (flavor != null && flavor.isNotEmpty) 'flavor': flavor,
+    };
+    final uri = Uri.parse(
+      '$baseUrl/v1/releases/latest',
+    ).replace(queryParameters: params.isEmpty ? null : params);
     final response = await _client.get(
       uri,
       headers: _headers(authenticated: false),

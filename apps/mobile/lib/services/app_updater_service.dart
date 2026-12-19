@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'dart:io';
+
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:grs_core/grs_core.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
+
+import '../config/app_flavor.dart';
 import '../config/env.dart';
 
 /// Progress callback for APK download:
@@ -84,7 +87,12 @@ class AppUpdaterService {
       return _cachedRelease!;
     }
 
-    final release = await _apiClient.getLatestRelease(currentVersion: version);
+    // Each flavor is a different Android package, so it must only ever be
+    // offered (and install) its own APK.
+    final release = await _apiClient.getLatestRelease(
+      currentVersion: version,
+      flavor: AppFlavor.current.id,
+    );
     _cachedRelease = release;
     _cacheExpiry = DateTime.now().add(_cacheDuration);
     return release;

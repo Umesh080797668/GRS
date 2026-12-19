@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../config/app_flavor.dart';
 import '../providers/auth_provider.dart';
 import '../providers/permission_provider.dart';
 import '../providers/config_provider.dart';
@@ -125,7 +126,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
 
       if (status == AuthStatus.authenticated && isAuthRoute) {
-        return '/home';
+        return AppFlavor.homeRoute;
       }
 
       // SDA and DC accounts only get the four data-entry forms.
@@ -196,102 +197,115 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/version-gate',
         builder: (context, state) => const VersionGateScreen(),
       ),
-      GoRoute(path: '/sda', builder: (context, state) => const SdaHomeScreen()),
-      GoRoute(path: '/home', builder: (context, state) => const HomeScreen()),
-      GoRoute(
-        path: '/house/:id',
-        pageBuilder: (context, state) => CustomTransitionPage(
-          key: state.pageKey,
-          child: HouseDetailScreen(houseId: state.pathParameters['id']!),
-          transitionsBuilder: (context, animation, secondaryAnimation, child) {
-            return FadeTransition(
-              opacity: CurvedAnimation(
-                parent: animation,
-                curve: Curves.easeOutCubic,
-              ),
-              child: SlideTransition(
-                position:
-                    Tween<Offset>(
-                      begin: const Offset(0.04, 0),
-                      end: Offset.zero,
-                    ).animate(
-                      CurvedAnimation(
-                        parent: animation,
-                        curve: Curves.easeOutCubic,
-                      ),
+      // Screens a flavor never shows are excluded at compile time (see
+      // AppFlavor.includes*), so they are also dropped from that flavor's APK.
+      if (AppFlavor.includesSdaScreens)
+        GoRoute(
+          path: '/sda',
+          builder: (context, state) => const SdaHomeScreen(),
+        ),
+      if (AppFlavor.includesFieldScreens) ...[
+        GoRoute(path: '/home', builder: (context, state) => const HomeScreen()),
+        GoRoute(
+          path: '/house/:id',
+          pageBuilder: (context, state) => CustomTransitionPage(
+            key: state.pageKey,
+            child: HouseDetailScreen(houseId: state.pathParameters['id']!),
+            transitionsBuilder:
+                (context, animation, secondaryAnimation, child) {
+                  return FadeTransition(
+                    opacity: CurvedAnimation(
+                      parent: animation,
+                      curve: Curves.easeOutCubic,
                     ),
-                child: child,
-              ),
-            );
+                    child: SlideTransition(
+                      position:
+                          Tween<Offset>(
+                            begin: const Offset(0.04, 0),
+                            end: Offset.zero,
+                          ).animate(
+                            CurvedAnimation(
+                              parent: animation,
+                              curve: Curves.easeOutCubic,
+                            ),
+                          ),
+                      child: child,
+                    ),
+                  );
+                },
+          ),
+        ),
+      ],
+      if (AppFlavor.includesCdcScreens) ...[
+        GoRoute(
+          path: '/houses/new',
+          builder: (context, state) => const AddHouseScreen(),
+        ),
+        GoRoute(
+          path: '/gn-setup',
+          builder: (context, state) => const GnSetupScreen(),
+        ),
+        GoRoute(
+          path: '/choose-houses',
+          builder: (context, state) => const ChooseHousesScreen(),
+        ),
+        GoRoute(
+          path: '/team-members',
+          builder: (context, state) => const TeamMembersScreen(),
+        ),
+        GoRoute(
+          path: '/team-progress',
+          builder: (context, state) => const TeamProgressScreen(),
+        ),
+        GoRoute(
+          path: '/team-records',
+          builder: (context, state) => const TeamRecordsScreen(),
+        ),
+        GoRoute(
+          path: '/team-duplicates',
+          builder: (context, state) => const TeamDuplicatesScreen(),
+        ),
+      ],
+      if (AppFlavor.includesFieldScreens) ...[
+        GoRoute(
+          path: '/houses/:id',
+          builder: (context, state) {
+            final houseId = state.pathParameters['id']!;
+            return HouseDetailScreen(houseId: houseId);
           },
         ),
-      ),
-      GoRoute(
-        path: '/houses/new',
-        builder: (context, state) => const AddHouseScreen(),
-      ),
-      GoRoute(
-        path: '/gn-setup',
-        builder: (context, state) => const GnSetupScreen(),
-      ),
-      GoRoute(
-        path: '/choose-houses',
-        builder: (context, state) => const ChooseHousesScreen(),
-      ),
-      GoRoute(
-        path: '/team-members',
-        builder: (context, state) => const TeamMembersScreen(),
-      ),
-      GoRoute(
-        path: '/team-progress',
-        builder: (context, state) => const TeamProgressScreen(),
-      ),
-      GoRoute(
-        path: '/team-records',
-        builder: (context, state) => const TeamRecordsScreen(),
-      ),
-      GoRoute(
-        path: '/team-duplicates',
-        builder: (context, state) => const TeamDuplicatesScreen(),
-      ),
-      GoRoute(
-        path: '/houses/:id',
-        builder: (context, state) {
-          final houseId = state.pathParameters['id']!;
-          return HouseDetailScreen(houseId: houseId);
-        },
-      ),
-      GoRoute(
-        path: '/client/consent',
-        builder: (context, state) => const ConsentScreen(houseId: 'house_0'),
-      ),
-      GoRoute(
-        path: '/houses/:id/consent',
-        builder: (context, state) {
-          final houseId = state.pathParameters['id']!;
-          return ConsentScreen(houseId: houseId);
-        },
-      ),
-      GoRoute(
-        path: '/houses/:id/client/new',
-        builder: (context, state) {
-          final houseId = state.pathParameters['id']!;
-          final consent = state.uri.queryParameters['consent'] == 'true';
-          return ClientFormScreen(houseId: houseId, consentGiven: consent);
-        },
-      ),
-      GoRoute(
-        path: '/houses/:id/client/:clientId',
-        builder: (context, state) {
-          final houseId = state.pathParameters['id']!;
-          final clientId = state.pathParameters['clientId']!;
-          return ClientFormScreen(houseId: houseId, clientId: clientId);
-        },
-      ),
-      GoRoute(
-        path: '/my-records',
-        builder: (context, state) => const MyRecordsScreen(),
-      ),
+        GoRoute(
+          path: '/client/consent',
+          builder: (context, state) => const ConsentScreen(houseId: 'house_0'),
+        ),
+        GoRoute(
+          path: '/houses/:id/consent',
+          builder: (context, state) {
+            final houseId = state.pathParameters['id']!;
+            return ConsentScreen(houseId: houseId);
+          },
+        ),
+        GoRoute(
+          path: '/houses/:id/client/new',
+          builder: (context, state) {
+            final houseId = state.pathParameters['id']!;
+            final consent = state.uri.queryParameters['consent'] == 'true';
+            return ClientFormScreen(houseId: houseId, consentGiven: consent);
+          },
+        ),
+        GoRoute(
+          path: '/houses/:id/client/:clientId',
+          builder: (context, state) {
+            final houseId = state.pathParameters['id']!;
+            final clientId = state.pathParameters['clientId']!;
+            return ClientFormScreen(houseId: houseId, clientId: clientId);
+          },
+        ),
+        GoRoute(
+          path: '/my-records',
+          builder: (context, state) => const MyRecordsScreen(),
+        ),
+      ],
       GoRoute(
         path: '/settings',
         builder: (context, state) => const SettingsScreen(),

@@ -215,7 +215,22 @@ jobs:
         if: env.SKIP_RELEASE != 'true'
         run: |
           cd apps/mobile
-          flutter build apk --release --build-name="${VERSION}" --build-number="${BUILD_NUMBER}" --dart-define=APP_VERSION="${VERSION}"
+          # "full" = the original all-in-one app; sda/dc/cdc/team = one app per level.
+          for FLAVOR in full sda dc cdc team; do
+            echo "::group::Build ${FLAVOR}"
+            flutter build apk --release --flavor "${FLAVOR}" \
+              --build-name="${VERSION}" --build-number="${BUILD_NUMBER}" \
+              --dart-define=APP_VERSION="${VERSION}" --dart-define=FLAVOR="${FLAVOR}"
+            echo "::endgroup::"
+          done
+
+          # Stable asset names. The all-in-one app keeps its historical name.
+          OUT=build/app/outputs/flutter-apk
+          mkdir -p ../../release-assets
+          cp "${OUT}/app-full-release.apk" ../../release-assets/app-release.apk
+          for FLAVOR in sda dc cdc team; do
+            cp "${OUT}/app-${FLAVOR}-release.apk" "../../release-assets/grs-${FLAVOR}.apk"
+          done
 
       - name: Cleanup Signing Credentials
         if: always()
@@ -243,34 +258,50 @@ jobs:
           INPUT_MANDATORY: ${{ github.event.inputs.mandatory }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
-          APK_PATH="apps/mobile/build/app/outputs/flutter-apk/app-release.apk"
-          SHA256=$(sha256sum "$APK_PATH" | awk '{print $1}')
-          FILE_SIZE=$(wc -c < "$APK_PATH")
-          
+          cd release-assets
+          sha256sum app-release.apk grs-sda.apk grs-dc.apk grs-cdc.apk grs-team.apk > ../checksum.txt
+          cd ..
+          SHA256=$(awk '$2=="app-release.apk"{print $1}' checksum.txt)
+          FILE_SIZE=$(wc -c < release-assets/app-release.apk)
+
           echo "SHA256=${SHA256}" >> $GITHUB_ENV
           echo "FILE_SIZE=${FILE_SIZE}" >> $GITHUB_ENV
-          echo "${SHA256}  app-release.apk" > checksum.txt
 
           MIN_SUPP="${INPUT_MIN_SUPPORTED_VERSION:-1.0.0}"
           MANDATORY="${INPUT_MANDATORY:-false}"
+          export VERSION BUILD_NUMBER MIN_SUPP MANDATORY TAG GITHUB_REPOSITORY
 
-          # Clean multiline notes for JSON escaping
-          JSON_NOTES=$(python3 -c "import json, os; print(json.dumps(os.environ.get('RELEASE_NOTES', 'Automated release build.')))")
-
-          cat <<EOF > manifest.json
-          {
-            "version": "${VERSION}",
-            "buildNumber": ${BUILD_NUMBER},
-            "minSupportedVersion": "${MIN_SUPP}",
-            "apkUrl": "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/app-release.apk",
-            "sha256": "${SHA256}",
-            "checksum": "${SHA256}",
-            "fileSize": ${FILE_SIZE},
-            "releaseNotes": ${JSON_NOTES},
-            "releasedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
-            "mandatory": ${MANDATORY}
+          # Manifest: top-level fields describe the all-in-one app (backwards
+          # compatible); "flavors" carries the per-level apps.
+          python3 - <<'PY'
+          import json, os, hashlib, datetime
+          repo, tag = os.environ["GITHUB_REPOSITORY"], os.environ["TAG"]
+          def info(path):
+              data = open(path, "rb").read()
+              return hashlib.sha256(data).hexdigest(), len(data)
+          sha, size = info("release-assets/app-release.apk")
+          manifest = {
+              "version": os.environ["VERSION"],
+              "buildNumber": int(os.environ["BUILD_NUMBER"]),
+              "minSupportedVersion": os.environ["MIN_SUPP"],
+              "apkUrl": f"https://github.com/{repo}/releases/download/{tag}/app-release.apk",
+              "sha256": sha,
+              "checksum": sha,
+              "fileSize": size,
+              "releaseNotes": os.environ.get("RELEASE_NOTES", "Automated release build."),
+              "releasedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "mandatory": os.environ["MANDATORY"] == "true",
+              "flavors": {},
           }
-          EOF
+          for f in ("sda", "dc", "cdc", "team"):
+              fsha, fsize = info(f"release-assets/grs-{f}.apk")
+              manifest["flavors"][f] = {
+                  "apkUrl": f"https://github.com/{repo}/releases/download/{tag}/grs-{f}.apk",
+                  "sha256": fsha,
+                  "fileSize": fsize,
+              }
+          json.dump(manifest, open("manifest.json", "w"), indent=2)
+          PY
 
           echo "Generated manifest.json:"
           cat manifest.json
@@ -279,7 +310,7 @@ jobs:
         if: env.SKIP_RELEASE != 'true'
         uses: actions/attest-build-provenance@520d128f165991a6c774bcb264f323e3d70747f4 # v2.2.0
         with:
-          subject-path: apps/mobile/build/app/outputs/flutter-apk/app-release.apk
+          subject-path: release-assets/*.apk
 
       - name: Create GitHub Release & Upload Assets
         if: env.SKIP_RELEASE != 'true'
@@ -297,12 +328,17 @@ jobs:
             ${{ env.RELEASE_NOTES }}
             
             ### Artifact Verification
-            - **Binary:** `app-release.apk`
+            - **Binaries:** `app-release.apk` (all-in-one), `grs-sda.apk`, `grs-dc.apk`, `grs-cdc.apk`, `grs-team.apk`
+            - **SHA-256 (all-in-one):** see `checksum.txt` for every APK
             - **SHA-256:** `${{ env.SHA256 }}`
             - **Size:** `${{ env.FILE_SIZE }} bytes`
             - **Minimum Supported Version:** `${{ env.MIN_SUPP }}`
           files: |
-            apps/mobile/build/app/outputs/flutter-apk/app-release.apk
+            release-assets/app-release.apk
+            release-assets/grs-sda.apk
+            release-assets/grs-dc.apk
+            release-assets/grs-cdc.apk
+            release-assets/grs-team.apk
             manifest.json
             checksum.txt
 
@@ -316,7 +352,14 @@ jobs:
             echo "BACKEND_URL not configured; skipping backend release notification."
             exit 0
           fi
-          curl -fsS -X POST "${BACKEND_URL%/}/v1/releases" \
-            -H "Content-Type: application/json" \
-            -H "X-Release-Secret: ${RELEASE_SECRET}" \
-            -d @manifest.json || echo "Backend release sync skipped or failed"
+          # One release record per flavor. The all-in-one app first (flavor omitted).
+          post() {
+            curl -fsS -X POST "${BACKEND_URL%/}/v1/releases" \
+              -H "Content-Type: application/json" \
+              -H "X-Release-Secret: ${RELEASE_SECRET}" \
+              -d "$1" || echo "Backend release sync skipped or failed"
+          }
+          post "$(jq 'del(.flavors)' manifest.json)"
+          for FLAVOR in sda dc cdc team; do
+            post "$(jq --arg f "$FLAVOR" 'del(.flavors) + .flavors[$f] + {flavor: $f, checksum: .flavors[$f].sha256}' manifest.json)"
+          done

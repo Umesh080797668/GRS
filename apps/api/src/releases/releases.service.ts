@@ -6,17 +6,27 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ReleaseManifest } from './release-manifest.interface';
+import {
+  DEFAULT_FLAVOR,
+  RELEASE_FLAVORS,
+  ReleaseFlavor,
+  flavorApkAssetName,
+  normalizeFlavor,
+} from './release-flavor';
 
 export type LatestReleaseResponse = ReleaseManifest;
 
 @Injectable()
 export class ReleasesService {
   private readonly logger = new Logger(ReleasesService.name);
-  private cachedLatestRelease: ReleaseManifest | null = null;
-  private cacheExpiry: number = 0;
+  // Latest release per app flavor, so one flavor's release never serves another.
+  private readonly latestCache = new Map<
+    ReleaseFlavor,
+    { manifest: ReleaseManifest; expiry: number }
+  >();
   private readonly CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes cache
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   /**
    * Compares two semantic version strings (e.g. "1.1.0" vs "1.0.0").
@@ -49,9 +59,34 @@ export class ReleasesService {
     return 0;
   }
 
+  private getCached(flavor: ReleaseFlavor): ReleaseManifest | null {
+    const hit = this.latestCache.get(flavor);
+    return hit && Date.now() < hit.expiry ? hit.manifest : null;
+  }
+
+  private setCached(flavor: ReleaseFlavor, manifest: ReleaseManifest) {
+    this.latestCache.set(flavor, {
+      manifest,
+      expiry: Date.now() + this.CACHE_TTL_MS,
+    });
+  }
+
+  /** The shared local download endpoint serves the requested flavor's APK. */
+  private withFlavorDownloadUrl(
+    apkUrl: string,
+    flavor: ReleaseFlavor,
+  ): string {
+    if (flavor !== DEFAULT_FLAVOR && apkUrl === '/v1/releases/download') {
+      return `/v1/releases/download?flavor=${flavor}`;
+    }
+    return apkUrl;
+  }
+
   /**
    * Syncs the latest published release directly from GitHub Releases API.
-   * If a release exists on GitHub, it automatically upserts it into the Prisma database.
+   * Upserts one row per flavor whose APK asset is attached to the release
+   * (app-release.apk = full, grs-<flavor>.apk = per-level apps) and returns the
+   * "full" manifest, which is what older clients and callers expect.
    */
   async syncFromGitHub(): Promise<ReleaseManifest | null> {
     const repo = process.env.GITHUB_REPO || process.env.GITHUB_REPOSITORY;
@@ -91,7 +126,9 @@ export class ReleasesService {
       const version = tag.replace(/^v/, '');
       const assets = Array.isArray(data.assets) ? data.assets : [];
 
-      let manifestData: Partial<ReleaseManifest> = {};
+      let manifestData: Partial<ReleaseManifest> & {
+        flavors?: Record<string, { sha256?: string; fileSize?: number }>;
+      } = {};
 
       // Check if manifest.json asset is attached
       const manifestAsset = assets.find((a: any) => a.name === 'manifest.json');
@@ -99,41 +136,29 @@ export class ReleasesService {
         try {
           const mRes = await fetch(manifestAsset.browser_download_url);
           if (mRes.ok) {
-            manifestData = (await mRes.json()) as Partial<ReleaseManifest>;
+            manifestData = (await mRes.json()) as typeof manifestData;
           }
         } catch (mErr) {
           this.logger.warn(`Failed to parse manifest.json asset: ${mErr}`);
         }
       }
 
-      // Check APK asset
-      const apkAsset = assets.find((a: any) =>
-        String(a.name || '').endsWith('.apk'),
-      );
-      const apkUrl =
-        manifestData.apkUrl ||
-        apkAsset?.browser_download_url ||
-        `https://github.com/${repo}/releases/download/${tag}/app-release.apk`;
-
-      // Check checksum from asset digest, checksum.txt, or body
-      let checksum = manifestData.checksum || manifestData.sha256 || '';
-      if (!checksum && apkAsset?.digest?.startsWith('sha256:')) {
-        checksum = apkAsset.digest.replace('sha256:', '');
-      }
-      if (!checksum) {
-        const checksumAsset = assets.find(
-          (a: any) => a.name === 'checksum.txt',
-        );
-        if (checksumAsset && checksumAsset.browser_download_url) {
-          try {
-            const cRes = await fetch(checksumAsset.browser_download_url);
-            if (cRes.ok) {
-              const text = await cRes.text();
-              const match = text.match(/[a-f0-9]{64}/i);
-              if (match) checksum = match[0];
+      // checksum.txt lines look like "<sha256>  <file name>"
+      const checksumsByFile = new Map<string, string>();
+      let firstChecksum = '';
+      const checksumAsset = assets.find((a: any) => a.name === 'checksum.txt');
+      if (checksumAsset && checksumAsset.browser_download_url) {
+        try {
+          const cRes = await fetch(checksumAsset.browser_download_url);
+          if (cRes.ok) {
+            for (const line of (await cRes.text()).split(/\r?\n/)) {
+              const m = line.match(/([a-f0-9]{64})\s+\*?(\S+)?/i);
+              if (!m) continue;
+              if (!firstChecksum) firstChecksum = m[1];
+              if (m[2]) checksumsByFile.set(m[2], m[1]);
             }
-          } catch (_) {}
-        }
+          }
+        } catch (_) { }
       }
 
       const releaseNotes =
@@ -146,89 +171,147 @@ export class ReleasesService {
         : data.published_at
           ? new Date(data.published_at)
           : new Date();
-      const fileSize = manifestData.fileSize || apkAsset?.size;
       const buildNumber = manifestData.buildNumber || 2;
       const mandatory = manifestData.mandatory ?? false;
 
-      const releaseManifest: ReleaseManifest = {
-        version,
-        buildNumber,
-        minSupportedVersion,
-        apkUrl,
-        sha256: checksum,
-        checksum,
-        fileSize,
-        releaseNotes,
-        releasedAt,
-        mandatory,
-      };
+      let fullManifest: ReleaseManifest | null = null;
 
-      // Upsert into Prisma DB for persistent caching
-      try {
-        await this.prisma.appRelease.upsert({
-          where: { version },
-          update: {
-            minSupportedVersion,
-            apkUrl,
-            checksum,
-            releaseNotes,
-            releasedAt,
-          },
-          create: {
-            version,
-            minSupportedVersion,
-            apkUrl,
-            checksum,
-            releaseNotes,
-            releasedAt,
-          },
-        });
-        this.logger.log(
-          `Successfully synced release v${version} into database.`,
-        );
-      } catch (dbErr) {
-        this.logger.warn(`Could not persist synced release to DB: ${dbErr}`);
+      for (const flavor of RELEASE_FLAVORS) {
+        const assetName = flavorApkAssetName(flavor);
+        const isFull = flavor === DEFAULT_FLAVOR;
+        let apkAsset = assets.find((a: any) => a.name === assetName);
+        if (!apkAsset && isFull) {
+          // Legacy releases: any .apk that is not a per-flavor build
+          apkAsset = assets.find(
+            (a: any) =>
+              String(a.name || '').endsWith('.apk') &&
+              !String(a.name).startsWith('grs-'),
+          );
+        }
+        // Only "full" has a fallback URL; per-level apps need a real asset.
+        if (!apkAsset && !isFull) continue;
+
+        const apkUrl =
+          (isFull ? manifestData.apkUrl : undefined) ||
+          apkAsset?.browser_download_url ||
+          `https://github.com/${repo}/releases/download/${tag}/${assetName}`;
+
+        let checksum = isFull
+          ? manifestData.checksum || manifestData.sha256 || ''
+          : manifestData.flavors?.[flavor]?.sha256 || '';
+        if (!checksum && apkAsset?.digest?.startsWith('sha256:')) {
+          checksum = apkAsset.digest.replace('sha256:', '');
+        }
+        if (!checksum) {
+          checksum =
+            checksumsByFile.get(assetName) ||
+            (isFull ? firstChecksum : '') ||
+            '';
+        }
+        // Never publish a release without a verified checksum.
+        if (!/^[a-f0-9]{64}$/i.test(checksum)) {
+          this.logger.warn(
+            `Skipping ${flavor} release v${version}: no SHA-256 checksum found.`,
+          );
+          continue;
+        }
+
+        const fileSize =
+          (isFull
+            ? manifestData.fileSize
+            : manifestData.flavors?.[flavor]?.fileSize) || apkAsset?.size;
+
+        const manifest: ReleaseManifest = {
+          version,
+          buildNumber,
+          minSupportedVersion,
+          apkUrl,
+          sha256: checksum,
+          checksum,
+          fileSize,
+          releaseNotes,
+          releasedAt,
+          mandatory,
+        };
+
+        try {
+          await this.prisma.appRelease.upsert({
+            where: { version_flavor: { version, flavor } },
+            update: {
+              minSupportedVersion,
+              apkUrl,
+              checksum,
+              releaseNotes,
+              releasedAt,
+            },
+            create: {
+              version,
+              flavor,
+              minSupportedVersion,
+              apkUrl,
+              checksum,
+              releaseNotes,
+              releasedAt,
+            },
+          });
+          this.logger.log(
+            `Synced ${flavor} release v${version} into database.`,
+          );
+        } catch (dbErr) {
+          this.logger.warn(
+            `Could not persist synced ${flavor} release to DB: ${dbErr}`,
+          );
+        }
+
+        this.setCached(flavor, manifest);
+        if (isFull) fullManifest = manifest;
       }
 
-      this.cachedLatestRelease = releaseManifest;
-      this.cacheExpiry = Date.now() + this.CACHE_TTL_MS;
-      return releaseManifest;
+      return fullManifest;
     } catch (err) {
       this.logger.warn(`GitHub Releases auto-sync error: ${err}`);
       return null;
     }
   }
 
+  private withUpdateInfo(
+    latest: ReleaseManifest,
+    currentVersion?: string,
+  ): ReleaseManifest {
+    if (!currentVersion) return latest;
+    const cmp = this.compareSemver(latest.version, currentVersion);
+    return {
+      ...latest,
+      isUpdateAvailable: cmp > 0,
+      isLatest: cmp <= 0,
+      currentVersion,
+      message:
+        cmp > 0
+          ? `Update v${latest.version} is available.`
+          : 'You are already up to date.',
+    };
+  }
+
   /**
-   * Retrieves the authoritative latest release manifest.
+   * Retrieves the authoritative latest release manifest for one app flavor
+   * (default "full", i.e. the original all-in-one app).
    * If [currentVersion] is supplied, evaluates if client is already up-to-date.
    */
-  async getLatestRelease(currentVersion?: string): Promise<ReleaseManifest> {
+  async getLatestRelease(
+    currentVersion?: string,
+    flavorInput?: string,
+  ): Promise<ReleaseManifest> {
+    const flavor = normalizeFlavor(flavorInput);
+
     // 1. Check in-memory cache first to avoid database or network pressure
-    if (this.cachedLatestRelease && Date.now() < this.cacheExpiry) {
-      if (currentVersion) {
-        const cmp = this.compareSemver(
-          this.cachedLatestRelease.version,
-          currentVersion,
-        );
-        return {
-          ...this.cachedLatestRelease,
-          isUpdateAvailable: cmp > 0,
-          isLatest: cmp <= 0,
-          message:
-            cmp > 0
-              ? `Update v${this.cachedLatestRelease.version} is available.`
-              : 'You are already up to date.',
-          currentVersion,
-        };
-      }
-      return this.cachedLatestRelease;
-    }
+    const cached = this.getCached(flavor);
+    if (cached) return this.withUpdateInfo(cached, currentVersion);
 
     // 2. Check if DB has a release
     let dbRelease: any = null;
     try {
       dbRelease = await this.prisma.appRelease.findFirst({
+        where: { flavor },
         orderBy: { releasedAt: 'desc' },
       });
     } catch (e) {
@@ -242,37 +325,27 @@ export class ReleasesService {
         version: dbRelease.version,
         buildNumber: 2,
         minSupportedVersion: dbRelease.minSupportedVersion,
-        apkUrl: dbRelease.apkUrl,
+        apkUrl: this.withFlavorDownloadUrl(dbRelease.apkUrl, flavor),
         sha256: dbRelease.checksum,
         checksum: dbRelease.checksum,
         releaseNotes: dbRelease.releaseNotes,
         releasedAt: dbRelease.releasedAt,
         mandatory: false,
       };
-      this.cachedLatestRelease = latestManifest;
-      this.cacheExpiry = Date.now() + this.CACHE_TTL_MS;
+      this.setCached(flavor, latestManifest);
     }
 
     // 3. Optional fallback to GitHub only when explicitly enabled and no DB release exists
     const shouldSyncGithub =
-      process.env.ENABLE_GITHUB_SYNC === 'true' &&
-      (!latestManifest || Date.now() > this.cacheExpiry);
+      process.env.ENABLE_GITHUB_SYNC === 'true' && !latestManifest;
 
     if (shouldSyncGithub) {
-      const ghRelease = await this.syncFromGitHub();
-      if (ghRelease) {
-        if (
-          !latestManifest ||
-          this.compareSemver(ghRelease.version, latestManifest.version) > 0
-        ) {
-          latestManifest = ghRelease;
-          this.cachedLatestRelease = latestManifest;
-          this.cacheExpiry = Date.now() + this.CACHE_TTL_MS;
-        }
-      }
+      await this.syncFromGitHub(); // fills the per-flavor cache
+      const ghRelease = this.getCached(flavor);
+      if (ghRelease) latestManifest = ghRelease;
     }
 
-    // 3. If still no release found anywhere:
+    // 4. If still no release found anywhere:
     if (!latestManifest) {
       if (currentVersion) {
         // If client reported its version, reassure client that it's up to date
@@ -299,30 +372,14 @@ export class ReleasesService {
       });
     }
 
-    // 4. If currentVersion is provided, compare versions
-    if (currentVersion) {
-      const cmp = this.compareSemver(latestManifest.version, currentVersion);
-      const isUpdateAvailable = cmp > 0;
-      const isLatest = cmp <= 0;
-      return {
-        ...latestManifest,
-        isUpdateAvailable,
-        isLatest,
-        currentVersion,
-        message: isLatest
-          ? 'You are already up to date.'
-          : `Update v${latestManifest.version} is available.`,
-      };
-    }
-
-    return latestManifest;
+    return this.withUpdateInfo(latestManifest, currentVersion);
   }
 
   /**
    * Dedicated update check comparing client version with latest release.
    */
-  async checkUpdate(currentVersion?: string) {
-    const release = await this.getLatestRelease(currentVersion);
+  async checkUpdate(currentVersion?: string, flavor?: string) {
+    const release = await this.getLatestRelease(currentVersion, flavor);
     const clientVer = currentVersion || release.version;
     const isUpdateAvailable =
       this.compareSemver(release.version, clientVer) > 0;
@@ -341,6 +398,7 @@ export class ReleasesService {
 
   async createRelease(data: {
     version: string;
+    flavor?: string;
     minSupportedVersion: string;
     apkUrl: string;
     checksum?: string;
@@ -350,6 +408,7 @@ export class ReleasesService {
     fileSize?: number;
     mandatory?: boolean;
   }): Promise<ReleaseManifest> {
+    const flavor = normalizeFlavor(data.flavor);
     const hash = (data.sha256 || data.checksum || '').trim().toLowerCase();
     if (!hash || !/^[a-f0-9]{64}$/i.test(hash)) {
       throw new BadRequestException({
@@ -375,13 +434,13 @@ export class ReleasesService {
       });
     }
 
-    // Invalidate cached release so the new release is served immediately
-    this.cachedLatestRelease = null;
-    this.cacheExpiry = 0;
+    // Invalidate this flavor's cached release so the new one is served immediately
+    this.latestCache.delete(flavor);
 
     const created = await this.prisma.appRelease.create({
       data: {
         version: data.version,
+        flavor,
         minSupportedVersion: data.minSupportedVersion,
         apkUrl: data.apkUrl,
         checksum: hash,
@@ -393,7 +452,7 @@ export class ReleasesService {
       version: created.version,
       buildNumber: data.buildNumber ?? 2,
       minSupportedVersion: created.minSupportedVersion,
-      apkUrl: created.apkUrl,
+      apkUrl: this.withFlavorDownloadUrl(created.apkUrl, flavor),
       sha256: created.checksum,
       checksum: created.checksum,
       fileSize: data.fileSize,

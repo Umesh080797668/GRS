@@ -1,9 +1,12 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:grs_core/grs_core.dart';
 import 'package:grs_ui/grs_ui.dart';
+
+import '../../config/app_flavor.dart';
 import '../../l10n/l10n.dart';
 import '../../providers/auth_provider.dart';
 
@@ -58,7 +61,7 @@ class _AddEmailScreenState extends ConsumerState<AddEmailScreen> {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go('/home');
+      context.go(AppFlavor.homeRoute);
     }
   }
 

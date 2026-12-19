@@ -586,13 +586,15 @@ model ExportJob {
 
 model AppRelease {
   id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  version             String   @unique @db.VarChar(20)
+  version             String   @db.VarChar(20)
+  flavor              String   @default("full") @db.VarChar(10)
   minSupportedVersion String   @map("min_supported_version") @db.VarChar(20)
   apkUrl              String   @map("apk_url") @db.VarChar(255)
   checksum            String   @db.VarChar(64)
   releaseNotes        String?  @map("release_notes") @db.Text
   releasedAt          DateTime @default(now()) @map("released_at") @db.Timestamptz(6)
 
+  @@unique([version, flavor])
   @@map("app_releases")
 }
 

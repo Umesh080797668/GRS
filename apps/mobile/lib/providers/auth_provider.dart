@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grs_core/grs_core.dart';
 
+import '../config/app_flavor.dart';
 import '../data/local/secure_storage_service.dart';
 import 'api_client_provider.dart';
 import 'database_provider.dart';
@@ -15,9 +16,14 @@ const Set<String> _mobileAllowedRoles = {
 };
 const String _mobileRestrictedMessage =
     'This role is web-only and does not have mobile app access.';
+const String _wrongAppMessage =
+    'This account belongs to a different GRS app. Please install the app for your level.';
 
+/// True when [role] may use mobile at all AND is served by this build flavor.
 bool isMobileAllowedRole(String? role) =>
-    role != null && _mobileAllowedRoles.contains(role);
+    role != null &&
+    _mobileAllowedRoles.contains(role) &&
+    AppFlavor.current.allowsRole(role);
 
 enum AuthStatus {
   initial,
@@ -197,7 +203,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
 
     if (!isMobileAllowedRole(profile.role)) {
-      await _rejectMobileRestricted();
+      await _rejectRole(profile.role);
       return;
     }
 
@@ -225,7 +231,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
           const Duration(milliseconds: 8000),
         );
         if (!isMobileAllowedRole(res.profile.role)) {
-          await _rejectMobileRestricted();
+          await _rejectRole(res.profile.role);
           return;
         }
 
@@ -301,7 +307,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     // Airplane-mode / Offline cold start (per Blueprint §7.6)
     // Reject cached web-only roles even offline
     if (!isMobileAllowedRole(profile.role)) {
-      await _rejectMobileRestricted();
+      await _rejectRole(profile.role);
       return;
     }
 
@@ -350,7 +356,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
   /// Everything that happens once the server has issued a session.
   Future<void> _finishLogin(LoginResponse res) async {
     if (!isMobileAllowedRole(res.profile.role)) {
-      await _rejectMobileRestricted();
+      await _rejectRole(res.profile.role);
       return;
     }
 
@@ -597,7 +603,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       );
 
       if (!isMobileAllowedRole(res.profile.role)) {
-        await _rejectMobileRestricted();
+        await _rejectRole(res.profile.role);
         return false;
       }
 
@@ -698,7 +704,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     try {
       final res = await _apiClient.switchArea(gnId, deviceId: deviceId);
       if (!isMobileAllowedRole(res.profile.role)) {
-        await _rejectMobileRestricted();
+        await _rejectRole(res.profile.role);
         return;
       }
 
@@ -783,6 +789,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
     await _endSession(errorMessage: 'sessionEnded');
   }
 
+  Future<void> _rejectRole(String? role) => _mobileAllowedRoles.contains(role)
+      ? _rejectWrongApp()
+      : _rejectMobileRestricted();
+
   Future<void> _rejectMobileRestricted() async {
     await _storage.clearTokens();
     await _storage.clearActiveProfile();
@@ -790,6 +800,18 @@ class AuthNotifier extends StateNotifier<AuthState> {
     state = const AuthState(
       status: AuthStatus.unauthenticated,
       errorMessage: _mobileRestrictedMessage,
+    );
+  }
+
+  /// Role is valid on mobile but belongs to another flavor (e.g. a DC account
+  /// signing in to the SDA app).
+  Future<void> _rejectWrongApp() async {
+    await _storage.clearTokens();
+    await _storage.clearActiveProfile();
+    _apiClient.clearTokens();
+    state = const AuthState(
+      status: AuthStatus.unauthenticated,
+      errorMessage: _wrongAppMessage,
     );
   }
 

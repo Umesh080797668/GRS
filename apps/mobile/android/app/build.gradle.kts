@@ -49,6 +49,36 @@ android {
         versionName = flutter.versionName
     }
 
+    // One APK per mobile level, plus "full" = the original all-in-one app.
+    // "full" keeps the original applicationId so existing installs upgrade in place.
+    flavorDimensions += "level"
+    productFlavors {
+        create("full") {
+            dimension = "level"
+            resValue("string", "app_name", "GRS Mobile")
+        }
+        create("sda") {
+            dimension = "level"
+            applicationIdSuffix = ".sda"
+            resValue("string", "app_name", "GRS SDA")
+        }
+        create("dc") {
+            dimension = "level"
+            applicationIdSuffix = ".dc"
+            resValue("string", "app_name", "GRS DC")
+        }
+        create("cdc") {
+            dimension = "level"
+            applicationIdSuffix = ".cdc"
+            resValue("string", "app_name", "GRS CDC")
+        }
+        create("team") {
+            dimension = "level"
+            applicationIdSuffix = ".team"
+            resValue("string", "app_name", "GRS Team")
+        }
+    }
+
     signingConfigs {
         create("release") {
             if (hasValidReleaseKeystore) {

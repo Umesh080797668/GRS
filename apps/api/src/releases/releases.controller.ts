@@ -15,6 +15,11 @@ import {
 import type { Response, Request } from 'express';
 import { ReleasesService } from './releases.service';
 import { ReleaseManifest } from './release-manifest.interface';
+import {
+  RELEASE_FLAVORS,
+  flavorApkAssetName,
+  normalizeFlavor,
+} from './release-flavor';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   IsNotEmpty,
@@ -23,6 +28,7 @@ import {
   IsNumber,
   IsBoolean,
   Matches,
+  IsIn,
 } from 'class-validator';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -34,6 +40,12 @@ export class CreateReleaseDto {
   @IsString()
   @IsNotEmpty()
   version: string;
+
+  /** App flavor this release is for. Omitted = "full" (the all-in-one app). */
+  @IsString()
+  @IsOptional()
+  @IsIn([...RELEASE_FLAVORS])
+  flavor?: string;
 
   @IsString()
   @IsNotEmpty()
@@ -210,9 +222,10 @@ export class ReleasesController {
   async getLatest(
     @Query('current_version') queryVersion?: string,
     @Headers('x-app-version') headerVersion?: string,
+    @Query('flavor') flavor?: string,
   ): Promise<ReleaseManifest> {
     const currentVersion = queryVersion || headerVersion;
-    return this.releasesService.getLatestRelease(currentVersion);
+    return this.releasesService.getLatestRelease(currentVersion, flavor);
   }
 
   /**
@@ -223,9 +236,10 @@ export class ReleasesController {
   async getManifest(
     @Query('current_version') queryVersion?: string,
     @Headers('x-app-version') headerVersion?: string,
+    @Query('flavor') flavor?: string,
   ): Promise<ReleaseManifest> {
     const currentVersion = queryVersion || headerVersion;
-    return this.releasesService.getLatestRelease(currentVersion);
+    return this.releasesService.getLatestRelease(currentVersion, flavor);
   }
 
   /**
@@ -236,9 +250,10 @@ export class ReleasesController {
   async checkUpdate(
     @Query('current_version') queryVersion?: string,
     @Headers('x-app-version') headerVersion?: string,
+    @Query('flavor') flavor?: string,
   ) {
     const currentVersion = queryVersion || headerVersion;
-    return this.releasesService.checkUpdate(currentVersion);
+    return this.releasesService.checkUpdate(currentVersion, flavor);
   }
 
   /**
@@ -267,8 +282,12 @@ export class ReleasesController {
    * or streams local file if present on disk for local/docker setups.
    */
   @Get('download')
-  async downloadApk(@Res() res: Response) {
-    const release = await this.releasesService.getLatestRelease();
+  async downloadApk(@Res() res: Response, @Query('flavor') flavorInput?: string) {
+    const flavor = normalizeFlavor(flavorInput);
+    const release = await this.releasesService.getLatestRelease(
+      undefined,
+      flavor,
+    );
 
     // 1. If apkUrl is a full external URL (e.g. GitHub Releases CDN), redirect 302
     // Prevents hitting Vercel's 4.5MB serverless payload limit
@@ -281,16 +300,21 @@ export class ReleasesController {
     }
 
     // 2. Check candidate local disk paths (for local development or Docker)
+    // Flavor builds are written by Flutter as app-<flavor>-release.apk
+    const apkAsset = flavorApkAssetName(flavor);
+    const flutterApk = `app-${flavor}-release.apk`;
     const candidatePaths = [
-      path.join(process.cwd(), 'public/releases/app-release.apk'),
-      path.join(__dirname, '../../public/releases/app-release.apk'),
+      path.join(process.cwd(), 'public/releases', apkAsset),
+      path.join(__dirname, '../../public/releases', apkAsset),
       path.join(
         process.cwd(),
-        '../mobile/build/app/outputs/flutter-apk/app-release.apk',
+        '../mobile/build/app/outputs/flutter-apk',
+        flutterApk,
       ),
       path.join(
         __dirname,
-        '../../../../mobile/build/app/outputs/flutter-apk/app-release.apk',
+        '../../../../mobile/build/app/outputs/flutter-apk',
+        flutterApk,
       ),
     ];
 
@@ -302,7 +326,7 @@ export class ReleasesController {
         );
         res.setHeader(
           'Content-Disposition',
-          'attachment; filename="grs-mobile.apk"',
+          `attachment; filename="grs-${flavor === 'full' ? 'mobile' : flavor}.apk"`,
         );
         return res.sendFile(candidate);
       }

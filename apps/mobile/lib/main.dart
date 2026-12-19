@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grs_ui/grs_ui.dart';
 import 'package:path_provider/path_provider.dart';
+
+import 'config/app_flavor.dart';
 import 'data/local/secure_storage_service.dart';
 import 'l10n/l10n.dart';
 import 'providers/api_client_provider.dart';
@@ -184,7 +187,7 @@ class _GrsMobileAppState extends ConsumerState<GrsMobileApp>
     final themeMode = ref.watch(themeModeProvider);
 
     return MaterialApp.router(
-      title: 'GRS Mobile',
+      title: AppFlavor.current.appName,
       debugShowCheckedModeBanner: false,
       routerConfig: router,
       builder: (context, child) {
