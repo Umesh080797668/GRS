@@ -411,7 +411,7 @@ describe('ExportJobService (M7.1 & Spike S7)', () => {
     expect(inMemoryJobs).toHaveLength(1);
   });
 
-  it('processes R2 clients XLSX end-to-end with 47 columns, formula escaping, NFC Sinhala/Tamil, and uploads privately', async () => {
+  it('processes R2 clients XLSX end-to-end with 48 columns, formula escaping, NFC Sinhala/Tamil, and uploads privately', async () => {
     const created = await service.createExportForCaller(l4Caller, {
       kind: 'clients',
       format: 'xlsx',
@@ -433,26 +433,28 @@ describe('ExportJobService (M7.1 & Spike S7)', () => {
     await wb.xlsx.load(buf as any);
     const sheet = wb.worksheets[0];
     expect(sheet.columnCount).toBe(R2_CLIENT_COLUMN_KEYS.length);
-    expect(sheet.columnCount).toBe(47);
+    expect(sheet.columnCount).toBe(48);
 
+    // Look columns up by key so inserting a column never silently shifts these assertions.
+    const col = (key: (typeof R2_CLIENT_COLUMN_KEYS)[number]) => R2_CLIENT_COLUMN_KEYS.indexOf(key) + 1;
     const headerRow = sheet.getRow(1);
     expect(headerRow.getCell(1).value).toBe('දිස්ත්‍රික්කය');
-    expect(headerRow.getCell(27).value).toBe('සාමාජිකයාගේ නම');
+    expect(headerRow.getCell(col('client_name')).value).toBe('සාමාජිකයාගේ නම');
 
     const dataRow = sheet.getRow(2);
     // Formula injection checks (Invariant 9)
-    expect(dataRow.getCell(11).value).toBe(`'=CMD|"/C calc"!A0`); // house_leader_name
-    expect(dataRow.getCell(30).value).toBe(`'@SUM(1+1)`); // client_address
-    expect(dataRow.getCell(32).value).toBe(`'+94771234567`); // phone_e164
-    expect(dataRow.getCell(33).value).toBe(`'\t0771234567`); // whatsapp_raw
+    expect(dataRow.getCell(col('house_leader_name')).value).toBe(`'=CMD|"/C calc"!A0`); // house_leader_name
+    expect(dataRow.getCell(col('client_address')).value).toBe(`'@SUM(1+1)`); // client_address
+    expect(dataRow.getCell(col('phone_e164')).value).toBe(`'+94771234567`); // phone_e164
+    expect(dataRow.getCell(col('whatsapp_raw')).value).toBe(`'\t0771234567`); // whatsapp_raw
 
     // Sinhala/Tamil NFC preservation & translated labels
     expect(dataRow.getCell(1).value).toBe('කොළඹ');
-    expect(dataRow.getCell(27).value).toBe(
+    expect(dataRow.getCell(col('client_name')).value).toBe(
       'සඳුනි தமிழ் ஸ்ரீ ක්‍ෂ'.normalize('NFC'),
     );
-    expect(dataRow.getCell(29).value).toBe('ස්ත්‍රී'); // Gender in Sinhala
-    expect(dataRow.getCell(47).value).toBe('ඔව්'); // consent_given in Sinhala
+    expect(dataRow.getCell(col('client_gender')).value).toBe('ස්ත්‍රී'); // Gender in Sinhala
+    expect(dataRow.getCell(col('consent_given')).value).toBe('ඔව්'); // consent_given in Sinhala
   });
 
   it('exports R2 clients CSV with UTF-8 BOM, Tamil labels, and RFC-4180 + formula escaping', async () => {

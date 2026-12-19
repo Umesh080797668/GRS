@@ -20,7 +20,7 @@ Pick one topology **before** deploying the new dashboard:
 | Topology | Example | Settings |
 |---|---|---|
 | **A. Same registrable domain** (recommended) | dashboard `app.grs.lk`, API `api.grs.lk` | `AUTH_COOKIE_DOMAIN=.grs.lk`, `CORS_ORIGINS=https://app.grs.lk`, dashboard `NEXT_PUBLIC_API_BASE_URL=https://api.grs.lk` |
-| **B. Proxy under the dashboard origin** | dashboard `grs.example.app`, `/v1/*` rewritten to the API | host rewrite (below), dashboard `NEXT_PUBLIC_API_BASE_URL=` (empty = same origin), no cookie domain |
+| **B. Proxy under the dashboard origin** | dashboard `grs.example.app`, `/v1/*` rewritten to the API | host rewrite (below), dashboard `NEXT_PUBLIC_API_BASE_URL` **unset** (production default = same origin), no cookie domain |
 | **C. Different sites** | `*.vercel.app` dashboard + other API host | `AUTH_COOKIE_SAMESITE=none` (forces `Secure`) and a strict `CORS_ORIGINS`; weaker (cross-site cookie), prefer A or B |
 
 Note `vercel.app` is on the public-suffix list, so two `*.vercel.app` projects are **different sites**.
@@ -29,6 +29,7 @@ Topology B on Vercel (`vercel.json` in the dashboard project, replace the host):
 ```json
 { "rewrites": [ { "source": "/v1/:path*", "destination": "https://YOUR-API-HOST/v1/:path*" } ] }
 ```
+Topology B on Cloudflare Workers (what this repo ships): `apps/dashboard/worker/index.mjs` serves the static `out/` assets and proxies `/v1/*` to the API. `apps/dashboard/wrangler.jsonc` sets `main`, `assets.run_worker_first: ["/v1/*"]` and `vars.API_ORIGIN` (the real API host; not a secret). Deploy with `wrangler deploy` (Pages alone does not run the Worker). In the Cloudflare build settings delete `NEXT_PUBLIC_API_BASE_URL` (the UI rejects empty values; unset is treated as same-origin in production builds). If you set `API_ORIGIN` in the Cloudflare dashboard instead of the file, add `"keep_vars": true` to `wrangler.jsonc` so deploys do not wipe it.
 Topology B on Cloudflare Pages: a `_redirects` rule `/v1/*  https://YOUR-API-HOST/v1/:splat  200`.
 
 ## Rollout
@@ -39,5 +40,5 @@ Topology B on Cloudflare Pages: a `_redirects` rule `/v1/*  https://YOUR-API-HOS
 
 ## Troubleshooting
 
-* "Signed out every 15 minutes": the cookie is not being sent → topology/SameSite mismatch (see table), or `credentials: 'include'` blocked by CORS (`CORS_ORIGINS` must list the exact dashboard origin).
+* "Signed out on every page reload" or "every 15 minutes": the cookie is not being sent → topology/SameSite mismatch (see table), or `credentials: 'include'` blocked by CORS (`CORS_ORIGINS` must list the exact dashboard origin).
 * `CSRF_BLOCKED` (403): the request had no allowed `Origin`; check `CORS_ORIGINS`.

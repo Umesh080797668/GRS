@@ -164,14 +164,14 @@ describe('Scope Bypass Protection across List Endpoints × Roles × Filters', ()
       ).rejects.toThrow(ForbiddenException);
     });
 
-    it('cdc_secretary: query with search preserves teamId scope', async () => {
+    it('cdc_secretary: query with search preserves GN division scope', async () => {
       const secretary = mockUsers.cdc_secretary;
       await accountService.findAccounts(secretary, { search: 'Kamal' });
 
       expect(mockPrisma.profile.findMany).toHaveBeenCalledTimes(1);
       const callArg = mockPrisma.profile.findMany.mock.calls[0][0];
       expect(callArg.where.AND).toBeDefined();
-      expect(callArg.where.AND).toContainEqual({ teamId: secretary.teamId });
+      expect(callArg.where.AND).toContainEqual({ gnId: secretary.gnId });
       expect(callArg.where.AND.some((c: any) => c.OR !== undefined)).toBe(true);
     });
 
@@ -276,15 +276,25 @@ describe('Scope Bypass Protection across List Endpoints × Roles × Filters', ()
           { name: { contains: 'Sunil', mode: 'insensitive' } },
           { phoneRaw: { contains: 'Sunil' } },
           { phoneE164: { contains: 'Sunil' } },
+          { household: { houseNo: { contains: 'Sunil', mode: 'insensitive' } } },
         ],
       });
     });
 
-    it('cdc_secretary: cannot query another team with ?teamId=<other_team>', async () => {
+    it('cdc_secretary: cannot query another GN division with ?gnId=<other_gn>', async () => {
       const secretary = mockUsers.cdc_secretary;
       await expect(
-        clientService.getClients(secretary, { teamId: 'team-other' }),
+        clientService.getClients(secretary, { gnId: 'gn-other' }),
       ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('cdc_secretary: ?teamId=<other_team> only narrows inside the own GN scope, never widens it', async () => {
+      const secretary = mockUsers.cdc_secretary;
+      await clientService.getClients(secretary, { teamId: 'team-other' });
+      const callArg = mockPrisma.client.findMany.mock.calls.at(-1)![0];
+      // The GN scope is always the first AND clause; the team filter is an extra AND on top of it.
+      expect(callArg.where.AND[0]).toEqual({ deletedAt: null, gnId: secretary.gnId });
+      expect(callArg.where.AND).toContainEqual({ teamId: 'team-other' });
     });
 
     it('cdc_secretary: missing teamId fails closed with ForbiddenException', async () => {
@@ -519,14 +529,15 @@ describe('Scope Bypass Protection across List Endpoints × Roles × Filters', ()
         teamId: 'team-A',
       };
 
-      // 1. Verify household query filter in GN A session strictly enforces team A
+      // 1. Verify household query filter in GN A session is contained to GN A
       const houseFilter = scopeService.getHouseholdScopeFilter(sessionInGnA);
       expect(houseFilter.OR).toEqual(
         expect.arrayContaining([
-          expect.objectContaining({ teamId: 'team-A' }),
+          expect.objectContaining({ gnId: 'gn-A' }),
           expect.objectContaining({ createdBy: 'sec-multi-1' }),
         ]),
       );
+      expect(JSON.stringify(houseFilter)).not.toContain('gn-B');
 
       // Attempting to query households for GN B while in GN A session throws ForbiddenException
       await expect(
@@ -535,19 +546,20 @@ describe('Scope Bypass Protection across List Endpoints × Roles × Filters', ()
         }),
       ).rejects.toThrow(ForbiddenException);
 
-      // 2. Verify client query filter in GN A session strictly enforces team A
+      // 2. Verify client query filter in GN A session is contained to GN A
       const clientFilter = scopeService.getClientScopeFilter(sessionInGnA);
+      expect(JSON.stringify(clientFilter)).not.toContain('gn-B');
       expect(clientFilter.OR).toEqual(
         expect.arrayContaining([
-          expect.objectContaining({ teamId: 'team-A' }),
+          expect.objectContaining({ gnId: 'gn-A' }),
           expect.objectContaining({ collectedBy: 'sec-multi-1' }),
         ]),
       );
 
-      // Attempting to query clients for team B while in GN A (team A) session throws ForbiddenException
+      // Attempting to query clients for GN B while the session is in GN A throws ForbiddenException
       await expect(
         clientService.getClients(sessionInGnA, {
-          teamId: 'team-B',
+          gnId: 'gn-B',
         }),
       ).rejects.toThrow(ForbiddenException);
 
@@ -565,7 +577,7 @@ describe('Scope Bypass Protection across List Endpoints × Roles × Filters', ()
         scopeService.getHouseholdScopeFilter(sessionSwitchedToGnB);
       expect(switchedHouseFilter.OR).toEqual(
         expect.arrayContaining([
-          expect.objectContaining({ teamId: 'team-B' }),
+          expect.objectContaining({ gnId: 'gn-B' }),
           expect.objectContaining({ createdBy: 'sec-multi-1' }),
         ]),
       );

@@ -1497,7 +1497,7 @@ export class ExportJobService {
           : new Map<string, any>();
 
       for (const d of districts) {
-        const s = statMap.get(d.id);
+        const s = statMap.get(d.id) ?? liveMap.get(d.id);
         rows.push({
           scopeLevel: formatScopeLevelLabel('district', lang),
           areaId: d.id,
@@ -1537,7 +1537,7 @@ export class ExportJobService {
           : new Map<string, any>();
 
       for (const ds of dsList) {
-        const s = statMap.get(ds.id);
+        const s = statMap.get(ds.id) ?? liveMap.get(ds.id);
         rows.push({
           scopeLevel: formatScopeLevelLabel('ds', lang),
           areaId: ds.id,
@@ -1577,7 +1577,7 @@ export class ExportJobService {
           : new Map<string, any>();
 
       for (const gn of gnList) {
-        const s = statMap.get(gn.id);
+        const s = statMap.get(gn.id) ?? liveMap.get(gn.id);
         rows.push({
           scopeLevel: formatScopeLevelLabel('gn', lang),
           areaId: gn.id,
@@ -1617,7 +1617,7 @@ export class ExportJobService {
           : new Map<string, any>();
       const teamWord = formatScopeLevelLabel('team', lang);
       for (const t of teams) {
-        const s = statMap.get(t.id);
+        const s = statMap.get(t.id) ?? liveMap.get(t.id);
         rows.push({
           scopeLevel: teamWord,
           areaId: t.id,

@@ -172,6 +172,7 @@ Full methodology and raw outputs: [`docs/spikes`](docs/spikes) and [`docs/benchm
 - **Reports & exports** — asynchronous, large-volume, retry-safe jobs.
 - **SDA module** — planning, programme entries, school and vocational-institute reporting.
 - **Security centre** — sessions, MFA enrolment, device visibility.
+- **Audit trail (super admin)** — one chronological feed of everything every user did (actions, record reads, account and client changes, security events, sign-ins), with filters, per-user summaries and CSV export. Personal data is never shown: client edits list changed field *names* only.
 
 </details>
 
@@ -377,7 +378,7 @@ node scripts/generate-security-keys.cjs
 | `CORS_ORIGINS` | Comma-separated allowed origins |
 | `RATE_LIMIT_*` · `SYNC_*` | Throttling and sync pacing |
 | `SENTRY_DSN` · `OTEL_EXPORTER_OTLP_ENDPOINT` · `METRICS_TOKEN` | Observability |
-| `NEXT_PUBLIC_API_BASE_URL` | Dashboard → API |
+| `NEXT_PUBLIC_API_BASE_URL` | Dashboard → API for local dev (`http://localhost:3000`). **Leave unset in production**: the dashboard then calls `/v1/*` on its own origin and the Worker proxies it (`API_ORIGIN` in `apps/dashboard/wrangler.jsonc`) |
 | `API_BASE_URL` | Mobile → API |
 
 </details>
@@ -426,7 +427,7 @@ Security is tracked item-by-item in [`docs/SECURITY_HARDENING.md`](docs/SECURITY
 | **MFA** | TOTP + recovery codes · staged `soft → hard` rollout |
 | **Authorisation** | Role × endpoint matrix · hierarchical scope service · **forced RLS on every table** · fail-closed area downloads |
 | **Data protection** | SQLCipher on device · envelope field encryption + blind index · recursive PII scrubbing for logs and Sentry |
-| **Integrity** | Immutable-column triggers · **hash-chained, append-only audit ledger** |
+| **Integrity** | Immutable-column triggers · **hash-chained, append-only audit ledger** · per-request **user action log** with a super-admin viewer (reads of the audit trail are themselves logged) |
 | **Abuse resistance** | Global Postgres-backed rate limiter · `Idempotency-Key` on writes · app version gate |
 | **Supply chain** | Pinned action SHAs · Dependabot · gitleaks · dependency and static scanning |
 | **Privacy** | Retention policy and data-subject-request procedures ([`docs/privacy`](docs/privacy)) |
@@ -466,7 +467,7 @@ pnpm ci:local
 | Component | Target | Notes |
 | --- | --- | --- |
 | **API** | Vercel | Deployment root `apps/api`; function region `hnd1` beside the database pooler |
-| **Dashboard** | Cloudflare Pages / Workers | Root `apps/dashboard` · build `pnpm build` · output `out/` · SPA fallback and CSP headers generated at build |
+| **Dashboard** | Cloudflare Workers (static assets + `/v1/*` proxy) | Root `apps/dashboard` · build `pnpm build` · deploy `wrangler deploy` · output `out/` · SPA fallback and CSP headers generated at build. The Worker (`worker/index.mjs`) proxies `/v1/*` to the API so the refresh cookie stays first-party — see [web session cookie](docs/runbooks/web-session-cookie.md) |
 | **Database** | Supabase PostgreSQL | Pooler for runtime, direct URL for migrations |
 | **Android** | GitHub Releases (OTA) | `release-apk.yml` on version tags |
 
@@ -539,6 +540,12 @@ Evidence for every task (commands, counts, benchmarks) lives in [`docs/PROGRESS.
 <summary><b>Why does the dashboard ship as a static export?</b></summary>
 <br />
 It runs with no server of its own, so hosting is simple, fast and cheap. All data access goes through the API with short-lived tokens, and the refresh token is kept in an HttpOnly cookie.
+</details>
+
+<details>
+<summary><b>Why am I signed out when I refresh the dashboard?</b></summary>
+<br />
+The access token lives only in memory; after a reload the dashboard gets a new one using the HttpOnly <code>SameSite=Strict</code> refresh cookie. If the dashboard and the API are on different sites (for example <code>*.workers.dev</code> and <code>*.vercel.app</code>) the browser never sends that cookie and you are signed out on every reload. Serve the API under the dashboard's origin (the bundled Cloudflare Worker proxy does this) or put both on one registrable domain. Details: <a href="docs/runbooks/web-session-cookie.md">web session cookie runbook</a>. The mobile app is not affected; it keeps its refresh token in secure storage.
 </details>
 
 <details>

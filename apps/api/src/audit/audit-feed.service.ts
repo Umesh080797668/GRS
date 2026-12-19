@@ -34,16 +34,33 @@ interface Cursor {
   i: string;
 }
 
-export function encodeCursor(at: Date, id: string): string {
-  return Buffer.from(JSON.stringify({ t: at.toISOString(), i: id } satisfies Cursor)).toString('base64url');
+/**
+ * Audited timestamps are TIMESTAMPTZ(6) (microseconds) but a JS Date only holds milliseconds. A cursor
+ * built from a Date therefore sorts slightly BEFORE the row it points at, and rows that share the
+ * cursor row's timestamp (everything written in one transaction, e.g. a bulk account creation) were
+ * silently skipped at page boundaries. The cursor now carries the exact timestamp as text, taken
+ * from the database (`at_cursor`), and is compared back as `::timestamptz`.
+ */
+const CURSOR_TS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/;
+
+export function encodeCursor(at: Date | string, id: string): string {
+  const t = typeof at === 'string' ? at : at.toISOString();
+  return Buffer.from(JSON.stringify({ t, i: id } satisfies Cursor)).toString('base64url');
 }
 
-export function decodeCursor(raw: string): { at: Date; id: string } {
+export function decodeCursor(raw: string): { at: string; id: string } {
   try {
     const c = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8')) as Partial<Cursor>;
-    const at = new Date(String(c.t));
-    if (Number.isNaN(at.getTime()) || typeof c.i !== 'string' || !UUID.test(c.i)) throw new Error('bad');
-    return { at, id: c.i.toLowerCase() };
+    if (
+      typeof c.t !== 'string' ||
+      !CURSOR_TS.test(c.t) ||
+      Number.isNaN(new Date(c.t).getTime()) ||
+      typeof c.i !== 'string' ||
+      !UUID.test(c.i)
+    ) {
+      throw new Error('bad');
+    }
+    return { at: c.t, id: c.i.toLowerCase() };
   } catch {
     throw new BadRequestException({ code: 'AUDIT_CURSOR_INVALID', message: 'Invalid cursor' });
   }
@@ -86,7 +103,7 @@ export class AuditFeedService {
 
     const branches = sources.map((s) => this.branch(s, { from, to, limit: limit + 1, cursor, query }));
     const rows = await this.prisma.$queryRaw<RawRow[]>(Prisma.sql`
-      SELECT f.id, f.at, f.source, f.actor_id, f.action, f.entity, f.entity_id, f.outcome, f.ip, f.detail,
+      SELECT f.id, f.at, f.at_cursor, f.source, f.actor_id, f.action, f.entity, f.entity_id, f.outcome, f.ip, f.detail,
              COALESCE(f.actor_role, p.role::text) AS actor_role, p.user_code, p.full_name
         FROM (${Prisma.join(branches, ' UNION ALL ')}) f
         LEFT JOIN profiles p ON p.id = f.actor_id
@@ -97,7 +114,7 @@ export class AuditFeedService {
     const last = rows.length > limit ? page[page.length - 1] : null;
     return {
       items: page.map(toItem),
-      nextCursor: last ? encodeCursor(new Date(last.at), last.id) : null,
+      nextCursor: last ? encodeCursor(last.at_cursor, last.id) : null,
       window: { from: from.toISOString(), to: to.toISOString() },
     };
   }
@@ -105,7 +122,7 @@ export class AuditFeedService {
   /** One SELECT per source, each with the same filters, ordering and keyset condition, capped at `limit`. */
   private branch(
     source: AuditSource,
-    o: { from: Date; to: Date; limit: number; cursor: { at: Date; id: string } | null; query: ListAuditFeedDto },
+    o: { from: Date; to: Date; limit: number; cursor: { at: string; id: string } | null; query: ListAuditFeedDto },
   ): Prisma.Sql {
     const def = SOURCES[source];
     const at = Prisma.raw(def.at);
@@ -119,9 +136,13 @@ export class AuditFeedService {
       conds.push(Prisma.sql`(${Prisma.raw(def.action)}) ILIKE ${likePattern(o.query.q.trim())} ESCAPE '\\'`);
     }
     if (o.cursor) {
-      conds.push(Prisma.sql`(${at} < ${o.cursor.at} OR (${at} = ${o.cursor.at} AND ${id} < ${o.cursor.id}::uuid))`);
+      conds.push(
+        Prisma.sql`(${at} < ${o.cursor.at}::timestamptz OR (${at} = ${o.cursor.at}::timestamptz AND ${id} < ${o.cursor.id}::uuid))`,
+      );
     }
-    return Prisma.sql`(SELECT ${id} AS id, ${at} AS at, ${Prisma.raw(`'${source}'`)}::text AS source,
+    return Prisma.sql`(SELECT ${id} AS id, ${at} AS at,
+        to_char(${at} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS at_cursor,
+        ${Prisma.raw(`'${source}'`)}::text AS source,
         ${actor} AS actor_id, ${Prisma.raw(def.role)}::text AS actor_role, (${Prisma.raw(def.action)})::text AS action,
         (${Prisma.raw(def.entity)})::text AS entity, (${Prisma.raw(def.entityId)})::text AS entity_id,
         (${Prisma.raw(def.outcome)})::text AS outcome, (${Prisma.raw(def.ip)})::text AS ip,
@@ -187,6 +208,8 @@ export class AuditFeedService {
 interface RawRow {
   id: string;
   at: Date;
+  /** Exact (microsecond) timestamp as UTC text, used only to build the next-page cursor. */
+  at_cursor: string;
   source: AuditSource;
   actor_id: string | null;
   actor_role: string | null;

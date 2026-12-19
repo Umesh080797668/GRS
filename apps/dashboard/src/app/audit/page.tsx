@@ -128,9 +128,17 @@ export default function AuditPage() {
   const load = useCallback(async () => {
     if (!isSuperAdmin) return;
     const seq = ++requestSeq.current;
-    setLoading(true);
     setError(null);
     setExpanded(null);
+    // No source ticked means "show nothing". The API treats a missing `sources` parameter as ALL
+    // sources, so asking it here would show everything while every box is unchecked.
+    if (sources.length === 0) {
+      setItems([]);
+      setCursor(null);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
     try {
       const page = await api.getAuditActions(baseParams);
       if (seq !== requestSeq.current) return; // a newer filter change superseded this request
@@ -144,7 +152,7 @@ export default function AuditPage() {
     } finally {
       if (seq === requestSeq.current) setLoading(false);
     }
-  }, [isSuperAdmin, baseParams, t]);
+  }, [isSuperAdmin, baseParams, sources, t]);
 
   useEffect(() => {
     void load();
@@ -152,12 +160,17 @@ export default function AuditPage() {
 
   const loadMore = async () => {
     if (!cursor) return;
+    // Remember which filter set this page belongs to: if a filter changes (or the list is
+    // reloaded) while the request is in flight, its rows must not be appended to the new list.
+    const seq = requestSeq.current;
     setLoadingMore(true);
     try {
       const page = await api.getAuditActions({ ...baseParams, cursor });
+      if (seq !== requestSeq.current) return;
       setItems((prev) => [...prev, ...page.items]);
       setCursor(page.nextCursor);
     } catch (err: unknown) {
+      if (seq !== requestSeq.current) return;
       setError(err instanceof ApiError ? err.message : t('audit.error'));
     } finally {
       setLoadingMore(false);

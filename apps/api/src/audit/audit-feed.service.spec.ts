@@ -25,8 +25,11 @@ describe('AuditFeedService', () => {
 
   describe('cursor', () => {
     it('round-trips and rejects tampering', () => {
-      const at = new Date('2026-12-19T09:00:00.123Z');
-      expect(decodeCursor(encodeCursor(at, ID))).toEqual({ at, id: ID });
+      expect(decodeCursor(encodeCursor('2026-12-19T09:00:00.123456Z', ID))).toEqual({ at: '2026-12-19T09:00:00.123456Z', id: ID });
+      // a Date (old callers / old cursors) still works, at millisecond precision
+      expect(decodeCursor(encodeCursor(new Date('2026-12-19T09:00:00.123Z'), ID))).toEqual({ at: '2026-12-19T09:00:00.123Z', id: ID });
+      const injected = Buffer.from(JSON.stringify({ t: "2026-01-01T00:00:00Z'; DROP TABLE x;--", i: ID })).toString('base64url');
+      expect(() => decodeCursor(injected)).toThrow(BadRequestException);
       expect(() => decodeCursor('not-base64-json')).toThrow(BadRequestException);
       const evil = Buffer.from(JSON.stringify({ t: '2026-01-01T00:00:00Z', i: "x'; DROP TABLE profiles;--" })).toString('base64url');
       expect(() => decodeCursor(evil)).toThrow(BadRequestException);
@@ -63,6 +66,15 @@ describe('AuditFeedService', () => {
       expect(some.sql).not.toContain('client_audit');
     });
 
+    it('keyset cursor keeps microsecond precision and is a bound parameter', async () => {
+      const cursor = encodeCursor('2026-12-19T09:00:00.123456Z', ID);
+      const q = await run({ cursor, sources: ['account'] });
+      expect(q.sql).toContain('::timestamptz');
+      expect(q.sql).toContain('at_cursor');
+      expect(q.values).toContain('2026-12-19T09:00:00.123456Z');
+      expect(q.sql).not.toContain('2026-12-19T09:00:00.123456Z');
+    });
+
     it('never selects raw before/after JSON of client edits', () => {
       expect(SOURCES.client.detail).toContain('jsonb_object_keys');
       expect(SOURCES.client.detail).not.toMatch(/'(before|after)',/);
@@ -73,6 +85,7 @@ describe('AuditFeedService', () => {
     const row = (i: number) => ({
       id: ID.slice(0, -2) + String(10 + i),
       at: new Date(NOW.getTime() - i * 1000),
+      at_cursor: new Date(NOW.getTime() - i * 1000).toISOString().replace('Z', '456Z'),
       source: 'action', actor_id: null, actor_role: null, action: 'POST /x', entity: null,
       entity_id: null, outcome: 'success', ip: null, detail: null,
     });
@@ -80,6 +93,7 @@ describe('AuditFeedService', () => {
     const page = await s.list({ limit: 2 } as any);
     expect(page.items).toHaveLength(2);
     expect(page.nextCursor).toBeTruthy();
+    expect(decodeCursor(page.nextCursor as string).at).toMatch(/\.\d{6}Z$/);
     const s2 = new AuditFeedService({ $queryRaw: jest.fn().mockResolvedValue([row(0)]) } as any);
     expect((await s2.list({ limit: 2 } as any)).nextCursor).toBeNull();
   });
