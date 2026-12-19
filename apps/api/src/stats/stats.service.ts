@@ -10,6 +10,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ScopeService } from '../common/scope/scope.service';
 import { ScopeContext, UserRole } from '../common/scope/scope.types';
 import { StatsRefreshService } from '../jobs/stats-refresh.service';
+import { CacheService } from '../common/cache/cache.service';
+import { CacheNamespaces } from '../common/cache/cache.policies';
 
 const VALID_AREA_TYPES = ['national', 'district', 'ds', 'gn', 'team'] as const;
 
@@ -22,7 +24,31 @@ export class StatsService {
     private readonly statsRefreshService?: StatsRefreshService,
     @Optional()
     private readonly rateLimitService?: RateLimitService,
-  ) { }
+    @Optional()
+    cache?: CacheService,
+  ) {
+    this.cache = cache ?? CacheService.disabled();
+  }
+
+  private readonly cache: CacheService;
+
+  /**
+   * Cache key dimension for everything in the progress payload that depends on WHO is asking
+   * (the dirty-team count is filtered by the caller's area; with RLS on, rows are filtered per user).
+   */
+  private progressScopeKey(caller: ScopeContext): string {
+    if (process.env.RLS_SCOPE_ENABLED === 'true') return `u:${caller.userId}`;
+    switch (caller.role) {
+      case UserRole.dc:
+        return `d:${caller.districtId ?? ''}`;
+      case UserRole.sda:
+        return `s:${caller.dsId ?? ''}`;
+      case UserRole.cdc_secretary:
+        return `g:${caller.gnId ?? ''}`;
+      default:
+        return 'all';
+    }
+  }
 
   async getProgress(
     caller: ScopeContext,
@@ -258,6 +284,22 @@ export class StatsService {
       }
     }
 
+    // Authorization is complete. Only the data load below is cached, keyed by the resolved area and
+    // the caller's scope dimension, so a hit can never hand data to someone the checks above rejected.
+    const areaType = targetAreaType as string;
+    const areaId = targetAreaId as string;
+    return this.cache.getOrLoad(
+      CacheNamespaces.statsProgress,
+      [areaType, areaId, this.progressScopeKey(caller)],
+      () => this.loadProgressData(caller, areaType, areaId),
+    );
+  }
+
+  private async loadProgressData(
+    caller: ScopeContext,
+    targetAreaType: string,
+    targetAreaId: string,
+  ) {
     let summary: any = null;
     let refreshedAt: Date | null = null;
 

@@ -28,6 +28,8 @@ import { PrivacyModule } from './privacy/privacy.module';
 import { MetricsInterceptor } from './common/observability/metrics.interceptor';
 import { MetricsController } from './common/observability/metrics.controller';
 import { IdempotencyInterceptor } from './common/idempotency/idempotency.interceptor';
+import { CacheModule } from './common/cache/cache.module';
+import { CacheAdminModule } from './common/cache/cache.controller';
 
 @Module({
   imports: [
@@ -36,6 +38,8 @@ import { IdempotencyInterceptor } from './common/idempotency/idempotency.interce
       envFilePath: ['.env.local', '.env'],
     }),
     PrismaModule,
+    CacheModule,
+    CacheAdminModule,
     SecurityModule,
     PrivacyModule,
     ScopeModule,

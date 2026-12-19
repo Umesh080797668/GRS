@@ -1,6 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { CacheService } from '../common/cache/cache.service';
+import { CacheNamespaces, CacheTags } from '../common/cache/cache.policies';
 
 export interface AppConfig {
   minSupportedVersion: string;
@@ -20,83 +22,83 @@ export interface AppConfig {
 }
 
 const DEFAULT_WEB_ENTRY_ROLES = ['cdc_secretary', 'sda', 'admin'];
-const CONFIG_CACHE_TTL_MS = 10_000;
 
 @Injectable()
 export class AppConfigService {
-  private cachedConfig: { value: AppConfig; expiresAt: number } | null = null;
+  private readonly cache: CacheService;
 
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() cache?: CacheService,
+  ) {
+    // This service always cached its config (10 s); without an injected engine it keeps doing so locally.
+    this.cache = cache ?? CacheService.local();
+  }
 
   /**
    * Returns current application configuration including sync pacing and version gates.
    */
   async getConfig(): Promise<AppConfig> {
     if (typeof this.prisma.appSetting?.findMany === 'function') {
-      const now = Date.now();
-      if (this.cachedConfig && now < this.cachedConfig.expiresAt) {
-        return this.cachedConfig.value;
-      }
-
       try {
-        const keys = [
-          'min_supported_version',
-          'latest_version',
-          'agent_can_edit_synced',
-          'sync_jitter_max_s',
-          'sync_batch_max',
-          'apk_download_url',
-          'initial_password_ttl_days',
-          'web_data_entry_enabled',
-          'web_entry_roles',
-          'consent_version',
-          'platform_locked',
-        ];
-        const rows = await this.prisma.appSetting.findMany({
-          where: {
-            OR: [
-              { key: { in: keys } },
-              { key: { startsWith: 'gn_lock:' } },
-              { key: { startsWith: 'ds_lock:' } },
-              { key: { startsWith: 'district_lock:' } },
-            ],
-          },
-        });
-        const map = new Map<string, unknown>(rows.map((r) => [r.key, r.value]));
-        const areaLocks: Record<string, boolean> = {};
-        for (const row of rows) {
-          if (
-            row.key.startsWith('gn_lock:') ||
-            row.key.startsWith('ds_lock:') ||
-            row.key.startsWith('district_lock:')
-          ) {
-            if (row.value === true || row.value === 'true') {
-              areaLocks[row.key] = true;
+        // Shared by every instance through the cache engine; writes to app_settings invalidate the
+        // `config` tag (Prisma hook, and explicitly in updateSetting), so changes apply promptly.
+        return await this.cache.getOrLoad(CacheNamespaces.config, ['app'], async () => {
+          const keys = [
+            'min_supported_version',
+            'latest_version',
+            'agent_can_edit_synced',
+            'sync_jitter_max_s',
+            'sync_batch_max',
+            'apk_download_url',
+            'initial_password_ttl_days',
+            'web_data_entry_enabled',
+            'web_entry_roles',
+            'consent_version',
+            'platform_locked',
+          ];
+          const rows = await this.prisma.appSetting.findMany({
+            where: {
+              OR: [
+                { key: { in: keys } },
+                { key: { startsWith: 'gn_lock:' } },
+                { key: { startsWith: 'ds_lock:' } },
+                { key: { startsWith: 'district_lock:' } },
+              ],
+            },
+          });
+          const map = new Map<string, unknown>(rows.map((r) => [r.key, r.value]));
+          const areaLocks: Record<string, boolean> = {};
+          for (const row of rows) {
+            if (
+              row.key.startsWith('gn_lock:') ||
+              row.key.startsWith('ds_lock:') ||
+              row.key.startsWith('district_lock:')
+            ) {
+              if (row.value === true || row.value === 'true') {
+                areaLocks[row.key] = true;
+              }
             }
           }
-        }
-        const config = this.buildConfigFromValues({
-          min_supported_version: map.get('min_supported_version') ?? '1.0.0',
-          latest_version: map.get('latest_version') ?? '1.0.0',
-          agent_can_edit_synced: map.get('agent_can_edit_synced') ?? false,
-          sync_jitter_max_s: map.get('sync_jitter_max_s') ?? 120,
-          sync_batch_max: map.get('sync_batch_max') ?? 50,
-          apk_download_url:
-            map.get('apk_download_url') ??
-            (process.env.APK_DOWNLOAD_URL || '/v1/releases/download'),
-          initial_password_ttl_days: map.get('initial_password_ttl_days') ?? 30,
-          web_data_entry_enabled: map.get('web_data_entry_enabled') ?? false,
-          web_entry_roles:
-            map.get('web_entry_roles') ?? DEFAULT_WEB_ENTRY_ROLES,
-          consent_version: map.get('consent_version') ?? 'consent.v1',
-          platform_locked: map.get('platform_locked') ?? false,
-          area_locks: areaLocks,
+          const config = this.buildConfigFromValues({
+            min_supported_version: map.get('min_supported_version') ?? '1.0.0',
+            latest_version: map.get('latest_version') ?? '1.0.0',
+            agent_can_edit_synced: map.get('agent_can_edit_synced') ?? false,
+            sync_jitter_max_s: map.get('sync_jitter_max_s') ?? 120,
+            sync_batch_max: map.get('sync_batch_max') ?? 50,
+            apk_download_url:
+              map.get('apk_download_url') ??
+              (process.env.APK_DOWNLOAD_URL || '/v1/releases/download'),
+            initial_password_ttl_days: map.get('initial_password_ttl_days') ?? 30,
+            web_data_entry_enabled: map.get('web_data_entry_enabled') ?? false,
+            web_entry_roles:
+              map.get('web_entry_roles') ?? DEFAULT_WEB_ENTRY_ROLES,
+            consent_version: map.get('consent_version') ?? 'consent.v1',
+            platform_locked: map.get('platform_locked') ?? false,
+            area_locks: areaLocks,
+          });
+          return config;
         });
-        this.cachedConfig = {
-          value: config,
-          expiresAt: now + CONFIG_CACHE_TTL_MS,
-        };
-        return config;
       } catch {
         return this.buildConfigFromValues({});
       }
@@ -217,7 +219,7 @@ export class AppConfigService {
       update: { value },
       create: { key, value },
     });
-    this.cachedConfig = null;
+    await this.cache.invalidateTags([CacheTags.config]);
   }
 
   /**

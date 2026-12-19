@@ -1,5 +1,12 @@
-import { Injectable, HttpException, HttpStatus, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  HttpException,
+  HttpStatus,
+  Logger,
+  Optional,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { CacheService } from '../common/cache/cache.service';
 
 export interface RateLimitResult {
   allowed: boolean;
@@ -12,7 +19,10 @@ export interface RateLimitResult {
 export class RateLimitService {
   private readonly logger = new Logger(RateLimitService.name);
 
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly cache?: CacheService,
+  ) { }
 
   /**
    * Evaluates rate limit against DB-backed storage (rate_limits table).
@@ -27,6 +37,31 @@ export class RateLimitService {
   ): Promise<RateLimitResult> {
     const now = new Date();
     const windowMs = windowSeconds * 1000;
+
+    // Preferred backend: the shared cache store's atomic counter (no database write per request).
+    // If it is not configured or is unreachable this falls through to the database counter below,
+    // so limits keep working (RATE_LIMIT_BACKEND=db forces the database path).
+    if (
+      process.env.RATE_LIMIT_BACKEND !== 'db' &&
+      this.cache?.hasSharedStore()
+    ) {
+      const shared = await this.cache.incrWindow(key, windowMs);
+      if (shared) {
+        if (shared.count > limit) {
+          return {
+            allowed: false,
+            limit,
+            remaining: 0,
+            retryAfter: Math.max(1, Math.ceil(shared.ttlMs / 1000)),
+          };
+        }
+        return {
+          allowed: true,
+          limit,
+          remaining: Math.max(0, limit - shared.count),
+        };
+      }
+    }
 
     try {
       if (typeof this.prisma.$queryRawUnsafe === 'function') {

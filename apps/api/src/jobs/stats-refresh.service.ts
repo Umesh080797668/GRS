@@ -1,5 +1,7 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { CacheService } from '../common/cache/cache.service';
+import { CacheTags } from '../common/cache/cache.policies';
 
 export interface DriftReport {
   timestamp: string;
@@ -16,7 +18,10 @@ export interface DriftReport {
 export class StatsRefreshService {
   private readonly logger = new Logger(StatsRefreshService.name);
 
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly cache?: CacheService,
+  ) { }
 
   /**
    * Refreshes team_stats for all dirty teams (or all teams if forceAll),
@@ -59,6 +64,9 @@ export class StatsRefreshService {
 
     // Roll up team_stats into area_stats in a single atomic SQL operation
     await this.rollupAreaStats(refreshedAt);
+
+    // Cached dashboards were built from the previous rollup.
+    await this.cache?.invalidateTags([CacheTags.stats]);
 
     this.logger.log(
       `Refreshed ${refreshedTeams} team(s) and area stats at ${refreshedAt.toISOString()}`,

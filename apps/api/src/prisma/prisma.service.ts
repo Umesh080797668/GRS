@@ -8,6 +8,7 @@ import { PrismaClient } from '@prisma/client';
 import { FieldEncryptionService } from '../common/crypto/field-encryption.service';
 import { PiiCodec } from '../common/crypto/pii-codec';
 import { createPiiExtension } from '../common/crypto/pii-extension';
+import { createCacheInvalidationExtension } from '../common/cache/prisma-cache-extension';
 import * as dotenv from 'dotenv';
 dotenv.config();
 dotenv.config({ path: '.env.local' });
@@ -89,7 +90,11 @@ export class PrismaService
     // The extended client shares this client's connection; lifecycle hooks are
     // forwarded so Nest still connects and disconnects it.
     const codec = new PiiCodec(new FieldEncryptionService());
-    const extended: any = this.$extends(createPiiExtension(codec));
+    // Cache invalidation is the outer layer: it fires after a write has succeeded, using the
+    // caller's original arguments (see common/cache/cache-invalidation.ts).
+    const extended: any = this.$extends(createPiiExtension(codec)).$extends(
+      createCacheInvalidationExtension(),
+    );
     extended.onModuleInit = () => this.onModuleInit();
     extended.onModuleDestroy = () => this.onModuleDestroy();
     return extended as this;

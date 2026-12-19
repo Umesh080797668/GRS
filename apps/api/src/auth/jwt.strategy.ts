@@ -6,6 +6,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AppConfigService } from '../config/app-config.service';
 import { ScopeContext } from '../common/scope/scope.types';
 import { JwtKeyService } from './jwt-keys.service';
+import { CacheService } from '../common/cache/cache.service';
+import { CacheNamespaces, CacheTags } from '../common/cache/cache.policies';
 
 export interface JwtPayload {
   sub: string;
@@ -21,6 +23,8 @@ export interface JwtPayload {
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
+  private readonly cache: CacheService;
+
   constructor(
     private readonly configService: ConfigService,
     private readonly prisma: PrismaService,
@@ -28,14 +32,21 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     private readonly appConfigService?: AppConfigService,
     @Optional()
     keys?: JwtKeyService,
+    @Optional()
+    cache?: CacheService,
   ) {
     // Exactly one super() call at the top level: TypeScript only assigns the
     // parameter properties (this.prisma, ...) after it. An early `return` after a
     // super() in a branch skipped those assignments and left `this.prisma` undefined.
     super(JwtStrategy.buildOptions(configService, keys));
+    // No cache provided (unit tests, ad-hoc construction): every request reads the database.
+    this.cache = cache ?? CacheService.disabled();
   }
 
-  private static buildOptions(configService: ConfigService, keys?: JwtKeyService) {
+  private static buildOptions(
+    configService: ConfigService,
+    keys?: JwtKeyService,
+  ) {
     if (keys) {
       // Asymmetric (or pinned HS256) verification: key chosen by `kid`, algorithm
       // list is explicit and never taken from the token header.
@@ -108,19 +119,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       }
     }
 
-    const profile = await this.prisma.profile.findUnique({
-      where: { id: payload.sub },
-      select: {
-        id: true,
-        role: true,
-        isActive: true,
-        tokenVersion: true,
-        districtId: true,
-        dsId: true,
-        gnId: true,
-        teamId: true,
-      },
-    });
+    const profile = await this.loadProfile(payload.sub, payload.tokenVersion);
 
     if (!profile || !profile.isActive) {
       throw new UnauthorizedException({
@@ -145,5 +144,51 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       teamId: profile.teamId,
       scope: payload.scope,
     };
+  }
+
+  /**
+   * Account lookup for every authenticated request, through the principal cache
+   * (namespace `auth.principal`, see common/cache/cache.policies.ts for when it is active).
+   *
+   * Safety properties:
+   *  - only ACTIVE profiles are cached, so a deactivated or missing account is always re-read;
+   *  - any write to role / scope ids / isActive / tokenVersion invalidates the profile's tag
+   *    (data-layer hook), which every instance sees within CACHE_TAG_SYNC_MS;
+   *  - a token whose tokenVersion differs from the cached one is never rejected on the cache's word:
+   *    the row is re-read first, so a fresh login after a revocation is not refused by a stale entry.
+   */
+  private async loadProfile(id: string, tokenVersion: number) {
+    const read = () =>
+      this.prisma.profile.findUnique({
+        where: { id },
+        select: {
+          id: true,
+          role: true,
+          isActive: true,
+          tokenVersion: true,
+          districtId: true,
+          dsId: true,
+          gnId: true,
+          teamId: true,
+        },
+      });
+    type Principal = Awaited<ReturnType<typeof read>>;
+    const options = {
+      tags: [CacheTags.profile(id), CacheTags.allProfiles],
+      shouldCache: (p: Principal) => !!p && p.isActive === true,
+    };
+    const cached = await this.cache.getOrLoad(
+      CacheNamespaces.authPrincipal,
+      [id],
+      read,
+      options,
+    );
+    if (cached && cached.tokenVersion !== tokenVersion) {
+      return this.cache.getOrLoad(CacheNamespaces.authPrincipal, [id], read, {
+        ...options,
+        refresh: true,
+      });
+    }
+    return cached;
   }
 }

@@ -1,11 +1,14 @@
 import {
   Injectable,
+  Optional,
   NotFoundException,
   ConflictException,
   BadRequestException,
   ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { CacheService } from '../common/cache/cache.service';
+import { CacheNamespaces } from '../common/cache/cache.policies';
 import { ScopeContext, UserRole } from '../common/scope/scope.types';
 import { SRI_LANKA_25_DISTRICTS } from './districts.data';
 import {
@@ -32,7 +35,14 @@ export interface PilotAreaImportResult {
 
 @Injectable()
 export class AreaService {
-  constructor(private readonly prisma: PrismaService) { }
+  private readonly cache: CacheService;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() cache?: CacheService,
+  ) {
+    this.cache = cache ?? CacheService.disabled();
+  }
 
   /**
    * Seeds the 25 official Sri Lankan districts with trilingual names.
@@ -57,21 +67,29 @@ export class AreaService {
     return count;
   }
 
+  /** Reference data shared by every role; invalidated by any district / DS / GN / team write. */
   async getDistricts() {
-    return this.prisma.district.findMany({
-      orderBy: { nameEn: 'asc' },
-    });
+    return this.cache.getOrLoad(CacheNamespaces.areas, ['districts'], () =>
+      this.prisma.district.findMany({
+        orderBy: { nameEn: 'asc' },
+      }),
+    );
   }
 
   async getDistrictById(id: string) {
-    const district = await this.prisma.district.findUnique({
-      where: { id },
-      include: {
-        divisions: {
-          orderBy: { nameEn: 'asc' },
-        },
-      },
-    });
+    const district = await this.cache.getOrLoad(
+      CacheNamespaces.areas,
+      ['district', id],
+      () =>
+        this.prisma.district.findUnique({
+          where: { id },
+          include: {
+            divisions: {
+              orderBy: { nameEn: 'asc' },
+            },
+          },
+        }),
+    );
 
     if (!district) {
       throw new NotFoundException({
