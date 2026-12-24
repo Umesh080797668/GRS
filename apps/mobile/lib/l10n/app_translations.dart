@@ -4,6 +4,21 @@
 class AppTranslations {
   static const Map<String, String> en = {
     "@@locale": "en",
+    "reportProblemAutoNote":
+        "Crash reports are also sent automatically in the background, with personal data removed.",
+    "offlineExpired":
+        "You were offline for too long. Connect to the internet and sign in again to continue. Your saved records are still safe on this device.",
+    "reportProblemTitle": "Report a problem",
+    "reportProblemIntro":
+        "Send a diagnostic report to help fix an issue. It contains the app version, your phone model and recent error messages. It never contains household or client records.",
+    "reportProblemNoteLabel": "What went wrong? (optional)",
+    "reportProblemPreview": "Report contents",
+    "reportProblemEmpty": "No errors recorded yet.",
+    "reportProblemShare": "Share report",
+    "deviceLocked":
+        "This device was locked by an administrator. Sign in again to continue.",
+    "deviceWiped":
+        "This device was wiped by an administrator. Sign in again to continue.",
     "appTitle": "GRS - Global Research & Survey",
     "loginTitle": "Sign In",
     "mfaTitle": "Two-step verification",
@@ -884,7 +899,8 @@ class AppTranslations {
     "sdaXSync": "Sync now",
     "sdaXOffline": "Not available offline yet. Connect once to download.",
     "signedInDevicesTitle": "Signed-in devices",
-    "signedInDevicesIntro": "Devices where your account is signed in. Sign out any you do not recognise.",
+    "signedInDevicesIntro":
+        "Devices where your account is signed in. Sign out any you do not recognise.",
     "thisDevice": "This device",
     "deviceSignedIn": "Signed in",
     "deviceLastActive": "Last active",
@@ -897,11 +913,27 @@ class AppTranslations {
     "signOutDeviceConfirm": "Sign this device out of your account?",
     "signOutOtherDevicesConfirm": "Sign out every device except this one?",
     "noDevicesFound": "No signed-in devices found.",
-    "devicesLoadError": "Could not load your devices. Check your connection and try again.",
+    "devicesLoadError":
+        "Could not load your devices. Check your connection and try again.",
   };
 
   static const Map<String, String> si = {
     "@@locale": "si",
+    "reportProblemAutoNote":
+        "බිඳ වැටීම් වාර්තා පෞද්ගලික දත්ත ඉවත් කර පසුබිමේ ස්වයංක්‍රීයව ද යවනු ලැබේ.",
+    "offlineExpired":
+        "ඔබ ඉතා දිගු කාලයක් අන්තර්ජාලයෙන් බැහැරව සිටියේය. ඉදිරියට යාමට අන්තර්ජාලයට සම්බන්ධ වී නැවත පිවිසෙන්න. ඔබේ සුරැකි වාර්තා තවමත් මෙම උපාංගයේ ආරක්ෂිතව ඇත.",
+    "reportProblemTitle": "ගැටළුවක් වාර්තා කරන්න",
+    "reportProblemIntro":
+        "ගැටළුවක් විසඳීමට උදව් වීම සඳහා රෝග විනිශ්චය වාර්තාවක් එවන්න. එහි යෙදුමේ අනුවාදය, ඔබේ දුරකථන ආකෘතිය සහ මෑත දෝෂ පණිවිඩ අඩංගු වේ. නිවාස හෝ සේවාදායක වාර්තා කිසිවිටක අඩංගු නොවේ.",
+    "reportProblemNoteLabel": "මොකක්ද වැරදුණේ? (විකල්ප)",
+    "reportProblemPreview": "වාර්තාවේ අන්තර්ගතය",
+    "reportProblemEmpty": "තවමත් දෝෂ සටහන් වී නැත.",
+    "reportProblemShare": "වාර්තාව බෙදාගන්න",
+    "deviceLocked":
+        "මෙම උපාංගය පරිපාලකයෙකු විසින් අගුලු දමා ඇත. ඉදිරියට යාමට නැවත පිවිසෙන්න.",
+    "deviceWiped":
+        "මෙම උපාංගයේ දත්ත පරිපාලකයෙකු විසින් මකා දමා ඇත. ඉදිරියට යාමට නැවත පිවිසෙන්න.",
     "appTitle": "GRS - ගෝලීය පර්යේෂණ සහ සමීක්ෂණ",
     "loginTitle": "ඇතුල් වන්න",
     "mfaTitle": "පියවර දෙකකින් තහවුරු කිරීම",
@@ -1799,7 +1831,8 @@ class AppTranslations {
     "sdaXSync": "දැන් සමමුහුර්ත කරන්න",
     "sdaXOffline": "තවම නොබැඳිව නොමැත. බාගත කිරීමට වරක් සම්බන්ධ වන්න.",
     "signedInDevicesTitle": "පිවිස ඇති උපාංග",
-    "signedInDevicesIntro": "ඔබගේ ගිණුම පිවිස ඇති උපාංග. ඔබ හඳුනන්නේ නැති ඒවා ඉවත් කරන්න.",
+    "signedInDevicesIntro":
+        "ඔබගේ ගිණුම පිවිස ඇති උපාංග. ඔබ හඳුනන්නේ නැති ඒවා ඉවත් කරන්න.",
     "thisDevice": "මෙම උපාංගය",
     "deviceSignedIn": "ඇතුල් වූ වේලාව",
     "deviceLastActive": "අවසන් ක්‍රියාකාරකම",
@@ -1810,13 +1843,30 @@ class AppTranslations {
     "signOutDevice": "ඉවත් වන්න",
     "signOutOtherDevices": "අනෙක් උපාංග වලින් ඉවත් කරන්න",
     "signOutDeviceConfirm": "මෙම උපාංගය ඔබගේ ගිණුමෙන් ඉවත් කරන්නද?",
-    "signOutOtherDevicesConfirm": "මෙම උපාංගය හැර අනෙක් සියලු උපාංග ඉවත් කරන්නද?",
+    "signOutOtherDevicesConfirm":
+        "මෙම උපාංගය හැර අනෙක් සියලු උපාංග ඉවත් කරන්නද?",
     "noDevicesFound": "පිවිස ඇති උපාංග හමු නොවීය.",
-    "devicesLoadError": "ඔබගේ උපාංග පූරණය කළ නොහැකි විය. සම්බන්ධතාව පරීක්ෂා කර නැවත උත්සාහ කරන්න.",
+    "devicesLoadError":
+        "ඔබගේ උපාංග පූරණය කළ නොහැකි විය. සම්බන්ධතාව පරීක්ෂා කර නැවත උත්සාහ කරන්න.",
   };
 
   static const Map<String, String> ta = {
     "@@locale": "ta",
+    "reportProblemAutoNote":
+        "செயலிழப்பு அறிக்கைகள் தனிப்பட்ட தரவு நீக்கப்பட்டு பின்னணியில் தானாகவும் அனுப்பப்படும்.",
+    "offlineExpired":
+        "நீங்கள் மிக நீண்ட நேரம் இணையம் இல்லாமல் இருந்தீர்கள். தொடர இணையத்துடன் இணைந்து மீண்டும் உள்நுழையவும். நீங்கள் சேமித்த பதிவுகள் இன்னும் இந்தச் சாதனத்தில் பாதுகாப்பாக உள்ளன.",
+    "reportProblemTitle": "சிக்கலைப் புகாரளிக்கவும்",
+    "reportProblemIntro":
+        "சிக்கலைத் தீர்க்க உதவும் கண்டறிதல் அறிக்கையை அனுப்பவும். இதில் செயலியின் பதிப்பு, உங்கள் தொலைபேசி மாடல் மற்றும் சமீபத்திய பிழைச் செய்திகள் இருக்கும். வீடு அல்லது வாடிக்கையாளர் பதிவுகள் ஒருபோதும் சேர்க்கப்படாது.",
+    "reportProblemNoteLabel": "என்ன தவறு நடந்தது? (விருப்பம்)",
+    "reportProblemPreview": "அறிக்கையின் உள்ளடக்கம்",
+    "reportProblemEmpty": "இதுவரை பிழைகள் பதிவாகவில்லை.",
+    "reportProblemShare": "அறிக்கையைப் பகிரவும்",
+    "deviceLocked":
+        "இந்தச் சாதனம் நிர்வாகியால் பூட்டப்பட்டது. தொடர மீண்டும் உள்நுழையவும்.",
+    "deviceWiped":
+        "இந்தச் சாதனத்தின் தரவு நிர்வாகியால் அழிக்கப்பட்டது. தொடர மீண்டும் உள்நுழையவும்.",
     "appTitle": "GRS - உலகளாவிய ஆராய்ச்சி மற்றும் கணக்கெடுப்பு",
     "loginTitle": "உள்நுழைக",
     "mfaTitle": "இரு-படி சரிபார்ப்பு",
@@ -2744,7 +2794,8 @@ class AppTranslations {
     "sdaXOffline":
         "இன்னும் இணையமின்றிக் கிடைக்காது. பதிவிறக்க ஒருமுறை இணைக்கவும்.",
     "signedInDevicesTitle": "உள்நுழைந்த சாதனங்கள்",
-    "signedInDevicesIntro": "உங்கள் கணக்கு உள்நுழைந்துள்ள சாதனங்கள். அடையாளம் தெரியாதவற்றை வெளியேற்றவும்.",
+    "signedInDevicesIntro":
+        "உங்கள் கணக்கு உள்நுழைந்துள்ள சாதனங்கள். அடையாளம் தெரியாதவற்றை வெளியேற்றவும்.",
     "thisDevice": "இந்தச் சாதனம்",
     "deviceSignedIn": "உள்நுழைந்தது",
     "deviceLastActive": "கடைசியாகச் செயல்பட்டது",
@@ -2754,10 +2805,13 @@ class AppTranslations {
     "deviceWebBrowser": "இணைய உலாவி",
     "signOutDevice": "வெளியேறு",
     "signOutOtherDevices": "பிற சாதனங்களை வெளியேற்று",
-    "signOutDeviceConfirm": "இந்தச் சாதனத்தை உங்கள் கணக்கிலிருந்து வெளியேற்றவா?",
-    "signOutOtherDevicesConfirm": "இதைத் தவிர அனைத்துச் சாதனங்களையும் வெளியேற்றவா?",
+    "signOutDeviceConfirm":
+        "இந்தச் சாதனத்தை உங்கள் கணக்கிலிருந்து வெளியேற்றவா?",
+    "signOutOtherDevicesConfirm":
+        "இதைத் தவிர அனைத்துச் சாதனங்களையும் வெளியேற்றவா?",
     "noDevicesFound": "உள்நுழைந்த சாதனங்கள் எதுவும் இல்லை.",
-    "devicesLoadError": "சாதனங்களை ஏற்ற முடியவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.",
+    "devicesLoadError":
+        "சாதனங்களை ஏற்ற முடியவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.",
   };
 
   static Map<String, String> get(String lang) {

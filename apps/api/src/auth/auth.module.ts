@@ -6,6 +6,9 @@ import { SessionsService } from './sessions.service';
 import { MfaService } from './mfa/mfa.service';
 import { MfaController } from './mfa/mfa.controller';
 import { SecurityAdminController } from './security-admin.controller';
+import { DeviceController } from './device.controller';
+import { DeviceCommandsService } from './device-commands.service';
+import { DeviceDiagnosticsService } from './device-diagnostics.service';
 import { EmailModule } from '../email/email.module';
 import { AuthService } from './auth.service';
 import { CredentialService } from './credential.service';
@@ -26,7 +29,7 @@ import { SessionActivityService } from './session-activity.service';
       inject: [JwtKeyService],
     }),
   ],
-  controllers: [AuthController, MfaController, SecurityAdminController],
+  controllers: [AuthController, MfaController, SecurityAdminController, DeviceController],
   providers: [
     AuthService,
     CredentialService,
@@ -36,6 +39,8 @@ import { SessionActivityService } from './session-activity.service';
     SessionActivityService,
     SessionsService,
     MfaService,
+    DeviceCommandsService,
+    DeviceDiagnosticsService,
   ],
   exports: [
     AuthService,

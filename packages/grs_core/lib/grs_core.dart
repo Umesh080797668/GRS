@@ -11,6 +11,7 @@ export 'src/models/auth_models.dart';
 export 'src/models/sync_models.dart';
 export 'src/models/config_models.dart';
 export 'src/models/lookup_models.dart';
+export 'src/models/device_models.dart';
 export 'src/api/api_exception.dart';
 export 'src/api/api_client.dart';
 export 'src/dd_campaign/dd_campaign_constants.dart';

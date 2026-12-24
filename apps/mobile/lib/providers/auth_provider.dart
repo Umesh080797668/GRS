@@ -5,6 +5,8 @@ import 'package:grs_core/grs_core.dart';
 
 import '../config/app_flavor.dart';
 import '../data/local/secure_storage_service.dart';
+import '../services/install_id_service.dart';
+import '../services/offline_expiry_service.dart';
 import 'api_client_provider.dart';
 import 'database_provider.dart';
 
@@ -261,6 +263,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
           );
           return;
         }
+        await _offlineExpiry.markContact();
         state = AuthState(
           status: AuthStatus.authenticated,
           profile: res.profile,
@@ -311,6 +314,13 @@ class AuthNotifier extends StateNotifier<AuthState> {
       return;
     }
 
+    // Offline for too long: ask for a fresh sign-in. Works like a lock: the encrypted local data and any unsynced
+    // records are kept (docs/security/mobile-hardening.md §3).
+    if (await _offlineExpiry.isExpired()) {
+      await _endSession(errorMessage: 'offlineExpired');
+      return;
+    }
+
     // If the token has expired and there is no internet, the app shows a clear message
     // and still lets the agent keep recording data.
     final hasNoValidToken =
@@ -328,7 +338,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
   Future<void> login(
     String identifier,
     String password, {
-    String deviceId = 'mobile-device',
+    String? deviceId,
   }) async {
     state = state.copyWith(
       status: AuthStatus.authenticating,
@@ -336,6 +346,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     );
 
     try {
+      deviceId ??= await _installIds.sessionDeviceId();
       _loginDeviceId = deviceId;
       final res = await _apiClient.login(
         LoginRequest(
@@ -350,11 +361,21 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
-  String _loginDeviceId = 'mobile-device';
+  late final InstallIdService _installIds = InstallIdService(_storage);
+  late final OfflineExpiryService _offlineExpiry = OfflineExpiryService(
+    _storage,
+  );
+
+  /// Device id of the current sign-in; null until a sign-in happens in this process (then the installation id is used).
+  String? _loginDeviceId;
+
+  Future<String> _currentDeviceId() async =>
+      _loginDeviceId ?? await _installIds.sessionDeviceId();
   LoginResponse? _mfaSessionAwaitingAck;
 
   /// Everything that happens once the server has issued a session.
   Future<void> _finishLogin(LoginResponse res) async {
+    await _offlineExpiry.markContact();
     if (!isMobileAllowedRole(res.profile.role)) {
       await _rejectRole(res.profile.role);
       return;
@@ -500,7 +521,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
         pending.mfaToken,
         code: code,
         recoveryCode: recoveryCode,
-        deviceId: _loginDeviceId,
+        deviceId: await _currentDeviceId(),
       );
       await _finishLogin(res);
     } on GrsApiException catch (e) {
@@ -548,7 +569,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       final result = await _apiClient.mfaSetupConfirm(
         pending.mfaToken,
         code,
-        deviceId: _loginDeviceId,
+        deviceId: await _currentDeviceId(),
       );
       _mfaSessionAwaitingAck = result.login;
       state = AuthState(
@@ -697,12 +718,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
-  Future<void> switchArea(
-    String gnId, {
-    String deviceId = 'mobile-device',
-  }) async {
+  Future<void> switchArea(String gnId, {String? deviceId}) async {
     try {
-      final res = await _apiClient.switchArea(gnId, deviceId: deviceId);
+      final res = await _apiClient.switchArea(
+        gnId,
+        deviceId: deviceId ?? await _currentDeviceId(),
+      );
       if (!isMobileAllowedRole(res.profile.role)) {
         await _rejectRole(res.profile.role);
         return;
@@ -748,6 +769,11 @@ class AuthNotifier extends StateNotifier<AuthState> {
       errorMessage: errorMessage,
     );
   }
+
+  /// Ends the local session without contacting the server or touching local data. Used by remote lock/wipe, where the
+  /// data has already been handled and the tokens must not be used again.
+  Future<void> endSessionLocally({String? message}) =>
+      _endSession(errorMessage: message);
 
   /// Called by the API client when the server definitively rejects the session during a
   /// token refresh. This happens after 30 days without a sync, or when the session is
@@ -840,10 +866,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
     } catch (_) {}
   }
 
-  Future<void> logout({String deviceId = 'mobile-device'}) async {
+  Future<void> logout({String? deviceId}) async {
     await _pushPendingFinishedHouses();
     try {
-      await _apiClient.logout(deviceId: deviceId);
+      await _apiClient.logout(deviceId: deviceId ?? await _currentDeviceId());
     } catch (_) {}
     await _storage.clearTokens();
     await _storage.clearActiveProfile();

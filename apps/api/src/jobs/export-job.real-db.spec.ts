@@ -312,6 +312,38 @@ describe('ExportJobService Real-DB & Private Storage Integration (M7.1)', () => 
     );
   });
 
+  // Storage-free coverage of ExportReportQueries (scope resolution + live report queries) against real Postgres.
+  it('previews progress, beneficiaries, interests and duplicates from live data without touching storage', async () => {
+    for (const kind of ['progress', 'beneficiaries'] as const) {
+      const preview = await service.getReportPreview(l4Caller, {
+        kind,
+        lang: 'en',
+      });
+      expect(preview.kind).toBe(kind);
+      expect(preview.scope).toBeDefined();
+      expect(preview).toHaveProperty('summary');
+      expect(Array.isArray(preview.rows)).toBe(true);
+      expect(preview.rows.length).toBeGreaterThanOrEqual(1);
+    }
+
+    const interests = await service.getReportPreview(l4Caller, {
+      kind: 'interests',
+      lang: 'ta',
+    });
+    expect(interests.kind).toBe('interests');
+    expect(
+      (interests as { totalClients: number }).totalClients,
+    ).toBeGreaterThanOrEqual(1);
+    expect(interests.rows.length).toBeGreaterThanOrEqual(1);
+
+    const duplicates = await service.getReportPreview(l4Caller, {
+      kind: 'duplicates',
+      lang: 'en',
+    });
+    expect(duplicates.kind).toBe('duplicates');
+    expect(Array.isArray(duplicates.rows)).toBe(true);
+  });
+
   it('runs R1, R3, R4 (with real UNNEST), R5, and worker-claimed async queue against real Postgres', async () => {
     const r4 = await service.createExportForCaller(l4Caller, {
       kind: 'interests',

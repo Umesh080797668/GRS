@@ -443,6 +443,19 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
           ),
+          const SizedBox(height: 12),
+          GrsFadeSlideItem(
+            index: 8,
+            child: GrsCard(
+              padding: EdgeInsets.zero,
+              child: _SettingsTile(
+                icon: Icons.bug_report_outlined,
+                title: l10n.get('reportProblemTitle'),
+                onTap: () => context.push('/settings/report-problem'),
+                isDark: isDark,
+              ),
+            ),
+          ),
 
           const SizedBox(height: 12),
 

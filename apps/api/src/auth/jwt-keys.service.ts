@@ -122,7 +122,7 @@ export class JwtKeyService {
       throw new Error('JWT_VERIFY_PUBLIC_KEYS must be a JSON array of {kid, pem}');
     }
     if (!Array.isArray(parsed)) throw new Error('JWT_VERIFY_PUBLIC_KEYS must be a JSON array');
-    return parsed.map((e: any) => {
+    return parsed.map((e: { kid?: unknown; pem?: unknown }) => {
       if (!e?.kid || !e?.pem) throw new Error('Each JWT_VERIFY_PUBLIC_KEYS entry needs kid and pem');
       crypto.createPublicKey(normalizePem(String(e.pem)));
       return { kid: String(e.kid), pem: normalizePem(String(e.pem)) };
@@ -165,7 +165,7 @@ export class JwtKeyService {
    * Verifies signature, algorithm and expiry. Returns the claims or null.
    * Never falls back to decoding without verification.
    */
-  verifyToken<T extends object = Record<string, any>>(rawToken: string): T | null {
+  verifyToken<T extends object = Record<string, unknown>>(rawToken: string): T | null {
     try {
       const key = this.getVerificationKey(rawToken);
       if (!key) return null;

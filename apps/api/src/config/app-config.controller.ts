@@ -63,22 +63,27 @@ export class AppConfigController {
     }
 
     // Check min_supported_version <= latest_version only when either is explicitly provided
+    // (camelCase aliases are accepted for older clients)
+    const aliased = body as typeof body & {
+      minSupportedVersion?: string;
+      latestVersion?: string;
+    };
     const hasMin =
       body.min_supported_version !== undefined ||
-      (body as any).minSupportedVersion !== undefined;
+      aliased.minSupportedVersion !== undefined;
     const hasLatest =
       body.latest_version !== undefined ||
-      (body as any).latestVersion !== undefined;
+      aliased.latestVersion !== undefined;
 
     if (hasMin || hasLatest) {
       const currentConfig = await this.configService.getConfig();
       const targetMin =
         body.min_supported_version ??
-        (body as any).minSupportedVersion ??
+        aliased.minSupportedVersion ??
         currentConfig.minSupportedVersion;
       const targetLatest =
         body.latest_version ??
-        (body as any).latestVersion ??
+        aliased.latestVersion ??
         currentConfig.latestVersion;
 
       if (

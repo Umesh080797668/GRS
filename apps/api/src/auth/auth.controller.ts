@@ -44,6 +44,7 @@ import {
   readCookie,
   refreshCookieName,
 } from './refresh-cookie';
+import type { Request, Response } from 'express';
 
 @ApiTags('auth')
 @Controller('v1/auth')
@@ -53,19 +54,19 @@ export class AuthController {
     private readonly sessionsService?: SessionsService,
   ) { }
 
-  private userAgentOf(req?: any): string | undefined {
+  private userAgentOf(req?: Request): string | undefined {
     const ua = req?.headers?.['user-agent'];
     return typeof ua === 'string' ? ua : undefined;
   }
 
-  private ctxOf(req?: any) {
+  private ctxOf(req?: Request) {
     return {
       ip: req?.ip || req?.socket?.remoteAddress,
       userAgent: this.userAgentOf(req),
     };
   }
 
-  private extractClientMeta(req?: any, explicitDeviceId?: string) {
+  private extractClientMeta(req?: Request, explicitDeviceId?: string) {
     const headers = req?.headers ?? {};
     const headerDeviceId =
       typeof headers['x-device-id'] === 'string'
@@ -102,8 +103,8 @@ export class AuthController {
   })
   async login(
     @Body() dto: LoginDto,
-    @Req() req?: any,
-    @Res({ passthrough: true }) res?: any,
+    @Req() req?: Request,
+    @Res({ passthrough: true }) res?: Response,
   ) {
     const clientIp = req?.ip || req?.socket?.remoteAddress || '127.0.0.1';
     const { clientType, deviceId } = this.extractClientMeta(req, dto.deviceId);
@@ -130,8 +131,8 @@ export class AuthController {
   async changePassword(
     @CurrentUser() user: ScopeContext,
     @Body() dto: ChangePasswordDto,
-    @Req() req?: any,
-    @Res({ passthrough: true }) res?: any,
+    @Req() req?: Request,
+    @Res({ passthrough: true }) res?: Response,
   ) {
     const { clientType, deviceId } = this.extractClientMeta(req);
     const result = await this.authService.changePassword(
@@ -150,8 +151,8 @@ export class AuthController {
   @ApiOperation({ summary: 'Rotate refresh token and issue new session pair' })
   async refresh(
     @Body() dto: RefreshTokenDto,
-    @Req() req?: any,
-    @Res({ passthrough: true }) res?: any,
+    @Req() req?: Request,
+    @Res({ passthrough: true }) res?: Response,
   ) {
     const { clientType } = this.extractClientMeta(req);
     let body = dto;
@@ -180,7 +181,7 @@ export class AuthController {
     summary:
       'Web sign-out that works with an expired access token: revokes the cookie session and clears the cookie',
   })
-  async webSignOut(@Req() req?: any, @Res({ passthrough: true }) res?: any) {
+  async webSignOut(@Req() req?: Request, @Res({ passthrough: true }) res?: Response) {
     assertCookieRequestOrigin(req);
     const raw = readCookie(req, refreshCookieName());
     if (raw && this.sessionsService) {
@@ -199,7 +200,7 @@ export class AuthController {
    * Family of the caller's own refresh token. The web app sends it as a cookie;
    * the mobile app has no cookie jar and presents it in X-Refresh-Token.
    */
-  private async currentFamily(req?: any): Promise<string | undefined> {
+  private async currentFamily(req?: Request): Promise<string | undefined> {
     if (!this.sessionsService) return undefined;
     const header = req?.headers?.['x-refresh-token'];
     const raw = readCookie(req, refreshCookieName()) || (typeof header === 'string' ? header : undefined);
@@ -211,7 +212,7 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'List signed-in devices with device details (refresh-token families)' })
-  async listSessions(@CurrentUser() user: ScopeContext, @Req() req?: any) {
+  async listSessions(@CurrentUser() user: ScopeContext, @Req() req?: Request) {
     const current = await this.currentFamily(req);
     const devices = await this.sessionsService!.list(user.userId, current);
     // `sessions` kept for older clients; `devices` is the same list.
@@ -233,7 +234,7 @@ export class AuthController {
   @ApiBearerAuth()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Sign out every device except this one' })
-  async revokeOtherSessions(@CurrentUser() user: ScopeContext, @Req() req?: any) {
+  async revokeOtherSessions(@CurrentUser() user: ScopeContext, @Req() req?: Request) {
     const keep = await this.currentFamily(req);
     return { revoked: await this.sessionsService!.revokeOthers(user.userId, keep) };
   }
@@ -249,8 +250,8 @@ export class AuthController {
   async switchArea(
     @CurrentUser() user: ScopeContext,
     @Body() dto: SwitchAreaDto,
-    @Req() req?: any,
-    @Res({ passthrough: true }) res?: any,
+    @Req() req?: Request,
+    @Res({ passthrough: true }) res?: Response,
   ) {
     const { clientType, deviceId } = this.extractClientMeta(req, dto.deviceId);
     if (!dto.deviceId && deviceId) {
@@ -279,7 +280,7 @@ export class AuthController {
   async heartbeat(
     @CurrentUser() user: ScopeContext,
     @Body() dto?: HeartbeatDto,
-    @Req() req?: any,
+    @Req() req?: Request,
   ) {
     const { clientType, deviceId } = this.extractClientMeta(req, dto?.deviceId);
     return this.authService.recordHeartbeat(user.userId, clientType, deviceId);
@@ -293,8 +294,8 @@ export class AuthController {
   async logout(
     @CurrentUser() user: ScopeContext,
     @Body() dto?: LogoutDto,
-    @Req() req?: any,
-    @Res({ passthrough: true }) res?: any,
+    @Req() req?: Request,
+    @Res({ passthrough: true }) res?: Response,
   ) {
     const { clientType, deviceId } = this.extractClientMeta(req, dto?.deviceId);
     const result = await this.authService.logout(user.userId, deviceId, clientType);
@@ -330,7 +331,7 @@ export class AuthController {
   @ApiOperation({
     summary: 'Request password reset code via email (uniform 200)',
   })
-  async forgotPassword(@Body() dto: ForgotPasswordDto, @Req() req?: any) {
+  async forgotPassword(@Body() dto: ForgotPasswordDto, @Req() req?: Request) {
     const clientIp = req?.ip || req?.socket?.remoteAddress || '127.0.0.1';
     return this.authService.forgotPassword(dto.email, clientIp);
   }
@@ -338,7 +339,7 @@ export class AuthController {
   @Post('reset')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Reset password using verified 6-digit email code' })
-  async resetPassword(@Body() dto: ResetPasswordDto, @Req() req?: any) {
+  async resetPassword(@Body() dto: ResetPasswordDto, @Req() req?: Request) {
     const clientIp = req?.ip || req?.socket?.remoteAddress || '127.0.0.1';
     return this.authService.resetPassword(dto.email, dto.code, dto.newPassword, clientIp);
   }

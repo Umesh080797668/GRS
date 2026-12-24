@@ -114,7 +114,7 @@ Authentication, scoped authorisation, sync engine, background jobs, audit ledger
 
 <div align="center">
 
-| 3 | 7 | 25 | 3 | 40+ | 100 % |
+| 3 | 7 | 25 | 3 | 42 | 100 % |
 | :-: | :-: | :-: | :-: | :-: | :-: |
 | **Client surfaces**<br/>mobile · web · API | **Role levels**<br/>L00 → L5 | **Districts**<br/>seeded, trilingual | **Languages**<br/>සිංහල · தமிழ் · English | **Data models**<br/>RLS-protected | **i18n key parity**<br/>enforced in CI |
 
@@ -156,6 +156,8 @@ Full methodology and raw outputs: [`docs/spikes`](docs/spikes) and [`docs/benchm
 - **Level 4 tools** — GN-division setup, house entry and selection, bulk team-member creation with one-time credential display, team progress.
 - **Resilient networking** — batching, jitter, exponential back-off, `Retry-After`, background sync, user-switch wipe, forced-update gate (HTTP 426).
 - **App lock**, OTA update checks, MFA step for privileged roles.
+- **Lost-device protection** — remote **lock / wipe** commands from administrators, a daily non-blocking root/tamper signal, and automatic **sign-in after 30 days offline** (data kept).
+- **Support tools** — scrubbed crash/ANR log with background upload, and an in-app *Report a problem* screen (en/si/ta).
 
 </details>
 
@@ -172,6 +174,7 @@ Full methodology and raw outputs: [`docs/spikes`](docs/spikes) and [`docs/benchm
 - **Reports & exports** — asynchronous, large-volume, retry-safe jobs.
 - **SDA module** — planning, programme entries, school and vocational-institute reporting.
 - **Security centre** — sessions, MFA enrolment, device visibility.
+- **Device security** (administrators) — lock or wipe a phone, command history, root/tamper events and uploaded app crash reports.
 - **Audit trail (super admin)** — one chronological feed of everything every user did (actions, record reads, account and client changes, security events, sign-ins), with filters, per-user summaries and CSV export. Personal data is never shown: client edits list changed field *names* only.
 
 </details>
@@ -391,6 +394,8 @@ node scripts/apply_migrations.cjs      # RLS, triggers, indexes, hardening
 node scripts/check-migrations.mjs      # migration integrity check
 node scripts/seed_districts.cjs        # 25 official districts (si · ta · en)
 ```
+
+> The SQL files `04`–`26` in `apps/api/prisma/migrations/` are applied in numeric order with `psql -f` (each is idempotent). `scripts/local-test-db.sh` does exactly that for a throw-away database. Migration `19` builds its indexes `CONCURRENTLY`, so run it outside a transaction.
 
 ### 4 · Run
 

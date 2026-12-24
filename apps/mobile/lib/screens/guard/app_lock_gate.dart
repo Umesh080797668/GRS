@@ -280,6 +280,9 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
                     SizedBox(
                       width: 76,
                       child: IconButton(
+                        tooltip: MaterialLocalizations.of(
+                          context,
+                        ).deleteButtonTooltip,
                         icon: const Icon(Icons.backspace_outlined),
                         onPressed: () {
                           if (_entry.isEmpty) return;

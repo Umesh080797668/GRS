@@ -846,6 +846,9 @@ class _SearchFilterRow extends StatelessWidget {
               ),
               suffixIcon: controller.text.isNotEmpty
                   ? IconButton(
+                      tooltip: MaterialLocalizations.of(
+                        context,
+                      ).deleteButtonTooltip,
                       icon: const Icon(Icons.clear_rounded, size: 18),
                       onPressed: () {
                         controller.clear();

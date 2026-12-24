@@ -50,8 +50,8 @@ export class ClientService {
    * on the number itself is only possible while the column is plaintext, so it is skipped
    * once FIELD_ENCRYPTION_ENABLED=true (see docs/runbooks/field-encryption.md).
    */
-  private phoneSearchConditions(search: string): Array<Record<string, any>> {
-    const conditions: Array<Record<string, any>> = [];
+  private phoneSearchConditions(search: string): Array<Record<string, unknown>> {
+    const conditions: Array<Record<string, unknown>> = [];
     if (!this.pii?.encrypting) {
       conditions.push({ phoneRaw: { contains: search } }, { phoneE164: { contains: search } });
     }
@@ -89,7 +89,7 @@ export class ClientService {
     query: ListClientsDto,
   ): Promise<{ clients: any[]; totalCount?: number; nextCursor?: string }> {
     // 1. Mandatory scope enforcement
-    let scopeFilter: Record<string, any>;
+    let scopeFilter: Record<string, unknown>;
 
     if (caller.role === UserRole.cdc_secretary) {
       // GN division is the primary scope for Level 4; a team is optional.
@@ -138,7 +138,7 @@ export class ClientService {
       }
     }
 
-    let beneficiaryCondition: Record<string, any> | undefined;
+    let beneficiaryCondition: Record<string, unknown> | undefined;
     if (query.beneficiary && query.beneficiary !== 'all') {
       switch (query.beneficiary) {
         case 'aswesuma':
@@ -166,7 +166,7 @@ export class ClientService {
       }
     }
 
-    let searchCondition: Record<string, any> | undefined;
+    let searchCondition: Record<string, unknown> | undefined;
     if (query.search) {
       const s = query.search.trim();
       searchCondition = {
@@ -212,7 +212,7 @@ export class ClientService {
         });
 
         const shouldCount =
-          query.includeCount === true || (query.includeCount as any) === 'true';
+          query.includeCount === true || (query.includeCount as unknown) === 'true';
         const countPromise = shouldCount
           ? db.client.count({ where: whereCondition })
           : Promise.resolve(undefined);
@@ -228,7 +228,7 @@ export class ClientService {
     }
 
     const response: {
-      clients: any[];
+      clients: unknown[];
       totalCount?: number;
       nextCursor?: string;
     } = {
@@ -700,7 +700,7 @@ export class ClientService {
           message: `Invalid gender: ${genderVal.error}`,
         });
       }
-      validatedGender = genderVal.value! as any;
+      validatedGender = genderVal.value! as unknown;
     }
 
     // Phone validation / normalization

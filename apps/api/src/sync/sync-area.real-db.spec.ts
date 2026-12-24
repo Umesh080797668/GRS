@@ -77,7 +77,7 @@ describe('Real PostgreSQL Area Download Scope & Zero Leak Invariants (M2.7)', ()
     if (!testUser) {
       testUser = await prisma.profile.create({
         data: {
-          userCode: `USR-${Math.floor(Math.random() * 80000 + 10000)}`,
+          userCode: `GRS${String(Math.floor(Math.random() * 9_000_000_000) + 1_000_000_000)}`, // must match ^GRS[0-9]{10}$
           passwordHash: 'dummyhash',
           role: UserRole.admin,
           fullName: 'Test Admin User',

@@ -19,7 +19,10 @@ export type SecurityEventType =
   | 'dsar_export'
   | 'dsar_erase'
   | 'retention_anonymise'
-  | 'mfa_reset';
+  | 'mfa_reset'
+  | 'device_command_issued'
+  | 'device_command_acked'
+  | 'device_integrity_flagged';
 
 export interface SecurityEventInput {
   type: SecurityEventType;

@@ -38,9 +38,9 @@ export class VersionGateGuard implements CanActivate {
       // decision. An unverifiable token is treated like no token: it cannot reach any
       // data anyway (the auth guard rejects it), and it must never be trusted for a claim.
       const token = authHeader.substring(7).trim();
-      let payload: any = null;
+      let payload: { role?: string } | null = null;
       if (this.keys) {
-        payload = this.keys.verifyToken(token);
+        payload = this.keys.verifyToken<{ role?: string }>(token);
       } else if (this.jwtService && process.env.JWT_ACCESS_SECRET) {
         try {
           payload = this.jwtService.verify(token, {

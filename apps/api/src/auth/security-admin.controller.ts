@@ -1,4 +1,17 @@
-import { Controller, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  DefaultValuePipe,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseIntPipe,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { RolesGuard } from './roles.guard';
@@ -9,6 +22,9 @@ import type { ScopeContext } from '../common/scope/scope.types';
 import { SessionsService } from './sessions.service';
 import { MfaService } from './mfa/mfa.service';
 import { SecurityEventsService } from '../common/security/security-events.service';
+import { DeviceCommandsService } from './device-commands.service';
+import { DeviceDiagnosticsService } from './device-diagnostics.service';
+import { IssueDeviceCommandDto } from './dto/device-command.dto';
 
 /** Administrative account-security actions (lost phone, suspected compromise). */
 @ApiTags('security-admin')
@@ -20,26 +36,105 @@ export class SecurityAdminController {
     private readonly sessions: SessionsService,
     private readonly mfa: MfaService,
     private readonly events: SecurityEventsService,
+    private readonly deviceCommands: DeviceCommandsService,
+    private readonly diagnostics: DeviceDiagnosticsService,
   ) { }
 
   @Post('accounts/:id/revoke-sessions')
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.super_admin, UserRole.admin)
   @ApiOperation({ summary: 'Sign an account out of every device' })
-  async revokeSessions(@CurrentUser() actor: ScopeContext, @Param('id', new ParseUUIDPipe()) id: string) {
+  async revokeSessions(
+    @CurrentUser() actor: ScopeContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
     const revoked = await this.sessions.revokeOthers(id);
-    await this.events.record({ type: 'session_revoked', profileId: id, meta: { by: 'admin', actor: actor.userId, revoked } });
+    await this.events.record({
+      type: 'session_revoked',
+      profileId: id,
+      meta: { by: 'admin', actor: actor.userId, revoked },
+    });
     return { revoked };
   }
 
   @Post('accounts/:id/reset-mfa')
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.super_admin)
-  @ApiOperation({ summary: 'Remove an account\'s second factor (the user must enrol again)' })
-  async resetMfa(@CurrentUser() actor: ScopeContext, @Param('id', new ParseUUIDPipe()) id: string) {
+  @ApiOperation({
+    summary: "Remove an account's second factor (the user must enrol again)",
+  })
+  async resetMfa(
+    @CurrentUser() actor: ScopeContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
     await this.mfa.resetForUser(id);
     await this.sessions.revokeOthers(id);
-    await this.events.record({ type: 'mfa_reset', profileId: id, meta: { actor: actor.userId } });
+    await this.events.record({
+      type: 'mfa_reset',
+      profileId: id,
+      meta: { actor: actor.userId },
+    });
     return { success: true };
+  }
+
+  @Post('accounts/:id/device-commands')
+  @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.super_admin, UserRole.admin)
+  @ApiOperation({
+    summary: 'Queue a remote lock or wipe for a lost or compromised device',
+  })
+  async issueDeviceCommand(
+    @CurrentUser() actor: ScopeContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: IssueDeviceCommandDto,
+  ) {
+    return this.deviceCommands.issue(actor, id, {
+      command: dto.command,
+      deviceId: dto.device_id,
+      reason: dto.reason,
+      revokeSessions: dto.revoke_sessions,
+    });
+  }
+
+  @Get('accounts/:id/device-commands')
+  @Roles(UserRole.super_admin, UserRole.admin)
+  @ApiOperation({ summary: 'Remote lock/wipe history for an account' })
+  async listDeviceCommands(@Param('id', new ParseUUIDPipe()) id: string) {
+    return { commands: await this.deviceCommands.listForAccount(id) };
+  }
+
+  @Get('accounts/:id/devices')
+  @Roles(UserRole.super_admin, UserRole.admin)
+  @ApiOperation({
+    summary: 'Phones an account has signed in from (to target a lock/wipe)',
+  })
+  async listAccountDevices(@Param('id', new ParseUUIDPipe()) id: string) {
+    return { devices: await this.deviceCommands.devicesForAccount(id) };
+  }
+
+  @Get('device-events')
+  @Roles(UserRole.super_admin, UserRole.admin)
+  @ApiOperation({ summary: 'Recent lock/wipe and root/tamper events' })
+  async deviceEvents(
+    @Query('limit', new DefaultValuePipe(100), ParseIntPipe) limit: number,
+  ) {
+    return { events: await this.deviceCommands.recentDeviceEvents(limit) };
+  }
+
+  @Get('diagnostics')
+  @Roles(UserRole.super_admin, UserRole.admin)
+  @ApiOperation({
+    summary: 'Recent scrubbed crash / ANR reports uploaded by the mobile app',
+  })
+  async listDiagnostics(
+    @Query('limit', new DefaultValuePipe(50), ParseIntPipe) limit: number,
+    @Query('category') category?: string,
+  ) {
+    return {
+      diagnostics: await this.diagnostics.listRecent({
+        limit,
+        category: category?.slice(0, 48),
+      }),
+    };
   }
 }

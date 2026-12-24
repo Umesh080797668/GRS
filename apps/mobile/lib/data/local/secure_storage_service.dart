@@ -18,6 +18,9 @@ class SecureStorageService {
   static const String _keyApiBaseUrl = 'grs_api_base_url';
   static const String _keyThemeMode = 'grs_theme_mode';
   static const String _keyLastUserId = 'grs_last_user_id';
+  static const String _keyInstallId = 'grs_install_id';
+  static const String _keyLastIntegrityReport = 'grs_last_integrity_report';
+  static const String _keyLastServerContact = 'grs_last_server_contact';
 
   SecureStorageService({FlutterSecureStorage? storage})
     : _storage = storage ?? const FlutterSecureStorage();
@@ -130,6 +133,24 @@ class SecureStorageService {
       _ => ThemeMode.system,
     };
   }
+
+  // --- Installation identity & integrity-report throttle ---
+  Future<String?> getInstallId() => _storage.read(key: _keyInstallId);
+
+  Future<void> saveInstallId(String id) =>
+      _storage.write(key: _keyInstallId, value: id);
+
+  Future<String?> getLastServerContact() =>
+      _storage.read(key: _keyLastServerContact);
+
+  Future<void> saveLastServerContact(String isoTimestamp) =>
+      _storage.write(key: _keyLastServerContact, value: isoTimestamp);
+
+  Future<String?> getLastIntegrityReport() =>
+      _storage.read(key: _keyLastIntegrityReport);
+
+  Future<void> saveLastIntegrityReport(String isoTimestamp) =>
+      _storage.write(key: _keyLastIntegrityReport, value: isoTimestamp);
 
   /// Wipes all sensitive keys on user switch (Invariant 8.2 #7)
   Future<void> wipeAll() async {

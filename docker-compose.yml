@@ -1,0 +1,55 @@
+# Local / single-host environment for the GRS API.
+#
+#   cp .env.example apps/api/.env      # fill in values (node scripts/generate-security-keys.cjs)
+#   docker compose up --build api
+#
+# Database: production uses Supabase. The migrations rely on Supabase roles and the pg_cron extension, so plain
+# `postgres` will NOT work. For an offline database use the optional `local-db` profile (Supabase's Postgres image):
+#
+#   docker compose --profile local-db up -d local-db
+#   # then set DATABASE_URL / DIRECT_URL in apps/api/.env to postgresql://postgres:postgres@localhost:54322/postgres
+#   node scripts/apply_migrations.cjs && node scripts/seed_districts.cjs
+#
+# NOTE: this file has not been exercised in CI. Treat the image tag below as a starting point and pin it deliberately.
+
+name: grs
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    image: grs-api:local
+    env_file:
+      - apps/api/.env
+    environment:
+      PORT: "3000"
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+
+  export-worker:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    image: grs-api:local
+    command: ["node", "dist/src/jobs/export-worker.js"]
+    env_file:
+      - apps/api/.env
+    depends_on:
+      - api
+    restart: unless-stopped
+    profiles: ["worker"]
+
+  local-db:
+    image: supabase/postgres:${SUPABASE_PG_IMAGE_TAG:-15.1.0.147}
+    environment:
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "54322:5432"
+    volumes:
+      - grs-local-db:/var/lib/postgresql/data
+    profiles: ["local-db"]
+
+volumes:
+  grs-local-db:

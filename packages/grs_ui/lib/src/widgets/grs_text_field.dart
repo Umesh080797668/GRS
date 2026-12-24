@@ -26,6 +26,10 @@ class GrsTextField extends StatefulWidget {
   final String? languageCode;
   final int maxLines;
 
+  /// Accessible labels for the password visibility toggle (pass localized text from the app).
+  final String showPasswordTooltip;
+  final String hidePasswordTooltip;
+
   const GrsTextField({
     super.key,
     this.controller,
@@ -46,6 +50,8 @@ class GrsTextField extends StatefulWidget {
     this.suffixIcon,
     this.languageCode,
     this.maxLines = 1,
+    this.showPasswordTooltip = 'Show password',
+    this.hidePasswordTooltip = 'Hide password',
   });
 
   @override
@@ -82,6 +88,9 @@ class _GrsTextFieldState extends State<GrsTextField> {
     Widget? suffix = widget.suffixIcon;
     if (widget.isPassword) {
       suffix = IconButton(
+        tooltip: _obscured
+            ? widget.showPasswordTooltip
+            : widget.hidePasswordTooltip,
         icon: Icon(
           _obscured ? Icons.visibility_outlined : Icons.visibility_off_outlined,
           size: 20,

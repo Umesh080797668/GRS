@@ -5,7 +5,7 @@ import {
   Optional,
   UnauthorizedException,
 } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
+import { JwtService, JwtSignOptions } from '@nestjs/jwt';
 import * as crypto from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { FieldEncryptionService } from '../../common/crypto/field-encryption.service';
@@ -70,7 +70,7 @@ export class MfaService {
   private signMfaToken(profile: { id: string; role: string; tokenVersion: number }): string {
     return this.jwtService.sign(
       { sub: profile.id, role: profile.role, scope: 'mfa', tokenVersion: profile.tokenVersion },
-      { expiresIn: MFA_TOKEN_TTL } as any,
+      { expiresIn: MFA_TOKEN_TTL } as JwtSignOptions,
     );
   }
 

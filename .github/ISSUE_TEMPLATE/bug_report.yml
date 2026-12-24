@@ -1,0 +1,46 @@
+name: Bug report
+description: Something is not working as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not include personal data** (NICs, names, phone numbers, addresses) in this report.
+        For security issues, **do not use this form** — see [SECURITY.md](https://github.com/Umesh080797668/GRS/blob/main/SECURITY.md).
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options: [API, Dashboard, Mobile app, Database / migrations, CI / tooling, Documentation]
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version / commit
+      description: App version (Settings → About), or commit SHA for API/dashboard
+  - type: dropdown
+    id: role
+    attributes:
+      label: Role of the affected user
+      options: [super_admin, admin, cg, dc, sda, cdc_secretary, team_member, not applicable]
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations: { required: true }
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. …\n2. …"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / request ID
+      description: Include the `x-request-id` from the response if available. Scrub personal data.
+      render: text

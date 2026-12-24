@@ -3,7 +3,7 @@ import { PiiCodec } from './pii-codec';
 
 /** The interception applied to every ORM operation (exported separately so it can be unit-tested). */
 export function piiOperationHandler(codec: PiiCodec) {
-  return async ({ model, operation, args, query }: { model?: string; operation: string; args: any; query: (a: any) => Promise<any> }) => {
+  return async ({ model, operation, args, query }: { model?: string; operation: string; args: any; query: (a: unknown) => Promise<any> }) => {
     let next: any = args;
     if (codec.hasConfig(model)) {
       next = codec.rewriteArgs(model as string, next);

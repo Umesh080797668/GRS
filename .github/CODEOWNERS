@@ -1,0 +1,20 @@
+# Code owners are automatically requested for review on pull requests.
+# Replace/add handles or teams as the team grows. The last matching pattern wins.
+
+# Default owner
+*                                   @Umesh080797668
+
+# Security-critical surfaces — keep at least one named owner on every change
+/apps/api/src/auth/                 @Umesh080797668
+/apps/api/src/common/scope/         @Umesh080797668
+/apps/api/prisma/                   @Umesh080797668
+/apps/api/migrations/               @Umesh080797668
+/apps/api/src/sync/                 @Umesh080797668
+/docs/SECURITY_HARDENING.md         @Umesh080797668
+/SECURITY.md                        @Umesh080797668
+
+# Release & delivery
+/.github/                           @Umesh080797668
+/scripts/                           @Umesh080797668
+/apps/mobile/android/               @Umesh080797668
+/docs/runbooks/                     @Umesh080797668

@@ -38,7 +38,13 @@ class DeviceDescriptor {
 
   /// Random id for this install, kept in a plain file in the app's support folder.
   /// It is NOT in secure storage because logout wipes that, and the id must outlive it.
-  static Future<String?> installId() async {
+  static Future<String?> installId() => _installIdFuture ??= _loadInstallId();
+
+  /// Shared so concurrent first-launch callers (the API client header, the remote-command poller, sessions) cannot each
+  /// create a different id.
+  static Future<String?>? _installIdFuture;
+
+  static Future<String?> _loadInstallId() async {
     try {
       final dir = await getApplicationSupportDirectory();
       final file = File('${dir.path}/install_id.txt');

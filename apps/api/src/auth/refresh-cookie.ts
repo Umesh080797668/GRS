@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import { ForbiddenException } from '@nestjs/common';
 import { isOriginAllowed } from '../common/security/origins';
+import type { Request, Response } from 'express';
 
 /**
  * The web refresh token lives only in an HttpOnly cookie, so injected script
@@ -20,7 +21,7 @@ const isProd = () => process.env.NODE_ENV === 'production';
 export const refreshCookieName = () =>
   process.env.AUTH_COOKIE_NAME || (isProd() ? '__Secure-grs_rt' : 'grs_rt');
 
-export function readCookie(req: any, name: string): string | undefined {
+export function readCookie(req: Request | undefined, name: string): string | undefined {
   const header: string | undefined = req?.headers?.cookie;
   if (!header) return undefined;
   for (const part of header.split(';')) {
@@ -51,7 +52,7 @@ function cookieAttributes(maxAgeMs?: number): string {
   return parts.join('; ');
 }
 
-function appendCookie(res: any, value: string): void {
+function appendCookie(res: Response | undefined, value: string): void {
   if (!res?.setHeader) return;
   const prev = res.getHeader?.('Set-Cookie');
   const list = Array.isArray(prev) ? prev : prev ? [String(prev)] : [];
@@ -69,7 +70,10 @@ const DEVICE_COOKIE_TTL_MS = 365 * 24 * 60 * 60 * 1000;
  * same browser replaces its entry in the signed-in devices list instead of adding one.
  * It only labels a browser: it never authenticates anything.
  */
-export function ensureDeviceCookie(req: any, res: any): string | undefined {
+export function ensureDeviceCookie(
+  req: Request | undefined,
+  res: Response | undefined,
+): string | undefined {
   const existing = readCookie(req, deviceCookieName());
   if (existing && UUID_RE.test(existing)) return existing.toLowerCase();
   if (!res?.setHeader) return undefined;
@@ -80,11 +84,11 @@ export function ensureDeviceCookie(req: any, res: any): string | undefined {
 
 export const WEB_REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
-export function setRefreshCookie(res: any, token: string): void {
+export function setRefreshCookie(res: Response | undefined, token: string): void {
   appendCookie(res, `${refreshCookieName()}=${encodeURIComponent(token)}; ${cookieAttributes(WEB_REFRESH_TTL_MS)}`);
 }
 
-export function clearRefreshCookie(res: any): void {
+export function clearRefreshCookie(res: Response | undefined): void {
   appendCookie(res, `${refreshCookieName()}=; ${cookieAttributes(0)}`);
 }
 
@@ -92,7 +96,7 @@ export function clearRefreshCookie(res: any): void {
  * Cookie-authenticated requests must come from an allowed origin. SameSite is the
  * first defence; this closes the gap for browsers or proxies that weaken it.
  */
-export function assertCookieRequestOrigin(req: any): void {
+export function assertCookieRequestOrigin(req: Request | undefined): void {
   const headers = req?.headers ?? {};
   const origin = headers['origin'];
   const fetchSite = headers['sec-fetch-site'];
@@ -105,11 +109,11 @@ export function assertCookieRequestOrigin(req: any): void {
 }
 
 /** Moves the refresh token of a web session into the cookie. */
-export function deliverSession<T extends object>(result: T, clientType: string | undefined, res: any): T {
-  const token = (result as any)?.refreshToken;
+export function deliverSession<T extends object>(result: T, clientType: string | undefined, res: Response | undefined): T {
+  const token = (result as { refreshToken?: unknown })?.refreshToken;
   if (clientType !== 'web' || typeof token !== 'string' || !res?.setHeader) return result;
   setRefreshCookie(res, token);
   if (process.env.WEB_REFRESH_IN_BODY === 'true') return result;
-  const { refreshToken: _omit, ...rest } = result as any;
-  return rest as T;
+  const { refreshToken: _omit, ...rest } = result as T & { refreshToken?: unknown };
+  return rest as unknown as T;
 }

@@ -414,6 +414,9 @@ class _ChooseHousesScreenState extends ConsumerState<ChooseHousesScreen> {
                     hintText: l10n.get('searchHousesHint'),
                     suffixIcon: _searchCtrl.text.isNotEmpty
                         ? IconButton(
+                            tooltip: MaterialLocalizations.of(
+                              context,
+                            ).deleteButtonTooltip,
                             icon: const Icon(Icons.clear),
                             onPressed: () {
                               _searchCtrl.clear();

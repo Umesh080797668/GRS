@@ -1,3 +1,4 @@
+import type { Request } from 'express';
 import {
   CallHandler,
   ExecutionContext,
@@ -103,7 +104,7 @@ export class ActionLogInterceptor implements NestInterceptor {
   }
 
   private async write(
-    req: any,
+    req: Request & { user?: { role?: unknown }; requestId?: string },
     actorId: string,
     method: string,
     route: string,

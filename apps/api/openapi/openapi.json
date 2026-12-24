@@ -99,6 +99,27 @@
         "properties": {},
         "type": "object"
       },
+      "DiagnosticEntryDto": {
+        "properties": {
+          "category": {
+            "description": "Short machine name, e.g. flutter_error, native_exit:anr",
+            "type": "string"
+          },
+          "message": {
+            "description": "Already scrubbed by the app and scrubbed again here. Truncated to 2000 characters.",
+            "type": "string"
+          },
+          "occurred_at": {
+            "description": "ISO timestamp from the device; clamped to the last 30 days.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "message"
+        ],
+        "type": "object"
+      },
       "DismissDuplicateDto": {
         "properties": {},
         "type": "object"
@@ -127,6 +148,33 @@
       },
       "ImportPilotAreaCsvDto": {
         "properties": {},
+        "type": "object"
+      },
+      "IssueDeviceCommandDto": {
+        "properties": {
+          "command": {
+            "enum": [
+              "lock",
+              "wipe"
+            ],
+            "type": "string"
+          },
+          "device_id": {
+            "description": "App installation id (the `device_id` the app sends with sync pushes). Omit to target every device of the account.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why the command was issued (shown in the audit trail only).",
+            "type": "string"
+          },
+          "revoke_sessions": {
+            "description": "Also sign the account out of every device immediately. Note: a device signed out this way can no longer fetch the command.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "command"
+        ],
         "type": "object"
       },
       "LoginDto": {
@@ -209,6 +257,36 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "ReportIntegrityDto": {
+        "properties": {
+          "app_version": {
+            "type": "string"
+          },
+          "device_id": {
+            "type": "string"
+          },
+          "signals": {
+            "items": {
+              "enum": [
+                "su_binary",
+                "root_manager_app",
+                "test_keys",
+                "debuggable_build",
+                "emulator",
+                "hooking_framework",
+                "writable_system"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "device_id",
+          "signals"
+        ],
         "type": "object"
       },
       "ResetPasswordDto": {
@@ -438,6 +516,27 @@
       },
       "UpdateUpcomingDto": {
         "properties": {},
+        "type": "object"
+      },
+      "UploadDiagnosticsDto": {
+        "properties": {
+          "app_version": {
+            "type": "string"
+          },
+          "device_id": {
+            "type": "string"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/DiagnosticEntryDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "device_id",
+          "entries"
+        ],
         "type": "object"
       },
       "UpsertDsProfileDto": {
@@ -1809,7 +1908,7 @@
             "bearer": []
           }
         ],
-        "summary": "List signed-in devices (refresh-token families)",
+        "summary": "List signed-in devices with device details (refresh-token families)",
         "tags": [
           "auth"
         ]
@@ -2070,6 +2169,132 @@
         },
         "tags": [
           "AppConfig"
+        ]
+      }
+    },
+    "/v1/device/commands": {
+      "get": {
+        "operationId": "DeviceController_pending",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "device_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Pending remote lock/wipe commands for this device",
+        "tags": [
+          "device"
+        ]
+      }
+    },
+    "/v1/device/commands/{id}/ack": {
+      "post": {
+        "operationId": "DeviceController_ack",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Confirm a remote command was executed on this device",
+        "tags": [
+          "device"
+        ]
+      }
+    },
+    "/v1/device/diagnostics": {
+      "post": {
+        "operationId": "DeviceController_uploadDiagnostics",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadDiagnosticsDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Upload scrubbed crash / ANR / error reports (max 20 per call)",
+        "tags": [
+          "device"
+        ]
+      }
+    },
+    "/v1/device/integrity": {
+      "post": {
+        "operationId": "DeviceController_integrity",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportIntegrityDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Report root/tamper indicators detected by the app",
+        "tags": [
+          "device"
         ]
       }
     },
@@ -2683,6 +2908,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "flavor",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -2698,7 +2931,16 @@
     "/v1/releases/download": {
       "get": {
         "operationId": "ReleasesController_downloadApk",
-        "parameters": [],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "flavor",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -2724,6 +2966,14 @@
           {
             "in": "header",
             "name": "x-app-version",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "flavor",
             "required": true,
             "schema": {
               "type": "string"
@@ -2755,6 +3005,14 @@
           {
             "in": "header",
             "name": "x-app-version",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "flavor",
             "required": true,
             "schema": {
               "type": "string"
@@ -3321,6 +3579,101 @@
         ]
       }
     },
+    "/v1/security-admin/accounts/{id}/device-commands": {
+      "get": {
+        "operationId": "SecurityAdminController_listDeviceCommands",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remote lock/wipe history for an account",
+        "tags": [
+          "security-admin"
+        ]
+      },
+      "post": {
+        "operationId": "SecurityAdminController_issueDeviceCommand",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueDeviceCommandDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Queue a remote lock or wipe for a lost or compromised device",
+        "tags": [
+          "security-admin"
+        ]
+      }
+    },
+    "/v1/security-admin/accounts/{id}/devices": {
+      "get": {
+        "operationId": "SecurityAdminController_listAccountDevices",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Phones an account has signed in from (to target a lock/wipe)",
+        "tags": [
+          "security-admin"
+        ]
+      }
+    },
     "/v1/security-admin/accounts/{id}/reset-mfa": {
       "post": {
         "operationId": "SecurityAdminController_resetMfa",
@@ -3374,6 +3727,72 @@
           }
         ],
         "summary": "Sign an account out of every device",
+        "tags": [
+          "security-admin"
+        ]
+      }
+    },
+    "/v1/security-admin/device-events": {
+      "get": {
+        "operationId": "SecurityAdminController_deviceEvents",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": true,
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Recent lock/wipe and root/tamper events",
+        "tags": [
+          "security-admin"
+        ]
+      }
+    },
+    "/v1/security-admin/diagnostics": {
+      "get": {
+        "operationId": "SecurityAdminController_listDiagnostics",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": true,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Recent scrubbed crash / ANR reports uploaded by the mobile app",
         "tags": [
           "security-admin"
         ]

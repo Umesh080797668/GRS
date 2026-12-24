@@ -87,6 +87,7 @@ class GrsScaffold extends StatelessWidget {
         title: titleWidget,
         leading: showBackButton
             ? IconButton(
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                 icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
                 onPressed: onBack ?? () => Navigator.of(context).maybePop(),
               )

@@ -1,0 +1,72 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+- **Remote lock / wipe for lost devices.** Migration `25_device_commands.sql`, `DeviceCommand` model,
+  `POST /v1/security-admin/accounts/:id/device-commands` (super_admin/admin), `GET /v1/device/commands` and
+  `POST /v1/device/commands/:id/ack` for the app. The app executes commands on start-up/resume/heartbeat: *wipe* erases the
+  encrypted database and keystore, *lock* signs out and keeps data. Audited in the ledger. Real-database tests included.
+- **Root/tamper signal.** `POST /v1/device/integrity` (allow-listed signals, stored as a security event) and a daily,
+  non-blocking report from the app.
+- **Crash/ANR diagnostics and "Report a problem".** Scrubbed local error log, Android exit-reason (ANR/crash) import through a
+  native channel, and a trilingual Settings screen that shares the report through the system share sheet. No new SDK.
+- **Certificate pinning (off by default).** `PINNED_CA_PEM_B64` build define pins the API client to given root CAs;
+  `scripts/export-pinned-ca.sh` produces the value; `docs/security/pins.md` records it.
+- Repository governance: `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `CODEOWNERS`, pull-request and issue
+  templates, `.nvmrc`.
+- Docs: `docs/ARCHITECTURE.md`, `docs/security/mobile-hardening.md`, `docs/refactoring/large-services.md`,
+  `docs/infrastructure/environments.md`.
+- Tooling: `apps/api/Dockerfile`, `docker-compose.yml`, `.dockerignore`, `scripts/check-env.cjs`,
+  `scripts/check-any-budget.cjs`, `scripts/check-a11y-labels.cjs`, `scripts/local-test-db.sh`.
+
+### Added (round 2)
+- **Dashboard → Device security** (administrators): find an account, see its phones, queue a *Lock* or *Wipe* (wipe needs the
+  user code typed to confirm), review command history, recent root/tamper and command events, and uploaded app crash reports.
+  New admin endpoints: `GET /v1/security-admin/accounts/:id/devices`, `…/device-commands`, `…/device-events`, `…/diagnostics`.
+- **Automatic crash/ANR upload.** Migration `26_client_diagnostics.sql`, `POST /v1/device/diagnostics` (server-side scrubbing,
+  size caps, 200/hour per account, 30-day retention via `grs_run_retention()`), a bounded on-device outbox and a background
+  uploader. `--dart-define=DIAGNOSTICS_UPLOAD=false` turns it off.
+- **Offline expiry:** a device out of contact for more than 30 days (`OFFLINE_EXPIRY_DAYS`, `0` disables) must sign in again;
+  data is kept, like a lock.
+- Sessions now identify the phone: login, refresh, area switch, logout and heartbeat send `mobile-<installation id>` instead of the
+  constant `mobile-device`.
+
+### Fixed
+- Migration 19 built its indexes without `CONCURRENTLY` despite saying so, and failed the repo's migration linter.
+- Export/report previews: the live-data fallback for breakdown rows (district, DS, GN and team levels) was computed but
+  never used, so rows showed zeros whenever area statistics were missing or all zero.
+- **Screen readers could not activate** anything built on the shared `GrsBounceTouch` widget (settings rows, cards): it
+  handled taps through `onTapDown`/`onTapUp`, which are not exposed as an accessibility action. It now exposes a labelled button.
+- Seven icon-only buttons (back, close, clear, PIN backspace, password visibility) had no label.
+- Stale tests: export column positions (now looked up by key), Level 4 scope tests (GN mode and legacy team mode are now
+  tested separately), DC client search (house number term), and the real-database suites (user-code format, consent version,
+  Level 4 delete rule).
+
+### Changed
+- `getChanges`, `login`, `updateAccount`, `createBulkAccounts` and the export report builders were split the same way
+  (`sync-changes.ts`, `login-rate-limits.ts`, `account-update-policy.ts`, `account-bulk-policy.ts`,
+  `export-report-queries.ts`, `export-row-mappers.ts`); `export-job.service.ts` 2,601 → ~1,275 lines, `sync.service.ts` 1,659 → ~950.
+- `pushRecords` (1,005 lines) is now a ~65-line orchestrator; its validation, scope rules and bulk-SQL construction are pure,
+  separately tested modules. `assertCanCreate` (422 lines) is a short pipeline over `account-create-policy.ts`. Export, auth and
+  accounts services lost their types, constants and pure helpers to their own files (see `docs/refactoring/large-services.md`).
+- API type-safety: removed `any` casts from the auth/config code, enabled `@typescript-eslint/no-explicit-any` as a warning for
+  source files, and added an `any` budget ratchet (322 → 282 after merging upstream's dynamic Prisma-extension code; mine alone went 322 → 268) wired into `scripts/ci.sh`.
+- Removed three dead team-tracking sets from the sync push.
+
+### Notes
+- Dart/Kotlin changes were written without a Flutter or Android SDK. Their pure logic was executed with a standalone Dart SDK,
+  but `flutter analyze`, `flutter test` and an on-device check are still required before release.
+
+## [2.0.2]
+
+Baseline for this changelog. Everything delivered in milestones **M0–M6** (foundation, backend, mobile core, sync
+engine, Level 4 features, web dashboard, duplicate detection) and the first parts of **M7** (reports & exports) is
+described, with evidence, in [`docs/PROGRESS.md`](docs/PROGRESS.md).
+
+[Unreleased]: https://github.com/Umesh080797668/GRS/compare/v2.0.2...HEAD
+[2.0.2]: https://github.com/Umesh080797668/GRS/releases/tag/v2.0.2

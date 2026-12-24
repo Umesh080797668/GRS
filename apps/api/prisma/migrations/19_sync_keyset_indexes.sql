@@ -8,16 +8,15 @@
 -- has no BEGIN/COMMIT. Apply it with psql (not in a single-transaction wrapper).
 -- It does not block writes while building.
 -- =============================================================================
-CREATE INDEX IF NOT EXISTS "households_gn_updated_idx"
+CREATE INDEX CONCURRENTLY IF NOT EXISTS "households_gn_updated_idx"
   ON "households"("gn_id", "updated_at", "id");
-CREATE INDEX IF NOT EXISTS "households_team_updated_idx"
+CREATE INDEX CONCURRENTLY IF NOT EXISTS "households_team_updated_idx"
   ON "households"("team_id", "updated_at", "id");
-CREATE INDEX IF NOT EXISTS "clients_gn_updated_idx"
+CREATE INDEX CONCURRENTLY IF NOT EXISTS "clients_gn_updated_idx"
   ON "clients"("gn_id", "updated_at", "id");
-CREATE INDEX IF NOT EXISTS "clients_team_updated_idx"
+CREATE INDEX CONCURRENTLY IF NOT EXISTS "clients_team_updated_idx"
   ON "clients"("team_id", "updated_at", "id");
 
 -- Blind index for equality search on encrypted phone numbers (see docs/runbooks/field-encryption.md).
--- lint-allow: create-index-blocking: built in the maintenance window; the column is new and empty so the build is fast. For a large live table prefer CREATE INDEX CONCURRENTLY run with psql.
-CREATE INDEX IF NOT EXISTS "clients_phone_e164_bidx_idx"
+CREATE INDEX CONCURRENTLY IF NOT EXISTS "clients_phone_e164_bidx_idx"
   ON "clients"("phone_e164_bidx");

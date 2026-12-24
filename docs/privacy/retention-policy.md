@@ -19,6 +19,8 @@
 | Access log (who read/exported what) | `access_log` | 400 days | `grs_run_retention()` |
 | Security events (logins, lockouts, MFA) | `security_events` | 400 days | `grs_run_retention()` |
 | Known devices | `login_devices` | 400 days since last seen | `grs_run_retention()` |
+| App crash / ANR reports (scrubbed) | `client_diagnostics` | 30 days | `grs_run_retention()` |
+| Remote lock / wipe commands | `device_commands` | 400 days after issue, and never while still waiting for its device | `grs_run_retention()` |
 | Refresh tokens | `refresh_tokens` | 30 days after expiry/revocation | `grs_run_retention()` |
 | Rate-limit counters, idempotency keys, email codes | various | ≤ 7 days | `grs_run_retention()` |
 | Export files | object storage + `export_jobs` | 24 h (existing expiry) | export expiry job |

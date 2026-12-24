@@ -5,8 +5,8 @@ import { SharedCacheStore } from './cache.types';
 type Cmd = Array<string | number>;
 type FetchFn = (
   input: string,
-  init: any,
-) => Promise<{ ok: boolean; status: number; json(): Promise<any> }>;
+  init: unknown,
+) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
 
 export interface UpstashStoreOptions {
   url: string;
@@ -86,7 +86,7 @@ export class UpstashRestStore implements SharedCacheStore {
     }
   }
 
-  private async exec(cmd: Cmd): Promise<any> {
+  private async exec(cmd: Cmd): Promise<unknown> {
     const res = await this.post(this.url, cmd);
     if (res && typeof res === 'object' && 'error' in res && res.error) {
       throw new Error(`redis error: ${String(res.error).slice(0, 200)}`);
@@ -94,7 +94,7 @@ export class UpstashRestStore implements SharedCacheStore {
     return res?.result;
   }
 
-  private async pipeline(cmds: Cmd[]): Promise<any[]> {
+  private async pipeline(cmds: Cmd[]): Promise<unknown[]> {
     const res = await this.post(`${this.url}/pipeline`, cmds);
     if (!Array.isArray(res))
       throw new Error('redis pipeline: unexpected response');

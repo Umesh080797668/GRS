@@ -3,7 +3,6 @@ import {
   ForbiddenException,
   NotFoundException,
   BadRequestException,
-  ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -877,8 +876,8 @@ export class AssignmentService {
 
   private async findOpenRows(
     repo: any,
-    where: any,
-    include?: any,
+    where: unknown,
+    include?: unknown,
   ): Promise<any[]> {
     if (!repo) return [];
     if (typeof repo.findMany === 'function') {

@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../models/auth_models.dart';
 import '../models/config_models.dart';
+import '../models/device_models.dart';
 import '../models/lookup_models.dart';
 import '../models/sync_models.dart';
 import 'api_exception.dart';
@@ -501,6 +502,103 @@ class GrsApiClient {
         uri,
         headers: _headers(authenticated: true),
         body: jsonEncode(deviceId != null ? {'deviceId': deviceId} : {}),
+      ),
+    );
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return;
+    }
+
+    _handleError(response);
+  }
+
+  /// GET /v1/device/commands — remote lock/wipe commands waiting for this device.
+  Future<List<DeviceCommand>> getPendingDeviceCommands({
+    String? deviceId,
+  }) async {
+    final uri = Uri.parse('$baseUrl/v1/device/commands').replace(
+      queryParameters: (deviceId != null && deviceId.isNotEmpty)
+          ? {'device_id': deviceId}
+          : null,
+    );
+    final response = await _sendWithAuthRetry(
+      () => _client.get(uri, headers: _headers(authenticated: true)),
+    );
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      final json = jsonDecode(response.body) as Map<String, dynamic>;
+      final list = json['commands'] as List<dynamic>? ?? [];
+      return list
+          .map((e) => DeviceCommand.fromJson(e as Map<String, dynamic>))
+          .toList();
+    }
+
+    _handleError(response);
+  }
+
+  /// POST /v1/device/commands/:id/ack — confirm a remote command was executed.
+  Future<void> acknowledgeDeviceCommand(
+    String commandId, {
+    String? deviceId,
+  }) async {
+    final uri = Uri.parse('$baseUrl/v1/device/commands/$commandId/ack').replace(
+      queryParameters: (deviceId != null && deviceId.isNotEmpty)
+          ? {'device_id': deviceId}
+          : null,
+    );
+    final response = await _sendWithAuthRetry(
+      () => _client.post(uri, headers: _headers(authenticated: true)),
+    );
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return;
+    }
+
+    _handleError(response);
+  }
+
+  /// POST /v1/device/integrity — report root/tamper indicators (informational; never blocks the user).
+  Future<void> reportDeviceIntegrity({
+    required String deviceId,
+    required List<String> signals,
+    String? appVersion,
+  }) async {
+    final uri = Uri.parse('$baseUrl/v1/device/integrity');
+    final response = await _sendWithAuthRetry(
+      () => _client.post(
+        uri,
+        headers: _headers(authenticated: true),
+        body: jsonEncode({
+          'device_id': deviceId,
+          'signals': signals,
+          'app_version': ?appVersion,
+        }),
+      ),
+    );
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return;
+    }
+
+    _handleError(response);
+  }
+
+  /// POST /v1/device/diagnostics — upload scrubbed crash / ANR / error reports (at most 20 per call).
+  Future<void> uploadDiagnostics({
+    required String deviceId,
+    required List<Map<String, dynamic>> entries,
+    String? appVersion,
+  }) async {
+    final uri = Uri.parse('$baseUrl/v1/device/diagnostics');
+    final response = await _sendWithAuthRetry(
+      () => _client.post(
+        uri,
+        headers: _headers(authenticated: true),
+        body: jsonEncode({
+          'device_id': deviceId,
+          'app_version': ?appVersion,
+          'entries': entries,
+        }),
       ),
     );
 

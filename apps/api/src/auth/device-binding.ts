@@ -1,3 +1,4 @@
+import type { Request, Response } from 'express';
 import { ensureDeviceCookie } from './refresh-cookie';
 import type { SessionsService } from './sessions.service';
 
@@ -10,14 +11,19 @@ const INSTALL_ID_RE = /^[A-Za-z0-9-]{16,64}$/;
  */
 export async function bindSessionToDevice(
   sessions: SessionsService | undefined,
-  req: any,
-  res: any,
+  req: Request | undefined,
+  res: Response | undefined,
   clientType: string | undefined,
-  result: any,
+  result: unknown,
 ): Promise<void> {
   try {
-    const token = result?.refreshToken;
-    const profileId = result?.profile?.id ?? result?.user?.id;
+    const r = result as {
+      refreshToken?: unknown;
+      profile?: { id?: unknown };
+      user?: { id?: unknown };
+    } | null;
+    const token = r?.refreshToken;
+    const profileId = r?.profile?.id ?? r?.user?.id;
     if (!sessions || typeof token !== 'string' || typeof profileId !== 'string') return;
     let key: string | undefined;
     if (clientType === 'web') {

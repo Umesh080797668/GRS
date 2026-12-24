@@ -20,6 +20,7 @@ import '../screens/guard/version_gate_screen.dart';
 import '../screens/home/home_screen.dart';
 import '../screens/house/house_detail_screen.dart';
 import '../screens/records/my_records_screen.dart';
+import '../screens/settings/report_problem_screen.dart';
 import '../screens/settings/settings_screen.dart';
 import '../screens/settings/signed_in_devices_screen.dart';
 import '../screens/sda/sda_screens.dart';
@@ -309,6 +310,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/settings',
         builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: '/settings/report-problem',
+        builder: (context, state) => const ReportProblemScreen(),
       ),
       GoRoute(
         path: '/signed-in-devices',

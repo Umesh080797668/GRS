@@ -7,7 +7,7 @@ import {
   Logger,
   Optional,
 } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
+import { JwtService, JwtSignOptions } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -17,7 +17,7 @@ import { RateLimitService } from '../config/rate-limit.service';
 import { AppConfigService } from '../config/app-config.service';
 import { SessionActivityService } from './session-activity.service';
 import { GrsValidators } from '../common/validators/grs-validators';
-import { isWebOnlyRole, UserRole } from '../common/scope/scope.types';
+import { UserRole } from '../common/scope/scope.types';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
@@ -27,62 +27,22 @@ import { PasswordPolicyService } from '../common/security/password-policy.servic
 import { DeviceTrackingService } from '../common/security/device-tracking.service';
 import { MfaService, MfaChallenge } from './mfa/mfa.service';
 
-/** Request context stored with each refresh token (device list, alerts). */
-export interface ClientContext {
-  ip?: string;
-  userAgent?: string;
-}
+import { assertClientChannelAllowed } from './client-channel.policy';
+import {
+  enforceLoginRateLimits,
+  enforceProfileRateLimits,
+} from './login-rate-limits';
+import {
+  MOBILE_REFRESH_TTL_MS,
+  MOBILE_ROTATION_REUSE_WINDOW_MS,
+  WEB_REFRESH_TTL_MS,
+} from './auth.constants';
+import { LOCK_DECAY_MS, lockDurationMs } from './auth-lockout';
+import type { AuthSession, ClientContext, LoginResult } from './auth.types';
 
-/**
- * Progressive account lockout. The counter resets on a successful sign-in, or
- * after the previous lock expired more than a day ago.
- */
-export function lockDurationMs(failedCount: number): number {
-  if (failedCount >= 15) return 24 * 60 * 60 * 1000;
-  if (failedCount >= 10) return 60 * 60 * 1000;
-  if (failedCount >= 5) return 15 * 60 * 1000;
-  return 0;
-}
-const LOCK_DECAY_MS = 24 * 60 * 60 * 1000;
-
-export type AuthSession = {
-  mustChangePassword: false;
-  accessToken: string;
-  refreshToken: string;
-  user: Record<string, any>;
-  profile?: Record<string, any>;
-  platformLocked?: boolean;
-  lockReason?: string;
-};
-
-export type LoginResult =
-  | {
-    mustChangePassword: true;
-    accessToken: string;
-    user: Record<string, any>;
-    profile?: Record<string, any>;
-    platformLocked?: boolean;
-    lockReason?: string;
-  }
-  | AuthSession
-  | MfaChallenge;
-
-/** Web sessions keep the original 30-day sliding refresh window. */
-const WEB_REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-/**
- * Mobile sessions end after 30 days without a refresh (sliding window). A phone
- * that is lost or no longer used cannot stay signed in indefinitely. Unsynced
- * records stay on the device and upload after the next sign-in.
- */
-const MOBILE_REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-/**
- * Mobile only: a refresh token that was merely ROTATED (not logged out / revoked for
- * security) may be presented again for this long. Covers a lost refresh response, a slow
- * network that outlived the client timeout, or the foreground app and the background
- * sync worker racing on the same token. Without it those cases look like token theft
- * and every session of the user is revoked ("random logout").
- */
-const MOBILE_ROTATION_REUSE_WINDOW_MS = 24 * 60 * 60 * 1000;
+// Re-exported so existing imports from './auth.service' keep working.
+export { lockDurationMs };
+export type { AuthSession, ClientContext, LoginResult };
 
 @Injectable()
 export class AuthService {
@@ -171,49 +131,13 @@ export class AuthService {
     const deviceSuffix = cleanDeviceId ? `:${cleanDeviceId}` : `:${cleanIp}`;
     const { type, value } = this.normalizeIdentifier(dto.identifier);
 
-    if (this.rateLimitService?.checkRateLimit) {
-      // 1. IP-level rate limit: max 30 attempts per minute per IP
-      const rlIp = await this.rateLimitService.checkRateLimit(
-        `login:ip:${cleanIp}`,
-        30,
-        60,
-      );
-      if (rlIp && !rlIp.allowed) {
-        this.rateLimitService.throwThrottled(rlIp.retryAfter || 60);
-      }
-
-      // 2. Identifier-level rate limit keyed on ID and email plus device/IP per Blueprint §3.1
-      if (type === 'email') {
-        const rlEmail = await this.rateLimitService.checkRateLimit(
-          `login:email:${value}${deviceSuffix}`,
-          5,
-          60,
-        );
-        if (rlEmail && !rlEmail.allowed) {
-          this.rateLimitService.throwThrottled(rlEmail.retryAfter || 60);
-        }
-      }
-      const rlId = await this.rateLimitService.checkRateLimit(
-        `login:id:${value}${deviceSuffix}`,
-        5,
-        60,
-      );
-      if (rlId && !rlId.allowed) {
-        this.rateLimitService.throwThrottled(rlId.retryAfter || 60);
-      }
-
-      // 3. Device-level rate limit per Blueprint §3.1 (max 10 attempts per minute per device)
-      if (cleanDeviceId) {
-        const rlDevice = await this.rateLimitService.checkRateLimit(
-          `login:device:${cleanDeviceId}`,
-          10,
-          60,
-        );
-        if (rlDevice && !rlDevice.allowed) {
-          this.rateLimitService.throwThrottled(rlDevice.retryAfter || 60);
-        }
-      }
-    }
+    await enforceLoginRateLimits(this.rateLimitService, {
+      type,
+      value,
+      cleanIp,
+      cleanDeviceId,
+      deviceSuffix,
+    });
 
     const profile = await this.prisma.profile.findFirst({
       where:
@@ -222,26 +146,13 @@ export class AuthService {
           : { email: { equals: value } },
     });
 
-    if (profile && this.rateLimitService?.checkRateLimit) {
-      if (type === 'email' && profile.userCode) {
-        const rlCode = await this.rateLimitService.checkRateLimit(
-          `login:id:${profile.userCode}${deviceSuffix}`,
-          5,
-          60,
-        );
-        if (rlCode && !rlCode.allowed) {
-          this.rateLimitService.throwThrottled(rlCode.retryAfter || 60);
-        }
-      } else if (type === 'code' && profile.email) {
-        const rlEmail = await this.rateLimitService.checkRateLimit(
-          `login:email:${profile.email.toLowerCase()}${deviceSuffix}`,
-          5,
-          60,
-        );
-        if (rlEmail && !rlEmail.allowed) {
-          this.rateLimitService.throwThrottled(rlEmail.retryAfter || 60);
-        }
-      }
+    if (profile) {
+      await enforceProfileRateLimits(
+        this.rateLimitService,
+        profile,
+        type,
+        deviceSuffix,
+      );
     }
 
     if (!profile) {
@@ -281,64 +192,140 @@ export class AuthService {
     );
 
     if (!isPasswordValid) {
-      // A lock that ended long ago no longer counts against the user.
-      const staleLock =
-        isLockExpired &&
-        profile.lockedUntil !== null &&
-        now.getTime() - profile.lockedUntil.getTime() > LOCK_DECAY_MS;
-      let failedCount: number;
-      if (staleLock) {
-        await this.prisma.profile.update({
-          where: { id: profile.id },
-          data: { failedLoginCount: 1, lockedUntil: null },
-        });
-        failedCount = 1;
-      } else {
-        // Atomic increment of failed attempts with RETURNING, then decide the lock
-        const updated = await this.prisma.profile.update({
-          where: { id: profile.id },
-          data: { failedLoginCount: { increment: 1 } },
-          select: { failedLoginCount: true },
-        });
-        failedCount = updated.failedLoginCount;
-        const lockMs = lockDurationMs(failedCount);
-        if (lockMs > 0) {
-          await this.prisma.profile.update({
-            where: { id: profile.id },
-            data: { lockedUntil: new Date(Date.now() + lockMs) },
-          });
-          await this.securityEvents?.record({
-            type: 'account_locked',
-            profileId: profile.id,
-            ip: cleanIp,
-            userAgent,
-            meta: { failedCount, lockMinutes: Math.round(lockMs / 60000) },
-          });
-          if (profile.email) {
-            void this.emailService
-              .sendSecurityNotice?.(
-                profile.email,
-                'Your GRS account was temporarily locked',
-                `After ${failedCount} failed sign-in attempts your GRS account was locked for ${Math.round(lockMs / 60000)} minutes. If this was not you, contact your administrator and change your password once you can sign in.`,
-              )
-              ?.catch(() => undefined);
-          }
-        }
-      }
-      await this.securityEvents?.record({
-        type: 'login_failed',
-        profileId: profile.id,
-        ip: cleanIp,
+      await this.recordFailedPassword(
+        profile,
+        now,
+        isLockExpired,
+        cleanIp,
         userAgent,
-        meta: { failedCount },
-      });
-
-      throw new UnauthorizedException({
-        code: 'AUTH_INVALID',
-        message_key: 'errors.auth.invalid_credentials',
-      });
+      );
     }
 
+    await this.assertLoginAllowed(profile, clientType, dto);
+
+    // Reset failed counter and record last login
+    const signedInAt = new Date();
+    await this.prisma.profile.update({
+      where: { id: profile.id },
+      data: {
+        failedLoginCount: 0,
+        lockedUntil: null,
+        lastLoginAt: signedInAt,
+        lastActiveAt: signedInAt,
+      },
+    });
+
+    // Handle First-Sign-in Scope Restriction
+    if (profile.mustChangePassword) {
+      return this.issueFirstSignInToken(profile);
+    }
+
+    // Second factor for privileged roles / enrolled users (RFC 6238 TOTP)
+    const challenge = await this.mfaService?.challengeFor(profile);
+    if (challenge) {
+      return challenge;
+    }
+
+    // Standard Login Session
+    const session = await this.generateAuthSession(
+      profile,
+      dto.deviceId,
+      undefined,
+      { clientType, ip: cleanIp, userAgent },
+    );
+    await this.runActivitySafe('recordLoginSession', () =>
+      this.sessionActivityService?.recordLoginSession({
+        profileId: profile.id,
+        clientType,
+        deviceId: dto.deviceId,
+        now: signedInAt,
+      }),
+    );
+    await this.deviceTracking?.noteLogin({
+      profile,
+      clientType,
+      deviceId: dto.deviceId,
+      ip: cleanIp,
+      userAgent,
+    });
+    return session;
+  }
+
+  /**
+   * Counts a wrong password, applies the progressive lock, records the security events and always throws
+   * AUTH_INVALID (the same answer as an unknown account, to avoid user enumeration).
+   */
+  private async recordFailedPassword(
+    profile: Awaited<ReturnType<PrismaService['profile']['findFirstOrThrow']>>,
+    now: Date,
+    isLockExpired: boolean,
+    cleanIp: string,
+    userAgent: string | undefined,
+  ): Promise<never> {
+    // A lock that ended long ago no longer counts against the user.
+    const staleLock =
+      isLockExpired &&
+      profile.lockedUntil !== null &&
+      now.getTime() - profile.lockedUntil.getTime() > LOCK_DECAY_MS;
+    let failedCount: number;
+    if (staleLock) {
+      await this.prisma.profile.update({
+        where: { id: profile.id },
+        data: { failedLoginCount: 1, lockedUntil: null },
+      });
+      failedCount = 1;
+    } else {
+      // Atomic increment of failed attempts with RETURNING, then decide the lock
+      const updated = await this.prisma.profile.update({
+        where: { id: profile.id },
+        data: { failedLoginCount: { increment: 1 } },
+        select: { failedLoginCount: true },
+      });
+      failedCount = updated.failedLoginCount;
+      const lockMs = lockDurationMs(failedCount);
+      if (lockMs > 0) {
+        await this.prisma.profile.update({
+          where: { id: profile.id },
+          data: { lockedUntil: new Date(Date.now() + lockMs) },
+        });
+        await this.securityEvents?.record({
+          type: 'account_locked',
+          profileId: profile.id,
+          ip: cleanIp,
+          userAgent,
+          meta: { failedCount, lockMinutes: Math.round(lockMs / 60000) },
+        });
+        if (profile.email) {
+          void this.emailService
+            .sendSecurityNotice?.(
+              profile.email,
+              'Your GRS account was temporarily locked',
+              `After ${failedCount} failed sign-in attempts your GRS account was locked for ${Math.round(lockMs / 60000)} minutes. If this was not you, contact your administrator and change your password once you can sign in.`,
+            )
+            ?.catch(() => undefined);
+        }
+      }
+    }
+    await this.securityEvents?.record({
+      type: 'login_failed',
+      profileId: profile.id,
+      ip: cleanIp,
+      userAgent,
+      meta: { failedCount },
+    });
+
+    throw new UnauthorizedException({
+      code: 'AUTH_INVALID',
+      message_key: 'errors.auth.invalid_credentials',
+    });
+  }
+
+  /** Active account, platform lock, client channel and initial-password expiry (Decision C14). */
+  private async assertLoginAllowed(
+    profile: Awaited<ReturnType<PrismaService['profile']['findFirstOrThrow']>>,
+    clientType: string | undefined,
+    dto: LoginDto,
+  ): Promise<void> {
     // Check account active state
     if (!profile.isActive) {
       throw new UnauthorizedException({
@@ -380,87 +367,47 @@ export class AuthService {
         message_key: 'errors.auth.initial_password_expired',
       });
     }
+  }
 
-    // Reset failed counter and record last login
-    const signedInAt = new Date();
-    await this.prisma.profile.update({
-      where: { id: profile.id },
-      data: {
-        failedLoginCount: 0,
-        lockedUntil: null,
-        lastLoginAt: signedInAt,
-        lastActiveAt: signedInAt,
+  /** First sign-in: a short-lived token that may only be used to change the initial password. */
+  private async issueFirstSignInToken(
+    profile: Awaited<ReturnType<PrismaService['profile']['findFirstOrThrow']>>,
+  ): Promise<LoginResult> {
+    const limitedToken = this.jwtService.sign(
+      {
+        sub: profile.id,
+        role: profile.role,
+        scope: 'change-password',
+        tokenVersion: profile.tokenVersion,
       },
-    });
+      { expiresIn: '15m' } as JwtSignOptions,
+    );
 
-    // Handle First-Sign-in Scope Restriction
-    if (profile.mustChangePassword) {
-      const limitedToken = this.jwtService.sign(
-        {
-          sub: profile.id,
-          role: profile.role,
-          scope: 'change-password',
-          tokenVersion: profile.tokenVersion,
-        },
-        { expiresIn: '15m' } as any,
-      );
-
-      let platformLocked = false;
-      let lockReason: string | undefined = undefined;
-      if (this.appConfigService) {
-        const lockStatus = await this.appConfigService.getPlatformLockStatus({
-          gnId: profile.gnId ?? undefined,
-          dsId: profile.dsId ?? undefined,
-          districtId: profile.districtId ?? undefined,
-          role: profile.role,
-        });
-        platformLocked = lockStatus.locked;
-        lockReason = lockStatus.reason;
-      }
-
-      const sanitized: any = this.sanitizeProfile(profile);
-      sanitized.platformLocked = platformLocked;
-      sanitized.lockReason = lockReason;
-
-      return {
-        mustChangePassword: true as const,
-        accessToken: limitedToken,
-        user: sanitized,
-        profile: sanitized,
-        platformLocked,
-        lockReason,
-      };
+    let platformLocked = false;
+    let lockReason: string | undefined = undefined;
+    if (this.appConfigService) {
+      const lockStatus = await this.appConfigService.getPlatformLockStatus({
+        gnId: profile.gnId ?? undefined,
+        dsId: profile.dsId ?? undefined,
+        districtId: profile.districtId ?? undefined,
+        role: profile.role,
+      });
+      platformLocked = lockStatus.locked;
+      lockReason = lockStatus.reason;
     }
 
-    // Second factor for privileged roles / enrolled users (RFC 6238 TOTP)
-    const challenge = await this.mfaService?.challengeFor(profile);
-    if (challenge) {
-      return challenge;
-    }
+    const sanitized: any = this.sanitizeProfile(profile);
+    sanitized.platformLocked = platformLocked;
+    sanitized.lockReason = lockReason;
 
-    // Standard Login Session
-    const session = await this.generateAuthSession(
-      profile,
-      dto.deviceId,
-      undefined,
-      { clientType, ip: cleanIp, userAgent },
-    );
-    await this.runActivitySafe('recordLoginSession', () =>
-      this.sessionActivityService?.recordLoginSession({
-        profileId: profile.id,
-        clientType,
-        deviceId: dto.deviceId,
-        now: signedInAt,
-      }),
-    );
-    await this.deviceTracking?.noteLogin({
-      profile,
-      clientType,
-      deviceId: dto.deviceId,
-      ip: cleanIp,
-      userAgent,
-    });
-    return session;
+    return {
+      mustChangePassword: true as const,
+      accessToken: limitedToken,
+      user: sanitized,
+      profile: sanitized,
+      platformLocked,
+      lockReason,
+    };
   }
 
   /**
@@ -471,7 +418,9 @@ export class AuthService {
     profileId: string,
     opts: { deviceId?: string; clientType?: string } & ClientContext,
   ): Promise<AuthSession> {
-    const profile = await this.prisma.profile.findUnique({ where: { id: profileId } });
+    const profile = await this.prisma.profile.findUnique({
+      where: { id: profileId },
+    });
     if (!profile || !profile.isActive) {
       throw new UnauthorizedException({
         code: 'AUTH_INVALID',
@@ -479,11 +428,16 @@ export class AuthService {
       });
     }
     this.assertClientChannelAllowed(profile.role, opts.clientType);
-    const session = await this.generateAuthSession(profile, opts.deviceId, undefined, {
-      clientType: opts.clientType,
-      ip: opts.ip,
-      userAgent: opts.userAgent,
-    });
+    const session = await this.generateAuthSession(
+      profile,
+      opts.deviceId,
+      undefined,
+      {
+        clientType: opts.clientType,
+        ip: opts.ip,
+        userAgent: opts.userAgent,
+      },
+    );
     await this.runActivitySafe('recordLoginSessionAfterMfa', () =>
       this.sessionActivityService?.recordLoginSession({
         profileId: profile.id,
@@ -711,7 +665,8 @@ export class AuthService {
     }
 
     const isMobileClient = clientType === 'mobile';
-    const wasRotated = !!tokenRecord.replacedBy && tokenRecord.replacedBy.length > 0;
+    const wasRotated =
+      !!tokenRecord.replacedBy && tokenRecord.replacedBy.length > 0;
     const rotatedAgeMs = tokenRecord.revokedAt
       ? Date.now() - tokenRecord.revokedAt.getTime()
       : Number.POSITIVE_INFINITY;
@@ -724,10 +679,7 @@ export class AuthService {
       tokenRecord.profile?.isActive === true;
 
     // Detect token reuse
-    if (
-      !isBenignMobileRetry &&
-      (tokenRecord.revokedAt || wasRotated)
-    ) {
+    if (!isBenignMobileRetry && (tokenRecord.revokedAt || wasRotated)) {
       const gracePeriodMs = 15 * 1000;
       const isWithinGraceWindow =
         tokenRecord.revokedAt &&
@@ -792,7 +744,9 @@ export class AuthService {
     const deviceId = dto.deviceId || tokenRecord.deviceId;
 
     // Preserve active area assignment on refresh (Decision C20 / Multi-GN architecture)
-    let activeAreaOverride: { gnId?: string; teamId?: string; dsId?: string; districtId?: string } | undefined = undefined;
+    let activeAreaOverride:
+      | { gnId?: string; teamId?: string; dsId?: string; districtId?: string }
+      | undefined = undefined;
     const activeGnId = (tokenRecord as any).activeGnId;
     const activeTeamId = (tokenRecord as any).activeTeamId;
     if (activeGnId) {
@@ -837,36 +791,13 @@ export class AuthService {
     return session;
   }
 
-  /**
-   * UX / channel guard enforcing web-only vs mobile-only role boundaries.
-   * Authoritative API access control is still enforced via `@Roles(...)` and `ScopeService`.
-   */
+  /** Delegates to the pure policy in client-channel.policy.ts. */
   private assertClientChannelAllowed(
     role: UserRole,
     clientType?: string,
     dtoClientType?: string,
   ): void {
-    const isWeb = clientType === 'web' || dtoClientType === 'web';
-    const isMobile = clientType === 'mobile' || dtoClientType === 'mobile';
-
-    if (isWeb && role === UserRole.team_member) {
-      throw new ForbiddenException({
-        code: 'WEB_ACCESS_RESTRICTED',
-        message:
-          'Team members (Level 5) are restricted to the mobile application and cannot access the web dashboard.',
-      });
-    }
-
-    // SDA and DC may use the mobile app (data-entry forms only).
-    const mobileDataEntryRole = role === UserRole.sda || role === UserRole.dc;
-    if (isMobile && isWebOnlyRole(role) && !mobileDataEntryRole) {
-      throw new ForbiddenException({
-        code: 'MOBILE_ACCESS_RESTRICTED',
-        message_key: 'errors.auth.mobile_restricted',
-        message:
-          'This administrative role is restricted to the web dashboard and does not have mobile app access.',
-      });
-    }
+    assertClientChannelAllowed(role, clientType, dtoClientType);
   }
 
   /**
@@ -916,7 +847,8 @@ export class AuthService {
 
     const activeArea = {
       gnId: assignment.gnId,
-      teamId: assignment.teamId || assignment.team?.id || profile.teamId || undefined,
+      teamId:
+        assignment.teamId || assignment.team?.id || profile.teamId || undefined,
       dsId: assignment.gn.dsId,
       districtId: assignment.gn.ds.districtId,
     };
@@ -1086,7 +1018,8 @@ export class AuthService {
     // Mobile device sessions never time out; web keeps the 30-day sliding window.
     const isMobileSession = options?.clientType === 'mobile' && !!deviceId;
     const expiresAt = new Date(
-      Date.now() + (isMobileSession ? MOBILE_REFRESH_TTL_MS : WEB_REFRESH_TTL_MS),
+      Date.now() +
+      (isMobileSession ? MOBILE_REFRESH_TTL_MS : WEB_REFRESH_TTL_MS),
     );
 
     const createdToken = await this.prisma.refreshToken.create({

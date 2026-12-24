@@ -17,6 +17,8 @@ import 'providers/theme_provider.dart';
 import 'router/app_router.dart';
 import 'screens/guard/app_lock_gate.dart';
 import 'services/background_sync_service.dart';
+import 'services/diagnostics_service.dart';
+import 'providers/device_security_provider.dart';
 import 'providers/sync_provider.dart';
 
 /// Accepts self-signed certificates from local development servers in debug
@@ -77,8 +79,33 @@ Future<void> _resetSessionOnFreshInstall(SecureStorageService storage) async {
   }
 }
 
+/// Keeps a scrubbed local log of unhandled errors for the "Report a problem" screen. Nothing is sent automatically.
+void _installErrorLogging() {
+  final previous = FlutterError.onError;
+  FlutterError.onError = (details) {
+    unawaited(
+      DiagnosticsService.instance.record(
+        'flutter_error',
+        details.exception,
+        details.stack,
+      ),
+    );
+    if (previous != null) {
+      previous(details);
+    } else {
+      FlutterError.presentError(details);
+    }
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    unawaited(DiagnosticsService.instance.record('unhandled', error, stack));
+    return false; // keep the default behaviour (the error still surfaces in debug)
+  };
+}
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  _installErrorLogging();
+  unawaited(DiagnosticsService.instance.importNativeExitReasons());
   HttpOverrides.global = GrsHttpOverrides();
   await BackgroundSyncService.initialize();
 
@@ -135,11 +162,26 @@ class _GrsMobileAppState extends ConsumerState<GrsMobileApp>
     }
     _lastHeartbeatAt = now;
     unawaited(
-      ref
-          .read(apiClientProvider)
-          .sendHeartbeat(deviceId: 'mobile-device')
-          .catchError((_) {}),
+      () async {
+        // Too long without reaching the server: require a fresh sign-in (keeps local data, like a lock).
+        final expiry = ref.read(offlineExpiryServiceProvider);
+        if (await expiry.isExpired()) {
+          await ref
+              .read(authProvider.notifier)
+              .endSessionLocally(message: 'offlineExpired');
+          return;
+        }
+        final deviceId = await ref
+            .read(installIdServiceProvider)
+            .sessionDeviceId();
+        await ref.read(apiClientProvider).sendHeartbeat(deviceId: deviceId);
+        await expiry.markContact(); // only reached when the server answered
+      }().catchError((_) {}),
     );
+    // Remote lock/wipe and the daily integrity report piggyback on the heartbeat (each rate-limits itself).
+    unawaited(ref.read(deviceCommandServiceProvider).checkIfDue(force: force));
+    unawaited(ref.read(deviceIntegrityServiceProvider).reportIfDue());
+    unawaited(ref.read(diagnosticsUploadServiceProvider).uploadIfDue());
   }
 
   @override

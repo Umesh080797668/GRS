@@ -556,6 +556,76 @@ export class ApiClient {
     return this.request('/v1/auth/sessions');
   }
 
+  // --- DEVICE SECURITY (remote lock/wipe, root/tamper signals, app crash reports) ---
+
+  async listAccountDevices(accountId: string): Promise<{
+    devices: Array<{
+      session_device_id: string;
+      install_id: string | null;
+      last_active_at: string;
+      active: boolean;
+      sessions: number;
+    }>;
+  }> {
+    return this.request(`/v1/security-admin/accounts/${encodeURIComponent(accountId)}/devices`);
+  }
+
+  async listDeviceCommands(accountId: string): Promise<{
+    commands: Array<{
+      id: string;
+      command: 'lock' | 'wipe';
+      device_id: string | null;
+      issued_at: string;
+      expires_at: string;
+      acked_at: string | null;
+      reason: string | null;
+      issued_by: string | null;
+      status: 'pending' | 'acknowledged' | 'expired';
+    }>;
+  }> {
+    return this.request(`/v1/security-admin/accounts/${encodeURIComponent(accountId)}/device-commands`);
+  }
+
+  async issueDeviceCommand(
+    accountId: string,
+    body: { command: 'lock' | 'wipe'; device_id?: string; reason?: string; revoke_sessions?: boolean },
+  ): Promise<{ id: string; command: 'lock' | 'wipe'; device_id: string | null; issued_at: string }> {
+    return this.request(`/v1/security-admin/accounts/${encodeURIComponent(accountId)}/device-commands`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  async listDeviceEvents(limit = 100): Promise<{
+    events: Array<{
+      id: string;
+      type: string;
+      profile_id: string | null;
+      user_code: string | null;
+      at: string;
+      meta: Record<string, unknown>;
+    }>;
+  }> {
+    return this.request(`/v1/security-admin/device-events?limit=${limit}`);
+  }
+
+  async listDiagnostics(limit = 50, category?: string): Promise<{
+    diagnostics: Array<{
+      id: string;
+      user_code: string | null;
+      install_id: string;
+      app_version: string | null;
+      category: string;
+      message: string;
+      occurred_at: string;
+      received_at: string;
+    }>;
+  }> {
+    const q = new URLSearchParams({ limit: String(limit) });
+    if (category) q.set('category', category);
+    return this.request(`/v1/security-admin/diagnostics?${q.toString()}`);
+  }
+
   async revokeSession(id: string): Promise<void> {
     await this.request(`/v1/auth/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' });
   }

@@ -181,6 +181,7 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
                   ),
                 ),
                 IconButton(
+                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
                   onPressed: () => Navigator.of(context).pop(),
                   icon: Icon(Icons.close_rounded, size: 20, color: secondary),
                 ),

@@ -207,7 +207,7 @@ describe('Real PostgreSQL HouseholdService, Concurrency & Milestone 4 Invariants
           where: { id: testDistrictId },
         });
       }
-    } catch (_) {}
+    } catch (_) { }
     if (prisma) {
       await prisma.$disconnect();
     }
@@ -356,9 +356,15 @@ describe('Real PostgreSQL HouseholdService, Concurrency & Milestone 4 Invariants
         },
       });
 
-      // 3. Attempt to soft-delete the house: MUST be blocked with ConflictException
+      // 3a. Level 4 may not delete households at all (LOCKED_HOUSEHOLD) — a rule added after this test was written.
       await expect(
         householdService.deleteHousehold(cdcSecretaryScope, house.id),
+      ).rejects.toThrow(ForbiddenException);
+
+      // 3b. Decision C6 is about clients on the household, so exercise it with a role that may delete.
+      // Attempt to soft-delete the house: MUST be blocked with ConflictException
+      await expect(
+        householdService.deleteHousehold(superAdminScope, house.id),
       ).rejects.toThrow(ConflictException);
 
       // 4. Remove the client
@@ -368,7 +374,7 @@ describe('Real PostgreSQL HouseholdService, Concurrency & Milestone 4 Invariants
 
       // 5. Soft-delete without clients: MUST succeed
       const deleteRes = await householdService.deleteHousehold(
-        cdcSecretaryScope,
+        superAdminScope,
         house.id,
       );
       expect(deleteRes.success).toBe(true);
@@ -537,22 +543,39 @@ describe('Real PostgreSQL HouseholdService, Concurrency & Milestone 4 Invariants
         house.id,
       );
 
-      // 3. Team 1 calls /sync/changes with cursor
+      // 3. A Level 5 member of Team 1 calls /sync/changes with the cursor.
+      const team1MemberScope: ScopeContext = {
+        userId: randomUUID(),
+        role: UserRole.team_member,
+        districtId: team1LeaderScope.districtId,
+        dsId: team1LeaderScope.dsId,
+        gnId: team1LeaderScope.gnId,
+        teamId: team1.id,
+      };
       const changes = await syncService.getChanges(
-        team1LeaderScope,
+        team1MemberScope,
         syncCursor,
       );
 
-      // 4. Verify unassigned house IS returned in deletedHouseholds for Team 1
+      // 4. The unassigned house IS returned in deletedHouseholds so the member's phone removes it
       const deletedEntry = changes.deletedHouseholds.find(
         (d) => d.id === house.id,
       );
       expect(deletedEntry).toBeDefined();
       expect(deletedEntry?.deletedReason).toBe('unassigned_from_team');
 
-      // 5. Verify the house is NOT present in updatedHouseholds for Team 1
+      // 5. ...and it is NOT present in updatedHouseholds for Team 1
       const updatedEntry = changes.households.find((h) => h.id === house.id);
       expect(updatedEntry).toBeUndefined();
+
+      // 6. Level 4 works at GN scope (Decision C23): a house leaving a team must NOT vanish from the secretary's phone.
+      const leaderChanges = await syncService.getChanges(
+        team1LeaderScope,
+        syncCursor,
+      );
+      expect(
+        leaderChanges.deletedHouseholds.find((d) => d.id === house.id),
+      ).toBeUndefined();
     });
   });
 });

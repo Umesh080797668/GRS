@@ -21,6 +21,13 @@ export interface JwtPayload {
   scope?: string;
 }
 
+/** The only parts of the HTTP request this strategy reads (keeps unit-test mocks small). */
+export interface RequestLike {
+  url?: string;
+  originalUrl?: string;
+  path?: string;
+}
+
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   private readonly cache: CacheService;
@@ -89,11 +96,11 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
    * Immediately rejects deactivated accounts or stale token_version.
    */
   async validate(
-    reqOrPayload: any,
+    reqOrPayload: RequestLike | JwtPayload,
     maybePayload?: JwtPayload,
   ): Promise<ScopeContext> {
-    const req = maybePayload ? reqOrPayload : undefined;
-    const payload: JwtPayload = maybePayload || reqOrPayload;
+    const req = maybePayload ? (reqOrPayload as RequestLike) : undefined;
+    const payload: JwtPayload = maybePayload || (reqOrPayload as JwtPayload);
 
     // A second-factor challenge token is only valid at /v1/auth/mfa/*, never as a bearer token.
     if (payload.scope === 'mfa') {

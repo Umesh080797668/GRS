@@ -11,8 +11,9 @@ import type { ScopeContext } from '../../common/scope/scope.types';
 import { MfaService } from './mfa.service';
 import { MfaCodeDto, MfaSetupConfirmDto, MfaSetupStartDto, MfaVerifyDto } from './mfa.dto';
 import { PrismaService } from '../../prisma/prisma.service';
+import type { Request, Response } from 'express';
 
-function meta(req: any) {
+function meta(req: Request) {
   const headers = req?.headers ?? {};
   const deviceId = typeof headers['x-device-id'] === 'string' ? headers['x-device-id'] : undefined;
   const userAgent = typeof headers['user-agent'] === 'string' ? headers['user-agent'] : undefined;
@@ -40,7 +41,7 @@ export class MfaController {
   @Post('verify')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Complete sign-in with a TOTP or recovery code' })
-  async verify(@Body() dto: MfaVerifyDto, @Req() req: any, @Res({ passthrough: true }) res: any) {
+  async verify(@Body() dto: MfaVerifyDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const m = meta(req);
     const subject = await this.mfa.resolveToken(dto.mfaToken);
     await this.mfa.verifyLogin(subject.id, { code: dto.code, recoveryCode: dto.recoveryCode }, m);
@@ -63,7 +64,7 @@ export class MfaController {
   @Post('setup/confirm')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Confirm enrolment, receive recovery codes and the session' })
-  async setupConfirm(@Body() dto: MfaSetupConfirmDto, @Req() req: any, @Res({ passthrough: true }) res: any) {
+  async setupConfirm(@Body() dto: MfaSetupConfirmDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const m = meta(req);
     const subject = await this.mfa.resolveToken(dto.mfaToken);
     const { recoveryCodes } = await this.mfa.confirmEnrollment(subject.id, dto.code, m);
@@ -103,7 +104,7 @@ export class MfaController {
   @ApiBearerAuth()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Confirm voluntary enrolment, receive recovery codes' })
-  async enrollConfirm(@CurrentUser() user: ScopeContext, @Body() dto: MfaCodeDto, @Req() req: any) {
+  async enrollConfirm(@CurrentUser() user: ScopeContext, @Body() dto: MfaCodeDto, @Req() req: Request) {
     return this.mfa.confirmEnrollment(user.userId, dto.code, meta(req));
   }
 
@@ -112,7 +113,7 @@ export class MfaController {
   @ApiBearerAuth()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Replace recovery codes (needs a current TOTP code)' })
-  async regenerate(@CurrentUser() user: ScopeContext, @Body() dto: MfaCodeDto, @Req() req: any) {
+  async regenerate(@CurrentUser() user: ScopeContext, @Body() dto: MfaCodeDto, @Req() req: Request) {
     return this.mfa.regenerateRecoveryCodes(user.userId, dto.code, meta(req));
   }
 }

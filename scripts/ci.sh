@@ -12,6 +12,10 @@ echo "Building NestJS API..."
 pnpm --filter api run build
 echo "Running NestJS Unit Tests..."
 pnpm --filter api run test:unit
+echo "Checking explicit-any budget (ratchet: may only go down)..."
+node scripts/check-any-budget.cjs
+echo "Checking icon buttons have accessible labels..."
+node scripts/check-a11y-labels.cjs
 
 # 2. Next.js Web Dashboard Checks
 echo ""

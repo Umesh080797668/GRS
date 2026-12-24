@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 import 'package:grs_core/grs_core.dart';
 import '../config/api_endpoint_resolver.dart';
 import '../config/env.dart';
 import 'auth_provider.dart';
+import '../services/certificate_pinning.dart';
 import 'database_provider.dart';
 import '../services/device_descriptor.dart';
 
@@ -13,6 +15,9 @@ final StateProvider<String> apiBaseUrlProvider = StateProvider<String>((ref) {
   return ApiEndpointResolver.resolveDefault();
 });
 
+/// TLS client pinned to the configured CA(s), or null when `PINNED_CA_PEM_B64` is not set (see certificate_pinning.dart).
+final http.Client? _pinnedHttpClient = buildPinnedHttpClient();
+
 final Provider<GrsApiClient> apiClientProvider = Provider<GrsApiClient>((ref) {
   final rawUrl = ref.watch(apiBaseUrlProvider);
   final baseUrl = ApiEndpointResolver.sanitize(rawUrl);
@@ -20,6 +25,7 @@ final Provider<GrsApiClient> apiClientProvider = Provider<GrsApiClient>((ref) {
 
   final client = GrsApiClient(
     baseUrl: baseUrl,
+    client: _pinnedHttpClient,
     appVersion: AppEnv.appVersion,
     onTokenRefreshed: (newAccess, newRefresh) async {
       await storage.saveTokens(

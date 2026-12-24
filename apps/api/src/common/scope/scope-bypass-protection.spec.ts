@@ -175,6 +175,14 @@ describe('Scope Bypass Protection across List Endpoints × Roles × Filters', ()
       expect(callArg.where.AND.some((c: any) => c.OR !== undefined)).toBe(true);
     });
 
+    it('cdc_secretary (legacy session without a GN): falls back to the team scope', async () => {
+      const legacy: ScopeContext = { ...mockUsers.cdc_secretary, gnId: undefined };
+      await accountService.findAccounts(legacy, { search: 'Kamal' });
+
+      const callArg = mockPrisma.profile.findMany.mock.calls[0][0];
+      expect(callArg.where.AND).toContainEqual({ teamId: legacy.teamId });
+    });
+
     it('team_member: sees only own account regardless of query filters', async () => {
       const member = mockUsers.team_member;
       await accountService.findAccounts(member, { search: 'Test' });
@@ -279,6 +287,13 @@ describe('Scope Bypass Protection across List Endpoints × Roles × Filters', ()
           { household: { houseNo: { contains: 'Sunil', mode: 'insensitive' } } },
         ],
       });
+    });
+
+    it('cdc_secretary (legacy session without a GN): falls back to team scope and cannot query another team', async () => {
+      const legacy: ScopeContext = { ...mockUsers.cdc_secretary, gnId: undefined };
+      await expect(
+        clientService.getClients(legacy, { teamId: 'team-other' }),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('cdc_secretary: cannot query another GN division with ?gnId=<other_gn>', async () => {

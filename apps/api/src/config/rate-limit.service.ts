@@ -6,6 +6,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { errorMessage, errorStack } from '../common/util/errors';
 import { CacheService } from '../common/cache/cache.service';
 
 export interface RateLimitResult {
@@ -118,10 +119,10 @@ export class RateLimitService {
         limit,
         remaining: 1,
       };
-    } catch (err: any) {
+    } catch (err: unknown) {
       this.logger.error(
-        `Rate limit check error for key ${key}: ${err?.message || err}`,
-        err?.stack,
+        `Rate limit check error for key ${key}: ${errorMessage(err)}`,
+        errorStack(err),
       );
       // Fail-open on database errors so database glitches never throttle legitimate users
       return {

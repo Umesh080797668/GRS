@@ -77,20 +77,27 @@ class _GrsBounceTouchState extends State<GrsBounceTouch>
     if (widget.onTap == null) return widget.child;
 
     final reducedMotion = MediaQuery.of(context).disableAnimations;
+    final Widget gesture;
     if (reducedMotion) {
-      return GestureDetector(
+      gesture = GestureDetector(
         onTap: widget.onTap,
         behavior: HitTestBehavior.opaque,
         child: widget.child,
       );
+    } else {
+      gesture = GestureDetector(
+        onTapDown: _down,
+        onTapUp: _up,
+        onTapCancel: _cancel,
+        behavior: HitTestBehavior.opaque,
+        child: ScaleTransition(scale: _scale, child: widget.child),
+      );
     }
 
-    return GestureDetector(
-      onTapDown: _down,
-      onTapUp: _up,
-      onTapCancel: _cancel,
-      behavior: HitTestBehavior.opaque,
-      child: ScaleTransition(scale: _scale, child: widget.child),
+    // onTapDown/onTapUp are invisible to screen readers: without this wrapper TalkBack cannot activate the control.
+    // MergeSemantics folds the child's text into one labelled button with an explicit tap action.
+    return MergeSemantics(
+      child: Semantics(button: true, onTap: widget.onTap, child: gesture),
     );
   }
 }

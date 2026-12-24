@@ -11,6 +11,20 @@ class FakeSecureStorageService extends SecureStorageService {
   final Map<String, String> _data = {};
 
   @override
+  Future<String?> getLastServerContact() async =>
+      _data['grs_last_server_contact'];
+
+  @override
+  Future<void> saveLastServerContact(String v) async =>
+      _data['grs_last_server_contact'] = v;
+
+  @override
+  Future<String?> getInstallId() async => _data['grs_install_id'];
+
+  @override
+  Future<void> saveInstallId(String id) async => _data['grs_install_id'] = id;
+
+  @override
   Future<void> saveTokens({
     required String accessToken,
     required String refreshToken,

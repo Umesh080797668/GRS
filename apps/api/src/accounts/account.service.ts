@@ -15,7 +15,6 @@ import { GrsValidators } from '../common/validators/grs-validators';
 import {
   ScopeContext,
   UserRole,
-  canCreateRole,
   getRoleRank,
 } from '../common/scope/scope.types';
 import { CreateAccountDto } from './dto/create-account.dto';
@@ -23,6 +22,30 @@ import { CreateBulkAccountsDto } from './dto/create-bulk-accounts.dto';
 import { ListAccountsDto } from './dto/list-accounts.dto';
 import { UpdateAccountDto } from './dto/update-account.dto';
 import { Prisma } from '@prisma/client';
+import { formatRoleName } from './role-label';
+import {
+  assertBulkRequestValid,
+  isUserCodeConflict,
+  planBulkMembers,
+} from './account-bulk-policy';
+import {
+  assertMayAssignToTeam,
+  buildProfileUpdateData,
+  normalizeUpdatePhone,
+} from './account-update-policy';
+import {
+  assertCreatorHasAreaScope,
+  assertCreatorMayCreateRole,
+  assertTargetAreaComplete,
+  assertTargetWithinCreatorScope,
+  effectiveTeamIdFor,
+  inheritCreatorTerritory,
+  resolveDistrictTerritory,
+  resolveDsTerritory,
+  resolveGnTerritory,
+  resolveTeamTerritory,
+  type ResolvedTerritory,
+} from './account-create-policy';
 
 export interface CreatedAccountResponse {
   id: string;
@@ -223,27 +246,12 @@ export class AccountService {
     dto: CreateBulkAccountsDto,
   ): Promise<{ batchId: string; users: CreatedAccountResponse[] }> {
     const count = dto.count;
-    if (count < 1 || count > 100) {
-      throw new BadRequestException({
-        code: 'INVALID_COUNT',
-        message: 'Bulk account creation must be between 1 and 100 accounts',
-      });
-    }
-
-    if (dto.role === UserRole.cdc_secretary && dto.teamId && count !== 1) {
-      throw new BadRequestException({
-        code: 'INVALID_COUNT',
-        message:
-          'CDC secretary account creation for a specific team must have a count of exactly 1',
-      });
-    }
-
-    if (dto.members && dto.members.length > count) {
-      throw new BadRequestException({
-        code: 'MEMBERS_EXCEED_COUNT',
-        message: `Members list length (${dto.members.length}) exceeds the requested count (${count})`,
-      });
-    }
+    assertBulkRequestValid({
+      role: dto.role,
+      teamId: dto.teamId,
+      count,
+      members: dto.members,
+    });
 
     const resolvedTerritory = await this.assertCanCreate(
       creatorScope,
@@ -259,33 +267,15 @@ export class AccountService {
     const passwordExpiresAt = new Date(Date.now() + ttlMs);
 
     // Pre-generate credentials outside transaction to minimize lock holding time
-    const roleLabel = this.formatRoleName(dto.role);
-    const pregeneratedMembers = [];
-    for (let i = 0; i < count; i++) {
-      const memberInfo = dto.members && dto.members[i];
-      const defaultName = `${roleLabel} ${i + 1}`;
-      const fullName = memberInfo?.fullName?.trim() || defaultName;
-      let phoneE164: string | undefined = undefined;
-      if (memberInfo?.phoneE164 && memberInfo.phoneE164.trim().length > 0) {
-        const pRes = GrsValidators.normalizePhone(memberInfo.phoneE164);
-        if (!pRes.isValid) {
-          throw new BadRequestException({
-            code: 'INVALID_PHONE_NUMBER',
-            message: `Invalid phone number for member ${i + 1}: ${memberInfo.phoneE164}`,
-          });
-        }
-        phoneE164 = pRes.value!;
-      }
-      const preferredLanguage = memberInfo?.preferredLanguage || 'si';
+    const roleLabel = formatRoleName(dto.role);
+    const pregeneratedMembers = planBulkMembers(
+      dto.members,
+      count,
+      roleLabel,
+    ).map((member) => {
       const { raw, display } = this.credentialService.generateInitialPassword();
-      pregeneratedMembers.push({
-        fullName,
-        phoneE164,
-        preferredLanguage,
-        rawPassword: raw,
-        displayPassword: display,
-      });
-    }
+      return { ...member, rawPassword: raw, displayPassword: display };
+    });
 
     const hashedMembers = await Promise.all(
       pregeneratedMembers.map(async (m) => ({
@@ -347,14 +337,8 @@ export class AccountService {
                 },
               });
               break;
-            } catch (err: any) {
-              const isUserCodeConflict =
-                err?.code === 'P2002' ||
-                (typeof err?.message === 'string' &&
-                  (err.message.includes('user_code') ||
-                    err.message.includes('userCode') ||
-                    err.message.includes('Unique constraint')));
-              if (isUserCodeConflict && retry < 4) {
+            } catch (err: unknown) {
+              if (isUserCodeConflict(err) && retry < 4) {
                 continue;
               }
               throw err;
@@ -809,64 +793,14 @@ export class AccountService {
         });
       }
 
-      if (adminScope.role === UserRole.cdc_secretary) {
-        if (dto.teamId !== adminScope.teamId) {
-          throw new ForbiddenException({
-            code: 'OUT_OF_SCOPE_TEAM',
-            message: 'CDC Secretary can only assign accounts to their own team',
-          });
-        }
-      } else if (adminScope.role === UserRole.sda) {
-        if (adminScope.dsId && newTeam.gn.dsId !== adminScope.dsId) {
-          throw new ForbiddenException({
-            code: 'OUT_OF_SCOPE_DS',
-            message:
-              'SDA cannot assign accounts to a team outside their DS division',
-          });
-        }
-        if (
-          adminScope.districtId &&
-          newTeam.gn.ds.districtId !== adminScope.districtId
-        ) {
-          throw new ForbiddenException({
-            code: 'OUT_OF_SCOPE_DISTRICT',
-            message:
-              'SDA cannot assign accounts to a team outside their district',
-          });
-        }
-      } else if (adminScope.role === UserRole.dc) {
-        if (
-          adminScope.districtId &&
-          newTeam.gn.ds.districtId !== adminScope.districtId
-        ) {
-          throw new ForbiddenException({
-            code: 'OUT_OF_SCOPE_DISTRICT',
-            message:
-              'DC cannot assign accounts to a team outside their district',
-          });
-        }
-      }
+      assertMayAssignToTeam(adminScope, dto.teamId, newTeam);
 
       newTeamGnId = newTeam.gnId;
       newTeamDsId = newTeam.gn.dsId;
       newTeamDistrictId = newTeam.gn.ds.districtId;
     }
 
-    let normalizedPhoneE164: string | null | undefined = undefined;
-    if (dto.phoneE164 !== undefined) {
-      if (dto.phoneE164 && dto.phoneE164.trim().length > 0) {
-        const pRes = GrsValidators.normalizePhone(dto.phoneE164);
-        if (!pRes.isValid) {
-          throw new BadRequestException({
-            code: 'INVALID_PHONE_NUMBER',
-            message: `Invalid phone number format: ${dto.phoneE164}`,
-          });
-        }
-        normalizedPhoneE164 = pRes.value!;
-      } else {
-        normalizedPhoneE164 = null;
-      }
-    }
+    const normalizedPhoneE164 = normalizeUpdatePhone(dto.phoneE164);
 
     return this.prisma.$transaction(
       async (tx) => {
@@ -889,30 +823,17 @@ export class AccountService {
           await this.assertTeamCapacity(tx, effectiveTeamId, 1);
         }
 
-        const data: Prisma.ProfileUpdateInput = {
-          fullName:
-            dto.fullName !== undefined ? dto.fullName.trim() : undefined,
-          phoneE164:
-            normalizedPhoneE164 !== undefined ? normalizedPhoneE164 : undefined,
-          teamId: dto.teamId !== undefined ? dto.teamId : undefined,
-          isActive: dto.isActive ?? undefined,
-          preferredLanguage: dto.preferredLanguage ?? undefined,
-        };
-
-        if (isTeamChanging && dto.teamId) {
-          if (newTeamGnId) data.gnId = newTeamGnId;
-          if (newTeamDsId) data.dsId = newTeamDsId;
-          if (newTeamDistrictId) data.districtId = newTeamDistrictId;
-        }
-
-        if (dto.isActive === false && target.isActive === true) {
-          data.deactivatedAt = new Date();
-          data.deactivatedBy = adminScope.userId;
-          data.tokenVersion = { increment: 1 };
-        } else if (dto.isActive === true && target.isActive === false) {
-          data.deactivatedAt = null;
-          data.deactivatedBy = null;
-        }
+        const data = buildProfileUpdateData(
+          dto,
+          target,
+          normalizedPhoneE164,
+          {
+            gnId: newTeamGnId,
+            dsId: newTeamDsId,
+            districtId: newTeamDistrictId,
+          },
+          adminScope.userId,
+        );
 
         const updated = await tx.profile.update({
           where: { id: targetUserId },
@@ -1276,6 +1197,11 @@ export class AccountService {
 
   // --- Helpers ---
 
+  /**
+   * Authorises the creation of an account and resolves the territory it will be created in.
+   * The rules are pure functions in account-create-policy.ts; this method only loads the team / GN / DS row the
+   * request refers to and applies them in order (role matrix, creator scope, target scope, completeness, territory).
+   */
   private async assertCanCreate(
     creator: ScopeContext,
     targetRole: UserRole,
@@ -1283,157 +1209,28 @@ export class AccountService {
     targetDsId?: string,
     targetGnId?: string,
     targetTeamId?: string,
-  ): Promise<{
-    districtId?: string;
-    dsId?: string;
-    gnId?: string;
-    teamId?: string;
-  }> {
-    if (!canCreateRole(creator.role, targetRole)) {
-      throw new ForbiddenException({
-        code: 'CANNOT_CREATE_ROLE',
-        message: `Role ${creator.role} is not permitted to create ${targetRole}`,
-      });
-    }
+  ): Promise<ResolvedTerritory> {
+    assertCreatorMayCreateRole(creator, targetRole);
+    assertCreatorHasAreaScope(creator);
 
-    // Bug 4: Fail closed everywhere. If creator is non-national, require their area scope.
-    if (creator.role === UserRole.cdc_secretary) {
-      if (!creator.teamId) {
-        throw new ForbiddenException({
-          code: 'OUT_OF_SCOPE_TEAM',
-          message:
-            'CDC Secretary must have an assigned team to create accounts',
-        });
-      }
-    } else if (creator.role === UserRole.sda) {
-      if (!creator.dsId || !creator.districtId) {
-        throw new ForbiddenException({
-          code: 'OUT_OF_SCOPE_DS',
-          message:
-            'SDA must have an assigned DS division and district to create accounts',
-        });
-      }
-    } else if (creator.role === UserRole.dc) {
-      if (!creator.districtId) {
-        throw new ForbiddenException({
-          code: 'OUT_OF_SCOPE_DISTRICT',
-          message: 'DC must have an assigned district to create accounts',
-        });
-      }
-    }
+    const effectiveTeamId = effectiveTeamIdFor(
+      creator,
+      targetRole,
+      targetTeamId,
+    );
+    const target = {
+      districtId: targetDistrictId,
+      dsId: targetDsId,
+      gnId: targetGnId,
+    };
 
-    const effectiveTeamId =
-      targetTeamId ||
-      (targetRole === UserRole.team_member
-        ? creator.teamId || undefined
-        : undefined);
-
-    // Immediate role scope constraints (Fail closed: verify caller territory before validating completeness)
-    if (creator.role === UserRole.cdc_secretary) {
-      if (effectiveTeamId && effectiveTeamId !== creator.teamId) {
-        throw new ForbiddenException({
-          code: 'OUT_OF_SCOPE_TEAM',
-          message: 'CDC Secretary can only create members for their own team',
-        });
-      }
-      if (targetGnId && creator.gnId && targetGnId !== creator.gnId) {
-        throw new ForbiddenException({
-          code: 'OUT_OF_SCOPE_GN',
-          message:
-            'CDC Secretary can only create members in their own GN division',
-        });
-      }
-      if (targetDsId && creator.dsId && targetDsId !== creator.dsId) {
-        throw new ForbiddenException({
-          code: 'OUT_OF_SCOPE_DS',
-          message:
-            'CDC Secretary can only create members in their own DS division',
-        });
-      }
-      if (
-        targetDistrictId &&
-        creator.districtId &&
-        targetDistrictId !== creator.districtId
-      ) {
-        throw new ForbiddenException({
-          code: 'OUT_OF_SCOPE_DISTRICT',
-          message:
-            'CDC Secretary can only create members in their own district',
-        });
-      }
-    } else if (creator.role === UserRole.dc) {
-      if (targetDistrictId && targetDistrictId !== creator.districtId) {
-        throw new ForbiddenException({
-          code: 'OUT_OF_SCOPE_DISTRICT',
-          message: 'DC can only create accounts within their assigned district',
-        });
-      }
-    } else if (creator.role === UserRole.sda) {
-      if (targetDistrictId && targetDistrictId !== creator.districtId) {
-        throw new ForbiddenException({
-          code: 'OUT_OF_SCOPE_DISTRICT',
-          message:
-            'SDA can only create accounts within their assigned district',
-        });
-      }
-      if (targetDsId && targetDsId !== creator.dsId) {
-        throw new ForbiddenException({
-          code: 'OUT_OF_SCOPE_DS',
-          message:
-            'SDA can only create accounts within their assigned DS division',
-        });
-      }
-    }
-
-    // Bug 3: Require the right area per role at creation for scoped roles
-    // Super Admin / Admin (national creators) can create unassigned accounts when testing or pre-staging.
-    const isNationalCreator =
-      creator.role === UserRole.super_admin || creator.role === UserRole.admin;
-
-    if (targetRole === UserRole.cdc_secretary) {
-      if (!effectiveTeamId && !isNationalCreator) {
-        throw new BadRequestException({
-          code: 'TEAM_REQUIRED',
-          message:
-            'Team assignment is required for CDC secretary (team leader)',
-        });
-      }
-    } else if (targetRole === UserRole.team_member) {
-      if (!effectiveTeamId && !isNationalCreator) {
-        throw new BadRequestException({
-          code: 'TEAM_REQUIRED',
-          message: 'Team assignment is required for team members',
-        });
-      }
-    } else if (targetRole === UserRole.sda && !isNationalCreator) {
-      const effectiveDsId = targetDsId || creator.dsId;
-      const effectiveDistrictId = targetDistrictId || creator.districtId;
-      if (!effectiveDsId || !effectiveDistrictId) {
-        throw new BadRequestException({
-          code: 'DS_REQUIRED',
-          message: 'DS division and district assignment are required for SDA',
-        });
-      }
-    } else if (targetRole === UserRole.dc && !isNationalCreator) {
-      const effectiveDistrictId = targetDistrictId || creator.districtId;
-      if (!effectiveDistrictId) {
-        throw new BadRequestException({
-          code: 'DISTRICT_REQUIRED',
-          message: 'District assignment is required for DC',
-        });
-      }
-    }
+    assertTargetWithinCreatorScope(creator, target, effectiveTeamId);
+    assertTargetAreaComplete(creator, targetRole, target, effectiveTeamId);
 
     if (effectiveTeamId) {
       const team = await this.prisma.team.findUnique({
         where: { id: effectiveTeamId },
-        include: {
-          gn: {
-            include: {
-              ds: true,
-            },
-          },
-        },
+        include: { gn: { include: { ds: true } } },
       });
 
       if (!team) {
@@ -1443,107 +1240,12 @@ export class AccountService {
         });
       }
 
-      // Check one-leader-per-team and one-secretary-per-GN rule (Decision C20)
+      // One leader per team and one secretary per GN (Decision C20)
       if (targetRole === UserRole.cdc_secretary) {
-        if (team.leaderId) {
-          const activeLeader = await this.prisma.profile.findFirst({
-            where: { id: team.leaderId, isActive: true },
-          });
-          if (activeLeader) {
-            throw new ConflictException({
-              code: 'TEAM_ALREADY_HAS_LEADER',
-              message: 'Team already has an active leader assigned',
-            });
-          }
-        }
-
-        const activeGnAssignment = this.prisma.profileAssignment
-          ? await this.prisma.profileAssignment.findFirst({
-            where: { gnId: team.gnId, validTo: null },
-            include: { profile: true },
-          })
-          : null;
-        if (activeGnAssignment && activeGnAssignment.profile?.isActive) {
-          throw new ConflictException({
-            code: 'GN_ALREADY_HAS_LEADER',
-            message: 'GN division already has an active CDC secretary assigned',
-          });
-        }
+        await this.assertNoActiveLeader(team);
       }
 
-      // Check creator territory against team's territory
-      if (creator.role === UserRole.dc) {
-        if (
-          !creator.districtId ||
-          team.gn.ds.districtId !== creator.districtId
-        ) {
-          throw new ForbiddenException({
-            code: 'OUT_OF_SCOPE_DISTRICT',
-            message:
-              'DC cannot create accounts for a team outside their assigned district',
-          });
-        }
-      }
-
-      if (creator.role === UserRole.sda) {
-        if (
-          !creator.districtId ||
-          team.gn.ds.districtId !== creator.districtId
-        ) {
-          throw new ForbiddenException({
-            code: 'OUT_OF_SCOPE_DISTRICT',
-            message:
-              'SDA cannot create accounts for a team outside their assigned district',
-          });
-        }
-        if (!creator.dsId || team.gn.dsId !== creator.dsId) {
-          throw new ForbiddenException({
-            code: 'OUT_OF_SCOPE_DS',
-            message:
-              'SDA cannot create accounts for a team outside their assigned DS division',
-          });
-        }
-      }
-
-      if (creator.role === UserRole.cdc_secretary) {
-        if (!creator.teamId || team.id !== creator.teamId) {
-          throw new ForbiddenException({
-            code: 'OUT_OF_SCOPE_TEAM',
-            message: 'CDC Secretary can only create members for their own team',
-          });
-        }
-      }
-
-      // Consistency checks: districtId and dsId and gnId must match the team
-      if (targetDistrictId && targetDistrictId !== team.gn.ds.districtId) {
-        throw new BadRequestException({
-          code: 'TERRITORY_MISMATCH',
-          message: 'Target district does not match the team district',
-        });
-      }
-      if (targetDsId && targetDsId !== team.gn.dsId) {
-        throw new BadRequestException({
-          code: 'TERRITORY_MISMATCH',
-          message: 'Target DS division does not match the team DS division',
-        });
-      }
-      if (targetGnId && targetGnId !== team.gnId) {
-        throw new BadRequestException({
-          code: 'TERRITORY_MISMATCH',
-          message: 'Target GN division does not match the team GN division',
-        });
-      }
-
-      return {
-        districtId:
-          targetDistrictId ||
-          team.gn.ds.districtId ||
-          creator.districtId ||
-          undefined,
-        dsId: targetDsId || team.gn.dsId || creator.dsId || undefined,
-        gnId: targetGnId || team.gnId || creator.gnId || undefined,
-        teamId: effectiveTeamId,
-      };
+      return resolveTeamTerritory(creator, target, team, effectiveTeamId);
     }
 
     if (targetGnId) {
@@ -1551,152 +1253,64 @@ export class AccountService {
         where: { id: targetGnId },
         include: { ds: true },
       });
-
       if (!gn) {
         throw new NotFoundException({
           code: 'GN_NOT_FOUND',
           message: 'Specified GN division does not exist',
         });
       }
-
-      if (creator.role === UserRole.dc) {
-        if (!creator.districtId || gn.ds.districtId !== creator.districtId) {
-          throw new ForbiddenException({
-            code: 'OUT_OF_SCOPE_DISTRICT',
-            message:
-              'DC cannot create accounts in a GN division outside their district',
-          });
-        }
-      }
-
-      if (creator.role === UserRole.sda) {
-        if (!creator.districtId || gn.ds.districtId !== creator.districtId) {
-          throw new ForbiddenException({
-            code: 'OUT_OF_SCOPE_DISTRICT',
-            message: 'SDA cannot create accounts outside their district',
-          });
-        }
-        if (!creator.dsId || gn.dsId !== creator.dsId) {
-          throw new ForbiddenException({
-            code: 'OUT_OF_SCOPE_DS',
-            message:
-              'SDA cannot create accounts in a GN division outside their DS division',
-          });
-        }
-      }
-
-      if (targetDistrictId && targetDistrictId !== gn.ds.districtId) {
-        throw new BadRequestException({
-          code: 'TERRITORY_MISMATCH',
-          message: 'Target district does not match the GN division',
-        });
-      }
-      if (targetDsId && targetDsId !== gn.dsId) {
-        throw new BadRequestException({
-          code: 'TERRITORY_MISMATCH',
-          message: 'Target DS division does not match the GN division',
-        });
-      }
-
-      return {
-        districtId:
-          targetDistrictId ||
-          gn.ds.districtId ||
-          creator.districtId ||
-          undefined,
-        dsId: targetDsId || gn.dsId || creator.dsId || undefined,
-        gnId: targetGnId,
-        teamId: undefined,
-      };
+      return resolveGnTerritory(creator, { ...target, gnId: targetGnId }, gn);
     }
 
     if (targetDsId) {
       const ds = await this.prisma.divisionalSecretariat.findUnique({
         where: { id: targetDsId },
       });
-
       if (!ds) {
         throw new NotFoundException({
           code: 'DS_NOT_FOUND',
           message: 'Specified DS division does not exist',
         });
       }
-
-      if (creator.role === UserRole.dc) {
-        if (!creator.districtId || ds.districtId !== creator.districtId) {
-          throw new ForbiddenException({
-            code: 'OUT_OF_SCOPE_DISTRICT',
-            message:
-              'DC cannot create accounts in a DS division outside their district',
-          });
-        }
-      }
-
-      if (creator.role === UserRole.sda) {
-        if (!creator.districtId || ds.districtId !== creator.districtId) {
-          throw new ForbiddenException({
-            code: 'OUT_OF_SCOPE_DISTRICT',
-            message: 'SDA cannot create accounts outside their district',
-          });
-        }
-        if (!creator.dsId || ds.id !== creator.dsId) {
-          throw new ForbiddenException({
-            code: 'OUT_OF_SCOPE_DS',
-            message: 'SDA cannot create accounts outside their DS division',
-          });
-        }
-      }
-
-      if (targetDistrictId && targetDistrictId !== ds.districtId) {
-        throw new BadRequestException({
-          code: 'TERRITORY_MISMATCH',
-          message: 'Target district does not match the DS division',
-        });
-      }
-
-      return {
-        districtId:
-          targetDistrictId || ds.districtId || creator.districtId || undefined,
-        dsId: targetDsId,
-        gnId: undefined,
-        teamId: undefined,
-      };
+      return resolveDsTerritory(creator, { ...target, dsId: targetDsId }, ds);
     }
 
     if (targetDistrictId) {
-      if (
-        creator.role === UserRole.dc &&
-        (!creator.districtId || targetDistrictId !== creator.districtId)
-      ) {
-        throw new ForbiddenException({
-          code: 'OUT_OF_SCOPE_DISTRICT',
-          message: 'DC cannot create accounts outside their assigned district',
-        });
-      }
-      if (
-        creator.role === UserRole.sda &&
-        (!creator.districtId || targetDistrictId !== creator.districtId)
-      ) {
-        throw new ForbiddenException({
-          code: 'OUT_OF_SCOPE_DISTRICT',
-          message: 'SDA cannot create accounts outside their assigned district',
-        });
-      }
-
-      return {
-        districtId: targetDistrictId,
-        dsId: creator.dsId || undefined,
-        gnId: creator.gnId || undefined,
-        teamId: undefined,
-      };
+      return resolveDistrictTerritory(creator, targetDistrictId);
     }
 
-    return {
-      districtId: creator.districtId || undefined,
-      dsId: creator.dsId || undefined,
-      gnId: creator.gnId || undefined,
-      teamId: effectiveTeamId,
-    };
+    return inheritCreatorTerritory(creator, effectiveTeamId);
+  }
+
+  /** Rejects creating a second CDC secretary for a team, or for a GN that already has an active one. */
+  private async assertNoActiveLeader(team: {
+    leaderId: string | null;
+    gnId: string;
+  }): Promise<void> {
+    if (team.leaderId) {
+      const activeLeader = await this.prisma.profile.findFirst({
+        where: { id: team.leaderId, isActive: true },
+      });
+      if (activeLeader) {
+        throw new ConflictException({
+          code: 'TEAM_ALREADY_HAS_LEADER',
+          message: 'Team already has an active leader assigned',
+        });
+      }
+    }
+
+    const activeGnAssignment = this.prisma.profileAssignment
+      ? await this.prisma.profileAssignment.findFirst({
+        where: { gnId: team.gnId, validTo: null },
+        include: { profile: true },
+      })
+      : null;
+    if (activeGnAssignment && activeGnAssignment.profile?.isActive) {
+      throw new ConflictException({
+        code: 'GN_ALREADY_HAS_LEADER',
+        message: 'GN division already has an active CDC secretary assigned',
+      });
+    }
   }
 
   /**
@@ -1749,27 +1363,6 @@ export class AccountService {
     }
 
     return team.gn_id;
-  }
-
-  private formatRoleName(role: UserRole): string {
-    switch (role) {
-      case UserRole.cdc_secretary:
-        return 'CDC Secretary';
-      case UserRole.team_member:
-        return 'Team Member';
-      case UserRole.sda:
-        return 'SDA';
-      case UserRole.dc:
-        return 'DC';
-      case UserRole.cg:
-        return 'CG';
-      case UserRole.admin:
-        return 'Admin';
-      case UserRole.super_admin:
-        return 'Super Admin';
-      default:
-        return 'User';
-    }
   }
 
   private async generateUniqueUserCode(

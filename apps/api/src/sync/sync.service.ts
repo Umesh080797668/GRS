@@ -4,25 +4,42 @@ import {
   ForbiddenException,
   Optional,
 } from '@nestjs/common';
-import * as crypto from 'crypto';
 import { scopedRead } from '../prisma/rls-context';
 import { PrismaService } from '../prisma/prisma.service';
 import { LookupService } from '../lookups/lookup.service';
 import { ScopeService } from '../common/scope/scope.service';
 import { AppConfigService } from '../config/app-config.service';
-import { GrsValidators } from '../common/validators/grs-validators';
 import { DuplicatesService } from '../duplicates/duplicates.service';
 import { PiiCodec } from '../common/crypto/pii-codec';
 import { UserRole, type ScopeContext } from '../common/scope/scope.types';
 import {
   SyncPushDto,
   SyncPushResponse,
-  SyncRecordPayloadDto,
   SyncRecordResultItem,
   SyncHouseholdResultItem,
 } from './dto/sync-push.dto';
 import { SyncChangesResponse } from './dto/sync-changes.dto';
 import { normalizeDuplicateName } from '../duplicates/duplicate-scoring';
+import {
+  ClientContentHashInput,
+  computeClientContentHash,
+} from './sync-content-hash';
+import { errorMessage, errorStack } from '../common/util/errors';
+import {
+  finishedHouseholdScopeRejection,
+  clientWriteScopeRejection,
+} from './sync-push-scope';
+import {
+  buildKeysetFilter,
+  encodeSyncCursor,
+  mergeDeletedHouseholds,
+  parseSyncCursor,
+  type KeysetPoint,
+} from './sync-changes';
+import { buildBulkUpsertStatement } from './sync-push-sql';
+import { sealClientPhones } from './sync-push-seal';
+import { UUID_REGEX, validatePushRecord } from './sync-push-validation';
+import type { UpsertCandidate, ValidPushRecord } from './sync-push.types';
 
 export interface AreaSyncResult {
   items: any[];
@@ -55,55 +72,10 @@ export class SyncService {
 
   /**
    * Deterministic SHA-256 hash of client core content for duplicate & retry idempotency.
+   * Implementation lives in sync-content-hash.ts.
    */
-  static computeContentHash(data: {
-    householdId: string;
-    name: string;
-    age: number;
-    gender: string;
-    address?: string | null;
-    phoneE164?: string | null;
-    whatsappE164?: string | null;
-    highestEducation?: string | null;
-    highestVocational?: string | null;
-    interestedVocationalStream?: string | null;
-    interestedJob?: string | null;
-    isEpf?: boolean;
-    isEtf?: boolean;
-    isAswesuma?: boolean;
-    isSamurdhi?: boolean;
-    hasSpecialNeeds?: boolean;
-    futureHopes?: string[];
-    infoProvidedBy: string;
-    infoProvidedByOther?: string | null;
-    consentGiven: boolean;
-  }): string {
-    const canonical = {
-      householdId: data.householdId,
-      name: data.name.trim(),
-      age: data.age,
-      gender: data.gender,
-      address: data.address?.trim() || '',
-      phoneE164: data.phoneE164 || '',
-      whatsappE164: data.whatsappE164 || '',
-      highestEducation: data.highestEducation || '',
-      highestVocational: data.highestVocational || '',
-      interestedVocationalStream: data.interestedVocationalStream || '',
-      interestedJob: data.interestedJob || '',
-      isEpf: !!data.isEpf,
-      isEtf: !!data.isEtf,
-      isAswesuma: !!data.isAswesuma,
-      isSamurdhi: !!data.isSamurdhi,
-      hasSpecialNeeds: !!data.hasSpecialNeeds,
-      futureHopes: (data.futureHopes || []).slice().sort(),
-      infoProvidedBy: data.infoProvidedBy,
-      infoProvidedByOther: data.infoProvidedByOther?.trim() || '',
-      consentGiven: !!data.consentGiven,
-    };
-    return crypto
-      .createHash('sha256')
-      .update(JSON.stringify(canonical))
-      .digest('hex');
+  static computeContentHash(data: ClientContentHashInput): string {
+    return computeClientContentHash(data);
   }
 
   /**
@@ -201,8 +173,14 @@ export class SyncService {
     }
 
     // Second layer: with RLS_SCOPE_ENABLED the database itself hides other areas' rows.
-    const [households, totalCount] = await scopedRead(this.prisma, user.userId, (db) =>
-      Promise.all([db.household.findMany(queryArgs), db.household.count({ where })]),
+    const [households, totalCount] = await scopedRead(
+      this.prisma,
+      user.userId,
+      (db) =>
+        Promise.all([
+          db.household.findMany(queryArgs),
+          db.household.count({ where }),
+        ]),
     );
 
     const hasMore = households.length > take;
@@ -298,69 +276,20 @@ export class SyncService {
 
     const clientFilter = this.scopeService.getClientScopeFilter(user);
 
-    let parsedCursor: {
-      isLegacy?: boolean;
-      h?: { t: string; id: string };
-      c?: { t: string; id: string };
-      d?: { t: string; id: string };
-      u?: { t: string; id: string };
-      x?: { t: string; id: string };
-    } = {};
-
-    if (cursor) {
-      try {
-        let jsonStr = cursor;
-        if (!cursor.startsWith('{')) {
-          try {
-            jsonStr = Buffer.from(cursor, 'base64url').toString('utf8');
-          } catch (_) {
-            jsonStr = cursor;
-          }
-        }
-        if (jsonStr.startsWith('{')) {
-          parsedCursor = JSON.parse(jsonStr);
-        } else if (cursor.includes('_')) {
-          const [t, id] = cursor.split('_');
-          parsedCursor = { h: { t, id } };
-        } else {
-          parsedCursor = { isLegacy: true };
-        }
-      } catch (_) {
-        parsedCursor = { isLegacy: true };
-      }
-    }
+    const parsedCursor = parseSyncCursor(cursor);
 
     const take = limit && limit > 0 ? limit : 500;
 
-    // Helper for composite keyset (timestamp, id)
-    const buildKeysetFilter = (
-      baseWhere: any,
+    // Composite keyset (timestamp, id); see sync-changes.ts
+    const keyset = (
+      baseWhere: Record<string, unknown>,
       timestampField: string,
-      cursorObj?: { t: string; id: string },
-    ) => {
-      if (cursorObj?.t && cursorObj?.id) {
-        const cursorTime = new Date(cursorObj.t);
-        return {
-          AND: [
-            baseWhere,
-            {
-              OR: [
-                { [timestampField]: { gt: cursorTime } },
-                { [timestampField]: cursorTime, id: { gt: cursorObj.id } },
-              ],
-            },
-          ],
-        };
-      }
-      return {
-        ...baseWhere,
-        [timestampField]: { gt: sinceDate },
-      };
-    };
+      cursorObj?: KeysetPoint,
+    ) => buildKeysetFilter(baseWhere, timestampField, cursorObj, sinceDate);
 
     const householdQueryArgs: any = {
       where: parsedCursor.h
-        ? buildKeysetFilter(householdFilter, 'updatedAt', parsedCursor.h)
+        ? keyset(householdFilter, 'updatedAt', parsedCursor.h)
         : {
           ...householdFilter,
           updatedAt: { gt: sinceDate },
@@ -383,7 +312,7 @@ export class SyncService {
       cursorObj?: { t: string; id: string },
     ) => ({
       where: {
-        AND: [{ entity }, buildKeysetFilter(scope, 'deletedAt', cursorObj)],
+        AND: [{ entity }, keyset(scope, 'deletedAt', cursorObj)],
       },
       select: { id: true, deletedAt: true },
       orderBy: [{ deletedAt: 'asc' as const }, { id: 'asc' as const }],
@@ -396,7 +325,7 @@ export class SyncService {
         user.role !== UserRole.cdc_secretary &&
         this.prisma.householdUnassignment
         ? {
-          where: buildKeysetFilter(
+          where: keyset(
             { teamId: user.teamId },
             'unassignedAt',
             parsedCursor.u,
@@ -412,7 +341,7 @@ export class SyncService {
         : null;
 
     const clientQueryArgs: any = {
-      where: buildKeysetFilter(clientFilter, 'updatedAt', parsedCursor.c),
+      where: keyset(clientFilter, 'updatedAt', parsedCursor.c),
       orderBy: [{ updatedAt: 'asc' }, { id: 'asc' }],
       take: take + 1,
     };
@@ -424,14 +353,18 @@ export class SyncService {
       rawUpdatedClients,
       rawDeletedClients,
     ] = await Promise.all([
-      scopedRead(this.prisma, user.userId, (db) => db.household.findMany(householdQueryArgs)),
+      scopedRead(this.prisma, user.userId, (db) =>
+        db.household.findMany(householdQueryArgs),
+      ),
       this.prisma.deletedRecord?.findMany(
         deletedArgs('household', deletedHouseScope, parsedCursor.d),
       ) ?? Promise.resolve([]),
       unassignedQueryArgs
         ? this.prisma.householdUnassignment.findMany(unassignedQueryArgs)
         : Promise.resolve([]),
-      scopedRead(this.prisma, user.userId, (db) => db.client.findMany(clientQueryArgs)),
+      scopedRead(this.prisma, user.userId, (db) =>
+        db.client.findMany(clientQueryArgs),
+      ),
       this.prisma.deletedRecord?.findMany(
         deletedArgs('client', deletedClientScope, parsedCursor.x),
       ) ?? Promise.resolve([]),
@@ -467,61 +400,15 @@ export class SyncService {
       hasMoreClients ||
       hasMoreDeletedClients;
 
-    let nextCursor: string | null = null;
-    if (hasMore) {
-      const lastH = updatedHouseholds[updatedHouseholds.length - 1];
-      const lastD = deletedHouseholds[deletedHouseholds.length - 1];
-      const lastU = unassignedFromTeam[unassignedFromTeam.length - 1];
-      const lastC = updatedClients[updatedClients.length - 1];
-
-      const compositeObj: any = {};
-      if (lastH) {
-        compositeObj.h = {
-          t: lastH.updatedAt.toISOString(),
-          id: lastH.id,
-        };
-      } else if (parsedCursor.h) {
-        compositeObj.h = parsedCursor.h;
-      }
-
-      if (lastD) {
-        compositeObj.d = {
-          t: lastD.deletedAt!.toISOString(),
-          id: lastD.id,
-        };
-      } else if (parsedCursor.d) {
-        compositeObj.d = parsedCursor.d;
-      }
-
-      if (lastU) {
-        compositeObj.u = {
-          t: lastU.unassignedAt.toISOString(),
-          id: lastU.id,
-        };
-      } else if (parsedCursor.u) {
-        compositeObj.u = parsedCursor.u;
-      }
-
-      if (lastC) {
-        compositeObj.c = {
-          t: lastC.updatedAt.toISOString(),
-          id: lastC.id,
-        };
-      } else if (parsedCursor.c) {
-        compositeObj.c = parsedCursor.c;
-      }
-
-      const lastX = deletedClients[deletedClients.length - 1];
-      if (lastX) {
-        compositeObj.x = { t: lastX.deletedAt.toISOString(), id: lastX.id };
-      } else if (parsedCursor.x) {
-        compositeObj.x = parsedCursor.x;
-      }
-
-      nextCursor = Buffer.from(JSON.stringify(compositeObj)).toString(
-        'base64url',
-      );
-    }
+    const nextCursor: string | null = hasMore
+      ? encodeSyncCursor(parsedCursor, {
+        h: updatedHouseholds[updatedHouseholds.length - 1],
+        d: deletedHouseholds[deletedHouseholds.length - 1],
+        u: unassignedFromTeam[unassignedFromTeam.length - 1],
+        c: updatedClients[updatedClients.length - 1],
+        x: deletedClients[deletedClients.length - 1],
+      })
+      : null;
 
     // Check which unassigned houses are currently assigned to the team (re-claimed)
     const currentlyOnTeamIds = new Set<string>();
@@ -539,37 +426,12 @@ export class SyncService {
       }
     }
 
-    const deletedMap = new Map<
-      string,
-      { id: string; deletedAt: string; deletedReason?: string | null }
-    >();
-
-    for (const d of deletedHouseholds) {
-      deletedMap.set(d.id, {
-        id: d.id,
-        deletedAt: d.deletedAt!.toISOString(),
-        deletedReason: 'deleted',
-      });
-    }
-
-    for (const u of unassignedFromTeam) {
-      // Drop unassignments for houses currently on the team
-      if (currentlyOnTeamIds.has(u.householdId)) {
-        continue;
-      }
-      if (!deletedMap.has(u.householdId)) {
-        deletedMap.set(u.householdId, {
-          id: u.householdId,
-          deletedAt: u.unassignedAt.toISOString(),
-          deletedReason: 'unassigned_from_team',
-        });
-      }
-    }
-
-    // Defensive check: A house in updatedHouseholds must never be in deletedHouseholds
-    for (const h of updatedHouseholds) {
-      deletedMap.delete(h.id);
-    }
+    const deletedMap = mergeDeletedHouseholds(
+      deletedHouseholds,
+      unassignedFromTeam,
+      currentlyOnTeamIds,
+      updatedHouseholds,
+    );
 
     return {
       serverTime: safeServerTime,
@@ -651,6 +513,8 @@ export class SyncService {
    * 3. Query 2: Load households for scope & soft-deletion checks.
    * 4. Query 3: Execute single bulk SQL statement with ON CONFLICT DO UPDATE and RETURNING.
    * 5. Total database queries <= 3 for a 50-record batch.
+   *
+   * This method only orchestrates; each phase lives in a focused helper (see sync-push-*.ts for the pure parts).
    */
   async pushRecords(
     user: ScopeContext,
@@ -663,38 +527,72 @@ export class SyncService {
       });
     }
 
-    const finishedHouseholdsResults: SyncHouseholdResultItem[] = [];
+    const assignedGns = await this.resolveAssignedGns(user);
+    const finishedHouseholds = await this.completeFinishedHouseholds(
+      user,
+      dto,
+      assignedGns,
+    );
 
-    // Query all actively assigned GN divisions and teams for Level 4 write permissions
+    if (!dto.records || dto.records.length === 0) {
+      return { results: [], finishedHouseholds };
+    }
+
+    const results: SyncRecordResultItem[] = new Array(dto.records.length);
+
+    // STEP 1: code-level validation across all records
+    const validRecords = await this.validatePushBatch(dto, results);
+    if (validRecords.length === 0) {
+      return { results, finishedHouseholds };
+    }
+
+    // STEPS 2-3: database lookups, then per-record business decisions (§8.3 #3)
+    const toUpsert = await this.decidePushRecords(
+      user,
+      validRecords,
+      assignedGns,
+      results,
+    );
+
+    // STEP 4: single bulk upsert
+    if (toUpsert.length > 0) {
+      await this.bulkUpsertClients(user, dto, toUpsert, results);
+    }
+
+    return { results, finishedHouseholds };
+  }
+
+  /**
+   * GN divisions the caller may write into. Only Level 4 (cdc_secretary) can hold several (Decision C23);
+   * for every other role this is the single GN on the session (or empty).
+   */
+  private async resolveAssignedGns(user: ScopeContext): Promise<Set<string>> {
     const assignedGns = new Set<string>();
-    const assignedTeams = new Set<string>();
-    const gnToTeams = new Map<string, Set<string>>();
-    const gnsWithNoTeam = new Set<string>();
-
-    const recordAssignment = (gnId?: string | null, teamId?: string | null) => {
-      if (!gnId) return;
-      assignedGns.add(gnId);
-      if (teamId) {
-        assignedTeams.add(teamId);
-        if (!gnToTeams.has(gnId)) gnToTeams.set(gnId, new Set());
-        gnToTeams.get(gnId)!.add(teamId);
-      } else {
-        gnsWithNoTeam.add(gnId);
-      }
-    };
+    if (user.gnId) assignedGns.add(user.gnId);
 
     if (user.role === UserRole.cdc_secretary) {
-      recordAssignment(user.gnId, user.teamId);
       try {
         const assignments = await this.prisma.profileAssignment.findMany({
           where: { profileId: user.userId, validTo: null },
-          select: { gnId: true, teamId: true },
+          select: { gnId: true },
         });
         for (const a of assignments) {
-          recordAssignment(a.gnId, a.teamId);
+          if (a.gnId) assignedGns.add(a.gnId);
         }
-      } catch { }
+      } catch {
+        // Assignment lookup is best-effort: the session GN above remains the fallback scope.
+      }
     }
+    return assignedGns;
+  }
+
+  /** Marks households as finished (visit completed) for `dto.finishedHouseholdIds`. */
+  private async completeFinishedHouseholds(
+    user: ScopeContext,
+    dto: SyncPushDto,
+    assignedGns: ReadonlySet<string>,
+  ): Promise<SyncHouseholdResultItem[]> {
+    const finishedHouseholdsResults: SyncHouseholdResultItem[] = [];
 
     if (dto.finishedHouseholdIds && dto.finishedHouseholdIds.length > 0) {
       const households = await this.prisma.household.findMany({
@@ -719,53 +617,15 @@ export class SyncService {
           continue;
         }
 
-        // Scope check:
-        // For Level 5 (team_member): strictly own-team only.
-        // For Level 4 (cdc_secretary): accepts any assigned GN division or own team.
-        if (user.role === UserRole.team_member) {
-          if (
-            !user.teamId ||
-            !household.teamId ||
-            household.teamId !== user.teamId
-          ) {
-            finishedHouseholdsResults.push({
-              id: hid,
-              status: 'forbidden',
-              code: 'OUT_OF_SCOPE_TEAM',
-              message: 'Household is not assigned to your team',
-            });
-            continue;
-          }
-        } else if (user.role === UserRole.cdc_secretary) {
-          if (!assignedGns.has(household.gnId)) {
-            finishedHouseholdsResults.push({
-              id: hid,
-              status: 'forbidden',
-              code: 'OUT_OF_SCOPE_GN',
-              message: 'Household is outside your assigned GN division',
-            });
-            continue;
-          }
-        } else if (user.role === UserRole.sda) {
-          if (user.dsId && household.dsId !== user.dsId) {
-            finishedHouseholdsResults.push({
-              id: hid,
-              status: 'forbidden',
-              code: 'OUT_OF_SCOPE_DS',
-              message: 'Household is outside your division',
-            });
-            continue;
-          }
-        } else if (user.role === UserRole.dc) {
-          if (user.districtId && household.districtId !== user.districtId) {
-            finishedHouseholdsResults.push({
-              id: hid,
-              status: 'forbidden',
-              code: 'OUT_OF_SCOPE_DISTRICT',
-              message: 'Household is outside your district',
-            });
-            continue;
-          }
+        // Scope check (role rules live in sync-push-scope.ts)
+        const rejection = finishedHouseholdScopeRejection(
+          user,
+          household,
+          assignedGns,
+        );
+        if (rejection) {
+          finishedHouseholdsResults.push({ id: hid, ...rejection });
+          continue;
         }
 
         // Idempotency safeguard: if already completed, don't re-dirty version, finishedAt, or stats!
@@ -821,68 +681,24 @@ export class SyncService {
       }
     }
 
-    if (!dto.records || dto.records.length === 0) {
-      return {
-        results: [],
-        finishedHouseholds: finishedHouseholdsResults,
-      };
-    }
+    return finishedHouseholdsResults;
+  }
 
-    const results: SyncRecordResultItem[] = new Array(dto.records.length);
-    const validRecords: Array<{
-      index: number;
-      record: SyncRecordPayloadDto;
-      normalized: {
-        householdId: string;
-        name: string;
-        nameNorm: string;
-        age: number;
-        gender: string;
-        address: string | null;
-        phoneRaw: string | null;
-        phoneE164: string | null;
-        whatsappRaw: string | null;
-        whatsappE164: string | null;
-        highestEducation: string | null;
-        highestVocational: string | null;
-        interestedVocationalStream: string | null;
-        interestedJob: string | null;
-        isEpf: boolean;
-        isEtf: boolean;
-        isAswesuma: boolean;
-        isSamurdhi: boolean;
-        hasSpecialNeeds: boolean;
-        futureHopes: string[];
-        infoProvidedBy: string;
-        infoProvidedByOther: string | null;
-        consentGiven: boolean;
-        consentAt: Date;
-        consentVersion: string;
-        clientUpdatedAt: Date;
-        contentHash: string;
-      };
-    }> = [];
-
-    // --- STEP 1: Code-level validation across all records ---
-    const activeLookups =
-      await this.lookupService.getActiveLookupCodesByCategory();
-    const currentConsentVersion = await this.configService.getConsentVersion();
-
-    const uuidRegex =
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    const validInfoProvidedBy = new Set([
-      'self',
-      'mother',
-      'father',
-      'sister',
-      'other',
-    ]);
+  /** STEP 1 — validates and normalises every record; rejections are written into `results`. */
+  private async validatePushBatch(
+    dto: SyncPushDto,
+    results: SyncRecordResultItem[],
+  ): Promise<ValidPushRecord[]> {
+    const validRecords: ValidPushRecord[] = [];
+    const ctx = {
+      activeLookups: await this.lookupService.getActiveLookupCodesByCategory(),
+      currentConsentVersion: await this.configService.getConsentVersion(),
+    };
 
     const seenClientIds = new Set<string>();
-
     for (let i = 0; i < dto.records.length; i++) {
       const record = dto.records[i];
-      if (!record.id || !uuidRegex.test(record.id)) {
+      if (!record.id || !UUID_REGEX.test(record.id)) {
         results[i] = {
           id: record.id || 'unknown',
           status: 'rejected',
@@ -903,320 +719,26 @@ export class SyncService {
       }
       seenClientIds.add(record.id);
 
-      const data = record.data || {};
-      const householdId = data.household_id || data.householdId;
-      if (!householdId || !uuidRegex.test(householdId)) {
-        results[i] = {
-          id: record.id,
-          status: 'rejected',
-          code: 'INVALID_HOUSEHOLD_ID',
-          message: 'Household ID must be a valid UUID',
-        };
+      const outcome = validatePushRecord(record, ctx);
+      if ('rejected' in outcome) {
+        results[i] = outcome.rejected;
         continue;
       }
-
-      // Name validation
-      const nameRes = GrsValidators.validateName(data.name);
-      if (!nameRes.isValid) {
-        results[i] = {
-          id: record.id,
-          status: 'rejected',
-          code: 'INVALID_NAME',
-          message: `Name validation failed: ${nameRes.error}`,
-        };
-        continue;
-      }
-
-      // Age validation
-      const ageRes = GrsValidators.validateClientAge(data.age);
-      if (!ageRes.isValid) {
-        results[i] = {
-          id: record.id,
-          status: 'rejected',
-          code: 'INVALID_AGE',
-          message: `Age validation failed: ${ageRes.error}`,
-        };
-        continue;
-      }
-
-      // Gender validation
-      const genderRes = GrsValidators.validateGender(data.gender);
-      if (!genderRes.isValid) {
-        results[i] = {
-          id: record.id,
-          status: 'rejected',
-          code: 'INVALID_GENDER',
-          message: `Gender validation failed: ${genderRes.error}`,
-        };
-        continue;
-      }
-
-      // Consent validation (Invariant B2)
-      const consentGiven =
-        data.consent_given === true || data.consentGiven === true;
-      if (!consentGiven) {
-        results[i] = {
-          id: record.id,
-          status: 'rejected',
-          code: 'CONSENT_REQUIRED',
-          message: 'Informed consent is mandatory before recording data',
-        };
-        continue;
-      }
-
-      const consentVersion = data.consent_version || data.consentVersion;
-      if (!consentVersion || String(consentVersion).trim().length === 0) {
-        results[i] = {
-          id: record.id,
-          status: 'rejected',
-          code: 'CONSENT_REQUIRED',
-          message: 'Consent version is required',
-        };
-        continue;
-      }
-
-      if (consentVersion !== currentConsentVersion) {
-        results[i] = {
-          id: record.id,
-          status: 'rejected',
-          code: 'CONSENT_REQUIRED',
-          message: `Consent version must match current setting (${currentConsentVersion})`,
-        };
-        continue;
-      }
-
-      // Phone normalization (if provided)
-      let phoneE164: string | null = null;
-      const phoneRaw = data.phone_raw || data.phoneRaw || null;
-      if (phoneRaw && String(phoneRaw).trim().length > 0) {
-        const pRes = GrsValidators.normalizePhone(String(phoneRaw));
-        if (pRes.isValid) {
-          phoneE164 = pRes.value!;
-        } else {
-          results[i] = {
-            id: record.id,
-            status: 'rejected',
-            code: 'INVALID_PHONE',
-            message: `Phone validation failed: ${pRes.error}`,
-          };
-          continue;
-        }
-      }
-
-      // WhatsApp normalization (if provided)
-      let whatsappE164: string | null = null;
-      const whatsappRaw = data.whatsapp_raw || data.whatsappRaw || null;
-      if (whatsappRaw && String(whatsappRaw).trim().length > 0) {
-        const wRes = GrsValidators.normalizeWhatsApp(String(whatsappRaw));
-        if (wRes.isValid) {
-          whatsappE164 = wRes.value!;
-        } else {
-          results[i] = {
-            id: record.id,
-            status: 'rejected',
-            code: 'INVALID_WHATSAPP',
-            message: `WhatsApp validation failed: ${wRes.error}`,
-          };
-          continue;
-        }
-      }
-
-      // Future hopes validation
-      const rawHopes = data.future_hopes || data.futureHopes;
-      const parsedHopesArray = Array.isArray(rawHopes)
-        ? rawHopes
-        : typeof rawHopes === 'string' && rawHopes.startsWith('[')
-          ? JSON.parse(rawHopes)
-          : [];
-      const hopesRes = GrsValidators.validateFutureHopes(parsedHopesArray);
-      if (!hopesRes.isValid) {
-        results[i] = {
-          id: record.id,
-          status: 'rejected',
-          code: 'INVALID_FUTURE_HOPES',
-          message: `Future hopes validation failed: ${hopesRes.error}`,
-        };
-        continue;
-      }
-
-      // Information provided by validation
-      const rawInfoBy = String(
-        data.info_provided_by || data.infoProvidedBy || 'self',
-      ).toLowerCase();
-      if (!validInfoProvidedBy.has(rawInfoBy)) {
-        results[i] = {
-          id: record.id,
-          status: 'rejected',
-          code: 'INVALID_INFO_PROVIDED_BY',
-          message: `Information provided by must be one of: self, mother, father, sister, other`,
-        };
-        continue;
-      }
-
-      // Validate lookup codes against active lookup_values
-      const highestEdu =
-        data.highest_education || data.highestEducation || data.education;
-      if (highestEdu && !activeLookups.get('education')?.has(highestEdu)) {
-        results[i] = {
-          id: record.id,
-          status: 'rejected',
-          code: 'INVALID_LOOKUP',
-          message: `Invalid or inactive highest education code: ${highestEdu}`,
-        };
-        continue;
-      }
-
-      const highestVoc =
-        data.highest_vocational ||
-        data.highestVocational ||
-        data.vocational ||
-        data.highest_vocational_qualification ||
-        data.highestVocationalQualification;
-      if (
-        highestVoc &&
-        !activeLookups.get('vocational_qualification')?.has(highestVoc)
-      ) {
-        results[i] = {
-          id: record.id,
-          status: 'rejected',
-          code: 'INVALID_LOOKUP',
-          message: `Invalid or inactive highest vocational qualification code: ${highestVoc}`,
-        };
-        continue;
-      }
-
-      const stream =
-        data.interested_vocational_stream ||
-        data.interestedVocationalStream ||
-        data.vocational_stream ||
-        data.vocationalStream;
-      if (stream && !activeLookups.get('vocational_stream')?.has(stream)) {
-        results[i] = {
-          id: record.id,
-          status: 'rejected',
-          code: 'INVALID_LOOKUP',
-          message: `Invalid or inactive interested vocational stream code: ${stream}`,
-        };
-        continue;
-      }
-
-      const job = data.interested_job || data.interestedJob || data.job;
-      if (job && !activeLookups.get('job')?.has(job)) {
-        results[i] = {
-          id: record.id,
-          status: 'rejected',
-          code: 'INVALID_LOOKUP',
-          message: `Invalid or inactive interested job code: ${job}`,
-        };
-        continue;
-      }
-
-      const nameNorm = SyncService.normalizeName(nameRes.value!);
-      const consentAt =
-        data.consent_at || data.consentAt
-          ? new Date(data.consent_at || data.consentAt)
-          : new Date();
-      const clientUpdatedAt =
-        record.client_updated_at ||
-          data.client_updated_at ||
-          data.clientUpdatedAt
-          ? new Date(
-            record.client_updated_at ||
-            data.client_updated_at ||
-            data.clientUpdatedAt,
-          )
-          : new Date();
-
-      const normalized = {
-        householdId,
-        name: nameRes.value!,
-        nameNorm,
-        age: ageRes.value!,
-        gender: genderRes.value!,
-        address: data.address ? String(data.address).trim() : null,
-        phoneRaw: phoneRaw ? String(phoneRaw).trim() : null,
-        phoneE164,
-        whatsappRaw: whatsappRaw ? String(whatsappRaw).trim() : null,
-        whatsappE164,
-        highestEducation:
-          data.highest_education ||
-          data.highestEducation ||
-          data.education ||
-          null,
-        highestVocational:
-          data.highest_vocational ||
-          data.highestVocational ||
-          data.vocational ||
-          data.highest_vocational_qualification ||
-          data.highestVocationalQualification ||
-          null,
-        interestedVocationalStream:
-          data.interested_vocational_stream ||
-          data.interestedVocationalStream ||
-          data.vocational_stream ||
-          data.vocationalStream ||
-          null,
-        interestedJob:
-          data.interested_job || data.interestedJob || data.job || null,
-        isEpf: !!(data.is_epf ?? data.isEpf),
-        isEtf: !!(data.is_etf ?? data.isEtf),
-        isAswesuma: !!(data.is_aswesuma ?? data.isAswesuma),
-        isSamurdhi: !!(data.is_samurdhi ?? data.isSamurdhi),
-        hasSpecialNeeds: !!(data.has_special_needs ?? data.hasSpecialNeeds),
-        futureHopes: hopesRes.value!,
-        infoProvidedBy: rawInfoBy,
-        infoProvidedByOther:
-          data.info_provided_by_other || data.infoProvidedByOther || null,
-        consentGiven: true,
-        consentAt,
-        consentVersion,
-        clientUpdatedAt,
-        contentHash: SyncService.computeContentHash({
-          householdId,
-          name: nameRes.value!,
-          age: ageRes.value!,
-          gender: genderRes.value!,
-          address: data.address,
-          phoneE164,
-          whatsappE164,
-          highestEducation:
-            data.highest_education || data.highestEducation || data.education,
-          highestVocational:
-            data.highest_vocational ||
-            data.highestVocational ||
-            data.vocational ||
-            data.highest_vocational_qualification ||
-            data.highestVocationalQualification,
-          interestedVocationalStream:
-            data.interested_vocational_stream ||
-            data.interestedVocationalStream ||
-            data.vocational_stream ||
-            data.vocationalStream,
-          interestedJob: data.interested_job || data.interestedJob || data.job,
-          isEpf: !!(data.is_epf ?? data.isEpf),
-          isEtf: !!(data.is_etf ?? data.isEtf),
-          isAswesuma: !!(data.is_aswesuma ?? data.isAswesuma),
-          isSamurdhi: !!(data.is_samurdhi ?? data.isSamurdhi),
-          hasSpecialNeeds: !!(data.has_special_needs ?? data.hasSpecialNeeds),
-          futureHopes: hopesRes.value!,
-          infoProvidedBy: rawInfoBy,
-          infoProvidedByOther:
-            data.info_provided_by_other || data.infoProvidedByOther,
-          consentGiven: true,
-        }),
-      };
-
-      validRecords.push({ index: i, record, normalized });
+      validRecords.push({ index: i, record, normalized: outcome.normalized });
     }
+    return validRecords;
+  }
 
-    if (validRecords.length === 0) {
-      return {
-        results,
-        finishedHouseholds: finishedHouseholdsResults,
-      };
-    }
-
-    // --- STEP 2: Database checks in 2 parallel or batched queries ---
+  /**
+   * STEPS 2-3 — loads existing clients/households/tombstones in one parallel round, then decides per record whether
+   * it is rejected (written into `results`) or becomes an upsert candidate.
+   */
+  private async decidePushRecords(
+    user: ScopeContext,
+    validRecords: ValidPushRecord[],
+    assignedGns: ReadonlySet<string>,
+    results: SyncRecordResultItem[],
+  ): Promise<UpsertCandidate[]> {
     const clientIds = validRecords.map((v) => v.record.id);
     const householdIds = [
       ...new Set(validRecords.map((v) => v.normalized.householdId)),
@@ -1260,19 +782,7 @@ export class SyncService {
       households.map((h) => [h.id, h]),
     );
 
-    // --- STEP 3: Per-record business decisions in code (§8.3 #3) ---
-    const toUpsert: Array<{
-      index: number;
-      id: string;
-      householdId: string;
-      districtId: string;
-      dsId: string;
-      gnId: string;
-      teamId: string | null;
-      norm: (typeof validRecords)[0]['normalized'];
-      isUpdate: boolean;
-      currentServerVersion: number;
-    }> = [];
+    const toUpsert: UpsertCandidate[] = [];
 
     for (const item of validRecords) {
       const idx = item.index;
@@ -1313,62 +823,17 @@ export class SyncService {
         continue;
       }
 
-      // Check caller scope per role (§8.3 & Blueprint §10.3 & Decision C20)
-      if (user.role === 'team_member') {
-        // Level 5 (agent): strictly own team's households
-        if (!user.teamId || household.teamId !== user.teamId) {
-          results[idx] = {
-            id: rec.id,
-            status: 'forbidden',
-            code: 'HOUSEHOLD_OUT_OF_SCOPE',
-            message: 'Household is outside caller team scope',
-          };
-          continue;
-        }
-      } else if (user.role === 'cdc_secretary') {
-        if (!assignedGns.has(household.gnId)) {
-          results[idx] = {
-            id: rec.id,
-            status: 'forbidden',
-            code: 'HOUSEHOLD_OUT_OF_SCOPE',
-            message: 'Household is outside caller assigned GN division scope',
-          };
-          continue;
-        }
-      } else if (user.role === 'sda') {
-        // Level 3 (sda): divisional scope
-        if (!user.dsId || household.dsId !== user.dsId) {
-          results[idx] = {
-            id: rec.id,
-            status: 'forbidden',
-            code: 'HOUSEHOLD_OUT_OF_SCOPE',
-            message: 'Household is outside caller DS division scope',
-          };
-          continue;
-        }
-      } else if (user.role === 'dc') {
-        // Level 2 (dc): district scope
-        if (!user.districtId || household.districtId !== user.districtId) {
-          results[idx] = {
-            id: rec.id,
-            status: 'forbidden',
-            code: 'HOUSEHOLD_OUT_OF_SCOPE',
-            message: 'Household is outside caller district scope',
-          };
-          continue;
-        }
-      } else if (
-        user.role === 'super_admin' ||
-        user.role === 'admin' ||
-        user.role === 'cg'
-      ) {
-        // Levels 00, 0, 1: National scope (any non-deleted household)
-      } else {
+      // Caller scope per role (§8.3, Blueprint §10.3, Decision C23) — rules in sync-push-scope.ts
+      const scopeRejection = clientWriteScopeRejection(
+        user,
+        household,
+        assignedGns,
+      );
+      if (scopeRejection) {
         results[idx] = {
           id: rec.id,
           status: 'forbidden',
-          code: 'ROLE_UNAUTHORIZED',
-          message: 'Role not authorized to push client records',
+          ...scopeRejection,
         };
         continue;
       }
@@ -1399,7 +864,7 @@ export class SyncService {
 
         // Different content: if caller is Level 5 -> locked (Decision C2)
         // Confirmed records in database cannot be overwritten by Level 5 agents with differing content, even with base_version: 0
-        if (user.role === 'team_member') {
+        if (user.role === UserRole.team_member) {
           results[idx] = {
             id: rec.id,
             status: 'locked',
@@ -1408,273 +873,85 @@ export class SyncService {
           };
           continue;
         }
-
-        toUpsert.push({
-          index: idx,
-          id: rec.id,
-          householdId: household.id,
-          districtId: household.districtId,
-          dsId: household.dsId,
-          gnId: household.gnId,
-          teamId: household.teamId ?? null,
-          norm,
-          isUpdate: true,
-          currentServerVersion: existing.serverVersion,
-        });
-      } else {
-        toUpsert.push({
-          index: idx,
-          id: rec.id,
-          householdId: household.id,
-          districtId: household.districtId,
-          dsId: household.dsId,
-          gnId: household.gnId,
-          teamId: household.teamId ?? null,
-          norm,
-          isUpdate: false,
-          currentServerVersion: 0,
-        });
       }
+
+      toUpsert.push({
+        index: idx,
+        id: rec.id,
+        householdId: household.id,
+        districtId: household.districtId,
+        dsId: household.dsId,
+        gnId: household.gnId,
+        teamId: household.teamId ?? null,
+        norm,
+        isUpdate: !!existing,
+        currentServerVersion: existing ? existing.serverVersion : 0,
+      });
     }
 
-    // --- STEP 4: Query 3 — Single Bulk Upsert with ON CONFLICT DO UPDATE ---
-    if (toUpsert.length > 0) {
-      const now = new Date();
-      const valuePlaceholders: string[] = [];
-      const queryParams: any[] = [];
-      let pIdx = 1;
+    return toUpsert;
+  }
 
-      for (const u of toUpsert) {
-        const norm = u.norm;
-        valuePlaceholders.push(`(
-          $${pIdx++}::uuid,
-          $${pIdx++}::uuid,
-          $${pIdx++}::uuid,
-          $${pIdx++}::uuid,
-          $${pIdx++}::uuid,
-          ${u.teamId ? `$${pIdx++}::uuid` : `NULL::uuid`},
-          $${pIdx++},
-          $${pIdx++},
-          $${pIdx++}::integer,
-          $${pIdx++}::"gender",
-          $${pIdx++},
-          $${pIdx++},
-          $${pIdx++},
-          $${pIdx++},
-          $${pIdx++},
-          $${pIdx++},
-          $${pIdx++},
-          $${pIdx++},
-          $${pIdx++},
-          $${pIdx++}::boolean,
-          $${pIdx++}::boolean,
-          $${pIdx++}::boolean,
-          $${pIdx++}::boolean,
-          $${pIdx++}::boolean,
-          $${pIdx++}::text[],
-          $${pIdx++}::"info_provided_by",
-          $${pIdx++},
-          $${pIdx++}::boolean,
-          $${pIdx++}::timestamptz,
-          $${pIdx++},
-          $${pIdx++}::uuid,
-          $${pIdx++}::timestamptz,
-          $${pIdx++},
-          $${pIdx++}::timestamptz,
-          $${pIdx++}::integer,
-          $${pIdx++},
-          $${pIdx++}::timestamptz,
-          $${pIdx++},
-          $${pIdx++},
-          $${pIdx++}::timestamptz,
-          $${pIdx++}::uuid,
-          $${pIdx++}::uuid,
-          $${pIdx++},
-          $${pIdx++},
-          $${pIdx++}
-        )`);
+  /** STEP 4 — one bulk INSERT ... ON CONFLICT statement, then maps RETURNING rows back to per-record results. */
+  private async bulkUpsertClients(
+    user: ScopeContext,
+    dto: SyncPushDto,
+    toUpsert: UpsertCandidate[],
+    results: SyncRecordResultItem[],
+  ): Promise<void> {
+    const { sql, params } = buildBulkUpsertStatement(toUpsert, {
+      userId: user.userId,
+      deviceId: dto.device_id,
+      appVersion: dto.app_version,
+      schemaVersion: dto.schema_version,
+      now: new Date(),
+      sealPhones: (norm) => sealClientPhones(this.pii, norm),
+    });
 
-        // Phone numbers: blind index + last-4 always, ciphertext when encryption is on.
-        const sealed: Record<string, any> = this.pii
-          ? this.pii.transformData('Client', {
-            phoneRaw: norm.phoneRaw,
-            phoneE164: norm.phoneE164,
-            whatsappRaw: norm.whatsappRaw,
-            whatsappE164: norm.whatsappE164,
-          })
-          : {
-            phoneRaw: norm.phoneRaw,
-            phoneE164: norm.phoneE164,
-            whatsappRaw: norm.whatsappRaw,
-            whatsappE164: norm.whatsappE164,
+    try {
+      const returnedRows = await this.prisma.$queryRawUnsafe<
+        Array<{ id: string; server_version: number }>
+      >(sql, ...params);
+
+      const returnedMap = new Map<string, number>(
+        returnedRows.map((r) => [r.id, r.server_version]),
+      );
+
+      for (const item of toUpsert) {
+        const version = returnedMap.get(item.id);
+        if (version !== undefined) {
+          results[item.index] = {
+            id: item.id,
+            status: 'ok',
+            server_version: version,
           };
-
-        queryParams.push(u.id, u.householdId, u.districtId, u.dsId, u.gnId);
-        if (u.teamId) {
-          queryParams.push(u.teamId);
+        } else {
+          // Missing from RETURNING means lost race against another collector (transient race conflict)
+          results[item.index] = {
+            id: item.id,
+            status: 'stale',
+            code: 'RACE_CONFLICT',
+            message: 'Record updated by another user concurrently',
+          };
         }
-        queryParams.push(
-          norm.name,
-          norm.nameNorm,
-          norm.age,
-          norm.gender,
-          norm.address,
-          sealed.phoneRaw,
-          sealed.phoneE164,
-          sealed.whatsappRaw,
-          sealed.whatsappE164,
-          norm.highestEducation,
-          norm.highestVocational,
-          norm.interestedVocationalStream,
-          norm.interestedJob,
-          norm.isEpf,
-          norm.isEtf,
-          norm.isAswesuma,
-          norm.isSamurdhi,
-          norm.hasSpecialNeeds,
-          norm.futureHopes,
-          norm.infoProvidedBy,
-          norm.infoProvidedByOther,
-          norm.consentGiven,
-          norm.consentAt.toISOString(),
-          norm.consentVersion,
-          user.userId,
-          now.toISOString(),
-          dto.device_id,
-          norm.clientUpdatedAt.toISOString(),
-          u.isUpdate ? u.currentServerVersion + 1 : 1,
-          norm.contentHash,
-          now.toISOString(),
-          dto.app_version,
-          String(dto.schema_version ?? 1),
-          now.toISOString(),
-          user.userId,
-          user.userId,
-          sealed.phoneE164Bidx ?? null,
-          sealed.whatsappE164Bidx ?? null,
-          sealed.phoneLast4 ?? null,
-        );
       }
 
-      const bulkSql = `
-        WITH upserted AS (
-          INSERT INTO clients (
-          id, household_id, district_id, ds_id, gn_id, team_id,
-          name, name_norm, age, gender, address,
-          phone_raw, phone_e164, whatsapp_raw, whatsapp_e164,
-          highest_education, highest_vocational, interested_vocational_stream, interested_job,
-          is_epf, is_etf, is_aswesuma, is_samurdhi, has_special_needs,
-          future_hopes, info_provided_by, info_provided_by_other,
-          consent_given, consent_at, consent_version,
-          collected_by, collected_at, device_id, client_updated_at,
-          server_version, content_hash, received_at, app_version, schema_version,
-          synced_at, created_by, updated_by,
-          phone_e164_bidx, whatsapp_e164_bidx, phone_last4
-        )
-        VALUES
-          ${valuePlaceholders.join(',\n')}
-        ON CONFLICT (id) DO UPDATE SET
-          household_id = EXCLUDED.household_id,
-          district_id = EXCLUDED.district_id,
-          ds_id = EXCLUDED.ds_id,
-          gn_id = EXCLUDED.gn_id,
-          team_id = EXCLUDED.team_id,
-          name = EXCLUDED.name,
-          name_norm = EXCLUDED.name_norm,
-          age = EXCLUDED.age,
-          gender = EXCLUDED.gender,
-          address = EXCLUDED.address,
-          phone_raw = EXCLUDED.phone_raw,
-          phone_e164 = EXCLUDED.phone_e164,
-          phone_e164_bidx = EXCLUDED.phone_e164_bidx,
-          whatsapp_e164_bidx = EXCLUDED.whatsapp_e164_bidx,
-          phone_last4 = EXCLUDED.phone_last4,
-          whatsapp_raw = EXCLUDED.whatsapp_raw,
-          whatsapp_e164 = EXCLUDED.whatsapp_e164,
-          highest_education = EXCLUDED.highest_education,
-          highest_vocational = EXCLUDED.highest_vocational,
-          interested_vocational_stream = EXCLUDED.interested_vocational_stream,
-          interested_job = EXCLUDED.interested_job,
-          is_epf = EXCLUDED.is_epf,
-          is_etf = EXCLUDED.is_etf,
-          is_aswesuma = EXCLUDED.is_aswesuma,
-          is_samurdhi = EXCLUDED.is_samurdhi,
-          has_special_needs = EXCLUDED.has_special_needs,
-          future_hopes = EXCLUDED.future_hopes,
-          info_provided_by = EXCLUDED.info_provided_by,
-          info_provided_by_other = EXCLUDED.info_provided_by_other,
-          consent_given = EXCLUDED.consent_given,
-          consent_at = EXCLUDED.consent_at,
-          consent_version = EXCLUDED.consent_version,
-          client_updated_at = EXCLUDED.client_updated_at,
-          server_version = clients.server_version + 1,
-          content_hash = EXCLUDED.content_hash,
-          synced_at = EXCLUDED.synced_at,
-          updated_by = EXCLUDED.updated_by
-        WHERE clients.collected_by = EXCLUDED.collected_by
-        RETURNING id, server_version, team_id
-      ),
-      updated_teams AS (
-        UPDATE teams
-        SET stats_dirty_at = NOW()
-        WHERE id IN (
-          SELECT DISTINCT team_id FROM upserted WHERE team_id IS NOT NULL
-        )
-        RETURNING id
-      )
-      SELECT id, server_version FROM upserted;
-      `;
-
-      try {
-        const returnedRows = await this.prisma.$queryRawUnsafe<
-          Array<{ id: string; server_version: number }>
-        >(bulkSql, ...queryParams);
-
-        const returnedMap = new Map<string, number>(
-          returnedRows.map((r) => [r.id, r.server_version]),
-        );
-
-        for (const item of toUpsert) {
-          const version = returnedMap.get(item.id);
-          if (version !== undefined) {
-            results[item.index] = {
-              id: item.id,
-              status: 'ok',
-              server_version: version,
-            };
-          } else {
-            // Missing from RETURNING means lost race against another collector (transient race conflict)
-            results[item.index] = {
-              id: item.id,
-              status: 'stale',
-              code: 'RACE_CONFLICT',
-              message: 'Record updated by another user concurrently',
-            };
-          }
+      if (this.duplicatesService && returnedRows.length > 0) {
+        const committedIds = returnedRows.map((r) => r.id);
+        try {
+          await this.duplicatesService.scoreCommittedClients(committedIds);
+        } catch (dupErr: unknown) {
+          this.logger.warn(
+            `Post-commit duplicate scoring skipped for ${committedIds.length} record(s): ${errorMessage(dupErr) || 'unknown'}`,
+          );
         }
-
-        if (this.duplicatesService && returnedRows.length > 0) {
-          const committedIds = returnedRows.map((r) => r.id);
-          try {
-            await this.duplicatesService.scoreCommittedClients(committedIds);
-          } catch (dupErr: any) {
-            this.logger.warn(
-              `Post-commit duplicate scoring skipped for ${committedIds.length} record(s): ${dupErr?.message || 'unknown'}`,
-            );
-          }
-        }
-      } catch (err: any) {
-        this.logger.error(
-          `Bulk upsert query failed: ${err.message}`,
-          err.stack,
-        );
-        throw err;
       }
+    } catch (err: unknown) {
+      this.logger.error(
+        `Bulk upsert query failed: ${errorMessage(err)}`,
+        errorStack(err),
+      );
+      throw err;
     }
-
-    return {
-      results,
-      finishedHouseholds: finishedHouseholdsResults,
-    };
   }
 }

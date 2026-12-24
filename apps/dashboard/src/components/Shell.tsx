@@ -27,6 +27,7 @@ import {
   CalendarClock,
   Database,
   ShieldCheck,
+  ShieldAlert,
   ScrollText,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -260,6 +261,12 @@ export function Shell({ children, activePath }: ShellProps) {
       href: '/security',
       icon: <ShieldCheck size={18} />,
       roles: ['super_admin', 'admin', 'cg', 'dc', 'sda', 'cdc_secretary'],
+    },
+    {
+      key: 'nav.device_security',
+      href: '/device-security',
+      icon: <ShieldAlert size={18} />,
+      roles: ['super_admin', 'admin'],
     },
     ...(process.env.NODE_ENV !== 'production'
       ? [{ key: 'nav.showcase', href: '/showcase', icon: <Sparkles size={18} /> }]

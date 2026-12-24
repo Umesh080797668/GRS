@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SyncService } from './sync.service';
 import { UserRole, ScopeContext } from '../common/scope/scope.types';
 import { SyncPushDto } from './dto/sync-push.dto';
-import { randomUUID } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 
 describe('Real PostgreSQL Push Sync & Atomic Invariants (M3.1)', () => {
   let appModule: TestingModule;
@@ -77,7 +77,7 @@ describe('Real PostgreSQL Push Sync & Atomic Invariants (M3.1)', () => {
     if (!testUser) {
       testUser = await prisma.profile.create({
         data: {
-          userCode: `USR-${Math.floor(Math.random() * 80000 + 10000)}`,
+          userCode: `GRS${String(Math.floor(Math.random() * 9_000_000_000) + 1_000_000_000)}`, // must match ^GRS[0-9]{10}$
           passwordHash: 'dummyhash',
           role: UserRole.admin,
           fullName: 'Test Admin User',
@@ -185,6 +185,7 @@ describe('Real PostgreSQL Push Sync & Atomic Invariants (M3.1)', () => {
             age: 35,
             gender: 'M',
             consent_given: true,
+            consent_version: 'consent.v1',
             phone_raw: '0771234567',
           },
         },
@@ -209,6 +210,95 @@ describe('Real PostgreSQL Push Sync & Atomic Invariants (M3.1)', () => {
     expect(teamRow!.statsDirtyAt).toBeDefined();
     expect(teamRow!.statsDirtyAt).not.toBeNull();
   }, 30000);
+
+  it('REAL DB PUSH + FIELD ENCRYPTION: a pushed phone number is stored encrypted, with working blind index and last-4', async () => {
+    // Field encryption is switched on through the environment, so build a second application with it enabled.
+    const saved = {
+      keys: process.env.DATA_ENCRYPTION_KEYS,
+      bidx: process.env.BLIND_INDEX_KEY,
+      enabled: process.env.FIELD_ENCRYPTION_ENABLED,
+    };
+    process.env.DATA_ENCRYPTION_KEYS = `t1:${createHash('sha256').update('enc-key').digest('base64')}`;
+    process.env.BLIND_INDEX_KEY = createHash('sha256')
+      .update('bidx-key')
+      .digest('base64');
+    process.env.FIELD_ENCRYPTION_ENABLED = 'true';
+
+    const encModule = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    const clientId = randomUUID();
+    try {
+      const encSync = encModule.get(SyncService);
+      const caller: ScopeContext = {
+        userId: testUserId,
+        role: UserRole.team_member,
+        teamId: teamA.id,
+        gnId: testGnId,
+        dsId: testDsId,
+        districtId: testDistrictId,
+      };
+      const res = await encSync.pushRecords(caller, {
+        device_id: 'enc-device',
+        app_version: '2.0.0',
+        schema_version: 2,
+        records: [
+          {
+            id: clientId,
+            base_version: 0,
+            data: {
+              household_id: houseA.id,
+              name: 'Encrypted Phone',
+              age: 30,
+              gender: 'F',
+              consent_given: true,
+              consent_version: 'consent.v1',
+              phone_raw: '0771234567',
+              whatsapp_raw: '0719876543',
+            },
+          },
+        ],
+      });
+      expect(res.results[0].status).toBe('ok');
+
+      // Read the raw column values straight from Postgres (bypassing any transparent decryption).
+      const rows = await prisma.$queryRawUnsafe<
+        Array<{
+          phone_e164: string;
+          phone_raw: string;
+          whatsapp_e164: string;
+          phone_e164_bidx: string;
+          whatsapp_e164_bidx: string;
+          phone_last4: string;
+        }>
+      >(
+        `SELECT phone_e164, phone_raw, whatsapp_e164, phone_e164_bidx, whatsapp_e164_bidx, phone_last4 FROM clients WHERE id = $1::uuid`,
+        clientId,
+      );
+      expect(rows).toHaveLength(1);
+      const row = rows[0];
+      expect(row.phone_e164).not.toContain('94771234567');
+      expect(row.phone_raw).not.toContain('0771234567');
+      expect(row.whatsapp_e164).not.toContain('94719876543');
+      expect(row.phone_e164_bidx).toMatch(
+        /^[0-9a-f]{16,}$|^[A-Za-z0-9+/=_-]{16,}$/,
+      );
+      expect(row.whatsapp_e164_bidx).toBeTruthy();
+      expect(row.phone_e164_bidx).not.toBe(row.whatsapp_e164_bidx);
+      expect(row.phone_last4).toBe('4567');
+    } finally {
+      await prisma.client.deleteMany({ where: { id: clientId } });
+      await encModule.close();
+      for (const [k, v] of [
+        ['DATA_ENCRYPTION_KEYS', saved.keys],
+        ['BLIND_INDEX_KEY', saved.bidx],
+        ['FIELD_ENCRYPTION_ENABLED', saved.enabled],
+      ] as const) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
+  }, 60000);
 
   it('REAL DB BATCH RESILIENCE: Duplicate client IDs in the same batch do NOT throw Postgres 500 error 21000', async () => {
     const caller: ScopeContext = {
@@ -235,6 +325,7 @@ describe('Real PostgreSQL Push Sync & Atomic Invariants (M3.1)', () => {
             age: 25,
             gender: 'F',
             consent_given: true,
+            consent_version: 'consent.v1',
           },
         },
         {
@@ -246,6 +337,7 @@ describe('Real PostgreSQL Push Sync & Atomic Invariants (M3.1)', () => {
             age: 26,
             gender: 'F',
             consent_given: true,
+            consent_version: 'consent.v1',
           },
         },
       ],
@@ -259,19 +351,92 @@ describe('Real PostgreSQL Push Sync & Atomic Invariants (M3.1)', () => {
     expect(res.results[1].code).toBe('DUPLICATE_IN_BATCH');
   }, 30000);
 
-  it('REAL DB LEVEL 4 SCOPE: CDC Secretary cannot write into another team households (§8.3)', async () => {
+  it('REAL DB LEVEL 4 SCOPE: CDC Secretary cannot write into a household in a different GN division (§8.3, C23)', async () => {
+    // Containment holds under every reading of the Level 4 scope policy: a session scoped to GN A never writes into GN B.
+    const otherGn = await prisma.gnDivision.create({
+      data: {
+        dsId: testDsId,
+        gnNumber: `OTHER-${Math.floor(Math.random() * 1e6)}`,
+        gnName: 'Other GN (scope containment)',
+      },
+    });
+    const otherTeam = await prisma.team.create({
+      data: { gnId: otherGn.id, teamNo: 1, maxMembers: 10 },
+    });
+    const otherHouse = await prisma.household.create({
+      data: {
+        districtId: testDistrictId,
+        dsId: testDsId,
+        gnId: otherGn.id,
+        teamId: otherTeam.id,
+        serialNo: Math.floor(Math.random() * 800000 + 100000),
+        houseNo: 'O-1',
+        houseNoNorm: 'O-1',
+        houseLeaderName: 'Leader Other GN',
+        createdBy: testUserId,
+      },
+    });
+
+    try {
+      const secretaryCaller: ScopeContext = {
+        userId: randomUUID(),
+        role: UserRole.cdc_secretary,
+        teamId: teamA.id,
+        gnId: testGnId, // session active in GN A
+        dsId: testDsId,
+        districtId: testDistrictId,
+      };
+      const dto: SyncPushDto = {
+        device_id: 'sec-device-scope',
+        app_version: '2.0.0',
+        schema_version: 2,
+        records: [
+          {
+            id: randomUUID(),
+            base_version: 0,
+            data: {
+              household_id: otherHouse.id, // belongs to a different GN
+              name: 'Cross GN Entry',
+              age: 30,
+              gender: 'M',
+              consent_given: true,
+              consent_version: 'consent.v1',
+            },
+          },
+        ],
+      };
+
+      const res = await syncService.pushRecords(secretaryCaller, dto);
+      expect(res.results.length).toBe(1);
+      expect(res.results[0].status).toBe('forbidden');
+      expect(res.results[0].code).toBe('HOUSEHOLD_OUT_OF_SCOPE');
+    } finally {
+      await prisma.household
+        .delete({ where: { id: otherHouse.id } })
+        .catch(() => undefined);
+      await prisma.team
+        .delete({ where: { id: otherTeam.id } })
+        .catch(() => undefined);
+      await prisma.gnDivision
+        .delete({ where: { id: otherGn.id } })
+        .catch(() => undefined);
+    }
+  }, 30000);
+
+  // Level 4 scope design (Decision C23, see sync-push-scope.ts): the GN division is the primary scope and a team is
+  // optional, so a secretary whose session is in GN A may write into ANY team's household inside GN A.
+  it('REAL DB LEVEL 4 SCOPE: CDC Secretary may write into another team household inside the same GN (GN is the primary scope)', async () => {
     const secretaryCaller: ScopeContext = {
-      userId: randomUUID(),
+      userId: testUserId, // an existing profile, so the collected_by foreign key is satisfied
       role: UserRole.cdc_secretary,
       teamId: teamA.id,
-      gnId: testGnId, // Same GN division
+      gnId: testGnId,
       dsId: testDsId,
       districtId: testDistrictId,
     };
-
     const clientId = randomUUID();
     const dto: SyncPushDto = {
-      device_id: 'sec-device-scope',
+      device_id: 'sec-device-same-gn',
       app_version: '2.0.0',
       schema_version: 2,
       records: [
@@ -279,26 +444,24 @@ describe('Real PostgreSQL Push Sync & Atomic Invariants (M3.1)', () => {
           id: clientId,
           base_version: 0,
           data: {
-            household_id: houseB.id, // Belongs to Team B!
-            name: 'Cross Team Entry',
+            household_id: houseB.id, // other team, same GN
+            name: 'Same GN Other Team',
             age: 30,
             gender: 'M',
             consent_given: true,
+            consent_version: 'consent.v1',
           },
         },
       ],
     };
 
-    const res = await syncService.pushRecords(secretaryCaller, dto);
-    expect(res.results.length).toBe(1);
-    expect(res.results[0].status).toBe('forbidden');
-    expect(res.results[0].code).toBe('HOUSEHOLD_OUT_OF_SCOPE');
-
-    // Confirm no client row created
-    const client = await prisma.client.findUnique({ where: { id: clientId } });
-    expect(client).toBeNull();
+    try {
+      const res = await syncService.pushRecords(secretaryCaller, dto);
+      expect(res.results[0].status).toBe('ok');
+    } finally {
+      await prisma.client.deleteMany({ where: { id: clientId } });
+    }
   }, 30000);
-
   it('REAL DB SOFT-DELETED HOUSEHOLD: Records for soft-deleted households are rejected with HOUSEHOLD_DELETED (§8.3)', async () => {
     const caller: ScopeContext = {
       userId: testUserId,
@@ -324,6 +487,7 @@ describe('Real PostgreSQL Push Sync & Atomic Invariants (M3.1)', () => {
             age: 22,
             gender: 'M',
             consent_given: true,
+            consent_version: 'consent.v1',
           },
         },
       ],
@@ -361,6 +525,7 @@ describe('Real PostgreSQL Push Sync & Atomic Invariants (M3.1)', () => {
             age: 30,
             gender: 'F',
             consent_given: true,
+            consent_version: 'consent.v1',
           },
         },
       ],
@@ -383,6 +548,7 @@ describe('Real PostgreSQL Push Sync & Atomic Invariants (M3.1)', () => {
             age: 31,
             gender: 'F',
             consent_given: true,
+            consent_version: 'consent.v1',
           },
         },
       ],
@@ -418,6 +584,7 @@ describe('Real PostgreSQL Push Sync & Atomic Invariants (M3.1)', () => {
             age: 31,
             gender: 'M',
             consent_given: true,
+            consent_version: 'consent.v1',
           },
         },
       ],
