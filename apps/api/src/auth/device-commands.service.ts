@@ -79,10 +79,16 @@ export class DeviceCommandsService {
         deviceId,
         command: input.command,
         ackedAt: null,
+        // A command some phone has already run is not "still waiting": issuing again must reach that phone too.
+        ackedDeviceIds: { isEmpty: true },
         expiresAt: { gt: new Date() },
       },
     });
-    if (existing) return toView(existing);
+    if (existing) {
+      // "Sign out everywhere" must still happen when the command itself was queued earlier.
+      if (input.revokeSessions) await this.sessions.revokeOthers(profileId);
+      return toView(existing);
+    }
 
     const row = await this.prisma.deviceCommand.create({
       data: {
@@ -125,6 +131,7 @@ export class DeviceCommandsService {
         OR: deviceId
           ? [{ deviceId: null }, { deviceId }]
           : [{ deviceId: null }],
+        ...(deviceId ? { NOT: { ackedDeviceIds: { has: deviceId } } } : {}),
       },
       orderBy: { issuedAt: 'asc' },
     });
@@ -147,10 +154,15 @@ export class DeviceCommandsService {
       });
     }
     if (row.ackedAt) return toView(row);
+    // Account-wide commands are acknowledged per phone and stay open for the others.
+    const perDevice = row.deviceId === null && !!deviceId;
+    if (perDevice && row.ackedDeviceIds?.includes(deviceId)) return toView(row);
 
     const updated = await this.prisma.deviceCommand.update({
       where: { id: row.id },
-      data: { ackedAt: new Date() },
+      data: perDevice
+        ? { ackedDeviceIds: { push: deviceId } }
+        : { ackedAt: new Date() },
     });
     await this.events.record({
       type: 'device_command_acked',
@@ -213,9 +225,11 @@ export class DeviceCommandsService {
       issued_by: r.issuedBy,
       status: r.ackedAt
         ? 'acknowledged'
-        : r.expiresAt.getTime() < Date.now()
-          ? 'expired'
-          : 'pending',
+        : r.expiresAt.getTime() >= Date.now()
+          ? 'pending'
+          : r.ackedDeviceIds?.length
+            ? 'acknowledged'
+            : 'expired',
     }));
   }
 

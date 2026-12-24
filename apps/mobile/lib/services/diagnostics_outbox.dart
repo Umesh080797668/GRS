@@ -85,3 +85,15 @@ List<String> trimOutboxLines(List<String> lines, {int max = maxOutboxEntries}) {
       ? nonEmpty
       : nonEmpty.sublist(nonEmpty.length - max);
 }
+
+/// Removes the lines holding the [count] oldest readable entries. Corrupt lines in between go too; counting them as
+/// entries would leave already-uploaded reports behind to be sent again.
+List<String> dropOutboxEntries(List<String> lines, int count) {
+  var i = 0;
+  var dropped = 0;
+  while (i < lines.length && dropped < count) {
+    if (parseOutbox(lines[i]).isNotEmpty) dropped++;
+    i++;
+  }
+  return lines.sublist(i);
+}

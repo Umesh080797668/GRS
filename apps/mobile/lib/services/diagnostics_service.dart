@@ -113,9 +113,7 @@ class DiagnosticsService implements DiagnosticsOutbox {
               .split('\n')
               .where((l) => l.trim().isNotEmpty)
               .toList();
-          final remaining = count >= lines.length
-              ? <String>[]
-              : lines.sublist(count);
+          final remaining = dropOutboxEntries(lines, count);
           await file.writeAsString(
             remaining.isEmpty ? '' : '${remaining.join('\n')}\n',
             flush: true,

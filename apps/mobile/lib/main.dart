@@ -165,17 +165,22 @@ class _GrsMobileAppState extends ConsumerState<GrsMobileApp>
       () async {
         // Too long without reaching the server: require a fresh sign-in (keeps local data, like a lock).
         final expiry = ref.read(offlineExpiryServiceProvider);
-        if (await expiry.isExpired()) {
-          await ref
-              .read(authProvider.notifier)
-              .endSessionLocally(message: 'offlineExpired');
-          return;
+        // Try the server first: a phone that is back online must not be signed out for having been away.
+        try {
+          final deviceId = await ref
+              .read(installIdServiceProvider)
+              .sessionDeviceId();
+          await ref.read(apiClientProvider).sendHeartbeat(deviceId: deviceId);
+          await expiry.markContact(); // only reached when the server answered
+        } catch (_) {
+          if (await expiry.isExpired() &&
+              mounted &&
+              ref.read(authProvider).status == AuthStatus.authenticated) {
+            await ref
+                .read(authProvider.notifier)
+                .endSessionLocally(message: 'offlineExpired');
+          }
         }
-        final deviceId = await ref
-            .read(installIdServiceProvider)
-            .sessionDeviceId();
-        await ref.read(apiClientProvider).sendHeartbeat(deviceId: deviceId);
-        await expiry.markContact(); // only reached when the server answered
       }().catchError((_) {}),
     );
     // Remote lock/wipe and the daily integrity report piggyback on the heartbeat (each rate-limits itself).
@@ -190,6 +195,13 @@ class _GrsMobileAppState extends ConsumerState<GrsMobileApp>
     WidgetsBinding.instance.addObserver(this);
 
     // Cold Start session check kicks off immediately so Home screen opens instantly (M2.6)
+    // Check for a remote lock/wipe as soon as a session is up, not only at the first timer tick.
+    ref.listenManual(authProvider, (previous, next) {
+      if (previous?.status != AuthStatus.authenticated &&
+          next.status == AuthStatus.authenticated) {
+        Future.microtask(() => _sendActivityHeartbeat(force: true));
+      }
+    });
     ref.read(authProvider.notifier).checkColdStart();
 
     // Trigger paced sync on app open (§8.5)

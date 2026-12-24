@@ -926,17 +926,18 @@ model LoginDevice {
 
 /// Remote lock / wipe command for a lost or compromised device (migration 25).
 model DeviceCommand {
-  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  profileId String    @map("profile_id") @db.Uuid
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profileId      String    @map("profile_id") @db.Uuid
   /// App installation id; null = every device of the account.
-  deviceId  String?   @map("device_id") @db.VarChar(64)
+  deviceId       String?   @map("device_id") @db.VarChar(64)
   /// 'lock' | 'wipe' (enforced by a CHECK constraint).
-  command   String    @db.VarChar(10)
-  reason    String?   @db.VarChar(200)
-  issuedBy  String?   @map("issued_by") @db.Uuid
-  issuedAt  DateTime  @default(now()) @map("issued_at") @db.Timestamptz(6)
-  expiresAt DateTime  @default(dbgenerated("(CURRENT_TIMESTAMP + '30 days'::interval)")) @map("expires_at") @db.Timestamptz(6)
-  ackedAt   DateTime? @map("acked_at") @db.Timestamptz(6)
+  command        String    @db.VarChar(10)
+  reason         String?   @db.VarChar(200)
+  issuedBy       String?   @map("issued_by") @db.Uuid
+  issuedAt       DateTime  @default(now()) @map("issued_at") @db.Timestamptz(6)
+  expiresAt      DateTime  @default(dbgenerated("(CURRENT_TIMESTAMP + '30 days'::interval)")) @map("expires_at") @db.Timestamptz(6)
+  ackedAt        DateTime? @map("acked_at") @db.Timestamptz(6)
+  ackedDeviceIds String[]  @default([]) @map("acked_device_ids")
 
   profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
 

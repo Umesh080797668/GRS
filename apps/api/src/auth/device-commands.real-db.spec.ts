@@ -129,6 +129,21 @@ describe('Real PostgreSQL remote lock/wipe and integrity reporting (device_comma
     expect(await service.pendingFor(otherUserId, 'dev-old')).toEqual([]);
   });
 
+  it('an account-wide command stays open for the other phones after one acknowledges it', async () => {
+    const issued = await service.issue(admin, userId, { command: 'lock' });
+    await service.acknowledge(userId, issued.id, 'dev-A');
+
+    const ids = async (device: string) =>
+      (await service.pendingFor(userId, device)).map((c) => c.id);
+    expect(await ids('dev-A')).not.toContain(issued.id);
+    expect(await ids('dev-B')).toContain(issued.id);
+
+    // Issuing again after a phone has run it creates a new command for that phone.
+    const second = await service.issue(admin, userId, { command: 'lock' });
+    expect(second.id).not.toBe(issued.id);
+    expect(await ids('dev-A')).toContain(second.id);
+  });
+
   it("an account cannot acknowledge another account's command", async () => {
     const issued = await service.issue(admin, otherUserId, {
       command: 'wipe',
