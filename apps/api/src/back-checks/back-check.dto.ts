@@ -46,3 +46,17 @@ export class CompleteBackCheckDto {
   @MaxLength(500)
   note?: string;
 }
+
+export class QueueQueryDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(90)
+  days?: number;
+}
+
+export class ReviewQueueDto extends QueueQueryDto {
+  @IsIn(['back_check', 'no_action'])
+  action!: 'back_check' | 'no_action';
+}

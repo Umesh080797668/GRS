@@ -5,7 +5,8 @@
 ## Rules
 - One fix when a record is created. No tracking and no background location. Saving works without it.
 - A reason on the list is not a finding. Poor signal, indoor capture, flats and shared compounds all cause honest flags.
-- No score, ranking, per-agent count, automatic status change or block. Do not add one.
+- No per-agent score or count, automatic status change or block. Records (not agents) are ranked for review;
+  see `docs/record-risk-ranking.md`.
 - At least 30% of each selection is random. Flagged picks are taken one collector at a time.
 - Coordinates are never returned by any endpoint or export. The back-check list does not name the collector.
 - A back-check result changes nothing on the record or any account.

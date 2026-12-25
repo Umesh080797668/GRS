@@ -4,35 +4,33 @@ import { useCallback, useEffect, useState } from 'react';
 import { Shell } from '../../components/Shell';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { api, type BackCheckItem, type BackCheckOutcome } from '../../lib/api';
+import { api, type BackCheckItem, type BackCheckOutcome, type ReviewQueueItem } from '../../lib/api';
 
 const OUTCOMES: BackCheckOutcome[] = ['confirmed', 'needs_correction', 'not_reached'];
 
 export default function BackChecksPage() {
   const { user } = useAuth();
   const { t } = useLanguage();
-  const [status, setStatus] = useState<'open' | 'done'>('open');
+  const [status, setStatus] = useState<'risk' | 'open' | 'done'>('risk');
   const [items, setItems] = useState<BackCheckItem[]>([]);
   const [drafts, setDrafts] = useState<Record<string, { outcome?: BackCheckOutcome; note?: string }>>({});
+  const [queue, setQueue] = useState<{ items: ReviewQueueItem[]; total: number; truncated: boolean }>({
+    items: [],
+    total: 0,
+    truncated: false,
+  });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
   const load = useCallback(async () => {
-    const res = await api.getBackChecks(status);
-    setItems(res.items);
+    if (status === 'risk') setQueue(await api.getReviewQueue());
+    else setItems((await api.getBackChecks(status)).items);
   }, [status]);
 
   useEffect(() => {
     if (!user) return;
-    let cancelled = false;
-    api.getBackChecks(status).then(
-      (res) => !cancelled && setItems(res.items),
-      () => !cancelled && setMessage(t('back_checks.error')),
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [user, status, t]);
+    load().catch(() => setMessage(t('back_checks.error')));
+  }, [user, load, t]);
 
   async function run(action: () => Promise<string>) {
     setBusy(true);
@@ -66,7 +64,7 @@ export default function BackChecksPage() {
         >
           {t('back_checks.select')}
         </button>
-        {(['open', 'done'] as const).map((s) => (
+        {(['risk', 'open', 'done'] as const).map((s) => (
           <button
             key={s}
             type="button"
@@ -80,9 +78,55 @@ export default function BackChecksPage() {
       </div>
 
       <p role="status">{message}</p>
-      {!items.length && <p>{t('back_checks.empty')}</p>}
+      {status === 'risk' && (
+        <>
+          <p>
+            {t('back_checks.risk_help')} ({queue.items.length}/{queue.total})
+          </p>
+          {queue.truncated && <p>{t('back_checks.truncated')}</p>}
+          {!queue.items.length && <p>{t('back_checks.empty')}</p>}
+          {queue.items.map((item, index) => (
+            <article key={item.id} className="card" style={{ marginBottom: 12, padding: 16 }}>
+              <strong>
+                {index + 1}. {item.client.name} ({item.client.age}) · {t('back_checks.score')} {item.score}
+              </strong>
+              <div>
+                {item.client.household.houseNo} · {item.client.household.houseLeaderName}
+                {item.client.household.address ? ` · ${item.client.household.address}` : ''}
+              </div>
+              <ul style={{ margin: '8px 0', paddingLeft: 20 }}>
+                {item.reasons.map((r) => (
+                  <li key={r.key}>
+                    {t(`back_checks.${r.key}`)} (+{r.points})
+                  </li>
+                ))}
+              </ul>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                {(['back_check', 'no_action'] as const).map((action) => (
+                  <button
+                    key={action}
+                    type="button"
+                    className={action === 'back_check' ? 'btn-secondary' : 'btn-ghost'}
+                    disabled={busy}
+                    onClick={() =>
+                      run(async () => {
+                        await api.reviewRecord(item.id, action);
+                        return '';
+                      })
+                    }
+                  >
+                    {t(`back_checks.${action}`)}
+                  </button>
+                ))}
+              </div>
+            </article>
+          ))}
+        </>
+      )}
 
-      {items.map((item) => {
+      {status !== 'risk' && !items.length && <p>{t('back_checks.empty')}</p>}
+
+      {status !== 'risk' && items.map((item) => {
         const { client } = item;
         const draft = drafts[item.id] ?? {};
         const update = (next: typeof draft) =>

@@ -816,6 +816,22 @@ export const ROLE_ENDPOINT_POLICIES: EndpointPolicy[] = [
     scopeEnforcement: 'hierarchical',
     description: 'Record a back-check outcome',
   },
+  {
+    method: 'GET',
+    path: '/back-checks/queue',
+    category: 'clients',
+    allowedRoles: ['sda', 'cdc_secretary', 'super_admin'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Records in scope ranked for review, with reasons',
+  },
+  {
+    method: 'POST',
+    path: '/back-checks/queue/:clientId',
+    category: 'clients',
+    allowedRoles: ['sda', 'cdc_secretary', 'super_admin'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Send a flagged record to back-check or close it',
+  },
 
   // Sync Engine (M3)
   {

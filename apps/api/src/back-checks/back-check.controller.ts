@@ -22,6 +22,8 @@ import { BackCheckService } from './back-check.service';
 import {
   CompleteBackCheckDto,
   ListBackChecksDto,
+  QueueQueryDto,
+  ReviewQueueDto,
   SelectBackChecksDto,
 } from './back-check.dto';
 
@@ -37,6 +39,21 @@ export class BackCheckController {
   @Get()
   list(@CurrentUser() user: ScopeContext, @Query() query: ListBackChecksDto) {
     return this.service.list(user, query);
+  }
+
+  @UseInterceptors(AccessLogInterceptor)
+  @Get('queue')
+  queue(@CurrentUser() user: ScopeContext, @Query() query: QueueQueryDto) {
+    return this.service.queue(user, query);
+  }
+
+  @Post('queue/:clientId')
+  review(
+    @CurrentUser() user: ScopeContext,
+    @Param('clientId', ParseUUIDPipe) clientId: string,
+    @Body() dto: ReviewQueueDto,
+  ) {
+    return this.service.review(user, clientId, dto);
   }
 
   @Post('select')

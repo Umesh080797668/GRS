@@ -10,12 +10,25 @@ import { ScopeContext } from '../common/scope/scope.types';
 import {
   CompleteBackCheckDto,
   ListBackChecksDto,
+  QueueQueryDto,
+  ReviewQueueDto,
   SelectBackChecksDto,
 } from './back-check.dto';
+import { classifyDuplicateScore } from '../duplicates/duplicate-scoring';
+import { POINTS, rankByRisk } from './risk';
 import { selectBackChecks } from './selection';
 
 /** Newest records considered per selection run. */
 const MAX_CANDIDATES = 2000;
+
+const CLIENT_SUMMARY = {
+  name: true,
+  age: true,
+  phoneRaw: true,
+  household: {
+    select: { houseNo: true, address: true, houseLeaderName: true },
+  },
+} as const;
 
 @Injectable()
 export class BackCheckService {
@@ -85,16 +98,7 @@ export class BackCheckService {
         outcome: true,
         note: true,
         checkedAt: true,
-        client: {
-          select: {
-            name: true,
-            age: true,
-            phoneRaw: true,
-            household: {
-              select: { houseNo: true, address: true, houseLeaderName: true },
-            },
-          },
-        },
+        client: { select: CLIENT_SUMMARY },
       },
     });
     return { items };
@@ -116,6 +120,112 @@ export class BackCheckService {
         checkedBy: user.userId,
         checkedAt: new Date(),
       },
+    });
+    if (!count)
+      throw new ConflictException({ code: 'BACK_CHECK_ALREADY_DONE' });
+    return { ok: true };
+  }
+
+  /** Unreviewed records in scope with at least one flag, highest score first. */
+  private async ranked(user: ScopeContext, days = 14) {
+    const since = new Date(Date.now() - days * 86_400_000);
+    // Reviewed and own records stay in this read so that patterns are compared against them too.
+    const rows = await this.prisma.client.findMany({
+      where: {
+        AND: [
+          this.scopeService.getClientScopeFilter(user),
+          { collectedAt: { gte: since } },
+        ],
+      },
+      include: { backCheck: { select: { id: true } } },
+      orderBy: { collectedAt: 'desc' },
+      take: MAX_CANDIDATES,
+    });
+    const ids = rows.map((r) => r.id);
+    const [fixes, pairs] = await Promise.all([
+      this.prisma.clientLocation.findMany({
+        where: {
+          householdId: { in: [...new Set(rows.map((r) => r.householdId))] },
+        },
+      }),
+      this.prisma.duplicateCandidate.findMany({
+        where: {
+          status: 'open',
+          OR: [{ clientA: { in: ids } }, { clientB: { in: ids } }],
+        },
+        select: { clientA: true, clientB: true, score: true },
+      }),
+    ]);
+    const duplicates = new Map<string, 'probable' | 'possible'>();
+    for (const pair of pairs) {
+      const tier = classifyDuplicateScore(pair.score);
+      if (tier === 'ignore') continue;
+      for (const id of [pair.clientA, pair.clientB]) {
+        if (duplicates.get(id) !== 'probable') duplicates.set(id, tier);
+      }
+    }
+    const reviewable = new Set(
+      rows
+        .filter((r) => !r.backCheck && r.collectedBy !== user.userId)
+        .map((r) => r.id),
+    );
+    const items = rankByRisk(
+      rows.map((r) => ({
+        ...r,
+        clientId: r.id,
+        collector: r.collectedBy,
+        flags: [
+          r.isEpf,
+          r.isEtf,
+          r.isAswesuma,
+          r.isSamurdhi,
+          r.hasSpecialNeeds,
+        ],
+      })),
+      fixes,
+      duplicates,
+    ).filter((item) => reviewable.has(item.clientId));
+    return { items, truncated: rows.length === MAX_CANDIDATES };
+  }
+
+  async queue(user: ScopeContext, query: QueueQueryDto) {
+    const { items, truncated } = await this.ranked(user, query.days);
+    const top = items.slice(0, 100);
+    const clients = await this.prisma.client.findMany({
+      where: { id: { in: top.map((i) => i.clientId) } },
+      select: { id: true, ...CLIENT_SUMMARY },
+    });
+    const byId = new Map(clients.map((c) => [c.id, c]));
+    return {
+      items: top.flatMap(({ clientId, score, reasons }) => {
+        const client = byId.get(clientId);
+        if (!client) return [];
+        const detail = reasons.map((key) => ({ key, points: POINTS[key] }));
+        return [{ id: clientId, score, reasons: detail, client }];
+      }),
+      total: items.length,
+      truncated,
+    };
+  }
+
+  /** The stored reasons are recomputed here; the browser cannot supply them. */
+  async review(user: ScopeContext, clientId: string, dto: ReviewQueueDto) {
+    const { items } = await this.ranked(user, dto.days);
+    const item = items.find((i) => i.clientId === clientId);
+    if (!item) throw new NotFoundException({ code: 'NOT_IN_REVIEW_QUEUE' });
+    const closed =
+      dto.action === 'no_action'
+        ? {
+            outcome: 'no_action',
+            checkedBy: user.userId,
+            checkedAt: new Date(),
+          }
+        : {};
+    const { count } = await this.prisma.backCheck.createMany({
+      data: [
+        { clientId, reasons: item.reasons, selectedBy: user.userId, ...closed },
+      ],
+      skipDuplicates: true,
     });
     if (!count)
       throw new ConflictException({ code: 'BACK_CHECK_ALREADY_DONE' });

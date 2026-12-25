@@ -217,7 +217,14 @@ export interface AccountActivityDetailResponse {
  */
 type RefreshOutcome = 'ok' | 'invalid' | 'unavailable';
 
-export type BackCheckOutcome = 'confirmed' | 'needs_correction' | 'not_reached';
+export type BackCheckOutcome = 'confirmed' | 'needs_correction' | 'not_reached' | 'no_action';
+
+export interface ReviewQueueItem {
+  id: string;
+  score: number;
+  reasons: { key: string; points: number }[];
+  client: BackCheckItem['client'];
+}
 
 export interface BackCheckItem {
   id: string;
@@ -1329,6 +1336,17 @@ export class ApiClient {
     return this.request(`/v1/clients/${id}`, {
       method: 'DELETE',
       ...(reason ? { body: JSON.stringify({ reason }) } : {}),
+    });
+  }
+
+  async getReviewQueue(): Promise<{ items: ReviewQueueItem[]; total: number; truncated: boolean }> {
+    return this.request('/v1/back-checks/queue');
+  }
+
+  async reviewRecord(clientId: string, action: 'back_check' | 'no_action'): Promise<void> {
+    await this.request(`/v1/back-checks/queue/${encodeURIComponent(clientId)}`, {
+      method: 'POST',
+      body: JSON.stringify({ action }),
     });
   }
 

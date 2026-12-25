@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Record risk ranking.** A "By risk" list on the Back-checks page with the reason and points for every flag.
+  Apply migration `29_back_check_no_action.sql`.
 - **GPS verification for back-checks.** Migration `28_gps_back_checks.sql`, `/v1/back-checks` endpoints, a dashboard
   Back-checks page and one-shot location capture in the Android app. Used only to choose records (Decision D15).
 - **Remote lock / wipe for lost devices.** Migration `25_device_commands.sql`, `DeviceCommand` model,
