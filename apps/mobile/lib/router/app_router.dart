@@ -31,6 +31,7 @@ import '../screens/level4/team_members_screen.dart';
 import '../screens/level4/team_progress_screen.dart';
 import '../screens/level4/team_records_screen.dart';
 import '../screens/level4/team_duplicates_screen.dart';
+import '../screens/visits/revisits_screen.dart';
 
 class AppRouterNotifier extends ChangeNotifier {
   final Ref _ref;
@@ -268,6 +269,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ],
       if (AppFlavor.includesFieldScreens) ...[
+        GoRoute(
+          path: '/revisits',
+          builder: (context, state) => const RevisitsScreen(),
+        ),
         GoRoute(
           path: '/houses/:id',
           builder: (context, state) {

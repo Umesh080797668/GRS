@@ -15,36 +15,30 @@ export const FIXES: Record<ReturnReason, ReturnFix> = {
   other: 'training',
 };
 
+export interface ReasonCount {
+  returnReason: string | null;
+  _count: number;
+}
+
 /** Most common first. Returns closed without a reason (before this feature) are counted apart. */
 export function summariseReturns(
-  rows: { returnReason: string | null; checkedAt: Date | null }[],
-  since: Date,
+  current: ReasonCount[],
+  previous: ReasonCount[],
 ) {
-  const current = new Map<string, number>();
-  const previous = new Map<string, number>();
-  let unrecorded = 0;
-  for (const { returnReason, checkedAt } of rows) {
-    if (!checkedAt) continue;
-    const recent = checkedAt >= since;
-    if (!returnReason) {
-      if (recent) unrecorded++;
-      continue;
-    }
-    const counts = recent ? current : previous;
-    counts.set(returnReason, (counts.get(returnReason) ?? 0) + 1);
-  }
-  const total = [...current.values()].reduce((a, b) => a + b, 0);
-  const reasons = RETURN_REASONS.filter((r) => current.has(r))
-    .map((reason) => {
-      const count = current.get(reason)!;
-      return {
-        reason,
-        count,
-        share: count / total,
-        previous: previous.get(reason) ?? 0,
-        fix: FIXES[reason],
-      };
-    })
-    .sort((a, b) => b.count - a.count);
-  return { total, unrecorded, reasons };
+  const countOf = (rows: ReasonCount[], reason: string | null) =>
+    rows.find((r) => r.returnReason === reason)?._count ?? 0;
+  const found = RETURN_REASONS.map((reason) => ({
+    reason,
+    count: countOf(current, reason),
+    previous: countOf(previous, reason),
+    fix: FIXES[reason],
+  })).filter((r) => r.count > 0);
+  const total = found.reduce((sum, r) => sum + r.count, 0);
+  return {
+    total,
+    unrecorded: countOf(current, null),
+    reasons: found
+      .map((r) => ({ ...r, share: r.count / total }))
+      .sort((a, b) => b.count - a.count),
+  };
 }

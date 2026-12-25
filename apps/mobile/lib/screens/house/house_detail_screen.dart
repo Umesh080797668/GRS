@@ -6,6 +6,7 @@ import '../../l10n/l10n.dart';
 import '../../providers/database_provider.dart';
 import '../../providers/sync_provider.dart';
 import '../../providers/api_client_provider.dart';
+import '../visits/visit_section.dart';
 
 class HouseDetailScreen extends ConsumerWidget {
   final String houseId;
@@ -205,6 +206,8 @@ class HouseDetailScreen extends ConsumerWidget {
                           ),
                         ),
 
+                        const SizedBox(height: 12),
+                        VisitSection(householdId: houseId),
                         const SizedBox(height: 20),
 
                         // ── Beneficiaries Header ───────────────────────────

@@ -4,24 +4,16 @@ import { validateSync } from 'class-validator';
 import { CompleteBackCheckDto } from './back-check.dto';
 import { summariseReturns } from './return-reasons';
 
-const since = new Date('2026-10-01');
-const row = (returnReason: string | null, date = '2026-11-01') => ({
+const row = (returnReason: string | null, _count: number) => ({
   returnReason,
-  checkedAt: new Date(date),
+  _count,
 });
 
 describe('return reasons', () => {
   it('ranks this period and compares it with the one before', () => {
     const out = summariseReturns(
-      [
-        row('wrong_age'),
-        row('wrong_phone'),
-        row('wrong_phone'),
-        row('wrong_phone'),
-        row('wrong_age', '2026-09-01'),
-        row(null),
-      ],
-      since,
+      [row('wrong_age', 1), row('wrong_phone', 3), row(null, 1)],
+      [row('wrong_age', 1)],
     );
     expect(out.total).toBe(4);
     expect(out.unrecorded).toBe(1);

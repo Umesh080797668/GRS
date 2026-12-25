@@ -355,11 +355,12 @@ model Household {
   createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  gn       GnDivision @relation(fields: [gnId], references: [id], onDelete: Restrict)
-  team     Team?      @relation(fields: [teamId], references: [id], onDelete: SetNull)
-  creator  Profile    @relation("HouseholdCreator", fields: [createdBy], references: [id])
-  finisher Profile?   @relation("HouseholdFinisher", fields: [finishedBy], references: [id])
+  gn       GnDivision       @relation(fields: [gnId], references: [id], onDelete: Restrict)
+  team     Team?            @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  creator  Profile          @relation("HouseholdCreator", fields: [createdBy], references: [id])
+  finisher Profile?         @relation("HouseholdFinisher", fields: [finishedBy], references: [id])
   clients  Client[]
+  visits   HouseholdVisit[]
 
   @@unique([gnId, serialNo])
   @@index([gnId, houseNoNorm])
@@ -1036,4 +1037,20 @@ model BackCheckRoundItem {
   @@id([roundId, clientId])
   @@index([clientId])
   @@map("back_check_round_items")
+}
+
+model HouseholdVisit {
+  id           String    @id @db.Uuid
+  householdId  String    @map("household_id") @db.Uuid
+  outcome      String    @db.VarChar(20)
+  visitedAt    DateTime  @map("visited_at") @db.Timestamptz(6)
+  missedCount  Int?      @map("missed_count")
+  missedReason String?   @map("missed_reason") @db.VarChar(20)
+  revisitAt    DateTime? @map("revisit_at") @db.Timestamptz(6)
+  recordedBy   String    @map("recorded_by") @db.Uuid
+  receivedAt   DateTime  @default(now()) @map("received_at") @db.Timestamptz(6)
+  household    Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
+  @@index([householdId, visitedAt])
+  @@map("household_visits")
 }

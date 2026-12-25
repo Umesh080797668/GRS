@@ -7,6 +7,10 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Revisit reminders** on the phone, 30 minutes before the planned time.
+- Coverage and return-reason figures are now added up in the database. Apply `33_visit_stats.sql`.
+- **Visit outcomes and revisits.** Field staff record what happened at each house and pick an evening, weekend or
+  weekday revisit. A dashboard Coverage page shows who is still missed. Apply `32_household_visits.sql`.
 - Back-check return reasons: a reason is now required for "Needs correction", and the Back-checks page
   lists the most common ones with a suggested validation or training fix. Apply
   `31_back_check_return_reasons.sql` before deploying the API.

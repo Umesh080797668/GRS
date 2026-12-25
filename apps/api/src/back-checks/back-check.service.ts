@@ -263,19 +263,27 @@ export class BackCheckService {
   async returnReasons(user: ScopeContext, query: ReturnReasonsQueryDto) {
     const days = query.days ?? 90;
     const since = daysAgo(days);
-    const rows = await this.prisma.backCheck.findMany({
-      where: {
-        outcome: 'needs_correction',
-        checkedAt: { gte: daysAgo(days * 2) },
-        // Deleted records still count: a duplicate is often returned and then removed.
-        client: this.scopeService.combineConditions(
-          this.scopeService.getClientScopeFilter(user),
-          { collectedBy: { not: user.userId } },
-        ),
-      },
-      select: { returnReason: true, checkedAt: true },
-    });
-    return { days, ...summariseReturns(rows, since) };
+    const client = this.scopeService.combineConditions(
+      this.scopeService.getClientScopeFilter(user),
+      { collectedBy: { not: user.userId } },
+    );
+    // Counted in the database. Deleted records still count: a duplicate is often returned, then removed.
+    const count = async (checkedAt: { gte: Date; lt?: Date }) => {
+      const rows = await this.prisma.backCheck.groupBy({
+        by: ['returnReason'],
+        where: { outcome: 'needs_correction', checkedAt, client },
+        _count: { _all: true },
+      });
+      return rows.map((r) => ({
+        returnReason: r.returnReason,
+        _count: r._count._all,
+      }));
+    };
+    const [current, previous] = await Promise.all([
+      count({ gte: since }),
+      count({ gte: daysAgo(days * 2), lt: since }),
+    ]);
+    return { days, ...summariseReturns(current, previous) };
   }
 
   /** Unreviewed records in scope with at least one flag, highest score first. */

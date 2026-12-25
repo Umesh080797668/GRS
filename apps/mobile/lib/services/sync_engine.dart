@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:grs_core/grs_core.dart';
 import 'package:mobile/config/env.dart';
 import '../data/local/database.dart';
+import 'visit_service.dart';
 
 /// Individual batch result summary.
 class SyncBatchResult {
@@ -126,6 +127,8 @@ class SyncEngine {
     var totalSynced = 0;
     var totalRejected = 0;
     var totalFailed = 0;
+
+    await flushVisits(db, apiClient);
 
     while (true) {
       final allPendingRows = await db.getPendingClientsBatch(limit: batchSize);

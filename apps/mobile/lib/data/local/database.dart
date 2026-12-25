@@ -301,7 +301,62 @@ class AppDatabase {
       );
     }
     await _createLocationTable();
+    await _executor.runCustom(
+      'CREATE TABLE IF NOT EXISTS household_visits (id TEXT PRIMARY KEY, household_id TEXT NOT NULL, '
+      'outcome TEXT NOT NULL, visited_at TEXT NOT NULL, missed_count INTEGER, missed_reason TEXT, '
+      'revisit_at TEXT, synced INTEGER NOT NULL DEFAULT 0);',
+    );
   }
+
+  // --- HOUSE VISITS ---
+
+  Future<void> addVisit(Map<String, Object?> v) async {
+    await _executor.runInsert(
+      'INSERT INTO household_visits (id, household_id, outcome, visited_at, missed_count, missed_reason, revisit_at) '
+      'VALUES (?, ?, ?, ?, ?, ?, ?);',
+      [
+        v['id'],
+        v['household_id'],
+        v['outcome'],
+        v['visited_at'],
+        v['missed_count'],
+        v['missed_reason'],
+        v['revisit_at'],
+      ],
+    );
+  }
+
+  /// Newest first.
+  Future<List<Map<String, dynamic>>> getVisits(
+    String householdId,
+  ) => _executor.runSelect(
+    'SELECT * FROM household_visits WHERE household_id = ? ORDER BY visited_at DESC;',
+    [householdId],
+  );
+
+  Future<List<Map<String, dynamic>>> getUnsentVisits() => _executor.runSelect(
+    'SELECT * FROM household_visits WHERE synced = 0 ORDER BY visited_at LIMIT 100;',
+    [],
+  );
+
+  Future<void> settleVisit(String id, {required bool accepted}) async {
+    await _executor.runCustom(
+      accepted
+          ? 'UPDATE household_visits SET synced = 1 WHERE id = ?;'
+          : 'DELETE FROM household_visits WHERE id = ?;',
+      [id],
+    );
+  }
+
+  /// Houses whose latest visit on this phone did not reach everyone.
+  Future<List<Map<String, dynamic>>> getRevisits() => _executor.runSelect(
+    'SELECT v.household_id, v.outcome, v.revisit_at, h.house_no, h.house_leader_name '
+    'FROM household_visits v JOIN households h ON h.id = v.household_id '
+    'WHERE v.revisit_at IS NOT NULL AND v.visited_at = '
+    '(SELECT MAX(visited_at) FROM household_visits WHERE household_id = v.household_id) '
+    'ORDER BY v.revisit_at;',
+    [],
+  );
 
   /// One GPS fix per record (Decision D15). Kept outside `clients` so edits never overwrite it.
   Future<void> _createLocationTable() async {
@@ -315,7 +370,10 @@ class AppDatabase {
   }
 
   /// The first fix for a record wins.
-  Future<void> saveRecordLocation(String clientId, Map<String, dynamic> fix) async {
+  Future<void> saveRecordLocation(
+    String clientId,
+    Map<String, dynamic> fix,
+  ) async {
     await _executor.runInsert(
       'INSERT OR IGNORE INTO record_locations (client_id, fix) VALUES (?, ?);',
       [clientId, jsonEncode(fix)],
@@ -1313,6 +1371,7 @@ class AppDatabase {
   Future<void> wipeAllData() async {
     await _executor.runCustom('DELETE FROM clients;');
     await _executor.runCustom('DELETE FROM record_locations;');
+    await _executor.runCustom('DELETE FROM household_visits;');
     await _executor.runCustom('DELETE FROM households;');
     await _executor.runCustom('DELETE FROM meta;');
   }

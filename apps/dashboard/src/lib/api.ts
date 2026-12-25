@@ -251,6 +251,24 @@ export interface ReturnReasonReport {
   reasons: { reason: ReturnReason; count: number; share: number; previous: number; fix: 'validation' | 'training' }[];
 }
 
+export interface CoverageReport {
+  /** Set when the figures come from the national rollup. */
+  asOf: string | null;
+  totals: {
+    households: number;
+    noVisit: number;
+    interviewed: number;
+    partly: number;
+    nobodyHome: number;
+    refused: number;
+    vacant: number;
+    onlyTriedByDay: number;
+  };
+  bySlot: { slot: string; attempts: number; answered: number }[];
+  missedPeople: { reason: string; people: number }[];
+  areas: { gnName: string; households: number; toRevisit: number; noVisit: number }[];
+}
+
 export interface BackCheckReport {
   rounds: {
     id: string;
@@ -1405,6 +1423,10 @@ export class ApiClient {
 
   async getBackCheckRounds(): Promise<BackCheckReport> {
     return this.request('/v1/back-checks/rounds');
+  }
+
+  async getCoverage(): Promise<CoverageReport> {
+    return this.request('/v1/visits/coverage');
   }
 
   async getReturnReasons(days = 90): Promise<ReturnReasonReport> {

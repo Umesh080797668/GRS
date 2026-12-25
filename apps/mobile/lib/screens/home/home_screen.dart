@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:grs_core/grs_core.dart';
 import 'package:grs_ui/grs_ui.dart';
+import '../../services/visit_reminders.dart';
 import '../../l10n/l10n.dart';
 import '../../providers/area_download_provider.dart';
 import '../../providers/auth_provider.dart';
@@ -28,9 +29,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   late final AnimationController _heroPulseCtrl;
   late final Animation<double> _heroPulse;
 
+  Future<void> _refreshReminders() async {
+    if (!mounted) return;
+    final l10n = GrsL10n.of(context);
+    try {
+      final db = await ref.read(databaseProvider.future);
+      await VisitReminders.refresh(
+        db,
+        title: l10n.get('revisitReminderTitle'),
+        house: l10n.get('houseNumber'),
+      );
+    } catch (_) {}
+  }
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _refreshReminders());
 
     _syncCtrl = AnimationController(
       vsync: this,
@@ -260,6 +275,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final downloadProgress = ref.watch(areaDownloadProgressProvider);
     final isOnline = ref.watch(connectivityProvider);
     final revision = ref.watch(recordsRevisionProvider);
+    ref.listen(recordsRevisionProvider, (_, _) => _refreshReminders());
     final pendingCount = ref.watch(pendingCountProvider).value ?? 0;
     final authState = ref.watch(authProvider);
 
@@ -331,6 +347,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 ),
               ),
             ),
+          ),
+          IconButton(
+            tooltip: l10n.get('revisitsTitle'),
+            icon: Icon(Icons.event_repeat_outlined, color: secondary, size: 22),
+            onPressed: () => context.push('/revisits'),
           ),
           GrsBounceTouch(
             onTap: () => context.push('/settings'),

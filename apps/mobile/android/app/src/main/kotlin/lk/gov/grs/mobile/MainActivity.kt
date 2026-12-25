@@ -41,6 +41,21 @@ class MainActivity : FlutterActivity() {
                     }
                 }
 
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "grs/reminders")
+                .setMethodCallHandler { call, result ->
+                    when (call.method) {
+                        "set" -> {
+                            RevisitReminders.set(
+                                    applicationContext,
+                                    call.argument<List<Map<String, Any?>>>("reminders")
+                                            ?: emptyList()
+                            )
+                            result.success(true)
+                        }
+                        else -> result.notImplemented()
+                    }
+                }
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SECURITY_CHANNEL)
                 .setMethodCallHandler { call, result ->
                     when (call.method) {

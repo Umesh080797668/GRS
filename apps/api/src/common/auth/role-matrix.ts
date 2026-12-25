@@ -850,6 +850,23 @@ export const ROLE_ENDPOINT_POLICIES: EndpointPolicy[] = [
     description: 'Most common reasons for returning records (totals only)',
   },
 
+  {
+    method: 'POST',
+    path: '/visits',
+    category: 'clients',
+    allowedRoles: ['team_member', 'cdc_secretary'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Record house visit outcomes',
+  },
+  {
+    method: 'GET',
+    path: '/visits/coverage',
+    category: 'clients',
+    allowedRoles: ['sda', 'cdc_secretary', 'super_admin'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Who is still being missed (totals only)',
+  },
+
   // Sync Engine (M3)
   {
     method: 'GET',

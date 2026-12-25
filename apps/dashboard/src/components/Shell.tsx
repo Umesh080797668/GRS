@@ -215,6 +215,12 @@ export function Shell({ children, activePath }: ShellProps) {
       roles: ['super_admin', 'sda', 'cdc_secretary'],
     },
     {
+      key: 'nav.coverage',
+      href: '/coverage',
+      icon: <MapPinCheck size={18} />,
+      roles: ['super_admin', 'sda', 'cdc_secretary'],
+    },
+    {
       key: 'nav.reports',
       href: '/reports',
       icon: <FileSpreadsheet size={18} />,

@@ -894,6 +894,25 @@ class GrsApiClient {
     _handleError(response);
   }
 
+  /// POST /v1/visits. Safe to retry: the server stores each visit id once.
+  Future<List<Map<String, dynamic>>> recordVisits(
+    List<Map<String, Object?>> visits,
+  ) async {
+    final uri = Uri.parse('$baseUrl/v1/visits');
+    final body = jsonEncode({'visits': visits});
+    final response = await _sendWithAuthRetry(
+      () =>
+          _client.post(uri, headers: _headers(authenticated: true), body: body),
+    );
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      final json = jsonDecode(response.body) as Map<String, dynamic>;
+      return (json['results'] as List).cast<Map<String, dynamic>>();
+    }
+
+    _handleError(response);
+  }
+
   /// GET /v1/sync/changes?since=&cursor=&limit=
   Future<Map<String, dynamic>> getChanges({
     String? since,
