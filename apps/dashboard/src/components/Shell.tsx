@@ -10,6 +10,7 @@ import {
   ClipboardCheck,
   FileText,
   CopyCheck,
+  MapPinCheck,
   Activity,
   Radio,
   Sparkles,
@@ -206,6 +207,12 @@ export function Shell({ children, activePath }: ShellProps) {
       href: '/duplicates',
       icon: <CopyCheck size={18} />,
       roles: ['super_admin', 'admin', 'cg', 'dc', 'sda', 'cdc_secretary'],
+    },
+    {
+      key: 'nav.back_checks',
+      href: '/back-checks',
+      icon: <MapPinCheck size={18} />,
+      roles: ['super_admin', 'sda', 'cdc_secretary'],
     },
     {
       key: 'nav.reports',

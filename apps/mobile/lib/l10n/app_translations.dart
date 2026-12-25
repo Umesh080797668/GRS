@@ -198,6 +198,8 @@ class AppTranslations {
     "consentTitle": "Statutory Consent (PDPA)",
     "consentCheckboxLabel":
         "I confirm that informed consent has been obtained from the beneficiary.",
+    "gpsNotice":
+        "Location is noted once for each new record, only to choose records for back-checking. You can save without it.",
     "consentRequiredError": "Cannot save without informed consent.",
     "checkForUpdates": "Check for Updates",
     "appUpToDate": "App is up to date",
@@ -1114,6 +1116,8 @@ class AppTranslations {
     "consentTitle": "ව්‍යවස්ථාපිත කැමැත්ත (PDPA)",
     "consentCheckboxLabel":
         "ප්‍රතිලාභියාගෙන් දැනුවත් කැමැත්ත ලබාගත් බව තහවුරු කරමි.",
+    "gpsNotice":
+        "ආපසු පරීක්ෂා කිරීමට වාර්තා තෝරා ගැනීම සඳහා පමණක්, සෑම නව වාර්තාවකටම ස්ථානය එක් වරක් සටහන් වේ. ස්ථානය නොමැතිවද සුරැකිය හැක.",
     "consentRequiredError":
         "දත්ත සටහන් කිරීමට පෙර කැමැත්ත ලබා ගැනීම අනිවාර්ය වේ.",
     "checkForUpdates": "යාවත්කාලීන පරීක්ෂා කරන්න",
@@ -2050,6 +2054,8 @@ class AppTranslations {
     "consentTitle": "சட்டபூர்வ சம்மதம் (PDPA)",
     "consentCheckboxLabel":
         "பயனாளியிடம் தகவலறிந்த சம்மதம் பெறப்பட்டது என்பதை உறுதிப்படுத்துகிறேன்.",
+    "gpsNotice":
+        "மீள்சரிபார்ப்புக்கான பதிவுகளைத் தேர்ந்தெடுக்க மட்டும், ஒவ்வொரு புதிய பதிவுக்கும் இருப்பிடம் ஒருமுறை குறிக்கப்படும். இருப்பிடம் இல்லாமலும் சேமிக்கலாம்.",
     "consentRequiredError":
         "தரவைப் பதிவு செய்வதற்கு முன் சம்மதம் பெறுவது கட்டாயமாகும்.",
     "checkForUpdates": "புதுப்பிப்புகளைச் சரிபார்க்கவும்",

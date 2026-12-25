@@ -36,6 +36,7 @@ import {
   parseSyncCursor,
   type KeysetPoint,
 } from './sync-changes';
+import { parseGpsFix } from '../back-checks/gps-fix';
 import { buildBulkUpsertStatement } from './sync-push-sql';
 import { sealClientPhones } from './sync-push-seal';
 import { UUID_REGEX, validatePushRecord } from './sync-push-validation';
@@ -559,7 +560,45 @@ export class SyncService {
       await this.bulkUpsertClients(user, dto, toUpsert, results);
     }
 
+    await this.saveLocations(validRecords, results);
+
     return { results, finishedHouseholds };
+  }
+
+  /**
+   * Stores the GPS fix of accepted records (first fix wins). Best-effort: a failure here never
+   * changes a record's sync result.
+   */
+  private async saveLocations(
+    validRecords: ValidPushRecord[],
+    results: SyncRecordResultItem[],
+  ): Promise<void> {
+    const rows = validRecords.flatMap((v) => {
+      if (results[v.index]?.status !== 'ok') return [];
+      const fix = parseGpsFix(
+        (v.record.data as Record<string, unknown> | undefined)?.gps,
+      );
+      return fix
+        ? [
+            {
+              clientId: v.record.id,
+              householdId: v.normalized.householdId,
+              ...fix,
+            },
+          ]
+        : [];
+    });
+    if (rows.length === 0) return;
+    try {
+      await this.prisma.clientLocation.createMany({
+        data: rows,
+        skipDuplicates: true,
+      });
+    } catch (err: unknown) {
+      this.logger.warn(
+        `Location save skipped for ${rows.length} record(s): ${errorMessage(err) || 'unknown'}`,
+      );
+    }
   }
 
   /**

@@ -300,6 +300,35 @@ class AppDatabase {
         'ALTER TABLE households ADD COLUMN is_non_beneficiary INTEGER NOT NULL DEFAULT 0;',
       );
     }
+    await _createLocationTable();
+  }
+
+  /// One GPS fix per record (Decision D15). Kept outside `clients` so edits never overwrite it.
+  Future<void> _createLocationTable() async {
+    await _executor.runCustom(
+      'CREATE TABLE IF NOT EXISTS record_locations (client_id TEXT PRIMARY KEY, fix TEXT NOT NULL);',
+    );
+    await _executor.runCustom(
+      'CREATE TRIGGER IF NOT EXISTS record_locations_cleanup AFTER DELETE ON clients '
+      'BEGIN DELETE FROM record_locations WHERE client_id = OLD.id; END;',
+    );
+  }
+
+  /// The first fix for a record wins.
+  Future<void> saveRecordLocation(String clientId, Map<String, dynamic> fix) async {
+    await _executor.runInsert(
+      'INSERT OR IGNORE INTO record_locations (client_id, fix) VALUES (?, ?);',
+      [clientId, jsonEncode(fix)],
+    );
+  }
+
+  Future<Map<String, dynamic>?> getRecordLocation(String clientId) async {
+    final rows = await _executor.runSelect(
+      'SELECT fix FROM record_locations WHERE client_id = ?;',
+      [clientId],
+    );
+    if (rows.isEmpty) return null;
+    return jsonDecode(rows.first['fix'] as String) as Map<String, dynamic>;
   }
 
   Future<void> _createSchema({required int version}) async {
@@ -1283,6 +1312,7 @@ class AppDatabase {
   // --- USER SWITCH WIPE (Invariant 8.2 #7) ---
   Future<void> wipeAllData() async {
     await _executor.runCustom('DELETE FROM clients;');
+    await _executor.runCustom('DELETE FROM record_locations;');
     await _executor.runCustom('DELETE FROM households;');
     await _executor.runCustom('DELETE FROM meta;');
   }

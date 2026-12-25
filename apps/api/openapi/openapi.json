@@ -35,6 +35,10 @@
         ],
         "type": "object"
       },
+      "CompleteBackCheckDto": {
+        "properties": {},
+        "type": "object"
+      },
       "ConfirmDuplicateDto": {
         "properties": {},
         "type": "object"
@@ -315,6 +319,10 @@
         "type": "object"
       },
       "SavePlanDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "SelectBackChecksDto": {
         "properties": {},
         "type": "object"
       },
@@ -2005,6 +2013,92 @@
         "summary": "Web sign-out that works with an expired access token: revokes the cookie session and clears the cookie",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/v1/back-checks": {
+      "get": {
+        "operationId": "BackCheckController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "back-checks"
+        ]
+      }
+    },
+    "/v1/back-checks/select": {
+      "post": {
+        "operationId": "BackCheckController_select",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectBackChecksDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "back-checks"
+        ]
+      }
+    },
+    "/v1/back-checks/{id}": {
+      "patch": {
+        "operationId": "BackCheckController_complete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteBackCheckDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "back-checks"
         ]
       }
     },

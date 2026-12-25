@@ -21,6 +21,7 @@ import { ClientModule } from './clients/client.module';
 import { StatsModule } from './stats/stats.module';
 import { ImportModule } from './imports/import.module';
 import { DuplicatesModule } from './duplicates/duplicates.module';
+import { BackCheckModule } from './back-checks/back-check.module';
 import { SdaModule } from './sda/sda.module';
 import { SecurityModule } from './common/security/security.module';
 import { RateLimitGuard } from './common/security/rate-limit.guard';
@@ -60,6 +61,7 @@ import { AuditModule } from './audit/audit.module';
     ImportModule,
     DuplicatesModule,
     SdaModule,
+    BackCheckModule,
   ],
   controllers: [AppController, MetricsController],
   providers: [

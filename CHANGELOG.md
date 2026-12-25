@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **GPS verification for back-checks.** Migration `28_gps_back_checks.sql`, `/v1/back-checks` endpoints, a dashboard
+  Back-checks page and one-shot location capture in the Android app. Used only to choose records (Decision D15).
 - **Remote lock / wipe for lost devices.** Migration `25_device_commands.sql`, `DeviceCommand` model,
   `POST /v1/security-admin/accounts/:id/device-commands` (super_admin/admin), `GET /v1/device/commands` and
   `POST /v1/device/commands/:id/ack` for the app. The app executes commands on start-up/resume/heartbeat: *wipe* erases the

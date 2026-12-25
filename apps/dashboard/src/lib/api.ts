@@ -217,6 +217,21 @@ export interface AccountActivityDetailResponse {
  */
 type RefreshOutcome = 'ok' | 'invalid' | 'unavailable';
 
+export type BackCheckOutcome = 'confirmed' | 'needs_correction' | 'not_reached';
+
+export interface BackCheckItem {
+  id: string;
+  reasons: string[];
+  outcome: BackCheckOutcome | null;
+  note: string | null;
+  client: {
+    name: string;
+    age: number;
+    phoneRaw: string | null;
+    household: { houseNo: string; address: string | null; houseLeaderName: string };
+  };
+}
+
 export class ApiClient {
   private baseUrl: string;
   private refreshPromise: Promise<RefreshOutcome> | null = null;
@@ -1314,6 +1329,24 @@ export class ApiClient {
     return this.request(`/v1/clients/${id}`, {
       method: 'DELETE',
       ...(reason ? { body: JSON.stringify({ reason }) } : {}),
+    });
+  }
+
+  async getBackChecks(status: 'open' | 'done'): Promise<{ items: BackCheckItem[] }> {
+    return this.request(`/v1/back-checks?status=${status}`);
+  }
+
+  async selectBackChecks(count: number, days: number): Promise<{ selected: number }> {
+    return this.request('/v1/back-checks/select', {
+      method: 'POST',
+      body: JSON.stringify({ count, days }),
+    });
+  }
+
+  async completeBackCheck(id: string, outcome: BackCheckOutcome, note?: string): Promise<void> {
+    await this.request(`/v1/back-checks/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ outcome, note }),
     });
   }
 

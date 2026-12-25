@@ -10,6 +10,7 @@ import '../../l10n/l10n.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/config_provider.dart';
 import '../../providers/database_provider.dart';
+import '../../services/location_service.dart';
 import '../../providers/sync_provider.dart';
 
 class ClientFormScreen extends ConsumerStatefulWidget {
@@ -75,6 +76,8 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
   bool _isConsentConfirmed = false;
   bool _isLoading = true;
   DateTime? _originalCreatedAt;
+  // Started when a new record's form opens, so the fix is taken at the house.
+  Future<Map<String, dynamic>?>? _gpsFix;
   Map<String, dynamic>? _household;
 
   List<DuplicateCandidateInput> _houseMembers = const [];
@@ -85,6 +88,9 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.clientId == null) {
+      _gpsFix = const LocationService().currentFix();
+    }
     _isConsentConfirmed = widget.consentGiven;
     _nameController.addListener(_evaluateSameHouseDuplicates);
     _ageController.addListener(_evaluateSameHouseDuplicates);
@@ -316,6 +322,12 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
     );
 
     final config = await ref.read(appConfigProvider.future);
+    // Stored before the record so a sync can never send the record without it.
+    final fix = await _gpsFix?.timeout(
+      const Duration(seconds: 3),
+      onTimeout: () => {'status': 'unavailable'},
+    );
+    if (fix != null) await db.saveRecordLocation(id, fix);
     await db.saveClient(
       client: client,
       status: status,
@@ -393,6 +405,16 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
       ),
       body: Column(
         children: [
+          if (widget.clientId == null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Text(
+                l10n.get('gpsNotice'),
+                style: GrsTypography.labelSmall(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
           // ── Synced info banner (Blueprint §7.4) ─────────────────────────────
           if (_isPreviouslySynced)
             Container(

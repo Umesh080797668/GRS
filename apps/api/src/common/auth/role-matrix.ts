@@ -792,6 +792,30 @@ export const ROLE_ENDPOINT_POLICIES: EndpointPolicy[] = [
     description:
       'Soft-delete client record in scope (writes client_audit row, L5 locked)',
   },
+  {
+    method: 'GET',
+    path: '/back-checks',
+    category: 'clients',
+    allowedRoles: ['sda', 'cdc_secretary', 'super_admin'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Back-check list in scope (no collector, no coordinates)',
+  },
+  {
+    method: 'POST',
+    path: '/back-checks/select',
+    category: 'clients',
+    allowedRoles: ['sda', 'cdc_secretary', 'super_admin'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Pick records to back-check',
+  },
+  {
+    method: 'PATCH',
+    path: '/back-checks/:id',
+    category: 'clients',
+    allowedRoles: ['sda', 'cdc_secretary', 'super_admin'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Record a back-check outcome',
+  },
 
   // Sync Engine (M3)
   {

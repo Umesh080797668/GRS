@@ -426,6 +426,7 @@ model Client {
   audits               ClientAudit[]
   duplicateCandidatesA DuplicateCandidate[] @relation("DuplicateClientA")
   duplicateCandidatesB DuplicateCandidate[] @relation("DuplicateClientB")
+  backCheck            BackCheck?
 
   // Keyset indexes per Section 5.3
   @@index([districtId, createdAt, id])
@@ -975,4 +976,36 @@ model SecurityEvent {
   @@index([profileId, at])
   @@index([eventType, at])
   @@map("security_events")
+}
+
+/// One GPS fix per record (Decision D15). Never returned by any endpoint.
+model ClientLocation {
+  clientId    String    @id @map("client_id") @db.Uuid
+  householdId String    @map("household_id") @db.Uuid
+  status      String    @db.VarChar(12)
+  latitude    Float?
+  longitude   Float?
+  accuracyM   Float?    @map("accuracy_m") @db.Real
+  isMock      Boolean   @default(false) @map("is_mock")
+  capturedAt  DateTime? @map("captured_at") @db.Timestamptz(6)
+  receivedAt  DateTime  @default(now()) @map("received_at") @db.Timestamptz(6)
+
+  @@index([householdId])
+  @@index([receivedAt])
+  @@map("client_locations")
+}
+
+model BackCheck {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clientId   String    @unique @map("client_id") @db.Uuid
+  reasons    String[]
+  selectedBy String    @map("selected_by") @db.Uuid
+  selectedAt DateTime  @default(now()) @map("selected_at") @db.Timestamptz(6)
+  outcome    String?   @db.VarChar(20)
+  note       String?   @db.VarChar(500)
+  checkedBy  String?   @map("checked_by") @db.Uuid
+  checkedAt  DateTime? @map("checked_at") @db.Timestamptz(6)
+  client     Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@map("back_checks")
 }

@@ -322,6 +322,8 @@
   "@consentTitle": {},
   "consentCheckboxLabel": "I confirm that informed consent has been obtained from the beneficiary.",
   "@consentCheckboxLabel": {},
+  "gpsNotice": "Location is noted once for each new record, only to choose records for back-checking. You can save without it.",
+  "@gpsNotice": {},
   "consentRequiredError": "Cannot save without informed consent.",
   "@consentRequiredError": {},
   "checkForUpdates": "Check for Updates",

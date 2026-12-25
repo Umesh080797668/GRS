@@ -178,6 +178,10 @@ class SyncEngine {
         List<String>? finishedHouseholdIds,
       }) async {
         final payloads = _buildPayloads(batch);
+        for (final payload in payloads) {
+          final gps = await db.getRecordLocation(payload.id);
+          if (gps != null) payload.data['gps'] = gps;
+        }
         final request = SyncPushRequest(
           deviceId: deviceId,
           appVersion: AppEnv.appVersion,

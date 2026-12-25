@@ -322,6 +322,8 @@
   "@consentTitle": {},
   "consentCheckboxLabel": "ප්‍රතිලාභියාගෙන් දැනුවත් කැමැත්ත ලබාගත් බව තහවුරු කරමි.",
   "@consentCheckboxLabel": {},
+  "gpsNotice": "ආපසු පරීක්ෂා කිරීමට වාර්තා තෝරා ගැනීම සඳහා පමණක්, සෑම නව වාර්තාවකටම ස්ථානය එක් වරක් සටහන් වේ. ස්ථානය නොමැතිවද සුරැකිය හැක.",
+  "@gpsNotice": {},
   "consentRequiredError": "දත්ත සටහන් කිරීමට පෙර කැමැත්ත ලබා ගැනීම අනිවාර්ය වේ.",
   "@consentRequiredError": {},
   "checkForUpdates": "යාවත්කාලීන පරීක්ෂා කරන්න",

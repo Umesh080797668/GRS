@@ -1,11 +1,19 @@
 package lk.gov.grs.mobile
 
+import android.annotation.SuppressLint
 import android.app.ApplicationExitInfo
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.Signature
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.WindowManager
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
@@ -23,6 +31,15 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        // One-shot GPS fix for back-check selection (Decision D15). Platform LocationManager: no new dependency.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "grs/location")
+                .setMethodCallHandler { call, result ->
+                    when (call.method) {
+                        "currentFix" -> currentFix(result)
+                        else -> result.notImplemented()
+                    }
+                }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SECURITY_CHANNEL)
                 .setMethodCallHandler { call, result ->
@@ -102,6 +119,52 @@ class MainActivity : FlutterActivity() {
                 }
                 else -> result.notImplemented()
             }
+        }
+    }
+
+    /** Replies once with a fix, or null after 15 s or on any problem. Dart checks the permission first. */
+    @SuppressLint("MissingPermission")
+    @Suppress("DEPRECATION")
+    private fun currentFix(result: MethodChannel.Result) {
+        val manager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        val handler = Handler(Looper.getMainLooper())
+        var done = false
+        var listener: LocationListener? = null
+        fun finish(location: Location?) {
+            if (done) return
+            done = true
+            handler.removeCallbacksAndMessages(null)
+            listener?.let { manager.removeUpdates(it) }
+            result.success(
+                    location?.let {
+                        mapOf(
+                                "latitude" to it.latitude,
+                                "longitude" to it.longitude,
+                                "accuracy_m" to if (it.hasAccuracy()) it.accuracy.toDouble() else null,
+                                "is_mock" to
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) it.isMock
+                                        else it.isFromMockProvider
+                        )
+                    }
+            )
+        }
+        try {
+            // GPS works offline; fall back to the network provider if GPS is switched off.
+            val provider =
+                    listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+                            .firstOrNull { manager.isProviderEnabled(it) }
+                            ?: return finish(null)
+            listener =
+                    object : LocationListener {
+                        override fun onLocationChanged(location: Location) = finish(location)
+                        override fun onProviderEnabled(provider: String) {}
+                        override fun onProviderDisabled(provider: String) = finish(null)
+                        override fun onStatusChanged(p: String?, status: Int, extras: Bundle?) {}
+                    }
+            handler.postDelayed({ finish(null) }, 15_000)
+            manager.requestSingleUpdate(provider, listener!!, Looper.getMainLooper())
+        } catch (e: Exception) {
+            finish(null)
         }
     }
 

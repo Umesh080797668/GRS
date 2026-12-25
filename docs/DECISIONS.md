@@ -20,6 +20,7 @@ This document records settled decisions (D1–D14) and conflict resolution defau
 | **D12** | Settled | Custom NestJS authentication (login by ID or verified email, JWT access/refresh tokens with rotation, Argon2id hashing). Supersedes Supabase Auth. |
 | **D13** | Settled | Design direction guided by `taste-skill`; Flutter architecture by `flutter/agent-plugins`. Build Plan invariants strictly supersede skills. |
 | **D14** | Settled | App named Global Research & Survey App (GRS). Campaign logic encapsulated in `dd_campaign` feature module. |
+| **D15** | Settled (Owner Confirmed) | GPS verification replaces the "No GPS" part of D8. It is used **only to choose which records to back-check**, never to judge or penalise agents. See `docs/privacy/gps-verification.md`. |
 
 ## 2. Conflicts & Defaults Log
 
