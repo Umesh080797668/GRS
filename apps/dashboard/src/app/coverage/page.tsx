@@ -12,9 +12,9 @@ const TOTALS = [
 
 function Table({ head, children }: { head: string[]; children: ReactNode }) {
   return (
-    <section className="card" style={{ marginBottom: 16, padding: 16 }}>
-      <div className="table-container" style={{ overflowX: 'auto' }}>
-        <table>
+    <section>
+      <div className="table-container">
+        <table className="data-table">
           <thead>
             <tr>{head.map((h) => <th key={h}>{h}</th>)}</tr>
           </thead>
@@ -38,61 +38,65 @@ export default function CoveragePage() {
 
   return (
     <Shell activePath="/coverage">
-      <h1>{t('coverage.title')}</h1>
-      <p style={{ maxWidth: '68ch', margin: '8px 0 16px' }}>{t('coverage.intro')}</p>
-      {failed && <p role="alert">{t('coverage.error')}</p>}
+      <div className="page page-narrow">
+        <header>
+          <h1 className="page-title">{t('coverage.title')}</h1>
+          <p className="page-intro">{t('coverage.intro')}</p>
+        </header>
+        {failed && <p role="alert" className="notice notice-error">{t('coverage.error')}</p>}
 
-      {report && (
-        <>
-          {report.asOf && (
-            <p>
-              {t('coverage.as_of')}: {new Date(report.asOf).toLocaleString('en-GB', { timeZone: 'Asia/Colombo' })}
-            </p>
-          )}
+        {report && (
+          <>
+            {report.asOf && (
+              <p className="page-intro">
+                {t('coverage.as_of')}: {new Date(report.asOf).toLocaleString('en-GB', { timeZone: 'Asia/Colombo' })}
+              </p>
+            )}
 
-          <Table head={[t('coverage.status'), t('coverage.houses')]}>
-            {TOTALS.map((key) => (
-              <tr key={key}>
-                <td>{t(`coverage.${key}`)}</td>
-                <td>{report.totals[key]}</td>
-              </tr>
-            ))}
-          </Table>
-
-          <Table head={[t('coverage.time'), t('coverage.attempts'), t('coverage.answered'), t('coverage.rate')]}>
-            {report.bySlot.map((s) => (
-              <tr key={s.slot}>
-                <td>{t(`coverage.${s.slot}`)}</td>
-                <td>{s.attempts}</td>
-                <td>{s.answered}</td>
-                <td>{s.attempts ? `${Math.round((s.answered / s.attempts) * 100)}%` : '–'}</td>
-              </tr>
-            ))}
-          </Table>
-
-          {report.missedPeople.length > 0 && (
-            <Table head={[t('coverage.missed_reason'), t('coverage.people')]}>
-              {report.missedPeople.map((m) => (
-                <tr key={m.reason}>
-                  <td>{t(`coverage.${m.reason}`)}</td>
-                  <td>{m.people}</td>
+            <Table head={[t('coverage.status'), t('coverage.houses')]}>
+              {TOTALS.map((key) => (
+                <tr key={key}>
+                  <td>{t(`coverage.${key}`)}</td>
+                  <td>{report.totals[key]}</td>
                 </tr>
               ))}
             </Table>
-          )}
 
-          <Table head={[t('coverage.area'), t('coverage.households'), t('coverage.toRevisit'), t('coverage.noVisit')]}>
-            {report.areas.map((a) => (
-              <tr key={a.gnName}>
-                <td>{a.gnName}</td>
-                <td>{a.households}</td>
-                <td>{a.toRevisit}</td>
-                <td>{a.noVisit}</td>
-              </tr>
-            ))}
-          </Table>
-        </>
-      )}
+            <Table head={[t('coverage.time'), t('coverage.attempts'), t('coverage.answered'), t('coverage.rate')]}>
+              {report.bySlot.map((s) => (
+                <tr key={s.slot}>
+                  <td>{t(`coverage.${s.slot}`)}</td>
+                  <td>{s.attempts}</td>
+                  <td>{s.answered}</td>
+                  <td>{s.attempts ? `${Math.round((s.answered / s.attempts) * 100)}%` : '–'}</td>
+                </tr>
+              ))}
+            </Table>
+
+            {report.missedPeople.length > 0 && (
+              <Table head={[t('coverage.missed_reason'), t('coverage.people')]}>
+                {report.missedPeople.map((m) => (
+                  <tr key={m.reason}>
+                    <td>{t(`coverage.${m.reason}`)}</td>
+                    <td>{m.people}</td>
+                  </tr>
+                ))}
+              </Table>
+            )}
+
+            <Table head={[t('coverage.area'), t('coverage.households'), t('coverage.toRevisit'), t('coverage.noVisit')]}>
+              {report.areas.map((a) => (
+                <tr key={a.gnName}>
+                  <td>{a.gnName}</td>
+                  <td>{a.households}</td>
+                  <td>{a.toRevisit}</td>
+                  <td>{a.noVisit}</td>
+                </tr>
+              ))}
+            </Table>
+          </>
+        )}
+      </div>
     </Shell>
   );
 }

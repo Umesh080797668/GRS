@@ -49,27 +49,29 @@ export default function SecurityPage() {
 
   return (
     <Shell>
-      <div style={{ maxWidth: 760 }}>
-        <h1 style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 22 }}>
-          <ShieldCheck size={22} /> {t('security.title')}
-        </h1>
-        <p style={{ color: 'var(--slate-500)', fontSize: 14 }}>{t('security.intro')}</p>
+      <div className="page page-narrow">
+        <header>
+          <h1 className="page-title">
+            <ShieldCheck size={22} /> {t('security.title')}
+          </h1>
+          <p className="page-intro">{t('security.intro')}</p>
+        </header>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '16px 0 8px' }}>
-          <h2 style={{ fontSize: 16, margin: 0 }}>{t('security.devices')}</h2>
+        <div className="row row-between">
+          <h2 className="section-title">{t('security.devices')}</h2>
           <button className="btn-secondary" onClick={() => void revokeOthers()} disabled={devices.length < 2}>
             <LogOut size={14} /> {t('security.revoke_others')}
           </button>
         </div>
 
-        {error && <div role="alert" style={{ color: 'var(--red-600, #dc2626)' }}>{error}</div>}
+        {error && <div role="alert" className="notice notice-error">{error}</div>}
         {loading && <p>…</p>}
 
         {!loading && !error && devices.length === 0 && (
-          <p style={{ color: 'var(--slate-500)', fontSize: 14 }}>{t('security.no_devices')}</p>
+          <p className="empty-state">{t('security.no_devices')}</p>
         )}
 
-        <ul style={{ listStyle: 'none', padding: 0, display: 'grid', gap: 8 }}>
+        <ul style={{ listStyle: 'none', display: 'grid', gap: 8 }}>
           {devices.map((d) => {
             const details = [
               d.os,
@@ -77,20 +79,9 @@ export default function SecurityPage() {
               d.appVersion ? `${t('security.app_version')} ${d.appVersion}` : null,
             ].filter(Boolean);
             return (
-              <li
-                key={d.id}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 12,
-                  padding: 12,
-                  border: d.current ? '1px solid #34d399' : '1px solid var(--slate-200)',
-                  borderRadius: 10,
-                  background: 'white',
-                }}
-              >
+              <li key={d.id} className={d.current ? 'device-card is-current' : 'device-card'}>
                 <DeviceIcon kind={d.deviceKind} />
-                <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ flex: '1 1 200px', minWidth: 0 }}>
                   <div style={{ fontWeight: 600, fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {d.deviceName}
                     {d.current && (

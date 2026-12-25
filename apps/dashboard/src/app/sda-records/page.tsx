@@ -142,19 +142,21 @@ export default function SdaRecordsPage() {
 
   return (
     <Shell activePath="/sda-records">
-      <div className="page-container">
-        <h1 style={{ fontSize: '1.375rem', fontWeight: 700, margin: 0 }}>{t('sda.adm.title')}</h1>
-        <p className="text-muted" style={{ margin: '4px 0 16px', fontSize: '0.875rem' }}>{t('sda.adm.subtitle')}</p>
+      <div className="page">
+        <header>
+          <h1 className="page-title">{t('sda.adm.title')}</h1>
+          <p className="page-intro">{t('sda.adm.subtitle')}</p>
+        </header>
 
         {error && (
-          <div role="alert" style={{ display: 'flex', gap: 8, alignItems: 'center', color: '#b91c1c', marginBottom: 12, fontSize: 13 }}>
+          <div role="alert" className="notice notice-error">
             <AlertCircle size={16} /> {error}
           </div>
         )}
 
         {!selected && (
           <>
-            <div className="panel" style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end', padding: '0.75rem 1rem', marginBottom: 12 }}>
+            <div className="section-card row row-end" style={{ flexDirection: 'row' }}>
               <div>
                 <label className="form-label" htmlFor="adm-district">{t('sda.district')}</label>
                 <select id="adm-district" className="select-field" value={districtId} onChange={(e) => setDistrictId(e.target.value)}>
@@ -199,13 +201,13 @@ export default function SdaRecordsPage() {
 
         {selected && (
           <>
-            <div className="panel" style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', padding: '0.75rem 1rem', marginBottom: 12 }}>
+            <div className="section-card row" style={{ flexDirection: 'row' }}>
               <button type="button" className="btn-secondary" onClick={() => { setSelected(null); setData(null); }}><ArrowLeft size={14} /> {t('sda.adm.back')}</button>
               <strong>{name(selected, lang, 'dsName')}</strong>
               <span className="text-muted">{name(selected, lang, 'districtName')}</span>
               <span className="text-muted">{selected.officers.join(', ')}</span>
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12, alignItems: 'flex-end' }}>
+            <div className="row">
               {tabBtn('pethikada', t('nav.sda_pethikada'))}
               {tabBtn('plan', t('nav.sda_plan'))}
               {tabBtn('activities', t('nav.sda_activities'))}
@@ -223,10 +225,10 @@ export default function SdaRecordsPage() {
             {!dataLoading && data && dataTab === 'pethikada' && tab === 'pethikada' && (
               <div style={{ display: 'grid', gap: 16 }}>
                 {!profile && (data.schools ?? []).length === 0 && (data.institutes ?? []).length === 0 ? (
-                  <p className="text-muted">{t('sda.adm.no_data')}</p>
+                  <p className="empty-state">{t('sda.adm.no_data')}</p>
                 ) : (
                   <>
-                    <div className="panel" style={{ padding: '1rem', display: 'grid', gap: 6, fontSize: 14 }}>
+                    <div className="section-card" style={{ fontSize: 14 }}>
                       <div>{t('sda.pk.date_of_update')}: <strong>{profile?.dataUpdatedOn ?? '—'}</strong></div>
                       <div>{t('sda.pk.no_institute')}: <strong>{yn(!!profile?.noVocationalInstitute)}</strong></div>
                       <div>{t('sda.pk.ind_lt50')}: <strong>{profile?.industriesLt50 ?? '—'}</strong> · {t('sda.pk.ind_50_100')}: <strong>{profile?.industries50100 ?? '—'}</strong> · {t('sda.pk.ind_100_500')}: <strong>{profile?.industries100500 ?? '—'}</strong> · {t('sda.pk.ind_gt500')}: <strong>{profile?.industriesGt500 ?? '—'}</strong> · {t('sda.pk.ind_none')}: <strong>{yn(!!profile?.noIndustries)}</strong></div>

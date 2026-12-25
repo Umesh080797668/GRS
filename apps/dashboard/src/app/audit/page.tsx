@@ -219,16 +219,18 @@ export default function AuditPage() {
 
   return (
     <Shell>
-      <div style={{ maxWidth: 1280 }}>
-        <h1 style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 22 }}>
-          <ScrollText size={22} /> {t('audit.title')}
-        </h1>
-        <p style={{ color: 'var(--slate-500)', fontSize: 14, maxWidth: 820 }}>{t('audit.intro')}</p>
+      <div className="page">
+        <header>
+          <h1 className="page-title">
+            <ScrollText size={22} /> {t('audit.title')}
+          </h1>
+          <p className="page-intro">{t('audit.intro')}</p>
+        </header>
 
-        <div className="card" style={{ padding: 16, display: 'grid', gap: 12, margin: '16px 0' }}>
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-            <label style={{ display: 'grid', gap: 4, minWidth: 260, position: 'relative' }}>
-              <span style={{ fontSize: 12, fontWeight: 600 }}>{t('audit.user')}</span>
+        <div className="section-card">
+          <div className="row row-end">
+            <label className="field" style={{ minWidth: 260, position: 'relative' }}>
+              <span>{t('audit.user')}</span>
               {actor ? (
                 <div className="input-field" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <span>
@@ -277,34 +279,34 @@ export default function AuditPage() {
               )}
             </label>
 
-            <label style={{ display: 'grid', gap: 4 }}>
-              <span style={{ fontSize: 12, fontWeight: 600 }}>{t('audit.from')}</span>
+            <label className="field">
+              <span>{t('audit.from')}</span>
               <input className="input-field" type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} />
             </label>
-            <label style={{ display: 'grid', gap: 4 }}>
-              <span style={{ fontSize: 12, fontWeight: 600 }}>{t('audit.to')}</span>
+            <label className="field">
+              <span>{t('audit.to')}</span>
               <input className="input-field" type="datetime-local" value={to} onChange={(e) => setTo(e.target.value)} />
             </label>
-            <label style={{ display: 'grid', gap: 4 }}>
-              <span style={{ fontSize: 12, fontWeight: 600 }}>{t('audit.outcome')}</span>
+            <label className="field">
+              <span>{t('audit.outcome')}</span>
               <select className="select-field" value={outcome} onChange={(e) => setOutcome(e.target.value as typeof outcome)}>
                 <option value="">{t('audit.outcome_all')}</option>
                 <option value="success">{t('audit.outcome_success')}</option>
                 <option value="failure">{t('audit.outcome_failure')}</option>
               </select>
             </label>
-            <label style={{ display: 'grid', gap: 4, flex: '1 1 200px' }}>
-              <span style={{ fontSize: 12, fontWeight: 600 }}>
+            <label className="field grow">
+              <span>
                 <Search size={12} /> {t('audit.search')}
               </span>
               <input className="input-field" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} maxLength={80} />
             </label>
           </div>
 
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            <span style={{ fontSize: 12, fontWeight: 600 }}>{t('audit.sources')}:</span>
+          <div className="row">
+            <span>{t('audit.sources')}:</span>
             {ALL_SOURCES.map((s) => (
-              <label key={s} style={{ display: 'inline-flex', gap: 4, alignItems: 'center', fontSize: 13 }}>
+              <label key={s} className="check chip">
                 <input type="checkbox" checked={sources.includes(s)} onChange={() => toggleSource(s)} />
                 {t(`audit.src.${s}`)}
               </label>
@@ -323,7 +325,7 @@ export default function AuditPage() {
         </div>
 
         {visibleSummary && (
-          <div className="card" style={{ padding: 16, marginBottom: 16 }}>
+          <div className="section-card">
             <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'baseline' }}>
               <strong>
                 {visibleSummary.profile.userCode} · {visibleSummary.profile.fullName}
@@ -337,7 +339,7 @@ export default function AuditPage() {
                 </span>
               )}
             </div>
-            <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', margin: '10px 0' }}>
+            <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', }}>
               {ALL_SOURCES.map((s) => (
                 <div key={s}>
                   <div style={{ fontSize: 22, fontWeight: 700, color: sourceColor(s) }}>{visibleSummary.counts[s]}</div>
@@ -364,7 +366,7 @@ export default function AuditPage() {
         )}
 
         {error && (
-          <div role="alert" className="card" style={{ padding: 12, display: 'flex', gap: 8, alignItems: 'center', color: '#b91c1c', marginBottom: 12 }}>
+          <div role="alert" className="notice notice-error">
             <AlertCircle size={16} /> {error}
           </div>
         )}
@@ -463,7 +465,7 @@ function FeedRow(props: {
         <tr>
           <td colSpan={7} style={{ background: 'var(--slate-50, #f8fafc)' }}>
             <strong style={{ fontSize: 12 }}>{props.detailsLabel}</strong>
-            <pre style={{ margin: '6px 0 0', fontSize: 12, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+            <pre className="code-block">
               {JSON.stringify({ id: i.id, entityId: i.entityId, ...(i.detail ?? {}) }, null, 2)}
             </pre>
           </td>
