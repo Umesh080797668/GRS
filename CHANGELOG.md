@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+- Row-Level Security on `mfa_factors` and `mfa_recovery_codes`. Apply `34_mfa_rls.sql`.
+
 ### Added
 - **Revisit reminders** on the phone, 30 minutes before the planned time.
 - Coverage and return-reason figures are now added up in the database. Apply `33_visit_stats.sql`.

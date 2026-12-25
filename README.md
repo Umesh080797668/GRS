@@ -114,9 +114,9 @@ Authentication, scoped authorisation, sync engine, background jobs, audit ledger
 
 <div align="center">
 
-| 3 | 7 | 25 | 3 | 42 | 100 % |
+| 3 | 7 | 25 | 3 | 48 | 100 % |
 | :-: | :-: | :-: | :-: | :-: | :-: |
-| **Client surfaces**<br/>mobile · web · API | **Role levels**<br/>L00 → L5 | **Districts**<br/>seeded, trilingual | **Languages**<br/>සිංහල · தமிழ் · English | **Data models**<br/>RLS-protected | **i18n key parity**<br/>enforced in CI |
+| **Client surfaces**<br/>mobile · web · API | **Role levels**<br/>L00 → L5 | **Districts**<br/>seeded, trilingual | **Languages**<br/>සිංහල · தமிழ் · English | **Data models**<br/>Prisma schema | **i18n key parity**<br/>enforced in CI |
 
 </div>
 
@@ -156,6 +156,8 @@ Full methodology and raw outputs: [`docs/spikes`](docs/spikes) and [`docs/benchm
 - **Level 4 tools** — GN-division setup, house entry and selection, bulk team-member creation with one-time credential display, team progress.
 - **Resilient networking** — batching, jitter, exponential back-off, `Retry-After`, background sync, user-switch wipe, forced-update gate (HTTP 426).
 - **App lock**, OTA update checks, MFA step for privileged roles.
+- **Visit outcomes & revisits** — record what happened at each house, plan an evening, weekend or weekday return, and get a phone reminder 30 minutes before.
+- **GPS verification** — one location fix when a record is created, with no tracking or background location. Saving works without it.
 - **Lost-device protection** — remote **lock / wipe** commands from administrators, a daily non-blocking root/tamper signal, and automatic **sign-in after 30 days offline** (data kept).
 - **Support tools** — scrubbed crash/ANR log with background upload, and an in-app *Report a problem* screen (en/si/ta).
 
@@ -171,6 +173,8 @@ Full methodology and raw outputs: [`docs/spikes`](docs/spikes) and [`docs/benchm
 - **Geographic hierarchy** — District → DS Division → GN Division → Field Team, with pilot-area CSV import.
 - **Household import** from Excel/CSV through a staging and validation pipeline.
 - **Progress, activity and records** monitoring; **duplicate review queue**.
+- **Back-checks** — records ranked by rule-based risk with every reason shown, verification rounds with an accuracy estimate (95 % interval) from a random sample, and the most common return reasons with a suggested fix. Ranks records, never agents.
+- **Coverage** — totals of households interviewed, to be revisited or not yet visited, with answer rates by time of day.
 - **Reports & exports** — asynchronous, large-volume, retry-safe jobs.
 - **SDA module** — planning, programme entries, school and vocational-institute reporting.
 - **Security centre** — sessions, MFA enrolment, device visibility.
@@ -184,7 +188,7 @@ Full methodology and raw outputs: [`docs/spikes`](docs/spikes) and [`docs/benchm
 
 <br />
 
-- **40+ business endpoints**, each covered by a machine-verified **role × endpoint matrix** ([view](docs/ROLE_ENDPOINT_MATRIX.md)).
+- **150+ endpoint policies** in a machine-verified **role × endpoint matrix** ([view](docs/ROLE_ENDPOINT_MATRIX.md)).
 - **OpenAPI 3 contract** (`apps/api/openapi/openapi.json`) with generated TypeScript types for the dashboard.
 - **Sync engine** — bulk upsert, change feeds, revision guards, keyset pagination, `Idempotency-Key` support.
 - **Background jobs on Postgres** (retries, dead-letter, idempotent enqueue) and `pg_cron` summary refresh.
@@ -216,7 +220,7 @@ flowchart TB
         direction LR
         AU["🔐 Auth · MFA<br/>Sessions"]
         SY["🔄 Sync engine"]
-        DM["🏠 Households · Clients<br/>Duplicates · SDA"]
+        DM["🏠 Households · Clients · Visits<br/>Duplicates · Back-checks · SDA"]
         RP["📊 Imports · Reports<br/>Exports · Jobs"]
         OB["📡 Rate limit · Idempotency<br/>Metrics · Tracing"]
     end
@@ -323,7 +327,7 @@ GRS/
 ├── apps/
 │   ├── api/                NestJS API · Prisma schema · SQL migrations · OpenAPI contract
 │   │   └── src/            auth · accounts · sync · households · clients · duplicates
-│   │                       areas · lookups · imports · sda · stats · jobs · privacy · …
+│   │                       areas · lookups · imports · sda · stats · jobs · back-checks · visits · …
 │   ├── mobile/             Flutter field app (Android-first)
 │   │   └── lib/            screens · providers · services · data/local · l10n (en · si · ta)
 │   └── dashboard/          Next.js admin dashboard (static export)
@@ -390,12 +394,17 @@ node scripts/generate-security-keys.cjs
 
 ```bash
 pnpm --filter api exec prisma generate
-node scripts/apply_migrations.cjs      # RLS, triggers, indexes, hardening
-node scripts/check-migrations.mjs      # migration integrity check
-node scripts/seed_districts.cjs        # 25 official districts (si · ta · en)
+node scripts/check-migrations.mjs --from 17     # migration safety lint
+
+# Apply every SQL migration (01 → 34) in numeric order
+for f in apps/api/prisma/migrations/*.sql; do
+  psql "$DIRECT_URL" -v ON_ERROR_STOP=1 -f "$f" || break
+done
+
+node scripts/seed_districts.cjs                 # 25 official districts (si · ta · en)
 ```
 
-> The SQL files `04`–`26` in `apps/api/prisma/migrations/` are applied in numeric order with `psql -f` (each is idempotent). `scripts/local-test-db.sh` does exactly that for a throw-away database. Migration `19` builds its indexes `CONCURRENTLY`, so run it outside a transaction.
+> Export `DIRECT_URL` in your shell first. For an existing database, apply only the migrations it does not have yet. Do not wrap migration `19` in a transaction (it builds indexes `CONCURRENTLY`). For a throw-away local database, use `scripts/local-test-db.sh`.
 
 ### 4 · Run
 
@@ -430,11 +439,12 @@ Security is tracked item-by-item in [`docs/SECURITY_HARDENING.md`](docs/SECURITY
 | **Identity** | Argon2id · ID-or-email login with uniform failure semantics · progressive lockout · breached-password check (k-anonymity) · new-device alerts · session management |
 | **Tokens** | RS256/ES256 JWT with `kid` rotation and pinned algorithms · refresh-token rotation with **reuse detection** · HttpOnly cookie for web |
 | **MFA** | TOTP + recovery codes · staged `soft → hard` rollout |
-| **Authorisation** | Role × endpoint matrix · hierarchical scope service · **forced RLS on every table** · fail-closed area downloads |
+| **Authorisation** | Role × endpoint matrix · hierarchical scope service · **Row-Level Security** on every table, forced on sensitive ones · fail-closed area downloads |
 | **Data protection** | SQLCipher on device · envelope field encryption + blind index · recursive PII scrubbing for logs and Sentry |
 | **Integrity** | Immutable-column triggers · **hash-chained, append-only audit ledger** · per-request **user action log** with a super-admin viewer (reads of the audit trail are themselves logged) |
 | **Abuse resistance** | Global Postgres-backed rate limiter · `Idempotency-Key` on writes · app version gate |
 | **Supply chain** | Pinned action SHAs · Dependabot · gitleaks · dependency and static scanning |
+| **Location** | One fix per new record, used only to choose back-checks; coordinates are never returned by any endpoint or export ([policy](docs/privacy/gps-verification.md)) |
 | **Privacy** | Retention policy and data-subject-request procedures ([`docs/privacy`](docs/privacy)) |
 
 > [!WARNING]
@@ -530,6 +540,9 @@ Evidence for every task (commands, counts, benchmarks) lives in [`docs/PROGRESS.
 | 📈 | [Progress & evidence](docs/PROGRESS.md) | Per-task verification log |
 | 🛂 | [Role × endpoint matrix](docs/ROLE_ENDPOINT_MATRIX.md) | Generated authorisation audit |
 | 🔐 | [Security hardening](docs/SECURITY_HARDENING.md) | Controls, status and rollout order |
+| 📍 | [GPS verification](docs/privacy/gps-verification.md) | What location is used for, and its limits |
+| 🔎 | [Record risk ranking](docs/record-risk-ranking.md) | Back-check scoring, rounds and accuracy estimate |
+| 📝 | [Changelog](CHANGELOG.md) | Unreleased changes and migration notes |
 | 🎨 | [Design system](docs/design/DESIGN.md) | Tokens, typography, UX principles |
 | 🌐 | [Lookups](docs/lookups.md) | Trilingual reference values |
 | 🔌 | [API versioning](docs/api/versioning-and-deprecation.md) | Contract and deprecation policy |

@@ -52,13 +52,17 @@ if [ -f "apps/mobile/android/app/src/main/AndroidManifest.xml" ]; then
   DISALLOWED=$(grep "uses-permission" apps/mobile/android/app/src/main/AndroidManifest.xml | \
     grep -v "android.permission.INTERNET" | \
     grep -v "android.permission.ACCESS_NETWORK_STATE" | \
+    grep -v "android.permission.RECEIVE_BOOT_COMPLETED" | \
+    grep -v "android.permission.POST_NOTIFICATIONS" | \
+    grep -v "android.permission.ACCESS_COARSE_LOCATION" | \
+    grep -v "android.permission.ACCESS_FINE_LOCATION" | \
     grep -v "android.permission.REQUEST_INSTALL_PACKAGES" || true)
   if [ -n "$DISALLOWED" ]; then
     echo "ERROR: Disallowed Android permissions found:"
     echo "$DISALLOWED"
     exit 1
   fi
-  echo "Android permissions valid: Only INTERNET, ACCESS_NETWORK_STATE, and REQUEST_INSTALL_PACKAGES (Decision C22 OTA in-app updater)."
+  echo "Android permissions valid: network, OTA updater (C22), revisit reminders and one-shot GPS (D15) only."
 fi
 
 echo "Checking migrations are backward compatible (expand/contract)..."

@@ -46,6 +46,10 @@ Thumbs.db
 *.swo
 
 # Test Coverage & Temporary Artifacts
-coverage/
+# Root-anchored per project, so source folders named "coverage" are not ignored
+/coverage/
+/apps/api/coverage/
+/packages/*/coverage/
+/apps/mobile/coverage/
 .nyc_output/
 *.tmp

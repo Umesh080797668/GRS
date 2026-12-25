@@ -95,13 +95,16 @@ jobs:
               grep -v "android.permission.INTERNET" | \
               grep -v "android.permission.ACCESS_NETWORK_STATE" | \
               grep -v "android.permission.RECEIVE_BOOT_COMPLETED" | \
+              grep -v "android.permission.POST_NOTIFICATIONS" | \
+              grep -v "android.permission.ACCESS_COARSE_LOCATION" | \
+              grep -v "android.permission.ACCESS_FINE_LOCATION" | \
               grep -v "android.permission.REQUEST_INSTALL_PACKAGES" || true)
             if [ -n "$DISALLOWED" ]; then
               echo "FATAL: Unauthorized Android permissions found:"
               echo "$DISALLOWED"
               exit 1
             fi
-            echo "Android Manifest permissions verified: Only INTERNET, ACCESS_NETWORK_STATE, and BOOT permitted."
+            echo "Android Manifest permissions verified: network, updater, reminder and location permissions only."
           fi
 
       - name: Secret Scan Client Builds (Invariant 5)
