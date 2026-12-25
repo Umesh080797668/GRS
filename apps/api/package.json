@@ -42,7 +42,7 @@
     "@opentelemetry/sdk-node": "0.303.0",
     "@opentelemetry/sdk-trace": "3.2.0",
     "@opentelemetry/semantic-conventions": "1.45.0",
-    "@prisma/client": "^6.19.3",
+    "@prisma/client": "^7.10.1",
     "@sentry/node": "^11.27.0",
     "@vercel/functions": "^4.0.0",
     "class-transformer": "^0.5.1",
