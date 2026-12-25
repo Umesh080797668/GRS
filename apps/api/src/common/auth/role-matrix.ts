@@ -802,11 +802,11 @@ export const ROLE_ENDPOINT_POLICIES: EndpointPolicy[] = [
   },
   {
     method: 'POST',
-    path: '/back-checks/select',
+    path: '/back-checks/rounds',
     category: 'clients',
     allowedRoles: ['sda', 'cdc_secretary', 'super_admin'],
     scopeEnforcement: 'hierarchical',
-    description: 'Pick records to back-check',
+    description: 'Start a round: random sample plus high-risk records',
   },
   {
     method: 'PATCH',
@@ -831,6 +831,14 @@ export const ROLE_ENDPOINT_POLICIES: EndpointPolicy[] = [
     allowedRoles: ['sda', 'cdc_secretary', 'super_admin'],
     scopeEnforcement: 'hierarchical',
     description: 'Send a flagged record to back-check or close it',
+  },
+  {
+    method: 'GET',
+    path: '/back-checks/rounds',
+    category: 'clients',
+    allowedRoles: ['sda', 'cdc_secretary', 'super_admin'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Back-check rounds with the accuracy estimate',
   },
 
   // Sync Engine (M3)

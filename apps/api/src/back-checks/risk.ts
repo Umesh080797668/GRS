@@ -130,8 +130,7 @@ export function rankByRisk(
       const reasons: RiskReason[] = [];
       const duplicate = duplicates.get(r.clientId);
       if (duplicate) reasons.push(`duplicate_${duplicate}`);
-      for (const g of gps.get(r.clientId) ?? [])
-        if (g !== 'random') reasons.push(g);
+      reasons.push(...(gps.get(r.clientId) ?? []));
       if (copied.has(r.clientId)) reasons.push('copied_answers');
       if (rapid.has(r.clientId)) reasons.push('rapid_entry');
       if (phones.has(r.clientId)) reasons.push('shared_phone');

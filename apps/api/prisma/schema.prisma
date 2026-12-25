@@ -1009,3 +1009,30 @@ model BackCheck {
 
   @@map("back_checks")
 }
+
+model BackCheckRound {
+  id          String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  scopeKey    String               @map("scope_key") @db.VarChar(80)
+  periodStart DateTime             @map("period_start") @db.Timestamptz(6)
+  periodEnd   DateTime             @map("period_end") @db.Timestamptz(6)
+  population  Int
+  createdBy   String               @map("created_by") @db.Uuid
+  createdAt   DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  items       BackCheckRoundItem[]
+
+  @@unique([scopeKey, periodStart])
+  @@map("back_check_rounds")
+}
+
+/// No relation to Client on purpose: a deleted record stays part of its sample.
+model BackCheckRoundItem {
+  roundId  String         @map("round_id") @db.Uuid
+  clientId String         @map("client_id") @db.Uuid
+  arm      String         @db.VarChar(6)
+  outcome  String?        @db.VarChar(20)
+  round    BackCheckRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
+
+  @@id([roundId, clientId])
+  @@index([clientId])
+  @@map("back_check_round_items")
+}

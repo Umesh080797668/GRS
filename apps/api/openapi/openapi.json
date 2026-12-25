@@ -326,7 +326,7 @@
         "properties": {},
         "type": "object"
       },
-      "SelectBackChecksDto": {
+      "StartRoundDto": {
         "properties": {},
         "type": "object"
       },
@@ -2096,15 +2096,32 @@
         ]
       }
     },
-    "/v1/back-checks/select": {
+    "/v1/back-checks/rounds": {
+      "get": {
+        "operationId": "BackCheckController_rounds",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "back-checks"
+        ]
+      },
       "post": {
-        "operationId": "BackCheckController_select",
+        "operationId": "BackCheckController_startRound",
         "parameters": [],
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SelectBackChecksDto"
+                "$ref": "#/components/schemas/StartRoundDto"
               }
             }
           },

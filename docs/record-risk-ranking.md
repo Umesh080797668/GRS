@@ -19,3 +19,19 @@ Weights and thresholds are untested starting values (`apps/api/src/back-checks/r
 
 Limits: the newest 2000 records in scope from 14 days are compared and the top 100 shown. `rapid_entry` uses the
 phone's clock, and editing a record resets that time.
+
+## Back-check rounds (Decision D17)
+A round covers the records the server received since the area's previous round (the first covers 14 days).
+
+- **Random arm** (default 10): drawn uniformly from every record in the period, flagged or not. Only this arm
+  gives the accuracy estimate.
+- **Risk arm** (default 10): the highest-ranked records not already drawn. These are picked to find problems, so
+  their error rate says nothing about records in general.
+
+Estimate: `confirmed / (confirmed + needs_correction)` with a 95% Wilson interval. Rounds are pooled, weighted by
+their record counts (the pooled interval is an approximation). "Could not reach" is left out of the rate; the API also
+returns bounds that count unverified records all wrong or all right. A deleted sample record stays in its round.
+
+For the figure to stay honest: finish every random check, and check all records the same way.
+Limits: it covers records collected by someone other than the supervisor, in that supervisor's area. A checker can
+often tell which picks are random (they may show no reason). Ten records give a wide interval.

@@ -80,3 +80,83 @@ describe('review queue', () => {
     ).rejects.toThrow();
   });
 });
+
+describe('back-check rounds', () => {
+  it('counts a random-sample result even after the record is deleted', async () => {
+    const items = [
+      { clientId: 'a', arm: 'random', outcome: 'confirmed' },
+      { clientId: 'b', arm: 'random', outcome: 'needs_correction' },
+      { clientId: 'gone', arm: 'random', outcome: null },
+      { clientId: 'r', arm: 'risk', outcome: 'needs_correction' },
+    ];
+    const prisma = {
+      backCheckRound: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: '1', population: 100, items }]),
+      },
+      client: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    const service = new BackCheckService(prisma as never, new ScopeService());
+    const { rounds } = await service.rounds(user);
+    expect(rounds[0].random).toMatchObject({
+      sampled: 3,
+      confirmed: 1,
+      needsCorrection: 1,
+      removed: 1,
+      pending: 0,
+      accuracy: 0.5,
+    });
+    expect(rounds[0].risk.needsCorrection).toBe(1);
+  });
+});
+
+describe('starting a back-check round', () => {
+  it('draws from every record, flagged or reviewed, and adds high-risk ones apart', async () => {
+    const rows = [
+      row('a'),
+      row('b'),
+      row('c'),
+      row('d'),
+      row('e'),
+      row('f', { backCheck: { id: 'x' } }),
+    ];
+    const backCheck = {
+      updateMany: jest.fn(),
+      createMany: jest.fn(),
+      findMany: jest.fn().mockResolvedValue([]),
+    };
+    const create = jest.fn();
+    const count = jest.fn().mockResolvedValue(rows.length);
+    const prisma = {
+      client: {
+        count,
+        findMany: jest.fn().mockImplementation((args: { skip?: number }) => {
+          if (args.skip !== undefined)
+            return Promise.resolve([rows[args.skip]]);
+          return Promise.resolve(rows);
+        }),
+      },
+      clientLocation: { findMany: jest.fn().mockResolvedValue([]) },
+      duplicateCandidate: { findMany: jest.fn().mockResolvedValue([]) },
+      backCheckRound: { findFirst: jest.fn().mockResolvedValue(null) },
+      $transaction: (fn: (tx: unknown) => unknown) =>
+        fn({ backCheck, backCheckRound: { create } }),
+    };
+    const service = new BackCheckService(prisma as never, new ScopeService());
+
+    const out = await service.startRound(user, { random: 5, risk: 10 });
+
+    // Six records, five drawn at random; at most the one left over can be a risk pick.
+    expect(out.population).toBe(6);
+    expect(out.random).toBe(5);
+    expect(out.risk).toBeLessThanOrEqual(1);
+    const calls = create.mock.calls as [
+      { data: { items: { create: { clientId: string; arm: string }[] } } },
+    ][];
+    const items = calls[0][0].data.items.create;
+    expect(new Set(items.map((i) => i.clientId)).size).toBe(items.length);
+    expect(items.filter((i) => i.arm === 'random')).toHaveLength(5);
+    expect(JSON.stringify(count.mock.calls)).not.toContain('backCheck');
+  });
+});

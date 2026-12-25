@@ -6,17 +6,17 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ScopeService } from '../common/scope/scope.service';
-import { ScopeContext } from '../common/scope/scope.types';
+import { ScopeContext, UserRole } from '../common/scope/scope.types';
 import {
   CompleteBackCheckDto,
   ListBackChecksDto,
   QueueQueryDto,
   ReviewQueueDto,
-  SelectBackChecksDto,
+  StartRoundDto,
 } from './back-check.dto';
 import { classifyDuplicateScore } from '../duplicates/duplicate-scoring';
 import { POINTS, rankByRisk } from './risk';
-import { selectBackChecks } from './selection';
+import { drawOffsets, estimate, pool } from './rounds';
 
 /** Newest records considered per selection run. */
 const MAX_CANDIDATES = 2000;
@@ -30,12 +30,15 @@ const CLIENT_SUMMARY = {
   },
 } as const;
 
+const DAY = 86_400_000;
+const daysAgo = (days = 14) => new Date(Date.now() - days * DAY);
+
 @Injectable()
 export class BackCheckService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly scopeService: ScopeService,
-  ) {}
+  ) { }
 
   /** Records in the caller's area that someone else collected. */
   private scope(user: ScopeContext) {
@@ -45,40 +48,144 @@ export class BackCheckService {
     );
   }
 
-  async select(user: ScopeContext, dto: SelectBackChecksDto) {
-    const since = new Date(Date.now() - (dto.days ?? 14) * 86_400_000);
-    const rows = await this.prisma.client.findMany({
-      where: {
-        AND: [
-          this.scope(user),
-          { collectedAt: { gte: since } },
-          { backCheck: { is: null } },
-        ],
-      },
-      select: { id: true, householdId: true, collectedBy: true },
-      orderBy: { collectedAt: 'desc' },
-      take: MAX_CANDIDATES,
+  /** Rounds cover consecutive periods per area, so every record gets exactly one chance. */
+  private scopeKey(user: ScopeContext) {
+    const area = user.gnId ?? user.teamId ?? user.dsId ?? '';
+    const national = user.role === UserRole.super_admin;
+    return `${user.role}:${national ? 'all' : area}`;
+  }
+
+  async startRound(user: ScopeContext, dto: StartRoundDto) {
+    const scopeKey = this.scopeKey(user);
+    const last = await this.prisma.backCheckRound.findFirst({
+      where: { scopeKey },
+      orderBy: { periodEnd: 'desc' },
     });
-    if (!rows.length) return { selected: 0 };
-    const fixes = await this.prisma.clientLocation.findMany({
-      where: {
-        householdId: { in: [...new Set(rows.map((r) => r.householdId))] },
-      },
-    });
-    const picks = selectBackChecks(
-      rows.map((r) => ({
-        clientId: r.id,
-        householdId: r.householdId,
-        collector: r.collectedBy,
-      })),
-      fixes,
-      dto.count ?? 10,
+    const end = new Date();
+    const start = last?.periodEnd ?? new Date(end.getTime() - 14 * DAY);
+    // Every record received in the period, flagged and already reviewed ones included.
+    const where = {
+      AND: [this.scope(user), { collectedAt: { gte: start, lt: end } }],
+    };
+    const population = await this.prisma.client.count({ where });
+    if (!population)
+      throw new ConflictException({ code: 'BACK_CHECK_NO_NEW_RECORDS' });
+
+    // Uniform draw by position, independent of any flag.
+    const randomIds: string[] = [];
+    for (const skip of drawOffsets(population, dto.random ?? 10)) {
+      const [row] = await this.prisma.client.findMany({
+        where,
+        orderBy: { id: 'asc' },
+        skip,
+        take: 1,
+        select: { id: true },
+      });
+      if (row) randomIds.push(row.id);
+    }
+
+    const compareFrom = new Date(
+      Math.min(start.getTime(), end.getTime() - 14 * DAY),
     );
-    const created = await this.prisma.backCheck.createMany({
-      data: picks.map((p) => ({ ...p, selectedBy: user.userId })),
-      skipDuplicates: true,
+    const { items } = await this.ranked(user, compareFrom);
+    const inPeriod = await this.prisma.client.findMany({
+      where: { AND: [where, { id: { in: items.map((i) => i.clientId) } }] },
+      select: { id: true },
     });
-    return { selected: created.count };
+    const eligible = new Set(inPeriod.map((r) => r.id));
+    const drawn = new Set(randomIds);
+    const risky = items
+      .filter((i) => eligible.has(i.clientId) && !drawn.has(i.clientId))
+      .slice(0, dto.risk ?? 10);
+
+    await this.prisma.$transaction(async (tx) => {
+      // A desk review is not a household visit, so it cannot stand in for one in the sample.
+      await tx.backCheck.updateMany({
+        where: { clientId: { in: randomIds }, outcome: 'no_action' },
+        data: { outcome: null, checkedBy: null, checkedAt: null },
+      });
+      await tx.backCheck.createMany({
+        data: [
+          ...randomIds.map((clientId) => ({
+            clientId,
+            reasons: ['random'],
+            selectedBy: user.userId,
+          })),
+          ...risky.map((r) => ({
+            clientId: r.clientId,
+            reasons: r.reasons,
+            selectedBy: user.userId,
+          })),
+        ],
+        skipDuplicates: true,
+      });
+      // A sampled record may already have been visited; keep that result.
+      const visited = await tx.backCheck.findMany({
+        where: { clientId: { in: randomIds }, outcome: { not: null } },
+        select: { clientId: true, outcome: true },
+      });
+      const known = new Map(visited.map((v) => [v.clientId, v.outcome]));
+      await tx.backCheckRound.create({
+        data: {
+          scopeKey,
+          periodStart: start,
+          periodEnd: end,
+          population,
+          createdBy: user.userId,
+          items: {
+            create: [
+              ...randomIds.map((clientId) => ({
+                clientId,
+                arm: 'random',
+                outcome: known.get(clientId) ?? null,
+              })),
+              ...risky.map((r) => ({ clientId: r.clientId, arm: 'risk' })),
+            ],
+          },
+        },
+      });
+    });
+    return { population, random: randomIds.length, risk: risky.length };
+  }
+
+  /** Accuracy comes from the random arm only. The risk arm is reported as a count of problems found. */
+  async rounds(user: ScopeContext) {
+    const rows = await this.prisma.backCheckRound.findMany({
+      where: { scopeKey: this.scopeKey(user) },
+      include: { items: true },
+      orderBy: { periodEnd: 'desc' },
+      take: 26,
+    });
+    const open = rows.flatMap((r) =>
+      r.items.filter((i) => i.outcome === null).map((i) => i.clientId),
+    );
+    const existing = await this.prisma.client.findMany({
+      where: { id: { in: open }, deletedAt: null },
+      select: { id: true },
+    });
+    const alive = new Set(existing.map((c) => c.id));
+    const rounds = rows.map((r) => {
+      const random = r.items.filter((i) => i.arm === 'random');
+      const risk = r.items.filter((i) => i.arm === 'risk');
+      return {
+        id: r.id,
+        periodStart: r.periodStart,
+        periodEnd: r.periodEnd,
+        population: r.population,
+        random: estimate(
+          random.map((i) => i.outcome),
+          random.filter((i) => i.outcome === null && !alive.has(i.clientId))
+            .length,
+        ),
+        risk: {
+          sampled: risk.length,
+          checked: risk.filter((i) => i.outcome !== null).length,
+          needsCorrection: risk.filter((i) => i.outcome === 'needs_correction')
+            .length,
+        },
+      };
+    });
+    return { rounds, overall: pool(rounds) };
   }
 
   /** No collector and no coordinates are returned: this is a list of records, not of agents. */
@@ -109,7 +216,7 @@ export class BackCheckService {
     if (!user.userId) throw new ForbiddenException({ code: 'FORBIDDEN_SCOPE' });
     const found = await this.prisma.backCheck.findFirst({
       where: { id, client: this.scope(user) },
-      select: { id: true },
+      select: { id: true, clientId: true },
     });
     if (!found) throw new NotFoundException({ code: 'BACK_CHECK_NOT_FOUND' });
     const { count } = await this.prisma.backCheck.updateMany({
@@ -123,12 +230,15 @@ export class BackCheckService {
     });
     if (!count)
       throw new ConflictException({ code: 'BACK_CHECK_ALREADY_DONE' });
+    await this.prisma.backCheckRoundItem.updateMany({
+      where: { clientId: found.clientId, outcome: null },
+      data: { outcome: dto.outcome },
+    });
     return { ok: true };
   }
 
   /** Unreviewed records in scope with at least one flag, highest score first. */
-  private async ranked(user: ScopeContext, days = 14) {
-    const since = new Date(Date.now() - days * 86_400_000);
+  private async ranked(user: ScopeContext, since: Date) {
     // Reviewed and own records stay in this read so that patterns are compared against them too.
     const rows = await this.prisma.client.findMany({
       where: {
@@ -189,7 +299,7 @@ export class BackCheckService {
   }
 
   async queue(user: ScopeContext, query: QueueQueryDto) {
-    const { items, truncated } = await this.ranked(user, query.days);
+    const { items, truncated } = await this.ranked(user, daysAgo(query.days));
     const top = items.slice(0, 100);
     const clients = await this.prisma.client.findMany({
       where: { id: { in: top.map((i) => i.clientId) } },
@@ -210,16 +320,16 @@ export class BackCheckService {
 
   /** The stored reasons are recomputed here; the browser cannot supply them. */
   async review(user: ScopeContext, clientId: string, dto: ReviewQueueDto) {
-    const { items } = await this.ranked(user, dto.days);
+    const { items } = await this.ranked(user, daysAgo(dto.days));
     const item = items.find((i) => i.clientId === clientId);
     if (!item) throw new NotFoundException({ code: 'NOT_IN_REVIEW_QUEUE' });
     const closed =
       dto.action === 'no_action'
         ? {
-            outcome: 'no_action',
-            checkedBy: user.userId,
-            checkedAt: new Date(),
-          }
+          outcome: 'no_action',
+          checkedBy: user.userId,
+          checkedAt: new Date(),
+        }
         : {};
     const { count } = await this.prisma.backCheck.createMany({
       data: [

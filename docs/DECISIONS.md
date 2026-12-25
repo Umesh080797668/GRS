@@ -22,6 +22,7 @@ This document records settled decisions (D1–D14) and conflict resolution defau
 | **D14** | Settled | App named Global Research & Survey App (GRS). Campaign logic encapsulated in `dd_campaign` feature module. |
 | **D15** | Settled (Owner Confirmed) | GPS verification replaces the "No GPS" part of D8. It is used **only to choose which records to back-check**, never to judge or penalise agents. See `docs/privacy/gps-verification.md`. |
 | **D16** | Settled (Owner Confirmed) | Records are ranked by rule-based risk so supervisors review the most suspicious first, with every reason shown. Agents are not scored. See `docs/record-risk-ranking.md`. |
+| **D17** | Settled (Owner Confirmed) | Back-check rounds combine a uniform random sample (accuracy estimate) with high-risk records (finding problems). See `docs/record-risk-ranking.md`. |
 
 ## 2. Conflicts & Defaults Log
 

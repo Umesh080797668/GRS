@@ -1,5 +1,5 @@
 import { parseGpsFix } from './gps-fix';
-import { Candidate, Fix, findReasons, selectBackChecks } from './selection';
+import { Candidate, Fix, findReasons } from './selection';
 
 const cand = (id: string, house = id, collector = 'a'): Candidate => ({
   clientId: id,
@@ -16,10 +16,6 @@ const fix = (id: string, over: Partial<Fix> = {}): Fix => ({
   isMock: false,
   ...over,
 });
-const seeded = () => {
-  let s = 1;
-  return () => (s = (s * 16807) % 2147483647) / 2147483647;
-};
 
 describe('GPS back-check selection', () => {
   it('does not flag records that have no location row (web entry, old app)', () => {
@@ -66,25 +62,6 @@ describe('GPS back-check selection', () => {
         four.map((i) => fix(i)),
       ).size,
     ).toBe(0);
-  });
-
-  it('keeps a random share and spreads flagged picks across collectors', () => {
-    const many = Array.from({ length: 40 }, (_, i) =>
-      cand(`a${i}`, `a${i}`, 'a'),
-    );
-    const few = [cand('b1', 'b1', 'b'), cand('b2', 'b2', 'b')];
-    const all = [...many, ...few];
-    const denied = all.map((c) => fix(c.clientId, { status: 'denied' }));
-    const picks = selectBackChecks(all, denied, 10, seeded());
-    expect(picks).toHaveLength(10);
-    expect(new Set(picks.map((p) => p.clientId)).size).toBe(10);
-    expect(picks.filter((p) => p.reasons.includes('random'))).toHaveLength(3);
-    expect(picks.filter((p) => p.clientId.startsWith('b')).length).toBe(2);
-  });
-
-  it('fills with random records when nothing is flagged', () => {
-    const picks = selectBackChecks([cand('1'), cand('2')], [], 5);
-    expect(picks.map((p) => p.reasons)).toEqual([['random'], ['random']]);
   });
 
   it('drops invalid GPS input without failing', () => {

@@ -15,20 +15,20 @@ export const OUTCOMES = [
   'not_reached',
 ] as const;
 
-export class SelectBackChecksDto {
+export class StartRoundDto {
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @Min(1)
+  @Min(5)
   @Max(50)
-  count?: number;
+  random?: number;
 
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @Min(1)
-  @Max(90)
-  days?: number;
+  @Min(0)
+  @Max(50)
+  risk?: number;
 }
 
 export class ListBackChecksDto {

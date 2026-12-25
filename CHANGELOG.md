@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Back-check rounds** with an accuracy estimate from a uniform random sample. Apply migration
+  `30_back_check_rounds.sql`. Replaces `POST /v1/back-checks/select`.
 - **Record risk ranking.** A "By risk" list on the Back-checks page with the reason and points for every flag.
   Apply migration `29_back_check_no_action.sql`.
 - **GPS verification for back-checks.** Migration `28_gps_back_checks.sql`, `/v1/back-checks` endpoints, a dashboard

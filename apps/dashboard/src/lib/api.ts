@@ -219,6 +219,30 @@ type RefreshOutcome = 'ok' | 'invalid' | 'unavailable';
 
 export type BackCheckOutcome = 'confirmed' | 'needs_correction' | 'not_reached' | 'no_action';
 
+interface SampleEstimate {
+  sampled: number;
+  confirmed: number;
+  needsCorrection: number;
+  notReached: number;
+  removed: number;
+  pending: number;
+  accuracy: number | null;
+  interval: [number, number] | null;
+  bounds: [number, number] | null;
+}
+
+export interface BackCheckReport {
+  rounds: {
+    id: string;
+    periodStart: string;
+    periodEnd: string;
+    population: number;
+    random: SampleEstimate;
+    risk: { sampled: number; checked: number; needsCorrection: number };
+  }[];
+  overall: { accuracy: number; interval: [number, number]; rounds: number; population: number; pending: number } | null;
+}
+
 export interface ReviewQueueItem {
   id: string;
   score: number;
@@ -1354,11 +1378,12 @@ export class ApiClient {
     return this.request(`/v1/back-checks?status=${status}`);
   }
 
-  async selectBackChecks(count: number, days: number): Promise<{ selected: number }> {
-    return this.request('/v1/back-checks/select', {
-      method: 'POST',
-      body: JSON.stringify({ count, days }),
-    });
+  async startBackCheckRound(): Promise<{ population: number; random: number; risk: number }> {
+    return this.request('/v1/back-checks/rounds', { method: 'POST', body: JSON.stringify({}) });
+  }
+
+  async getBackCheckRounds(): Promise<BackCheckReport> {
+    return this.request('/v1/back-checks/rounds');
   }
 
   async completeBackCheck(id: string, outcome: BackCheckOutcome, note?: string): Promise<void> {

@@ -24,7 +24,7 @@ import {
   ListBackChecksDto,
   QueueQueryDto,
   ReviewQueueDto,
-  SelectBackChecksDto,
+  StartRoundDto,
 } from './back-check.dto';
 
 @ApiTags('back-checks')
@@ -33,7 +33,7 @@ import {
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(UserRole.cdc_secretary, UserRole.sda, UserRole.super_admin)
 export class BackCheckController {
-  constructor(private readonly service: BackCheckService) {}
+  constructor(private readonly service: BackCheckService) { }
 
   @UseInterceptors(AccessLogInterceptor)
   @Get()
@@ -56,9 +56,14 @@ export class BackCheckController {
     return this.service.review(user, clientId, dto);
   }
 
-  @Post('select')
-  select(@CurrentUser() user: ScopeContext, @Body() dto: SelectBackChecksDto) {
-    return this.service.select(user, dto);
+  @Get('rounds')
+  rounds(@CurrentUser() user: ScopeContext) {
+    return this.service.rounds(user);
+  }
+
+  @Post('rounds')
+  startRound(@CurrentUser() user: ScopeContext, @Body() dto: StartRoundDto) {
+    return this.service.startRound(user, dto);
   }
 
   @Patch(':id')

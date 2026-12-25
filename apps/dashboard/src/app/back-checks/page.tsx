@@ -4,9 +4,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { Shell } from '../../components/Shell';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { api, type BackCheckItem, type BackCheckOutcome, type ReviewQueueItem } from '../../lib/api';
+import { api, type BackCheckItem, type BackCheckOutcome, type ReviewQueueItem, type BackCheckReport } from '../../lib/api';
 
 const OUTCOMES: BackCheckOutcome[] = ['confirmed', 'needs_correction', 'not_reached'];
+
+const percent = (x: number) => `${Math.round(x * 100)}%`;
+const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { timeZone: 'Asia/Colombo' });
 
 export default function BackChecksPage() {
   const { user } = useAuth();
@@ -19,10 +22,12 @@ export default function BackChecksPage() {
     total: 0,
     truncated: false,
   });
+  const [report, setReport] = useState<BackCheckReport>({ rounds: [], overall: null });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
   const load = useCallback(async () => {
+    setReport(await api.getBackCheckRounds());
     if (status === 'risk') setQueue(await api.getReviewQueue());
     else setItems((await api.getBackChecks(status)).items);
   }, [status]);
@@ -57,8 +62,8 @@ export default function BackChecksPage() {
           disabled={busy}
           onClick={() =>
             run(async () => {
-              const { selected } = await api.selectBackChecks(10, 14);
-              return `${t('back_checks.selected')}: ${selected}`;
+              const r = await api.startBackCheckRound();
+              return `${t('back_checks.selected')}: ${r.random + r.risk}`;
             })
           }
         >
@@ -78,6 +83,57 @@ export default function BackChecksPage() {
       </div>
 
       <p role="status">{message}</p>
+
+      {report.rounds.length > 0 && (
+        <section className="card" style={{ marginBottom: 16, padding: 16 }}>
+          <strong>{t('back_checks.accuracy')}</strong>
+          {report.overall ? (
+            <p>
+              {percent(report.overall.accuracy)} ({percent(report.overall.interval[0])}–
+              {percent(report.overall.interval[1])})
+              {report.overall.pending > 0 ? ` · ${t('back_checks.provisional')}` : ''}
+            </p>
+          ) : (
+            <p>{t('back_checks.no_estimate')}</p>
+          )}
+          <p>{t('back_checks.accuracy_help')}</p>
+          <div className="table-container" style={{ overflowX: 'auto' }}>
+            <table>
+              <thead>
+                <tr>
+                  {['period', 'records', 'estimate', 'range', 'random_checks', 'not_reached', 'removed', 'risk_found'].map(
+                    (key) => (
+                      <th key={key}>{t(`back_checks.${key}`)}</th>
+                    ),
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {report.rounds.map((r) => (
+                  <tr key={r.id}>
+                    <td>
+                      {day(r.periodStart)} – {day(r.periodEnd)}
+                    </td>
+                    <td>{r.population}</td>
+                    <td>{r.random.accuracy === null ? '—' : percent(r.random.accuracy)}</td>
+                    <td>
+                      {r.random.interval ? `${percent(r.random.interval[0])}–${percent(r.random.interval[1])}` : '—'}
+                    </td>
+                    <td>
+                      {r.random.sampled - r.random.pending}/{r.random.sampled}
+                    </td>
+                    <td>{r.random.notReached}</td>
+                    <td>{r.random.removed}</td>
+                    <td>
+                      {r.risk.needsCorrection}/{r.risk.checked}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
       {status === 'risk' && (
         <>
           <p>
@@ -142,7 +198,7 @@ export default function BackChecksPage() {
               {client.phoneRaw ? ` · ${client.phoneRaw}` : ''}
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, margin: '8px 0' }}>
-              {item.reasons.map((r) => (
+              {item.reasons.filter((r) => r !== 'random').map((r) => (
                 <span key={r} className="badge badge-neutral">
                   {t(`back_checks.${r}`)}
                 </span>

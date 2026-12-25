@@ -1,10 +1,5 @@
-/**
- * Chooses which records a supervisor should back-check (Decision D15). Pure.
- * A reason says why a record was picked, not that anything is wrong. There is deliberately no score
- * and no per-agent result. `collector` is used only to find shared spots and to spread the picks.
- */
+/** Location checks on records. Pure. A reason says why to look, not that anything is wrong. */
 export type Reason =
-  | 'random'
   | 'no_location'
   | 'low_accuracy'
   | 'mock_location'
@@ -25,17 +20,11 @@ export interface Candidate {
   householdId: string;
   collector: string;
 }
-export interface Pick {
-  clientId: string;
-  reasons: Reason[];
-}
-
 export const LIMITS = {
   poorAccuracyM: 100,
   farM: 200,
   spotM: 30,
   spotHouseholds: 5,
-  randomShare: 0.3,
 };
 
 type Point = Fix & { latitude: number; longitude: number };
@@ -56,8 +45,8 @@ export function distanceM(
   const h =
     Math.sin(((bLat - aLat) * rad) / 2) ** 2 +
     Math.cos(aLat * rad) *
-      Math.cos(bLat * rad) *
-      Math.sin(((bLng - aLng) * rad) / 2) ** 2;
+    Math.cos(bLat * rad) *
+    Math.sin(((bLng - aLng) * rad) / 2) ** 2;
   return 2 * 6_371_000 * Math.asin(Math.sqrt(h));
 }
 
@@ -111,56 +100,4 @@ export function findReasons(
     if (reasons.length) out.set(c.clientId, reasons);
   }
   return out;
-}
-
-function shuffle<T>(items: T[], random: () => number): T[] {
-  const a = [...items];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
-export function selectBackChecks(
-  candidates: Candidate[],
-  fixes: Fix[],
-  count: number,
-  random: () => number = Math.random,
-): Pick[] {
-  const reasons = findReasons(candidates, fixes);
-  const total = Math.min(count, candidates.length);
-  const picks = new Map<string, Reason[]>();
-
-  // 1. A random control sample drawn from everyone, so being picked implies nothing.
-  for (const c of shuffle(candidates, random).slice(
-    0,
-    Math.ceil(total * LIMITS.randomShare),
-  )) {
-    picks.set(c.clientId, ['random', ...(reasons.get(c.clientId) ?? [])]);
-  }
-  // 2. Flagged records, taken one collector at a time so no single person fills the list.
-  const queues = new Map<string, Candidate[]>();
-  for (const c of shuffle(candidates, random)) {
-    if (reasons.has(c.clientId) && !picks.has(c.clientId)) {
-      queues.set(c.collector, [...(queues.get(c.collector) ?? []), c]);
-    }
-  }
-  while (picks.size < total && queues.size) {
-    for (const [collector, queue] of queues) {
-      if (picks.size >= total) break;
-      const c = queue.pop()!;
-      picks.set(c.clientId, reasons.get(c.clientId)!);
-      if (!queue.length) queues.delete(collector);
-    }
-  }
-  // 3. Fill any remaining places at random.
-  for (const c of shuffle(candidates, random)) {
-    if (picks.size >= total) break;
-    if (!picks.has(c.clientId)) picks.set(c.clientId, ['random']);
-  }
-  return shuffle([...picks], random).map(([clientId, r]) => ({
-    clientId,
-    reasons: r,
-  }));
 }
