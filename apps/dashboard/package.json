@@ -16,7 +16,7 @@
     "@fontsource/noto-sans-tamil": "^5.3.1",
     "@sarap422/font-d-din": "1.0.6",
     "lucide-react": "^1.90.0",
-    "next": "16.5.1",
+    "next": "16.5.2",
     "qrcode": "1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -28,7 +28,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
-    "eslint-config-next": "16.5.1",
+    "eslint-config-next": "16.5.2",
     "typescript": "^5",
     "wrangler": "^4.173.1"
   },

@@ -17,14 +17,16 @@ if (process.env.OTEL_EXPORTER_OTLP_ENDPOINT && process.env.NODE_ENV !== 'test') 
     const { OTLPTraceExporter } = require('@opentelemetry/exporter-trace-otlp-http');
     const { HttpInstrumentation } = require('@opentelemetry/instrumentation-http');
     const { ExpressInstrumentation } = require('@opentelemetry/instrumentation-express');
-    const { Resource } = require('@opentelemetry/resources');
+    const { resourceFromAttributes } = require('@opentelemetry/resources');
     const { ATTR_SERVICE_NAME } = require('@opentelemetry/semantic-conventions');
-    const { TraceIdRatioBasedSampler } = require('@opentelemetry/sdk-trace-base');
+    const { TraceIdRatioBasedSampler } = require('@opentelemetry/sdk-trace');
     /* eslint-enable @typescript-eslint/no-require-imports */
 
     const ratio = Number(process.env.OTEL_TRACES_SAMPLER_ARG ?? 0.1);
     const sdk = new NodeSDK({
-      resource: new Resource({ [ATTR_SERVICE_NAME]: process.env.OTEL_SERVICE_NAME || 'grs-api' }),
+      resource: resourceFromAttributes({
+        [ATTR_SERVICE_NAME]: process.env.OTEL_SERVICE_NAME || 'grs-api',
+      }),
       traceExporter: new OTLPTraceExporter({ url: process.env.OTEL_EXPORTER_OTLP_ENDPOINT }),
       sampler: new TraceIdRatioBasedSampler(Number.isFinite(ratio) ? ratio : 0.1),
       instrumentations: [

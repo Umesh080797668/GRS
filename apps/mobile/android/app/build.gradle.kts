@@ -123,3 +123,9 @@ flutter {
     source = "../.."
 }
 
+
+// Reproducible builds: resolved versions are recorded in app/gradle.lockfile.
+// Regenerate after dependency or Flutter SDK changes: bash scripts/lock-gradle.sh
+dependencyLocking {
+    lockAllConfigurations()
+}
