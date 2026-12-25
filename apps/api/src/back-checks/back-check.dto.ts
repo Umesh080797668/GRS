@@ -7,6 +7,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
 } from 'class-validator';
 
 export const OUTCOMES = [
@@ -14,6 +15,20 @@ export const OUTCOMES = [
   'needs_correction',
   'not_reached',
 ] as const;
+
+/** Why a record needs correction. A fixed list, so that reasons can be counted. */
+export const RETURN_REASONS = [
+  'wrong_name',
+  'wrong_age',
+  'wrong_phone',
+  'wrong_education',
+  'wrong_job',
+  'wrong_benefits',
+  'duplicate_record',
+  'wrong_household',
+  'other',
+] as const;
+export type ReturnReason = (typeof RETURN_REASONS)[number];
 
 export class StartRoundDto {
   @IsOptional()
@@ -41,6 +56,11 @@ export class CompleteBackCheckDto {
   @IsIn(OUTCOMES)
   outcome!: (typeof OUTCOMES)[number];
 
+  /** Required when the outcome is needs_correction, ignored otherwise. */
+  @ValidateIf((dto: CompleteBackCheckDto) => dto.outcome === 'needs_correction')
+  @IsIn(RETURN_REASONS)
+  returnReason?: ReturnReason;
+
   @IsOptional()
   @IsString()
   @MaxLength(500)
@@ -53,6 +73,15 @@ export class QueueQueryDto {
   @IsInt()
   @Min(1)
   @Max(90)
+  days?: number;
+}
+
+export class ReturnReasonsQueryDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(7)
+  @Max(365)
   days?: number;
 }
 

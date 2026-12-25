@@ -231,6 +231,26 @@ interface SampleEstimate {
   bounds: [number, number] | null;
 }
 
+export const RETURN_REASONS = [
+  'wrong_name',
+  'wrong_age',
+  'wrong_phone',
+  'wrong_education',
+  'wrong_job',
+  'wrong_benefits',
+  'duplicate_record',
+  'wrong_household',
+  'other',
+] as const;
+export type ReturnReason = (typeof RETURN_REASONS)[number];
+
+export interface ReturnReasonReport {
+  days: number;
+  total: number;
+  unrecorded: number;
+  reasons: { reason: ReturnReason; count: number; share: number; previous: number; fix: 'validation' | 'training' }[];
+}
+
 export interface BackCheckReport {
   rounds: {
     id: string;
@@ -254,6 +274,7 @@ export interface BackCheckItem {
   id: string;
   reasons: string[];
   outcome: BackCheckOutcome | null;
+  returnReason: ReturnReason | null;
   note: string | null;
   client: {
     name: string;
@@ -1386,10 +1407,19 @@ export class ApiClient {
     return this.request('/v1/back-checks/rounds');
   }
 
-  async completeBackCheck(id: string, outcome: BackCheckOutcome, note?: string): Promise<void> {
+  async getReturnReasons(days = 90): Promise<ReturnReasonReport> {
+    return this.request(`/v1/back-checks/return-reasons?days=${days}`);
+  }
+
+  async completeBackCheck(
+    id: string,
+    outcome: BackCheckOutcome,
+    note?: string,
+    returnReason?: ReturnReason,
+  ): Promise<void> {
     await this.request(`/v1/back-checks/${encodeURIComponent(id)}`, {
       method: 'PATCH',
-      body: JSON.stringify({ outcome, note }),
+      body: JSON.stringify({ outcome, note, returnReason }),
     });
   }
 

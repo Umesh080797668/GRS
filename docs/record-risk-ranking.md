@@ -21,7 +21,8 @@ Limits: the newest 2000 records in scope from 14 days are compared and the top 1
 phone's clock, and editing a record resets that time.
 
 ## Back-check rounds (Decision D17)
-A round covers the records the server received since the area's previous round (the first covers 14 days).
+A round covers the records the server received since the area's previous round (the first covers 14 days,
+or all earlier records if those 14 days are empty).
 
 - **Random arm** (default 10): drawn uniformly from every record in the period, flagged or not. Only this arm
   gives the accuracy estimate.

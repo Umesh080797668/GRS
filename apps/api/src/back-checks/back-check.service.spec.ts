@@ -160,3 +160,26 @@ describe('starting a back-check round', () => {
     expect(JSON.stringify(count.mock.calls)).not.toContain('backCheck');
   });
 });
+
+describe('a first round with no recent records', () => {
+  const run = async (last: object | null) => {
+    const count = jest.fn().mockResolvedValue(0);
+    const findFirst = jest
+      .fn()
+      .mockResolvedValue({ receivedAt: new Date('2026-01-01') });
+    const prisma = {
+      client: { count, findFirst },
+      backCheckRound: { findFirst: jest.fn().mockResolvedValue(last) },
+    };
+    const service = new BackCheckService(prisma as never, new ScopeService());
+    await expect(service.startRound(user, {})).rejects.toMatchObject({
+      response: { code: 'BACK_CHECK_NO_NEW_RECORDS' },
+    });
+    return count.mock.calls.length;
+  };
+
+  it('looks further back, but a later round does not', async () => {
+    expect(await run(null)).toBe(2);
+    expect(await run({ periodEnd: new Date() })).toBe(1);
+  });
+});

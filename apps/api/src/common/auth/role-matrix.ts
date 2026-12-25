@@ -841,6 +841,15 @@ export const ROLE_ENDPOINT_POLICIES: EndpointPolicy[] = [
     description: 'Back-check rounds with the accuracy estimate',
   },
 
+  {
+    method: 'GET',
+    path: '/back-checks/return-reasons',
+    category: 'clients',
+    allowedRoles: ['sda', 'cdc_secretary', 'super_admin'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Most common reasons for returning records (totals only)',
+  },
+
   // Sync Engine (M3)
   {
     method: 'GET',

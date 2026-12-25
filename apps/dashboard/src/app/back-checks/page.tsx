@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Shell } from '../../components/Shell';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { api, type BackCheckItem, type BackCheckOutcome, type ReviewQueueItem, type BackCheckReport } from '../../lib/api';
+import { api, ApiError, type BackCheckItem, type BackCheckOutcome, type ReviewQueueItem, type BackCheckReport, RETURN_REASONS, type ReturnReason, type ReturnReasonReport } from '../../lib/api';
 
 const OUTCOMES: BackCheckOutcome[] = ['confirmed', 'needs_correction', 'not_reached'];
 
@@ -16,18 +16,20 @@ export default function BackChecksPage() {
   const { t } = useLanguage();
   const [status, setStatus] = useState<'risk' | 'open' | 'done'>('risk');
   const [items, setItems] = useState<BackCheckItem[]>([]);
-  const [drafts, setDrafts] = useState<Record<string, { outcome?: BackCheckOutcome; note?: string }>>({});
+  const [drafts, setDrafts] = useState<Record<string, { outcome?: BackCheckOutcome; returnReason?: ReturnReason; note?: string }>>({});
   const [queue, setQueue] = useState<{ items: ReviewQueueItem[]; total: number; truncated: boolean }>({
     items: [],
     total: 0,
     truncated: false,
   });
   const [report, setReport] = useState<BackCheckReport>({ rounds: [], overall: null });
+  const [returns, setReturns] = useState<ReturnReasonReport | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
   const load = useCallback(async () => {
     setReport(await api.getBackCheckRounds());
+    setReturns(await api.getReturnReasons());
     if (status === 'risk') setQueue(await api.getReviewQueue());
     else setItems((await api.getBackChecks(status)).items);
   }, [status]);
@@ -43,8 +45,17 @@ export default function BackChecksPage() {
     try {
       setMessage(await action());
       await load();
-    } catch {
-      setMessage(t('back_checks.error'));
+    } catch (error) {
+      const code = error instanceof ApiError ? error.code : undefined;
+      setMessage(
+        t(
+          code === 'BACK_CHECK_NO_NEW_RECORDS'
+            ? 'back_checks.no_new_records'
+            : code === 'BACK_CHECK_ALREADY_DONE'
+              ? 'back_checks.already_done'
+              : 'back_checks.error',
+        ),
+      );
     } finally {
       setBusy(false);
     }
@@ -134,6 +145,44 @@ export default function BackChecksPage() {
           </div>
         </section>
       )}
+      {returns && (returns.total > 0 || returns.unrecorded > 0) && (
+        <section className="card" style={{ marginBottom: 16, padding: 16 }}>
+          <strong>{t('back_checks.return_title')}</strong>
+          <p>{t('back_checks.return_help')}</p>
+          {returns.unrecorded > 0 && (
+            <p>
+              {t('back_checks.return_unrecorded')}: {returns.unrecorded}
+            </p>
+          )}
+          {returns.total > 0 && (
+            <div className="table-container" style={{ overflowX: 'auto' }}>
+              <table>
+                <thead>
+                  <tr>
+                    {['return_reason', 'return_count', 'return_share', 'return_previous', 'return_fix'].map((key) => (
+                      <th key={key}>{t(`back_checks.${key}`)}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {returns.reasons.map((r) => (
+                    <tr key={r.reason}>
+                      <td>{t(`back_checks.${r.reason}`)}</td>
+                      <td>{r.count}</td>
+                      <td>{percent(r.share)}</td>
+                      <td>{r.previous}</td>
+                      <td>
+                        <strong>{t(`back_checks.fix_${r.fix}`)}</strong>: {t(`back_checks.action_${r.reason}`)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
+
       {status === 'risk' && (
         <>
           <p>
@@ -207,6 +256,7 @@ export default function BackChecksPage() {
             {item.outcome ? (
               <div>
                 {t(`back_checks.${item.outcome}`)}
+                {item.returnReason ? ` (${t(`back_checks.${item.returnReason}`)})` : ''}
                 {item.note ? `: ${item.note}` : ''}
               </div>
             ) : (
@@ -222,6 +272,21 @@ export default function BackChecksPage() {
                     {t(`back_checks.${o}`)}
                   </label>
                 ))}
+                {draft.outcome === 'needs_correction' && (
+                  <select
+                    className="input-field"
+                    aria-label={t('back_checks.return_reason')}
+                    value={draft.returnReason ?? ''}
+                    onChange={(e) => update({ returnReason: (e.target.value || undefined) as ReturnReason | undefined })}
+                  >
+                    <option value="">{t('back_checks.return_choose')}</option>
+                    {RETURN_REASONS.map((r) => (
+                      <option key={r} value={r}>
+                        {t(`back_checks.${r}`)}
+                      </option>
+                    ))}
+                  </select>
+                )}
                 <input
                   className="input-field"
                   maxLength={500}
@@ -233,10 +298,15 @@ export default function BackChecksPage() {
                 <button
                   type="button"
                   className="btn-secondary"
-                  disabled={busy || !draft.outcome}
+                  disabled={busy || !draft.outcome || (draft.outcome === 'needs_correction' && !draft.returnReason)}
                   onClick={() =>
                     run(async () => {
-                      await api.completeBackCheck(item.id, draft.outcome!, draft.note);
+                      await api.completeBackCheck(
+                        item.id,
+                        draft.outcome!,
+                        draft.note,
+                        draft.outcome === 'needs_correction' ? draft.returnReason : undefined,
+                      );
                       return '';
                     })
                   }

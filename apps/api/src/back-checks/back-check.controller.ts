@@ -23,6 +23,7 @@ import {
   CompleteBackCheckDto,
   ListBackChecksDto,
   QueueQueryDto,
+  ReturnReasonsQueryDto,
   ReviewQueueDto,
   StartRoundDto,
 } from './back-check.dto';
@@ -54,6 +55,14 @@ export class BackCheckController {
     @Body() dto: ReviewQueueDto,
   ) {
     return this.service.review(user, clientId, dto);
+  }
+
+  @Get('return-reasons')
+  returnReasons(
+    @CurrentUser() user: ScopeContext,
+    @Query() query: ReturnReasonsQueryDto,
+  ) {
+    return this.service.returnReasons(user, query);
   }
 
   @Get('rounds')

@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Back-check return reasons: a reason is now required for "Needs correction", and the Back-checks page
+  lists the most common ones with a suggested validation or training fix. Apply
+  `31_back_check_return_reasons.sql` before deploying the API.
 - **Back-check rounds** with an accuracy estimate from a uniform random sample. Apply migration
   `30_back_check_rounds.sql`. Replaces `POST /v1/back-checks/select`.
 - **Record risk ranking.** A "By risk" list on the Back-checks page with the reason and points for every flag.

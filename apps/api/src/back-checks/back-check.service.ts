@@ -11,12 +11,14 @@ import {
   CompleteBackCheckDto,
   ListBackChecksDto,
   QueueQueryDto,
+  ReturnReasonsQueryDto,
   ReviewQueueDto,
   StartRoundDto,
 } from './back-check.dto';
 import { classifyDuplicateScore } from '../duplicates/duplicate-scoring';
 import { POINTS, rankByRisk } from './risk';
 import { drawOffsets, estimate, pool } from './rounds';
+import { summariseReturns } from './return-reasons';
 
 /** Newest records considered per selection run. */
 const MAX_CANDIDATES = 2000;
@@ -62,14 +64,28 @@ export class BackCheckService {
       orderBy: { periodEnd: 'desc' },
     });
     const end = new Date();
-    const start = last?.periodEnd ?? new Date(end.getTime() - 14 * DAY);
-    // Every record received in the period, flagged and already reviewed ones included.
-    const where = {
-      AND: [this.scope(user), { collectedAt: { gte: start, lt: end } }],
-    };
-    const population = await this.prisma.client.count({ where });
+    let start = last?.periodEnd ?? new Date(end.getTime() - 14 * DAY);
+    // By server receipt, not phone time: a record synced late still falls in the next round.
+    // Every one counts, flagged and already reviewed ones included.
+    const inRange = () => ({
+      AND: [this.scope(user), { receivedAt: { gte: start, lt: end } }],
+    });
+    let population = await this.prisma.client.count({ where: inRange() });
+    // A first round with nothing recent takes the older records instead of refusing.
+    if (!population && !last) {
+      const oldest = await this.prisma.client.findFirst({
+        where: this.scope(user),
+        orderBy: { receivedAt: 'asc' },
+        select: { receivedAt: true },
+      });
+      if (oldest) {
+        start = oldest.receivedAt;
+        population = await this.prisma.client.count({ where: inRange() });
+      }
+    }
     if (!population)
       throw new ConflictException({ code: 'BACK_CHECK_NO_NEW_RECORDS' });
+    const where = inRange();
 
     // Uniform draw by position, independent of any flag.
     const randomIds: string[] = [];
@@ -203,6 +219,7 @@ export class BackCheckService {
         reasons: true,
         selectedAt: true,
         outcome: true,
+        returnReason: true,
         note: true,
         checkedAt: true,
         client: { select: CLIENT_SUMMARY },
@@ -223,6 +240,8 @@ export class BackCheckService {
       where: { id, outcome: null },
       data: {
         outcome: dto.outcome,
+        returnReason:
+          dto.outcome === 'needs_correction' ? dto.returnReason : null,
         note: dto.note?.trim() || null,
         checkedBy: user.userId,
         checkedAt: new Date(),
@@ -235,6 +254,28 @@ export class BackCheckService {
       data: { outcome: dto.outcome },
     });
     return { ok: true };
+  }
+
+  /**
+   * Counts of return reasons in the caller's area, this period against the one before.
+   * Totals only: nothing is grouped by collector.
+   */
+  async returnReasons(user: ScopeContext, query: ReturnReasonsQueryDto) {
+    const days = query.days ?? 90;
+    const since = daysAgo(days);
+    const rows = await this.prisma.backCheck.findMany({
+      where: {
+        outcome: 'needs_correction',
+        checkedAt: { gte: daysAgo(days * 2) },
+        // Deleted records still count: a duplicate is often returned and then removed.
+        client: this.scopeService.combineConditions(
+          this.scopeService.getClientScopeFilter(user),
+          { collectedBy: { not: user.userId } },
+        ),
+      },
+      select: { returnReason: true, checkedAt: true },
+    });
+    return { days, ...summariseReturns(rows, since) };
   }
 
   /** Unreviewed records in scope with at least one flag, highest score first. */
