@@ -33,7 +33,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
 
-  cupertino_icons: ^1.0.8
+  cupertino_icons: ^2.0.0
   drift: ^2.24.0
   sqlite3: ^2.4.0
   # Pinned: 0.7.0+eol is a discontinued stub without openCipherOnAndroid, which
