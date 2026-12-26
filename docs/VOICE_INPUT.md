@@ -10,7 +10,15 @@ Microphone buttons on data-entry and search fields. Not on sign-in, password, MF
 Audio is held in memory, never written to disk or uploaded. Only model files are downloaded.
 Recording stops after 15 seconds. Every transcript is reviewed before it enters a field.
 
-## One-time setup
+## Bundled models (Android)
+Put the built files in `apps/mobile/scripts/voice-models/` (gitignored) and build the APK. Gradle
+packages them, and the app copies each one to private storage on first use, so each uses about
+twice its size on the phone. No download or `VOICE_MODEL_BASE_URL` is needed.
+
+CI cannot see gitignored files: **GitHub release APKs do not contain the models.** iOS does not
+bundle them either.
+
+## Hosted models (only for builds without bundled models)
 1. Build the models: see `apps/mobile/scripts/build_voice_model.py`.
 2. Upload the `voice-models/` folder to HTTPS storage (for example a public R2 bucket).
 3. Set the repository variable `VOICE_MODEL_BASE_URL`, or pass it with `--dart-define`.

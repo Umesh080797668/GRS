@@ -68,6 +68,16 @@ const _strings = <String, List<String>>{
     'බාගැනීම අසාර්ථකයි. සම්බන්ධතාව සහ ඉඩ පරීක්ෂා කරන්න.',
     'பதிவிறக்கம் தோல்வி. இணைப்பையும் இடத்தையும் சரிபார்க்கவும்.',
   ],
+  'preparing': [
+    'Preparing the voice model…',
+    'හඬ ආකෘතිය සූදානම් කරමින්…',
+    'குரல் மாதிரி தயாராகிறது…',
+  ],
+  'storage': [
+    'Could not prepare the voice model. Free some space and try again.',
+    'හඬ ආකෘතිය සූදානම් කළ නොහැකි විය. ඉඩ නිදහස් කර නැවත උත්සාහ කරන්න.',
+    'குரல் மாதிரியைத் தயாரிக்க முடியவில்லை. இடத்தைக் காலியாக்கி மீண்டும் முயலவும்.',
+  ],
   'processing': ['Converting to text…', 'පෙළට හරවමින්…', 'உரையாக மாற்றுகிறது…'],
   'permission': [
     'Allow microphone access to use voice input.',
@@ -129,7 +139,11 @@ class _VoiceInputButtonState extends State<VoiceInputButton> {
     try {
       final system =
           await voiceChannel.invokeMethod<bool>('available') ?? false;
-      ok = system || VoiceModels.configured;
+      ok =
+          system ||
+          VoiceModels.configured ||
+          await VoiceModels.hasBundled ||
+          await VoiceModels.hasSaved;
     } on MissingPluginException {
       // Desktop, web and tests: no native side, so no button.
     } on PlatformException {
@@ -234,6 +248,7 @@ class _VoiceSheetState extends State<_VoiceSheet> with WidgetsBindingObserver {
   bool _listening = false;
   bool _blocked = false;
   bool _processing = false;
+  bool _preparing = false;
   double? _progress;
   int _session = 0;
 
@@ -284,6 +299,7 @@ class _VoiceSheetState extends State<_VoiceSheet> with WidgetsBindingObserver {
     setState(() {
       _listening = true;
       _processing = false;
+      _preparing = true;
       _partial = '';
       _problem = null;
       _blocked = false;
@@ -327,8 +343,11 @@ class _VoiceSheetState extends State<_VoiceSheet> with WidgetsBindingObserver {
   /// A downloaded model wins; otherwise the system's on-device recognizer.
   Future<String?> _hear(int session) async {
     final language = _language!;
+    // The first use of a bundled model copies it out of the APK. Recording must
+    // not appear to have started until that is done.
     final model = await VoiceModels.installedPath(language);
     if (!mounted || session != _session) return null;
+    setState(() => _preparing = false);
     if (model != null) {
       final pcm = await voiceChannel.invokeMethod<Uint8List>('record');
       if (pcm == null || !mounted || session != _session) return null;
@@ -407,7 +426,12 @@ class _VoiceSheetState extends State<_VoiceSheet> with WidgetsBindingObserver {
             const LinearProgressIndicator(),
             const SizedBox(height: 12),
             Text(
-              _t(context, _processing ? 'processing' : 'listening'),
+              _t(
+                context,
+                _preparing
+                    ? 'preparing'
+                    : (_processing ? 'processing' : 'listening'),
+              ),
               textAlign: TextAlign.center,
             ),
             Text(
@@ -415,7 +439,7 @@ class _VoiceSheetState extends State<_VoiceSheet> with WidgetsBindingObserver {
               textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium,
             ),
-            if (!_processing)
+            if (!_processing && !_preparing)
               TextButton(
                 onPressed: () => voiceChannel.invokeMethod<void>('stop'),
                 child: Text(_t(context, 'stop')),

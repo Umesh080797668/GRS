@@ -16,6 +16,11 @@ import android.speech.SpeechRecognizer
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.security.DigestInputStream
+import java.security.MessageDigest
+import java.util.concurrent.Executors
+import org.json.JSONObject
 import kotlin.concurrent.thread
 
 /**
@@ -31,6 +36,7 @@ class VoiceInput(private val activity: Activity, messenger: BinaryMessenger) {
     private var recognizer: SpeechRecognizer? = null
     private var pending: MethodChannel.Result? = null
     private val main = Handler(Looper.getMainLooper())
+    private val installer = Executors.newSingleThreadExecutor()
     @Volatile private var recording = false
     @Volatile private var discard = false
 
@@ -41,6 +47,8 @@ class VoiceInput(private val activity: Activity, messenger: BinaryMessenger) {
                 "available" -> result.success(available())
                 "listen" -> listen(language, result)
                 "record" -> record(result)
+                "bundled" -> result.success(manifest() != null)
+                "install" -> install(call.argument<String>("model") ?: "", result)
                 "stop" -> {
                     recording = false
                     recognizer?.stopListening()
@@ -87,6 +95,73 @@ class VoiceInput(private val activity: Activity, messenger: BinaryMessenger) {
                     }
         } catch (e: Exception) {
             finish(null, "failed")
+        }
+    }
+
+    /** manifest.json of the models packaged in the APK, or null if there are none. */
+    private fun manifest(): JSONObject? =
+            try {
+                JSONObject(
+                        activity.assets.open("manifest.json").bufferedReader().use {
+                            it.readText()
+                        }
+                )
+            } catch (e: Exception) {
+                null
+            }
+
+    /**
+     * The speech engine needs real files, so a bundled model is copied out of the APK on first
+     * use (and again when an app update ships a different one). Replies with the folder, or null
+     * if this language is not bundled.
+     */
+    private fun install(language: String, result: MethodChannel.Result) {
+        installer.execute {
+            try {
+                val path = copyModel(language)
+                main.post { result.success(path) }
+            } catch (e: Exception) {
+                main.post { result.error("storage", e.message, null) }
+            }
+        }
+    }
+
+    private fun copyModel(language: String): String? {
+        val entry = manifest()?.optJSONObject(language) ?: return null
+        val files = entry.getJSONObject("files")
+        val parts = listOf("encoder.onnx", "decoder.onnx", "tokens.txt")
+        val dir = File(activity.filesDir, "voice/$language")
+        val marker = File(dir, ".bundled")
+        val version = parts.joinToString { files.getJSONObject(it).getString("sha256") }
+        if (marker.exists() &&
+                        marker.readText() == version &&
+                        parts.all { File(dir, it).exists() }
+        ) {
+            return dir.path
+        }
+
+        val temp = File(activity.filesDir, "voice/$language.part")
+        temp.deleteRecursively()
+        check(temp.mkdirs()) { "Cannot create folder" }
+        try {
+            val needed = parts.sumOf { files.getJSONObject(it).getLong("bytes") }
+            check(temp.usableSpace > needed) { "Not enough free space" }
+            for (part in parts) {
+                val digest = MessageDigest.getInstance("SHA-256")
+                DigestInputStream(activity.assets.open("$language-$part"), digest).use { input ->
+                    File(temp, part).outputStream().use { input.copyTo(it, 1 shl 16) }
+                }
+                val actual = digest.digest().joinToString("") { "%02x".format(it) }
+                check(actual == files.getJSONObject(part).getString("sha256")) {
+                    "$language-$part does not match manifest.json"
+                }
+            }
+            File(temp, ".bundled").writeText(version)
+            dir.deleteRecursively()
+            check(temp.renameTo(dir)) { "Cannot move model into place" }
+            return dir.path
+        } finally {
+            temp.deleteRecursively()
         }
     }
 

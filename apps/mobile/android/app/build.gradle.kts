@@ -32,6 +32,16 @@ android {
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
+    // Offline voice models are packaged straight from the workspace (they are
+    // gitignored). Without the folder the build still works and the app offers
+    // a download instead.
+    val voiceModels = file("../../scripts/voice-models")
+    if (voiceModels.resolve("manifest.json").exists()) {
+        sourceSets.getByName("main").assets.srcDir(voiceModels)
+    } else {
+        logger.warn("Voice models not found in scripts/voice-models: building without them.")
+    }
+
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17

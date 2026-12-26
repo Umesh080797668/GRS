@@ -4,6 +4,7 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
@@ -27,7 +28,37 @@ class VoiceModels {
     return Directory('${root.path}/voice/$language');
   }
 
+  static const _channel = MethodChannel('grs/voice');
+
+  /// Whether this build carries models inside the APK (Android only).
+  static Future<bool> get hasBundled async {
+    try {
+      return await _channel.invokeMethod<bool>('bundled') ?? false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  /// Models stay on the phone when it updates to a build without bundled ones.
+  static Future<bool> get hasSaved async {
+    for (final language in ['en', 'si', 'ta']) {
+      final dir = await _dir(language);
+      if (await File('${dir.path}/encoder.onnx').exists()) return true;
+    }
+    return false;
+  }
+
+  /// The model folder for [language]: the bundled model (copied out of the APK
+  /// when needed), otherwise a downloaded one, otherwise null.
   static Future<String?> installedPath(String language) async {
+    try {
+      final bundled = await _channel.invokeMethod<String>('install', {
+        'model': language,
+      });
+      if (bundled != null) return bundled;
+    } on MissingPluginException {
+      // iOS has no bundled models.
+    }
     final dir = await _dir(language);
     for (final part in parts) {
       if (!await File('${dir.path}/$part').exists()) return null;
