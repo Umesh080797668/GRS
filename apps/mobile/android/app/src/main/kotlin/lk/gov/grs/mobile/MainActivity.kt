@@ -29,8 +29,18 @@ class MainActivity : FlutterActivity() {
         private const val DIAGNOSTICS_CHANNEL = "lk.gov.grs/diagnostics"
     }
 
+    private var voiceInput: VoiceInput? = null
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        voiceInput?.dispose()
+        voiceInput = null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        voiceInput = VoiceInput(this, flutterEngine.dartExecutor.binaryMessenger)
 
         // One-shot GPS fix for back-check selection (Decision D15). Platform LocationManager: no new dependency.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "grs/location")

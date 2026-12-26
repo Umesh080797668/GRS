@@ -8,6 +8,7 @@ import '../../l10n/l10n.dart';
 import '../../providers/api_client_provider.dart';
 import '../../providers/device_security_provider.dart';
 import '../../services/diagnostics_service.dart';
+import '../../widgets/voice_input.dart';
 
 /// Lets a field agent send a diagnostic report to support through the system share sheet.
 ///
@@ -113,6 +114,10 @@ class _ReportProblemScreenState extends ConsumerState<ReportProblemScreen> {
                   decoration: InputDecoration(
                     labelText: l10n.get('reportProblemNoteLabel'),
                     border: const OutlineInputBorder(),
+                    suffixIcon: VoiceInputButton(
+                      controller: _note,
+                      maxLength: 500,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 8),

@@ -14,6 +14,7 @@ import 'sda_offline.dart';
 import '../../l10n/app_translations.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/connectivity_provider.dart';
+import '../../widgets/voice_input.dart';
 
 String lang = 'en';
 
@@ -992,20 +993,26 @@ class _FormPageState extends State<FormPage> {
         }
       default:
         final long = f.type == 'text' && _longText.contains(f.key);
-        return TextFormField(
+        return VoiceField(
+          key: ValueKey('voice-${f.key}'),
           initialValue: x?.toString(),
-          decoration: InputDecoration(labelText: t(f.label)),
-          keyboardType: f.type == 'int'
-              ? TextInputType.number
-              : long
-              ? TextInputType.multiline
-              : null,
-          minLines: long ? 2 : 1,
-          maxLines: long ? 4 : 1,
-          textCapitalization: f.type == 'text'
-              ? TextCapitalization.sentences
-              : TextCapitalization.none,
+          kind: f.type == 'int' ? VoiceKind.number : VoiceKind.text,
           onChanged: (s) => setState(() => v[f.key] = s),
+          builder: (controller, mic) => TextFormField(
+            controller: controller,
+            decoration: InputDecoration(labelText: t(f.label), suffixIcon: mic),
+            keyboardType: f.type == 'int'
+                ? TextInputType.number
+                : long
+                ? TextInputType.multiline
+                : null,
+            minLines: long ? 2 : 1,
+            maxLines: long ? 4 : 1,
+            textCapitalization: f.type == 'text'
+                ? TextCapitalization.sentences
+                : TextCapitalization.none,
+            onChanged: (s) => setState(() => v[f.key] = s),
+          ),
         );
     }
   }

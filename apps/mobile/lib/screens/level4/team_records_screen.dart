@@ -11,6 +11,7 @@ import '../../providers/connectivity_provider.dart';
 import '../../providers/database_provider.dart';
 import '../../services/form_service.dart';
 import '../client/extra_answers_dialog.dart';
+import '../../widgets/voice_input.dart';
 
 /// Screen for Level 4 (CDC Secretary) to view and correct team client records (M4.4, Decision C2/C13).
 ///
@@ -914,6 +915,10 @@ class _TeamRecordsScreenState extends ConsumerState<TeamRecordsScreen> {
               children: [
                 GrsTextField(
                   controller: _searchCtrl,
+                  suffixIcon: VoiceInputButton(
+                    controller: _searchCtrl,
+                    onChanged: (_) => setState(() {}),
+                  ),
                   label: l10n.get('searchRecordsHint'),
                   hint: l10n.get('searchRecordsHint'),
                   prefixIcon: const Icon(Icons.search),
@@ -1299,6 +1304,7 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
               children: [
                 GrsTextField(
                   controller: _nameCtrl,
+                  suffixIcon: VoiceInputButton(controller: _nameCtrl),
                   label: '${l10n.get('fullName')} *',
                   prefixIcon: const Icon(Icons.person_outline),
                   validator: (val) {
@@ -1311,6 +1317,10 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
                 const SizedBox(height: GrsSpacing.md),
                 GrsTextField(
                   controller: _ageCtrl,
+                  suffixIcon: VoiceInputButton(
+                    controller: _ageCtrl,
+                    kind: VoiceKind.number,
+                  ),
                   label: '${l10n.get('ageLabel')} *',
                   hint: l10n.get('ageHint'),
                   prefixIcon: const Icon(Icons.cake_outlined),
@@ -1358,6 +1368,10 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
                 const SizedBox(height: GrsSpacing.md),
                 GrsTextField(
                   controller: _phoneCtrl,
+                  suffixIcon: VoiceInputButton(
+                    controller: _phoneCtrl,
+                    kind: VoiceKind.phone,
+                  ),
                   label: l10n.get('phoneNumber'),
                   prefixIcon: const Icon(Icons.phone_outlined),
                   keyboardType: TextInputType.phone,
@@ -1365,6 +1379,10 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
                 const SizedBox(height: GrsSpacing.md),
                 GrsTextField(
                   controller: _whatsappCtrl,
+                  suffixIcon: VoiceInputButton(
+                    controller: _whatsappCtrl,
+                    kind: VoiceKind.phone,
+                  ),
                   label: l10n.get('whatsappNumber'),
                   prefixIcon: const Icon(Icons.chat_outlined),
                   keyboardType: TextInputType.phone,
@@ -1372,6 +1390,7 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
                 const SizedBox(height: GrsSpacing.md),
                 GrsTextField(
                   controller: _addressCtrl,
+                  suffixIcon: VoiceInputButton(controller: _addressCtrl),
                   label: l10n.get('address'),
                   prefixIcon: const Icon(Icons.home_outlined),
                 ),
@@ -1583,12 +1602,14 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
                   const SizedBox(height: GrsSpacing.sm),
                   GrsTextField(
                     controller: _infoOtherCtrl,
+                    suffixIcon: VoiceInputButton(controller: _infoOtherCtrl),
                     label: l10n.get('ifOtherDescribe'),
                   ),
                 ],
                 const SizedBox(height: GrsSpacing.md),
                 GrsTextField(
                   controller: _reasonCtrl,
+                  suffixIcon: VoiceInputButton(controller: _reasonCtrl),
                   label: '${l10n.get('correctionReason')} *',
                   hint: l10n.get('correctionReasonHint'),
                   prefixIcon: const Icon(Icons.rate_review_outlined),

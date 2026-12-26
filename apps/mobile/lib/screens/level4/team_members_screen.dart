@@ -9,6 +9,7 @@ import '../../providers/api_client_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/connectivity_provider.dart';
 import '../../services/security_service.dart';
+import '../../widgets/voice_input.dart';
 
 /// Screen for Level 4 (CDC Secretary) to manage team members (M4.3).
 ///
@@ -898,6 +899,7 @@ class _AddSingleMemberDialogState extends State<_AddSingleMemberDialog> {
             children: [
               GrsTextField(
                 controller: _nameCtrl,
+                suffixIcon: VoiceInputButton(controller: _nameCtrl),
                 label: dlgL10n.get('fullName'),
                 hint: GrsL10n.of(context).get('fullNameExample'),
                 prefixIcon: const Icon(Icons.person_outline),
@@ -911,6 +913,10 @@ class _AddSingleMemberDialogState extends State<_AddSingleMemberDialog> {
               const SizedBox(height: GrsSpacing.md),
               GrsTextField(
                 controller: _phoneCtrl,
+                suffixIcon: VoiceInputButton(
+                  controller: _phoneCtrl,
+                  kind: VoiceKind.phone,
+                ),
                 label: dlgL10n.get('phoneNumber'),
                 hint: 'e.g. +94771234567',
                 prefixIcon: const Icon(Icons.phone_outlined),
@@ -1068,6 +1074,10 @@ class _BulkAddDialogState extends State<_BulkAddDialog> {
               const SizedBox(height: GrsSpacing.md),
               GrsTextField(
                 controller: _countCtrl,
+                suffixIcon: VoiceInputButton(
+                  controller: _countCtrl,
+                  kind: VoiceKind.number,
+                ),
                 label: dlgL10n.get('numberOfMembers'),
                 hint: 'e.g. 3',
                 prefixIcon: const Icon(Icons.group_add_outlined),

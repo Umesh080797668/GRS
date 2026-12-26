@@ -10,6 +10,7 @@ import '../../providers/database_provider.dart';
 import '../../providers/sync_provider.dart';
 import '../../services/form_service.dart';
 import '../client/pilot_questions.dart';
+import '../../widgets/voice_input.dart';
 
 /// Screen for Level 4 (CDC Secretary) to add a house pre-visit (M4.4 / Form DD/S/002).
 ///
@@ -337,6 +338,10 @@ class _AddHouseScreenState extends ConsumerState<AddHouseScreen> {
               const SizedBox(height: GrsSpacing.sm),
               GrsTextField(
                 controller: _houseNoCtrl,
+                suffixIcon: VoiceInputButton(
+                  controller: _houseNoCtrl,
+                  enabled: isOnline && !_isSaving,
+                ),
                 label: '1.1. ${l10n.get('houseNumber')} *',
                 hint: l10n.get('houseNumberHint'),
                 prefixIcon: const Icon(Icons.home_outlined),
@@ -351,6 +356,10 @@ class _AddHouseScreenState extends ConsumerState<AddHouseScreen> {
               const SizedBox(height: GrsSpacing.md),
               GrsTextField(
                 controller: _leaderNameCtrl,
+                suffixIcon: VoiceInputButton(
+                  controller: _leaderNameCtrl,
+                  enabled: isOnline && !_isSaving,
+                ),
                 label: '1.2. ${l10n.get('houseLeaderName')} *',
                 hint: l10n.get('houseLeaderNameHint'),
                 prefixIcon: const Icon(Icons.person_outline),
@@ -365,6 +374,10 @@ class _AddHouseScreenState extends ConsumerState<AddHouseScreen> {
               const SizedBox(height: GrsSpacing.md),
               GrsTextField(
                 controller: _addressCtrl,
+                suffixIcon: VoiceInputButton(
+                  controller: _addressCtrl,
+                  enabled: isOnline && !_isSaving,
+                ),
                 label: '1.3. ${l10n.get('address')}',
                 hint: l10n.get('optionalStreetAddressHint'),
                 prefixIcon: const Icon(Icons.location_on_outlined),
@@ -373,6 +386,10 @@ class _AddHouseScreenState extends ConsumerState<AddHouseScreen> {
               const SizedBox(height: GrsSpacing.md),
               GrsTextField(
                 controller: _villageNameCtrl,
+                suffixIcon: VoiceInputButton(
+                  controller: _villageNameCtrl,
+                  enabled: isOnline && !_isSaving,
+                ),
                 label: '1.4. ${l10n.get('village')}',
                 hint: l10n.get('villageHint'),
                 prefixIcon: const Icon(Icons.map_outlined),
@@ -471,6 +488,11 @@ class _AddHouseScreenState extends ConsumerState<AddHouseScreen> {
                   Expanded(
                     child: GrsTextField(
                       controller: _targetFemaleCtrl,
+                      suffixIcon: VoiceInputButton(
+                        controller: _targetFemaleCtrl,
+                        enabled: isOnline && !_isSaving,
+                        kind: VoiceKind.number,
+                      ),
                       label: '3.1. ${l10n.get('female')} (only 18-35)',
                       hint: '0',
                       prefixIcon: const Icon(Icons.woman),
@@ -490,6 +512,11 @@ class _AddHouseScreenState extends ConsumerState<AddHouseScreen> {
                   Expanded(
                     child: GrsTextField(
                       controller: _targetMaleCtrl,
+                      suffixIcon: VoiceInputButton(
+                        controller: _targetMaleCtrl,
+                        enabled: isOnline && !_isSaving,
+                        kind: VoiceKind.number,
+                      ),
                       label: '3.2. ${l10n.get('male')} (only 18-35)',
                       hint: '0',
                       prefixIcon: const Icon(Icons.man),

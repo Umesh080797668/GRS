@@ -14,6 +14,7 @@ import '../../services/form_service.dart';
 import '../../services/location_service.dart';
 import 'pilot_questions.dart';
 import '../../providers/sync_provider.dart';
+import '../../widgets/voice_input.dart';
 
 class ClientFormScreen extends ConsumerStatefulWidget {
   final String houseId;
@@ -581,6 +582,10 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
                       child: GrsTextField(
                         key: const Key('client_form_name_field'),
                         controller: _nameController,
+                        suffixIcon: VoiceInputButton(
+                          controller: _nameController,
+                          enabled: !_isLocked,
+                        ),
                         label: '1.1. ${l10n.get('nameLabel')} *',
                         hint: l10n.get('nameHint'),
                         prefixIcon: const Icon(Icons.badge_outlined, size: 20),
@@ -606,13 +611,14 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
                             child: GrsTextField(
                               key: const Key('client_form_age_field'),
                               controller: _ageController,
+                              suffixIcon: VoiceInputButton(
+                                controller: _ageController,
+                                enabled: !_isLocked,
+                                kind: VoiceKind.number,
+                              ),
                               label: '1.2. ${l10n.get('ageLabel')} *',
                               hint: '18-35',
                               keyboardType: TextInputType.number,
-                              prefixIcon: const Icon(
-                                Icons.cake_outlined,
-                                size: 20,
-                              ),
                               enabled: !_isLocked,
                               validator: (val) {
                                 if (val == null || val.trim().isEmpty) {
@@ -669,6 +675,10 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
                       index: 4,
                       child: GrsTextField(
                         controller: _addressController,
+                        suffixIcon: VoiceInputButton(
+                          controller: _addressController,
+                          enabled: !_isLocked,
+                        ),
                         label: '1.4. ${l10n.get('clientAddressLabel')}',
                         prefixIcon: const Icon(
                           Icons.location_on_outlined,
@@ -688,13 +698,14 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
                             child: GrsTextField(
                               key: const Key('client_form_phone_field'),
                               controller: _phoneController,
+                              suffixIcon: VoiceInputButton(
+                                controller: _phoneController,
+                                enabled: !_isLocked,
+                                kind: VoiceKind.phone,
+                              ),
                               label: '1.5. ${l10n.get('phoneLabel')}',
                               hint: l10n.get('phoneHint'),
                               keyboardType: TextInputType.phone,
-                              prefixIcon: const Icon(
-                                Icons.phone_outlined,
-                                size: 20,
-                              ),
                               enabled: !_isLocked,
                             ),
                           ),
@@ -703,13 +714,14 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
                             child: GrsTextField(
                               key: const Key('client_form_whatsapp_field'),
                               controller: _whatsappController,
+                              suffixIcon: VoiceInputButton(
+                                controller: _whatsappController,
+                                enabled: !_isLocked,
+                                kind: VoiceKind.phone,
+                              ),
                               label: '1.6. ${l10n.get('whatsappLabel')}',
                               hint: l10n.get('whatsappHint'),
                               keyboardType: TextInputType.phone,
-                              prefixIcon: const Icon(
-                                Icons.chat_bubble_outline_rounded,
-                                size: 20,
-                              ),
                               enabled: !_isLocked,
                             ),
                           ),
@@ -970,6 +982,10 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
                       GrsFadeIn(
                         child: GrsTextField(
                           controller: _infoOtherController,
+                          suffixIcon: VoiceInputButton(
+                            controller: _infoOtherController,
+                            enabled: !_isLocked,
+                          ),
                           label:
                               '8.2. ${l10n.get('infoProvidedByOtherLabel')} *',
                           enabled: !_isLocked,

@@ -6,6 +6,7 @@ import '../../l10n/l10n.dart';
 import '../../providers/api_client_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/connectivity_provider.dart';
+import '../../widgets/voice_input.dart';
 
 class ChooseHousesScreen extends ConsumerStatefulWidget {
   const ChooseHousesScreen({super.key});
@@ -412,18 +413,27 @@ class _ChooseHousesScreenState extends ConsumerState<ChooseHousesScreen> {
                   decoration: InputDecoration(
                     prefixIcon: const Icon(Icons.search),
                     hintText: l10n.get('searchHousesHint'),
-                    suffixIcon: _searchCtrl.text.isNotEmpty
-                        ? IconButton(
-                            tooltip: MaterialLocalizations.of(
-                              context,
-                            ).deleteButtonTooltip,
-                            icon: const Icon(Icons.clear),
-                            onPressed: () {
-                              _searchCtrl.clear();
-                              setState(() {});
-                            },
-                          )
-                        : null,
+                    suffixIcon: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        VoiceInputButton(
+                          controller: _searchCtrl,
+                          onChanged: (_) => setState(() {}),
+                        ),
+                        ?(_searchCtrl.text.isNotEmpty
+                            ? IconButton(
+                                tooltip: MaterialLocalizations.of(
+                                  context,
+                                ).deleteButtonTooltip,
+                                icon: const Icon(Icons.clear),
+                                onPressed: () {
+                                  _searchCtrl.clear();
+                                  setState(() {});
+                                },
+                              )
+                            : null),
+                      ],
+                    ),
                   ),
                   onChanged: (_) => setState(() {}),
                 ),

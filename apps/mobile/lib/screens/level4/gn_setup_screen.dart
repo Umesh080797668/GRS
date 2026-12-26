@@ -5,6 +5,7 @@ import '../../l10n/l10n.dart';
 import '../../providers/api_client_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/connectivity_provider.dart';
+import '../../widgets/voice_input.dart';
 
 /// Screen for Level 4 (CDC Secretary) to set up and manage GN division details (M4.4).
 ///
@@ -305,6 +306,10 @@ class _GnSetupScreenState extends ConsumerState<GnSetupScreen> {
                 const SizedBox(height: GrsSpacing.lg),
                 GrsTextField(
                   controller: _nameController,
+                  suffixIcon: VoiceInputButton(
+                    controller: _nameController,
+                    enabled: isOnline && !_isSaving,
+                  ),
                   label: l10n.get('fullName'),
                   hint: l10n.get('fullName'),
                   enabled: isOnline && !_isSaving,
@@ -319,6 +324,11 @@ class _GnSetupScreenState extends ConsumerState<GnSetupScreen> {
                 const SizedBox(height: GrsSpacing.md),
                 GrsTextField(
                   controller: _contactController,
+                  suffixIcon: VoiceInputButton(
+                    controller: _contactController,
+                    enabled: isOnline && !_isSaving,
+                    kind: VoiceKind.phone,
+                  ),
                   label: l10n.get('phoneNumber'),
                   hint: 'e.g. +94771234567',
                   keyboardType: TextInputType.phone,

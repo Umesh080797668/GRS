@@ -220,7 +220,8 @@ jobs:
             echo "::group::Build ${FLAVOR}"
             flutter build apk --release --flavor "${FLAVOR}" \
               --build-name="${VERSION}" --build-number="${BUILD_NUMBER}" \
-              --dart-define=APP_VERSION="${VERSION}" --dart-define=FLAVOR="${FLAVOR}"
+              --dart-define=APP_VERSION="${VERSION}" --dart-define=FLAVOR="${FLAVOR}" \
+              --dart-define=VOICE_MODEL_BASE_URL="${{ vars.VOICE_MODEL_BASE_URL }}"
             echo "::endgroup::"
           done
 

@@ -6,6 +6,7 @@ import 'package:grs_core/grs_core.dart';
 import '../../data/local/database.dart';
 import '../../services/form_service.dart';
 import 'pilot_questions.dart';
+import '../../widgets/voice_input.dart';
 
 const _words = {
   'button': {
@@ -127,13 +128,19 @@ Future<void> editExtraAnswers(
                   onChanged: () => setState(() {}),
                 ),
                 if (reason == null)
-                  TextFormField(
+                  VoiceField(
                     initialValue: why,
                     maxLength: 255,
-                    decoration: InputDecoration(
-                      labelText: extraText('reason', lang),
-                    ),
                     onChanged: (v) => setState(() => why = v),
+                    builder: (controller, mic) => TextFormField(
+                      controller: controller,
+                      maxLength: 255,
+                      decoration: InputDecoration(
+                        labelText: extraText('reason', lang),
+                        suffixIcon: mic,
+                      ),
+                      onChanged: (v) => setState(() => why = v),
+                    ),
                   ),
               ],
             ),

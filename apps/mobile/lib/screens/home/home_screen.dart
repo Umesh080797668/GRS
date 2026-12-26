@@ -13,6 +13,7 @@ import '../../providers/duplicates_provider.dart';
 import '../../providers/sync_provider.dart';
 import '../../providers/theme_provider.dart';
 import 'announcement_banner.dart';
+import '../../widgets/voice_input.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -867,18 +868,27 @@ class _SearchFilterRow extends StatelessWidget {
                     ? GrsColors.textTertiaryDark
                     : GrsColors.textTertiaryLight,
               ),
-              suffixIcon: controller.text.isNotEmpty
-                  ? IconButton(
-                      tooltip: MaterialLocalizations.of(
-                        context,
-                      ).deleteButtonTooltip,
-                      icon: const Icon(Icons.clear_rounded, size: 18),
-                      onPressed: () {
-                        controller.clear();
-                        onSearchChange();
-                      },
-                    )
-                  : null,
+              suffixIcon: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  VoiceInputButton(
+                    controller: controller,
+                    onChanged: (_) => onSearchChange(),
+                  ),
+                  ?(controller.text.isNotEmpty
+                      ? IconButton(
+                          tooltip: MaterialLocalizations.of(
+                            context,
+                          ).deleteButtonTooltip,
+                          icon: const Icon(Icons.clear_rounded, size: 18),
+                          onPressed: () {
+                            controller.clear();
+                            onSearchChange();
+                          },
+                        )
+                      : null),
+                ],
+              ),
             ),
             onChanged: (_) => onSearchChange(),
           ),

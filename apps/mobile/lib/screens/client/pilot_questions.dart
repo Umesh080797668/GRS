@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/voice_input.dart';
 
 /// Renders the extra questions of one form version and writes into [answers].
 class PilotQuestions extends StatelessWidget {
@@ -47,15 +48,23 @@ class PilotQuestions extends StatelessWidget {
     final key = q['key'] as String;
     final type = q['type'] as String;
     if (type == 'text' || type == 'number') {
-      return TextFormField(
+      final number = type == 'number';
+      void changed(String v) => _set(key, number ? num.tryParse(v) : v);
+      return VoiceField(
         key: ValueKey('${form['id']}-$key'),
         initialValue: answers[key]?.toString(),
         enabled: enabled,
-        maxLength: type == 'text' ? 500 : null,
-        keyboardType: type == 'number'
-            ? TextInputType.number
-            : TextInputType.text,
-        onChanged: (v) => _set(key, type == 'number' ? num.tryParse(v) : v),
+        kind: number ? VoiceKind.number : VoiceKind.text,
+        maxLength: number ? null : 500,
+        onChanged: changed,
+        builder: (controller, mic) => TextFormField(
+          controller: controller,
+          enabled: enabled,
+          maxLength: number ? null : 500,
+          keyboardType: number ? TextInputType.number : TextInputType.text,
+          decoration: InputDecoration(suffixIcon: mic),
+          onChanged: changed,
+        ),
       );
     }
     final choices = <Object, String>{
