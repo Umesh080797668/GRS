@@ -1,11 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ScopeService } from '../common/scope/scope.service';
 import { ScopeContext, UserRole } from '../common/scope/scope.types';
-import { RecordVisitsDto } from './visit.dto';
+import { RecordVisitsDto, SetTargetsDto } from './visit.dto';
 import { COLUMNS, CoverageRow, scopeSql, shapeCoverage } from './coverage';
 import { AreaInput, planRedeployment, REDEPLOY_NOTE } from './redeployment';
+import { Activity, Pace, planForecast, WINDOW_DAYS } from './forecast';
 
 @Injectable()
 export class VisitService {
@@ -77,6 +78,107 @@ export class VisitService {
 
   /** Suggestions only. Each move is applied through POST /accounts/:id/assign. */
   async redeployment(user: ScopeContext) {
+    return planRedeployment(await this.loadAreas(user));
+  }
+
+  /** Which areas will miss their deadline, and what would prevent it. */
+  async forecast(user: ScopeContext) {
+    const areas = await this.loadAreas(user);
+    const gnIds = areas.map((a) => a.gnId);
+    // Sri Lanka has no daylight saving: always UTC+5:30.
+    const today = new Date(Date.now() + 5.5 * 3_600_000)
+      .toISOString()
+      .slice(0, 10);
+    const targets = await this.prisma.gnTarget.findMany({
+      where: { gnId: { in: gnIds } },
+    });
+    return planForecast(
+      areas,
+      await this.paces(gnIds, today),
+      new Map(
+        targets.map((t) => [t.gnId, t.deadline.toISOString().slice(0, 10)]),
+      ),
+      today,
+    );
+  }
+
+  async setTargets(user: ScopeContext, dto: SetTargetsDto) {
+    // Throws for an SDA with no DS division.
+    this.scopeService.getHouseholdScopeFilter(user);
+    const gnIds = [...new Set(dto.gnIds)];
+    const allowed = await this.prisma.gnDivision.count({
+      where: {
+        id: { in: gnIds },
+        ...(user.role === UserRole.super_admin ? {} : { dsId: user.dsId! }),
+      },
+    });
+    if (allowed !== gnIds.length) {
+      throw new ForbiddenException('An area is outside your division');
+    }
+    const remove = this.prisma.gnTarget.deleteMany({
+      where: { gnId: { in: gnIds } },
+    });
+    if (dto.deadline === null) {
+      await remove;
+    } else {
+      const deadline = new Date(dto.deadline);
+      await this.prisma.$transaction([
+        remove,
+        this.prisma.gnTarget.createMany({
+          data: gnIds.map((gnId) => ({ gnId, deadline, setBy: user.userId })),
+        }),
+      ]);
+    }
+    return { updated: gnIds.length };
+  }
+
+  /**
+   * Recent progress per area. A house counts once, on the first day it reached a final outcome.
+   * Recorder ids only measure agent-days; nothing about one collector leaves the API.
+   */
+  private async paces(gnIds: string[], today: string) {
+    const paces = new Map<string, Pace>();
+    if (!gnIds.length) return paces;
+    const ids = Prisma.join(gnIds.map((id) => Prisma.sql`${id}::uuid`));
+    const since = Prisma.sql`(${today}::date - ${WINDOW_DAYS - 1}::int)`;
+    const day = Prisma.sql`(v.visited_at AT TIME ZONE 'Asia/Colombo')::date`;
+    const houses = await this.prisma.$queryRaw<
+      { gn_id: string; started: string | null; finished: number }[]
+    >(
+      Prisma.sql`SELECT h.gn_id, min(f.started)::text AS started,
+          count(*) FILTER (WHERE s.last_outcome IN ('interviewed','refused','vacant')
+            AND f.done >= ${since})::int AS finished
+        FROM households h
+          JOIN household_visit_stats s ON s.household_id = h.id
+          CROSS JOIN LATERAL (
+            SELECT min(${day}) AS started,
+              min(${day}) FILTER (WHERE v.outcome IN ('interviewed','refused','vacant')) AS done
+            FROM household_visits v WHERE v.household_id = h.id
+          ) f
+        WHERE h.deleted_at IS NULL AND h.gn_id IN (${ids})
+        GROUP BY h.gn_id`,
+    );
+    const activity = await this.prisma.$queryRaw<
+      ({ gn_id: string } & Activity)[]
+    >(
+      Prisma.sql`SELECT h.gn_id, v.recorded_by AS recorder,
+          min(${day})::text AS first, max(${day})::text AS last
+        FROM household_visits v JOIN households h ON h.id = v.household_id
+        WHERE h.deleted_at IS NULL AND h.gn_id IN (${ids}) AND ${day} >= ${since}
+        GROUP BY h.gn_id, v.recorded_by`,
+    );
+    for (const h of houses) {
+      paces.set(h.gn_id, {
+        finished: h.finished,
+        started: h.started,
+        activity: activity.filter((a) => a.gn_id === h.gn_id),
+      });
+    }
+    return paces;
+  }
+
+  /** Every area in the caller's division(s), with its teams, agents and houses left. */
+  private async loadAreas(user: ScopeContext): Promise<AreaInput[]> {
     // Throws for an SDA with no DS division, so the query below is never widened.
     this.scopeService.getHouseholdScopeFilter(user);
     const where =
@@ -164,6 +266,6 @@ export class VisitService {
       if (team) team.remaining = r.remaining;
       areas.set(r.gn_id, area);
     }
-    return planRedeployment([...areas.values()]);
+    return [...areas.values()];
   }
 }

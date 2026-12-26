@@ -8,8 +8,10 @@ import {
   IsISO8601,
   IsOptional,
   IsUUID,
+  Matches,
   Max,
   Min,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 
@@ -57,4 +59,18 @@ export class RecordVisitsDto {
   @ValidateNested({ each: true })
   @Type(() => VisitDto)
   visits!: VisitDto[];
+}
+
+export class SetTargetsDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(1000)
+  @IsUUID(undefined, { each: true })
+  gnIds!: string[];
+
+  /** yyyy-mm-dd; null removes the deadline. */
+  @ValidateIf((_, value) => value !== null)
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  @IsISO8601({ strict: true })
+  deadline!: string | null;
 }

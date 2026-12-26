@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, Put, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -6,7 +6,7 @@ import { Roles } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { UserRole } from '../common/scope/scope.types';
 import type { ScopeContext } from '../common/scope/scope.types';
-import { RecordVisitsDto } from './visit.dto';
+import { RecordVisitsDto, SetTargetsDto } from './visit.dto';
 import { VisitService } from './visit.service';
 
 @ApiTags('visits')
@@ -32,5 +32,17 @@ export class VisitController {
   @Get('redeployment')
   redeployment(@CurrentUser() user: ScopeContext) {
     return this.service.redeployment(user);
+  }
+
+  @Roles(UserRole.sda, UserRole.super_admin)
+  @Get('forecast')
+  forecast(@CurrentUser() user: ScopeContext) {
+    return this.service.forecast(user);
+  }
+
+  @Roles(UserRole.sda, UserRole.super_admin)
+  @Put('targets')
+  setTargets(@CurrentUser() user: ScopeContext, @Body() dto: SetTargetsDto) {
+    return this.service.setTargets(user, dto);
   }
 }

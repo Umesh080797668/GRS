@@ -250,6 +250,10 @@
         "properties": {},
         "type": "object"
       },
+      "RecordVisitsDto": {
+        "properties": {},
+        "type": "object"
+      },
       "RefreshTokenDto": {
         "properties": {
           "deviceId": {
@@ -323,6 +327,10 @@
         "type": "object"
       },
       "SavePlanDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "SetTargetsDto": {
         "properties": {},
         "type": "object"
       },
@@ -2083,6 +2091,25 @@
         },
         "responses": {
           "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "back-checks"
+        ]
+      }
+    },
+    "/v1/back-checks/return-reasons": {
+      "get": {
+        "operationId": "BackCheckController_returnReasons",
+        "parameters": [],
+        "responses": {
+          "200": {
             "description": ""
           }
         },
@@ -4204,6 +4231,121 @@
         },
         "tags": [
           "TeamHouses"
+        ]
+      }
+    },
+    "/v1/visits": {
+      "post": {
+        "operationId": "VisitController_record",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordVisitsDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "visits"
+        ]
+      }
+    },
+    "/v1/visits/coverage": {
+      "get": {
+        "operationId": "VisitController_coverage",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "visits"
+        ]
+      }
+    },
+    "/v1/visits/forecast": {
+      "get": {
+        "operationId": "VisitController_forecast",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "visits"
+        ]
+      }
+    },
+    "/v1/visits/redeployment": {
+      "get": {
+        "operationId": "VisitController_redeployment",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "visits"
+        ]
+      }
+    },
+    "/v1/visits/targets": {
+      "put": {
+        "operationId": "VisitController_setTargets",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetTargetsDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "visits"
         ]
       }
     }

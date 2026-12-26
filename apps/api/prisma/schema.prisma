@@ -1054,3 +1054,12 @@ model HouseholdVisit {
   @@index([householdId, visitedAt])
   @@map("household_visits")
 }
+
+model GnTarget {
+  gnId      String   @id @map("gn_id") @db.Uuid
+  deadline  DateTime @db.Date
+  setBy     String   @map("set_by") @db.Uuid
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("gn_targets")
+}

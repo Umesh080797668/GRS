@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
+import { ForecastSection } from '../../components/ForecastSection';
 import { RedeploymentSection } from '../../components/RedeploymentSection';
 import { Shell } from '../../components/Shell';
 import { useAuth } from '../../context/AuthContext';
@@ -98,7 +99,12 @@ export default function CoveragePage() {
           </>
         )}
 
-        {(user?.role === 'super_admin' || user?.role === 'sda') && <RedeploymentSection />}
+        {(user?.role === 'super_admin' || user?.role === 'sda') && (
+          <>
+            <ForecastSection />
+            <RedeploymentSection />
+          </>
+        )}
       </div>
     </Shell>
   );

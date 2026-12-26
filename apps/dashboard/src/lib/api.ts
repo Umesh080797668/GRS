@@ -279,6 +279,29 @@ export interface RedeploymentPlan {
   }[];
 }
 
+export interface ForecastPlan {
+  today: string;
+  windowDays: number;
+  areas: {
+    gnId: string;
+    gnName: string;
+    dsName: string;
+    households: number;
+    remaining: number;
+    deadline: string | null;
+    daysLeft: number | null;
+    status: 'overdue' | 'at_risk' | 'watch' | 'on_track' | 'too_early' | 'no_target' | 'done';
+    perDay: number;
+    finishDate: string | null;
+    agents: number;
+    neededAgents: number | null;
+    extraAgents: number;
+    idleAgents: number;
+    newStaff: number;
+  }[];
+  moves: RedeploymentPlan['moves'];
+}
+
 export interface CoverageReport {
   /** Set when the figures come from the national rollup. */
   asOf: string | null;
@@ -1455,6 +1478,17 @@ export class ApiClient {
 
   async getCoverage(): Promise<CoverageReport> {
     return this.request('/v1/visits/coverage');
+  }
+
+  async getForecast(): Promise<ForecastPlan> {
+    return this.request('/v1/visits/forecast');
+  }
+
+  async setTargets(gnIds: string[], deadline: string | null): Promise<{ updated: number }> {
+    return this.request('/v1/visits/targets', {
+      method: 'PUT',
+      body: JSON.stringify({ gnIds, deadline }),
+    });
   }
 
   async getRedeployment(): Promise<RedeploymentPlan> {
