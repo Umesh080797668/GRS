@@ -895,6 +895,47 @@ class GrsApiClient {
   }
 
   /// POST /v1/visits. Safe to retry: the server stores each visit id once.
+  Future<List<Map<String, dynamic>>> getActiveForms() async {
+    final uri = Uri.parse('$baseUrl/v1/forms/active');
+    final response = await _sendWithAuthRetry(
+      () => _client.get(uri, headers: _headers(authenticated: true)),
+    );
+    if (response.statusCode != 200) {
+      throw Exception('Forms request failed: ${response.statusCode}');
+    }
+    final json = jsonDecode(response.body) as Map<String, dynamic>;
+    return (json['versions'] as List).cast<Map<String, dynamic>>();
+  }
+
+  /// Saved extra answers of one record as {form, answers}, or null.
+  Future<Map<String, dynamic>?> getFormAnswers(String target, String id) async {
+    final uri = Uri.parse('$baseUrl/v1/forms/answers/$target/$id');
+    final response = await _sendWithAuthRetry(
+      () => _client.get(uri, headers: _headers(authenticated: true)),
+    );
+    if (response.statusCode != 200) {
+      throw Exception('Answers request failed: ${response.statusCode}');
+    }
+    final json = jsonDecode(response.body) as Map<String, dynamic>;
+    return json['saved'] as Map<String, dynamic>?;
+  }
+
+  Future<List<Map<String, dynamic>>> saveFormAnswers(
+    List<Map<String, Object?>> items,
+  ) async {
+    final uri = Uri.parse('$baseUrl/v1/forms/answers');
+    final body = jsonEncode({'items': items});
+    final response = await _sendWithAuthRetry(
+      () =>
+          _client.put(uri, headers: _headers(authenticated: true), body: body),
+    );
+    if (response.statusCode != 200) {
+      throw Exception('Answer upload failed: ${response.statusCode}');
+    }
+    final json = jsonDecode(response.body) as Map<String, dynamic>;
+    return (json['results'] as List).cast<Map<String, dynamic>>();
+  }
+
   Future<List<Map<String, dynamic>>> recordVisits(
     List<Map<String, Object?>> visits,
   ) async {

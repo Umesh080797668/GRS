@@ -9,6 +9,7 @@ import '../../providers/api_client_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/connectivity_provider.dart';
 import '../../providers/database_provider.dart';
+import '../client/extra_answers_dialog.dart';
 
 /// Screen for Level 4 (CDC Secretary) to view and correct team client records (M4.4, Decision C2/C13).
 ///
@@ -654,6 +655,14 @@ class _TeamRecordsScreenState extends ConsumerState<TeamRecordsScreen> {
           final clientId = record['id'] as String;
 
           await apiClient.updateClient(clientId, updatedPayload);
+          if (mounted) {
+            await editExtraAnswers(
+              context,
+              apiClient,
+              clientId: clientId,
+              gnId: record['gnId'] as String?,
+            );
+          }
 
           try {
             final db = await ref.read(databaseProvider.future);

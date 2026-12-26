@@ -348,9 +348,13 @@ export const R2_CLIENT_COLUMN_KEYS = [
   'info_provided_by',
   'info_provided_by_other',
   'consent_given',
+  'household_extra_answers',
+  'client_extra_answers',
 ] as const;
 
 export const R2_COLUMN_HEADERS_I18N: Record<string, TrilingualText> = {
+  household_extra_answers: { en: 'Household extra answers', si: 'නිවසේ අමතර පිළිතුරු', ta: 'வீட்டு மேலதிக பதில்கள்' },
+  client_extra_answers: { en: 'Client extra answers', si: 'පුද්ගලයාගේ අමතර පිළිතුරු', ta: 'நபரின் மேலதிக பதில்கள்' },
   district_name: {
     en: 'District',
     si: 'දිස්ත්‍රික්කය',

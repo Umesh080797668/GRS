@@ -196,6 +196,16 @@ Full methodology and raw outputs: [`docs/spikes`](docs/spikes) and [`docs/benchm
 
 </details>
 
+### 🧪 Pilot forms
+
+Add questions to the **client** or **household** form without a new app release.
+
+1. A super admin opens **Pilot forms** in the dashboard and saves a draft (yes/no, single choice, multiple choice, number or text).
+2. **Start pilot** in up to 25 GN areas. Each form has at most one pilot and one national version.
+3. Check the counts on **Reports**, then **Release nationally** or **Stop pilot**.
+
+Published versions never change, and a reused question key must keep its type and option codes, so results stay comparable. Answers are encrypted at rest and need `DATA_ENCRYPTION_KEYS`. Deleting or erasing a client or household removes its answers permanently. Phones cache the forms for offline use.
+
 ---
 
 ## 🏛 Architecture

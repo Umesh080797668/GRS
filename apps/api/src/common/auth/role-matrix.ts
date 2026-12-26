@@ -19,7 +19,8 @@ export interface EndpointPolicy {
   | 'exports'
   | 'releases'
   | 'imports'
-  | 'sda';
+  | 'sda'
+  | 'forms';
   allowedRoles: ExtendedRole[];
   scopeEnforcement:
   'none' | 'own_only' | 'team_only' | 'gn_only' | 'hierarchical' | 'national';
@@ -27,6 +28,102 @@ export interface EndpointPolicy {
 }
 
 export const ROLE_ENDPOINT_POLICIES: EndpointPolicy[] = [
+  {
+    method: 'GET',
+    path: '/forms/active',
+    category: 'forms',
+    allowedRoles: ['team_member', 'cdc_secretary', 'sda', 'dc', 'cg', 'admin', 'super_admin'],
+    scopeEnforcement: 'none',
+    description: 'GET /forms/active',
+  },
+  {
+    method: 'PUT',
+    path: '/forms/answers',
+    category: 'forms',
+    allowedRoles: ['team_member', 'cdc_secretary', 'sda', 'admin', 'super_admin'],
+    scopeEnforcement: 'hierarchical',
+    description: 'PUT /forms/answers',
+  },
+  {
+    method: 'GET',
+    path: '/forms/answers/:target/:id',
+    category: 'forms',
+    allowedRoles: ['team_member', 'cdc_secretary', 'sda', 'dc', 'cg', 'admin', 'super_admin'],
+    scopeEnforcement: 'hierarchical',
+    description: 'GET /forms/answers/:target/:id',
+  },
+  {
+    method: 'GET',
+    path: '/forms',
+    category: 'forms',
+    allowedRoles: ['admin', 'super_admin'],
+    scopeEnforcement: 'none',
+    description: 'GET /forms',
+  },
+  {
+    method: 'GET',
+    path: '/forms/results',
+    category: 'forms',
+    allowedRoles: ['cdc_secretary', 'sda', 'dc', 'cg', 'admin', 'super_admin'],
+    scopeEnforcement: 'hierarchical',
+    description: 'GET /forms/results',
+  },
+  {
+    method: 'GET',
+    path: '/forms/export',
+    category: 'forms',
+    allowedRoles: ['cdc_secretary', 'sda', 'dc', 'cg', 'admin', 'super_admin'],
+    scopeEnforcement: 'hierarchical',
+    description: 'GET /forms/export',
+  },
+  {
+    method: 'POST',
+    path: '/forms',
+    category: 'forms',
+    allowedRoles: ['super_admin'],
+    scopeEnforcement: 'none',
+    description: 'POST /forms',
+  },
+  {
+    method: 'POST',
+    path: '/forms/:id/pilot',
+    category: 'forms',
+    allowedRoles: ['super_admin'],
+    scopeEnforcement: 'none',
+    description: 'POST /forms/:id/pilot',
+  },
+  {
+    method: 'POST',
+    path: '/forms/:id/release',
+    category: 'forms',
+    allowedRoles: ['super_admin'],
+    scopeEnforcement: 'none',
+    description: 'POST /forms/:id/release',
+  },
+  {
+    method: 'POST',
+    path: '/forms/:id/stop',
+    category: 'forms',
+    allowedRoles: ['super_admin'],
+    scopeEnforcement: 'none',
+    description: 'POST /forms/:id/stop',
+  },
+  {
+    method: 'GET',
+    path: '/visits/forecast',
+    category: 'stats',
+    allowedRoles: ['sda', 'super_admin'],
+    scopeEnforcement: 'hierarchical',
+    description: 'GET /visits/forecast',
+  },
+  {
+    method: 'PUT',
+    path: '/visits/targets',
+    category: 'stats',
+    allowedRoles: ['sda', 'super_admin'],
+    scopeEnforcement: 'hierarchical',
+    description: 'PUT /visits/targets',
+  },
   // Auth Endpoints
   {
     method: 'POST',

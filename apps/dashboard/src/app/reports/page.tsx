@@ -12,6 +12,7 @@ import {
   Printer,
   RefreshCw,
 } from 'lucide-react';
+import { FormResults } from '../../components/FormResults';
 import { Shell } from '../../components/Shell';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -1321,6 +1322,7 @@ export default function ReportsPage() {
             </div>
           )}
         </section>
+        <FormResults />
       </div>
     </Shell>
   );

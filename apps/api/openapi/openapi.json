@@ -9,6 +9,10 @@
         "properties": {},
         "type": "object"
       },
+      "AnswersDto": {
+        "properties": {},
+        "type": "object"
+      },
       "AssignAccountDto": {
         "properties": {},
         "type": "object"
@@ -128,6 +132,10 @@
         "properties": {},
         "type": "object"
       },
+      "DraftFormDto": {
+        "properties": {},
+        "type": "object"
+      },
       "EndAssignmentDto": {
         "properties": {},
         "type": "object"
@@ -244,6 +252,10 @@
         "required": [
           "mfaToken"
         ],
+        "type": "object"
+      },
+      "PilotDto": {
+        "properties": {},
         "type": "object"
       },
       "PreviewImportDto": {
@@ -2647,6 +2659,268 @@
         },
         "tags": [
           "Export"
+        ]
+      }
+    },
+    "/v1/forms": {
+      "get": {
+        "operationId": "FormController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "forms"
+        ]
+      },
+      "post": {
+        "operationId": "FormController_create",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftFormDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "forms"
+        ]
+      }
+    },
+    "/v1/forms/active": {
+      "get": {
+        "operationId": "FormController_active",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "forms"
+        ]
+      }
+    },
+    "/v1/forms/answers": {
+      "put": {
+        "operationId": "FormController_answers",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswersDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "forms"
+        ]
+      }
+    },
+    "/v1/forms/answers/{target}/{id}": {
+      "get": {
+        "operationId": "FormController_answersFor",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "target",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "forms"
+        ]
+      }
+    },
+    "/v1/forms/export": {
+      "get": {
+        "operationId": "FormController_exportRows",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "forms"
+        ]
+      }
+    },
+    "/v1/forms/results": {
+      "get": {
+        "operationId": "FormController_results",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "forms"
+        ]
+      }
+    },
+    "/v1/forms/{id}/pilot": {
+      "post": {
+        "operationId": "FormController_pilot",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PilotDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "forms"
+        ]
+      }
+    },
+    "/v1/forms/{id}/release": {
+      "post": {
+        "operationId": "FormController_release",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "forms"
+        ]
+      }
+    },
+    "/v1/forms/{id}/stop": {
+      "post": {
+        "operationId": "FormController_stop",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "forms"
         ]
       }
     },

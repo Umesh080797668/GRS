@@ -40,6 +40,7 @@ import {
   SIGNED_URL_TTL_SECONDS,
 } from './export-storage.service';
 
+import { answerCells } from '../forms/form-answers';
 import { EXPORT_COLUMNS_REGISTRY } from './export-columns.registry';
 import { ExportReportQueries } from './export-report-queries';
 import { mapClientRow, mapDuplicateRow } from './export-row-mappers';
@@ -940,6 +941,9 @@ export class ExportJobService {
         }
       }
 
+      const clientCells = await answerCells(this.prisma, 'clientId', batch.map((c) => c.id), lang);
+      const houseCells = await answerCells(this.prisma, 'householdId', [...new Set<string>(batch.map((c) => c.householdId))], lang);
+
       for (const client of batch) {
         const hh = client.household || householdCache.get(client.householdId);
         const gn = hh?.gn || gnCache.get(client.gnId);
@@ -957,6 +961,9 @@ export class ExportJobService {
           lookupMap,
           lang,
         );
+        // Free text is user input, so it gets the same formula-injection guard as headers.
+        mapped.client_extra_answers = sanitizeSpreadsheetCell(clientCells.get(client.id) ?? '');
+        mapped.household_extra_answers = sanitizeSpreadsheetCell(houseCells.get(client.householdId) ?? '');
         await onRow(mapped);
         totalRows += 1;
       }

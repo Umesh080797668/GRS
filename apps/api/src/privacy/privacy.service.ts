@@ -1,3 +1,4 @@
+import { openAnswers } from '../forms/form-answers';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecurityEventsService } from '../common/security/security-events.service';
@@ -25,6 +26,7 @@ export class PrivacyService {
       where: { clientId },
       orderBy: { changedAt: 'asc' },
     });
+    const extra = (await this.prisma.formAnswer?.findMany({ where: { clientId }, include: { form: true } })) ?? [];
     await this.events.record({
       type: 'dsar_export',
       profileId: actorId,
@@ -36,6 +38,11 @@ export class PrivacyService {
       generatedAt: new Date().toISOString(),
       format: 'grs-subject-export/1',
       record: client,
+      extraAnswers: extra.map((a) => ({
+        version: a.form.version,
+        questions: a.form.questions,
+        answers: openAnswers(a.answers),
+      })),
       changeHistory: history.map((h) => ({
         changedAt: h.changedAt,
         changedBy: h.changedBy,

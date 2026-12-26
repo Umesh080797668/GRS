@@ -301,10 +301,83 @@ class AppDatabase {
       );
     }
     await _createLocationTable();
+    await _createFormTables();
     await _executor.runCustom(
       'CREATE TABLE IF NOT EXISTS household_visits (id TEXT PRIMARY KEY, household_id TEXT NOT NULL, '
       'outcome TEXT NOT NULL, visited_at TEXT NOT NULL, missed_count INTEGER, missed_reason TEXT, '
       'revisit_at TEXT, synced INTEGER NOT NULL DEFAULT 0);',
+    );
+  }
+
+  // --- PILOT FORMS ---
+
+  Future<void> _createFormTables() async {
+    await _executor.runCustom(
+      'CREATE TABLE IF NOT EXISTS active_forms (id INTEGER PRIMARY KEY, body TEXT NOT NULL);',
+    );
+    // The whole version is kept with the answers so it survives retirement.
+    await _executor.runCustom(
+      'CREATE TABLE IF NOT EXISTS form_answers (client_id TEXT PRIMARY KEY, target TEXT NOT NULL, form TEXT NOT NULL, '
+      'answers TEXT NOT NULL, synced INTEGER NOT NULL DEFAULT 0);',
+    );
+    await _executor.runCustom(
+      'CREATE TRIGGER IF NOT EXISTS form_answers_house_cleanup AFTER DELETE ON households '
+      'BEGIN DELETE FROM form_answers WHERE client_id = OLD.id; END;',
+    );
+    await _executor.runCustom(
+      'CREATE TRIGGER IF NOT EXISTS form_answers_cleanup AFTER DELETE ON clients '
+      'BEGIN DELETE FROM form_answers WHERE client_id = OLD.id; END;',
+    );
+  }
+
+  Future<void> saveActiveForms(String body) async {
+    await _executor.runInsert(
+      'INSERT OR REPLACE INTO active_forms (id, body) VALUES (1, ?);',
+      [body],
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getActiveForms() async {
+    final rows = await _executor.runSelect(
+      'SELECT body FROM active_forms;',
+      [],
+    );
+    if (rows.isEmpty) return [];
+    return (jsonDecode(rows.first['body'] as String) as List)
+        .cast<Map<String, dynamic>>();
+  }
+
+  Future<void> saveFormAnswer(
+    String clientId,
+    Map<String, dynamic> form,
+    Map<String, dynamic> answers,
+  ) async {
+    // For household forms the id column holds the household id.
+    await _executor.runInsert(
+      'INSERT OR REPLACE INTO form_answers (client_id, target, form, answers, synced) VALUES (?, ?, ?, ?, 0);',
+      [clientId, form['target'], jsonEncode(form), jsonEncode(answers)],
+    );
+  }
+
+  Future<Map<String, dynamic>?> getFormAnswer(String clientId) async {
+    final rows = await _executor.runSelect(
+      'SELECT form, answers FROM form_answers WHERE client_id = ?;',
+      [clientId],
+    );
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  Future<List<Map<String, dynamic>>>
+  getUnsentFormAnswers() => _executor.runSelect(
+    'SELECT a.client_id, a.target, a.form, a.answers FROM form_answers a LEFT JOIN clients c ON c.id = a.client_id '
+    "WHERE a.synced = 0 AND (a.target = 'household' OR c.sync_status = 'synced') LIMIT 100;",
+    [],
+  );
+
+  Future<void> markFormAnswerSent(String clientId) async {
+    await _executor.runCustom(
+      'UPDATE form_answers SET synced = 1 WHERE client_id = ?;',
+      [clientId],
     );
   }
 
@@ -1371,6 +1444,8 @@ class AppDatabase {
   Future<void> wipeAllData() async {
     await _executor.runCustom('DELETE FROM clients;');
     await _executor.runCustom('DELETE FROM record_locations;');
+    await _executor.runCustom('DELETE FROM form_answers;');
+    await _executor.runCustom('DELETE FROM active_forms;');
     await _executor.runCustom('DELETE FROM household_visits;');
     await _executor.runCustom('DELETE FROM households;');
     await _executor.runCustom('DELETE FROM meta;');

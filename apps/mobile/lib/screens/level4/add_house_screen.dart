@@ -8,6 +8,8 @@ import '../../providers/auth_provider.dart';
 import '../../providers/connectivity_provider.dart';
 import '../../providers/database_provider.dart';
 import '../../providers/sync_provider.dart';
+import '../../services/form_service.dart';
+import '../client/pilot_questions.dart';
 
 /// Screen for Level 4 (CDC Secretary) to add a house pre-visit (M4.4 / Form DD/S/002).
 ///
@@ -43,6 +45,26 @@ class _AddHouseScreenState extends ConsumerState<AddHouseScreen> {
 
   bool _isSaving = false;
 
+  Map<String, dynamic>? _extraForm;
+  final Map<String, dynamic> _extraAnswers = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadExtraForm();
+  }
+
+  Future<void> _loadExtraForm() async {
+    final db = await ref.read(databaseProvider.future);
+    await refreshForms(db, ref.read(apiClientProvider));
+    final form = pickForm(
+      await db.getActiveForms(),
+      ref.read(authProvider).profile?.gnId,
+      target: 'household',
+    );
+    if (mounted) setState(() => _extraForm = form);
+  }
+
   @override
   void dispose() {
     _houseNoCtrl.dispose();
@@ -56,6 +78,14 @@ class _AddHouseScreenState extends ConsumerState<AddHouseScreen> {
 
   Future<void> _submitHouse() async {
     if (!_formKey.currentState!.validate()) return;
+    final unanswered = PilotQuestions.missing(_extraForm, _extraAnswers);
+    if (unanswered != null) {
+      final lang = Localizations.localeOf(context).languageCode;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${PilotQuestions.label(unanswered, lang)} *')),
+      );
+      return;
+    }
 
     if (!_langSinhala && !_langTamil && !_langEnglish) {
       final l10n = GrsL10n.of(context);
@@ -133,6 +163,15 @@ class _AddHouseScreenState extends ConsumerState<AddHouseScreen> {
       final db = await ref.read(databaseProvider.future);
       final household = Household.fromJson(created);
       await db.upsertHousehold(household);
+      if (_extraForm != null) {
+        // Queued first, so a failed upload is retried by the next sync.
+        await db.saveFormAnswer(
+          created['id'] as String,
+          _extraForm!,
+          _extraAnswers,
+        );
+        await flushFormAnswers(db, apiClient);
+      }
       // Refresh the Home house list so the new house shows up immediately.
       ref.read(recordsRevisionProvider.notifier).increment();
 
@@ -224,6 +263,7 @@ class _AddHouseScreenState extends ConsumerState<AddHouseScreen> {
   }
 
   void _resetForm() {
+    _extraAnswers.clear();
     _houseNoCtrl.clear();
     _leaderNameCtrl.clear();
     _addressCtrl.clear();
@@ -503,6 +543,16 @@ class _AddHouseScreenState extends ConsumerState<AddHouseScreen> {
                 ],
               ),
               const SizedBox(height: GrsSpacing.xl),
+              if (_extraForm != null) ...[
+                PilotQuestions(
+                  form: _extraForm!,
+                  answers: _extraAnswers,
+                  lang: Localizations.localeOf(context).languageCode,
+                  enabled: true,
+                  onChanged: () => setState(() {}),
+                ),
+                const SizedBox(height: GrsSpacing.xl),
+              ],
               GrsButton(
                 label: _isSaving ? '...' : l10n.get('createHouse'),
                 onPressed: isOnline && !_isSaving ? _submitHouse : null,

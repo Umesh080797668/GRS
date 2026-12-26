@@ -10,7 +10,9 @@ import '../../l10n/l10n.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/config_provider.dart';
 import '../../providers/database_provider.dart';
+import '../../services/form_service.dart';
 import '../../services/location_service.dart';
+import 'pilot_questions.dart';
 import '../../providers/sync_provider.dart';
 
 class ClientFormScreen extends ConsumerStatefulWidget {
@@ -71,6 +73,8 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
   );
 
   bool _isLocked = false;
+  Map<String, dynamic>? _pilotForm;
+  final Map<String, dynamic> _pilotAnswers = {};
   bool _isPreviouslySynced = false;
   bool _isDraft = true;
   bool _isConsentConfirmed = false;
@@ -241,6 +245,22 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
       }
     }
 
+    final saved = widget.clientId == null
+        ? null
+        : await db.getFormAnswer(widget.clientId!);
+    if (saved != null) {
+      _pilotForm = jsonDecode(saved['form'] as String) as Map<String, dynamic>;
+      _pilotAnswers.addAll(
+        jsonDecode(saved['answers'] as String) as Map<String, dynamic>,
+      );
+    } else {
+      final household = await db.getHouseholdById(widget.houseId);
+      _pilotForm = pickForm(
+        await db.getActiveForms(),
+        household?['gn_id'] as String?,
+      );
+    }
+
     if (mounted) {
       setState(() => _isLoading = false);
       _evaluateSameHouseDuplicates();
@@ -274,6 +294,22 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
           ),
         );
         return false;
+      }
+    }
+
+    final form = _pilotForm;
+    if (form != null && status != SyncStatus.draft) {
+      for (final q in (form['questions'] as List).cast<Map>()) {
+        if (q['required'] == true && !_pilotAnswers.containsKey(q['key'])) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                '${PilotQuestions.label(q, Localizations.localeOf(context).languageCode)} *',
+              ),
+            ),
+          );
+          return false;
+        }
       }
     }
 
@@ -333,6 +369,7 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
       status: status,
       consentVersion: config.consentVersion,
     );
+    if (form != null) await db.saveFormAnswer(id, form, _pilotAnswers);
     ref.read(recordsRevisionProvider.notifier).increment();
     if (status == SyncStatus.pending) {
       ref.read(syncProvider.notifier).triggerDebouncedSync();
@@ -941,6 +978,17 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
                     ],
 
                     const SizedBox(height: GrsSpacing.sectionGap),
+
+                    if (_pilotForm != null) ...[
+                      PilotQuestions(
+                        form: _pilotForm!,
+                        answers: _pilotAnswers,
+                        lang: currentLang,
+                        enabled: !_isLocked,
+                        onChanged: () => setState(() {}),
+                      ),
+                      const SizedBox(height: GrsSpacing.sectionGap),
+                    ],
 
                     // ── Action buttons ────────────────────────────────────────
                     if (!_isLocked) ...[

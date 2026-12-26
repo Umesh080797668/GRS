@@ -355,12 +355,13 @@ model Household {
   createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  gn       GnDivision       @relation(fields: [gnId], references: [id], onDelete: Restrict)
-  team     Team?            @relation(fields: [teamId], references: [id], onDelete: SetNull)
-  creator  Profile          @relation("HouseholdCreator", fields: [createdBy], references: [id])
-  finisher Profile?         @relation("HouseholdFinisher", fields: [finishedBy], references: [id])
-  clients  Client[]
-  visits   HouseholdVisit[]
+  gn          GnDivision       @relation(fields: [gnId], references: [id], onDelete: Restrict)
+  team        Team?            @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  creator     Profile          @relation("HouseholdCreator", fields: [createdBy], references: [id])
+  finisher    Profile?         @relation("HouseholdFinisher", fields: [finishedBy], references: [id])
+  clients     Client[]
+  visits      HouseholdVisit[]
+  formAnswers FormAnswer[]
 
   @@unique([gnId, serialNo])
   @@index([gnId, houseNoNorm])
@@ -428,6 +429,7 @@ model Client {
   duplicateCandidatesA DuplicateCandidate[] @relation("DuplicateClientA")
   duplicateCandidatesB DuplicateCandidate[] @relation("DuplicateClientB")
   backCheck            BackCheck?
+  formAnswers          FormAnswer[]
 
   // Keyset indexes per Section 5.3
   @@index([districtId, createdAt, id])
@@ -1062,4 +1064,38 @@ model GnTarget {
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@map("gn_targets")
+}
+
+model FormVersion {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  version     Int       @unique @default(autoincrement())
+  title       String    @db.VarChar(150)
+  target      String    @default("client") @db.VarChar(10)
+  status      String    @default("draft") @db.VarChar(10)
+  questions   Json
+  pilotGnIds  String[]  @default([]) @map("pilot_gn_ids") @db.Uuid
+  createdBy   String    @map("created_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  publishedAt DateTime? @map("published_at") @db.Timestamptz(6)
+
+  answerRows FormAnswer[]
+
+  @@map("form_versions")
+}
+
+model FormAnswer {
+  id            String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clientId      String?     @map("client_id") @db.Uuid
+  householdId   String?     @map("household_id") @db.Uuid
+  formVersionId String      @map("form_version_id") @db.Uuid
+  answers       String      @db.Text
+  answeredBy    String      @map("answered_by") @db.Uuid
+  updatedAt     DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  client        Client?     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  household     Household?  @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  form          FormVersion @relation(fields: [formVersionId], references: [id])
+
+  @@unique([clientId, formVersionId])
+  @@unique([householdId, formVersionId])
+  @@map("form_answers")
 }

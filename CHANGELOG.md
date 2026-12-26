@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Pilot forms.** Versioned extra questions for the client and household forms, tried in up to 25 GN areas before
+  national release. A published question key keeps its type and option codes. Available on the mobile app and the
+  web dashboard (data entry, houses, record correction), with counts on the Reports page, a per-record CSV and two
+  extra columns in client exports. Apply `36_pilot_forms.sql` before deploying the API.
+
+### Security
+- Extra-question answers are field-encrypted (`DATA_ENCRYPTION_KEYS` required), removed when a client or household is
+  soft-deleted or erased, and included in subject-access exports.
+
+### Fixed
+- `GET /v1/visits/forecast` and `PUT /v1/visits/targets` added to the role matrix.
+
 ### Security
 - Row-Level Security on `mfa_factors` and `mfa_recovery_codes`. Apply `34_mfa_rls.sql`.
 

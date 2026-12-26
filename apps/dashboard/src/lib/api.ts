@@ -353,6 +353,26 @@ export interface BackCheckItem {
   };
 }
 
+export interface FormQuestion {
+  key: string;
+  type: 'text' | 'number' | 'yesno' | 'single' | 'multi';
+  label: { en: string; si?: string; ta?: string };
+  required?: boolean;
+  options?: { code: string; label: { en: string } }[];
+}
+export type FormTarget = 'client' | 'household';
+export interface FormVersion {
+  target: FormTarget;
+  id: string;
+  version: number;
+  title: string;
+  status: 'draft' | 'pilot' | 'national' | 'retired';
+  questions: FormQuestion[];
+  pilotGnIds: string[];
+}
+export interface FormAnswers { formVersionId: string; answers: Record<string, unknown>; missing: string[] }
+export interface FormResult { target: FormTarget; version: number; key: string; value: string; count: number }
+
 export class ApiClient {
   private baseUrl: string;
   private refreshPromise: Promise<RefreshOutcome> | null = null;
@@ -1714,6 +1734,52 @@ export class ApiClient {
     const q = new URLSearchParams();
     Object.entries(params).forEach(([k, v]) => v !== undefined && v !== '' && q.set(k, String(v)));
     return this.request(`/v1/sda-admin/${kind}?${q}`);
+  }
+
+  async getForms(): Promise<FormVersion[]> {
+    return this.request('/v1/forms');
+  }
+
+  async getActiveForms(): Promise<{ versions: FormVersion[] }> {
+    return this.request('/v1/forms/active');
+  }
+
+  async getFormAnswers(target: FormTarget, id: string): Promise<{ saved: { form: FormVersion; answers: Record<string, unknown> } | null }> {
+    return this.request(`/v1/forms/answers/${target}/${id}`);
+  }
+
+  async saveFormAnswers(target: FormTarget, subjectId: string, extra: FormAnswers | null | undefined) {
+    if (!extra) return;
+    const { formVersionId, answers } = extra;
+    const res = await this.request<{ results: { status: string }[] }>('/v1/forms/answers', {
+      method: 'PUT',
+      body: JSON.stringify({ items: [{ target, subjectId, formVersionId, answers }] }),
+    });
+    if (res.results[0]?.status !== 'ok') throw new Error('The extra answers were not accepted');
+  }
+
+  async exportFormAnswers(): Promise<Record<string, string | number>[]> {
+    return this.request('/v1/forms/export');
+  }
+
+  async getFormResults(): Promise<FormResult[]> {
+    return this.request('/v1/forms/results');
+  }
+
+  async createForm(title: string, target: FormTarget, questions: FormQuestion[]) {
+    return this.request('/v1/forms', { method: 'POST', body: JSON.stringify({ title, target, questions }) });
+  }
+
+  async pilotForm(id: string, gnIds: string[]) {
+    return this.request(`/v1/forms/${id}/pilot`, { method: 'POST', body: JSON.stringify({ gnIds }) });
+  }
+
+  async releaseForm(id: string) {
+    return this.request(`/v1/forms/${id}/release`, { method: 'POST' });
+  }
+
+  async stopForm(id: string) {
+    return this.request(`/v1/forms/${id}/stop`, { method: 'POST' });
   }
 }
 

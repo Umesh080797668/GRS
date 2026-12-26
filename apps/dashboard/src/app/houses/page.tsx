@@ -1,6 +1,9 @@
 'use client';
 
+import type { FormAnswers } from '../../lib/api';
+
 import React, { useState, useEffect } from 'react';
+import { ExtraQuestions } from '../../components/ExtraQuestions';
 import { Shell } from '@/components/Shell';
 import RecordsPanel from '@/components/RecordsPanel';
 import { useLanguage } from '@/context/LanguageContext';
@@ -28,6 +31,8 @@ import {
 } from 'lucide-react';
 
 export default function HousesPage() {
+  const [newExtra, setNewExtra] = useState<FormAnswers | null>(null);
+  const [editExtra, setEditExtra] = useState<FormAnswers | null>(null);
   const { t } = useLanguage();
   const { user, isLoading: authLoading } = useAuth();
 
@@ -378,11 +383,15 @@ export default function HousesPage() {
   async function handleAddHousehold(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedGn) return;
+    if (newExtra?.missing.length) {
+      setErrorBanner(`Please answer: ${newExtra.missing.join(', ')}`);
+      return;
+    }
     setActionLoading(true);
     setErrorBanner(null);
     setSuccessBanner(null);
     try {
-      await api.createHousehold({
+      const created = await api.createHousehold({
         gnId: selectedGn,
         houseNo: newHouseNo.trim(),
         houseLeaderName: newHeadName.trim(),
@@ -395,6 +404,8 @@ export default function HousesPage() {
         isNonBeneficiary: newIsNonBeneficiary,
         hasSpecialNeeds: newHasSpecialNeeds,
       });
+      await api.saveFormAnswers('household', created.id, newExtra).catch(() => setErrorBanner('House saved, but its extra answers were not. Add them with Edit.'));
+      setNewExtra(null);
       setShowAddModal(false);
       setSuccessBanner(t('houses.house_added'));
       setNewHouseNo('');
@@ -411,6 +422,7 @@ export default function HousesPage() {
 
   function openEditHouse(house: any) {
     setModalError(null);
+    setEditExtra(null);
     setEditingHouse(house);
     setEditHouseForm({
       houseNo: house.houseNo || '',
@@ -456,6 +468,7 @@ export default function HousesPage() {
         langTamil: editHouseForm.langTamil,
         langEnglish: editHouseForm.langEnglish,
       });
+      await api.saveFormAnswers('household', editingHouse.id, editExtra);
       setEditingHouse(null);
       setSuccessBanner(`House #${editHouseForm.houseNo.trim()} updated successfully.`);
       fetchHouseholds(selectedGn, true);
@@ -1516,6 +1529,7 @@ export default function HousesPage() {
                 </div>
               </div>
 
+              <ExtraQuestions target="household" gnId={selectedGn} value={newExtra} onChange={setNewExtra} />
               <div className="modal-footer">
                 <button type="button" onClick={() => setShowAddModal(false)} className="btn-secondary">
                   Cancel
@@ -1809,6 +1823,7 @@ export default function HousesPage() {
                 </div>
               </div>
 
+              <ExtraQuestions target="household" gnId={selectedGn} recordId={editingHouse?.id} value={editExtra} onChange={setEditExtra} />
               <div className="modal-footer">
                 <button type="button" onClick={() => { setEditingHouse(null); setModalError(null); }} className="btn-secondary">
                   Cancel

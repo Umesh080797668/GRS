@@ -411,7 +411,7 @@ describe('ExportJobService (M7.1 & Spike S7)', () => {
     expect(inMemoryJobs).toHaveLength(1);
   });
 
-  it('processes R2 clients XLSX end-to-end with 48 columns, formula escaping, NFC Sinhala/Tamil, and uploads privately', async () => {
+  it('processes R2 clients XLSX end-to-end with 50 columns, formula escaping, NFC Sinhala/Tamil, and uploads privately', async () => {
     const created = await service.createExportForCaller(l4Caller, {
       kind: 'clients',
       format: 'xlsx',
@@ -433,7 +433,7 @@ describe('ExportJobService (M7.1 & Spike S7)', () => {
     await wb.xlsx.load(buf as any);
     const sheet = wb.worksheets[0];
     expect(sheet.columnCount).toBe(R2_CLIENT_COLUMN_KEYS.length);
-    expect(sheet.columnCount).toBe(48);
+    expect(sheet.columnCount).toBe(50);
 
     // Look columns up by key so inserting a column never silently shifts these assertions.
     const col = (key: (typeof R2_CLIENT_COLUMN_KEYS)[number]) => R2_CLIENT_COLUMN_KEYS.indexOf(key) + 1;

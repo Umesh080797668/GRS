@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:grs_core/grs_core.dart';
 import 'package:mobile/config/env.dart';
 import '../data/local/database.dart';
+import 'form_service.dart';
 import 'visit_service.dart';
 
 /// Individual batch result summary.
@@ -117,6 +118,26 @@ class SyncEngine {
   ///
   /// Used identically by foreground [SyncNotifier] and background [BackgroundSyncService].
   static Future<SyncPushExecutionResult> executePushLoop({
+    required AppDatabase db,
+    required GrsApiClient apiClient,
+    required String deviceId,
+    int batchSize = 50,
+    void Function(SyncBatchResult batch)? onBatchComplete,
+  }) async {
+    await refreshForms(db, apiClient);
+    final result = await _pushRecords(
+      db: db,
+      apiClient: apiClient,
+      deviceId: deviceId,
+      batchSize: batchSize,
+      onBatchComplete: onBatchComplete,
+    );
+    // After the records, so the server knows each client.
+    await flushFormAnswers(db, apiClient);
+    return result;
+  }
+
+  static Future<SyncPushExecutionResult> _pushRecords({
     required AppDatabase db,
     required GrsApiClient apiClient,
     required String deviceId,

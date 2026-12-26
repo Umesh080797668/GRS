@@ -1,6 +1,9 @@
 'use client';
 
+import type { FormAnswers } from '../../lib/api';
+
 import React, { useState, useEffect } from 'react';
+import { ExtraQuestions } from '../../components/ExtraQuestions';
 import { Shell } from '@/components/Shell';
 import { useLanguage } from '@/context/LanguageContext';
 import { useAuth } from '@/context/AuthContext';
@@ -31,6 +34,8 @@ import {
 } from 'lucide-react';
 
 interface WebDraft {
+  extraHouse?: FormAnswers | null;
+  extraClient?: FormAnswers | null;
   id: string;
   savedAt: string;
   selectedDistrict: string;
@@ -67,6 +72,8 @@ interface WebDraft {
 }
 
 export default function DataEntryPage() {
+  const [extraHouse, setExtraHouse] = useState<FormAnswers | null>(null);
+  const [extraClient, setExtraClient] = useState<FormAnswers | null>(null);
   const { t, language } = useLanguage();
   const { user, isLoading: authLoading } = useAuth();
   const areaLocks = getAreaScopeLocks(user?.role);
@@ -423,6 +430,11 @@ export default function DataEntryPage() {
       setSubmitError(t('entry.error.consent_required'));
       return;
     }
+    const unanswered = [...(selectedHouseholdId ? [] : extraHouse?.missing ?? []), ...(extraClient?.missing ?? [])];
+    if (unanswered.length) {
+      setSubmitError(`Please answer: ${unanswered.join(', ')}`);
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -451,6 +463,7 @@ export default function DataEntryPage() {
             hasSpecialNeeds,
           });
           householdId = houseRes.id;
+          await api.saveFormAnswers('household', houseRes.id, extraHouse).catch(() => setSubmitError('House saved, but its extra answers were not. Add them from Houses > Edit.'));
         } catch (err: any) {
           // If household already exists, attach to it instead of failing with duplicate error
           if (
@@ -481,7 +494,7 @@ export default function DataEntryPage() {
       }
 
       // 2. Create client record attached to household
-      await api.createClient({
+      const created = await api.createClient({
         householdId,
         name: clientName.trim(),
         age: clientAge,
@@ -504,6 +517,10 @@ export default function DataEntryPage() {
         consentGiven: true,
         consentVersion,
       });
+
+      await api.saveFormAnswers('client', created.id, extraClient).catch(() => setSubmitError('Record saved, but its extra answers were not. Add them from Records > Edit.'));
+      setExtraClient(null);
+      setExtraHouse(null);
 
       // Refresh existing households for the GN
       loadHouseholdsForGn(selectedGn);
@@ -593,6 +610,8 @@ export default function DataEntryPage() {
       infoProvidedByOther,
       consentGiven,
       consentVersion,
+      extraHouse,
+      extraClient,
     };
 
     let nextDrafts: WebDraft[];
@@ -660,6 +679,8 @@ export default function DataEntryPage() {
       }
     }
 
+    setExtraHouse(draft.extraHouse ?? null);
+    setExtraClient(draft.extraClient ?? null);
     setHouseholdMode(draft.householdMode || 'new');
     if (draft.householdMode !== 'existing') {
       setSelectedHouseholdId('');
@@ -742,6 +763,8 @@ export default function DataEntryPage() {
           error: t('entry.error.consent_required') || 'Consent is required to submit this record.',
         };
       }
+      const pending = [...(draft.selectedHouseholdId ? [] : draft.extraHouse?.missing ?? []), ...(draft.extraClient?.missing ?? [])];
+      if (pending.length) return { success: false, error: `Please answer: ${pending.join(', ')}` };
       let householdId = draft.selectedHouseholdId;
       if (!householdId) {
         if (user?.role === 'admin') {
@@ -762,6 +785,7 @@ export default function DataEntryPage() {
             hasSpecialNeeds: draft.hasSpecialNeeds,
           });
           householdId = houseRes.id;
+          await api.saveFormAnswers('household', houseRes.id, draft.extraHouse).catch(console.error);
         } catch (err: any) {
           if (
             err.message?.includes('already exists') ||
@@ -789,7 +813,7 @@ export default function DataEntryPage() {
         }
       }
 
-      await api.createClient({
+      const created = await api.createClient({
         householdId,
         name: draft.clientName.trim(),
         age: draft.clientAge,
@@ -813,6 +837,8 @@ export default function DataEntryPage() {
         consentVersion: draft.consentVersion || 'consent.v1',
       });
 
+      // The record exists now, so a failure here must not make the draft create it twice.
+      await api.saveFormAnswers('client', created.id, draft.extraClient).catch(() => alert(`Extra answers for ${draft.clientName} were not saved. Add them from Records > Edit.`));
       return { success: true };
     } catch (err: any) {
       return {
@@ -1673,6 +1699,11 @@ export default function DataEntryPage() {
                     })}
                   </div>
                 </div>
+
+                {!selectedHouseholdId && (
+                  <ExtraQuestions target="household" gnId={selectedGn} value={extraHouse} onChange={setExtraHouse} />
+                )}
+                <ExtraQuestions target="client" gnId={selectedGn} value={extraClient} onChange={setExtraClient} />
 
                 {/* Invariant B2: Mandatory Consent Gate */}
                 <div className="de-divider-top">

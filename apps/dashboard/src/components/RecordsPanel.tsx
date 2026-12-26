@@ -1,5 +1,8 @@
 'use client';
 
+import { ExtraQuestions } from './ExtraQuestions';
+import type { FormAnswers } from '../lib/api';
+
 import { useState, useEffect, useRef } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { useAuth } from '@/context/AuthContext';
@@ -80,6 +83,7 @@ export default function RecordsPanel({
   // Modal states
   const [selectedRecord, setSelectedRecord] = useState<any | null>(null);
   const [editingRecord, setEditingRecord] = useState<any | null>(null);
+  const [editExtra, setEditExtra] = useState<FormAnswers | null>(null);
   const [auditReason, setAuditReason] = useState<string>('');
   const [savingAudit, setSavingAudit] = useState<boolean>(false);
   const [auditError, setAuditError] = useState<string | null>(null);
@@ -288,6 +292,7 @@ export default function RecordsPanel({
     setEditInfoProvidedByOther(record.infoProvidedByOther || '');
     setAuditReason('');
     setAuditError(null);
+    setEditExtra(null);
   }
 
   async function handleSaveAudit() {
@@ -298,6 +303,11 @@ export default function RecordsPanel({
     }
     if (!auditReason.trim()) {
       setAuditError('A mandatory correction reason is required for supervisor audit logging.');
+      return;
+    }
+
+    if (editExtra?.missing.length) {
+      setAuditError(`Please answer: ${editExtra.missing.join(', ')}`);
       return;
     }
 
@@ -332,6 +342,7 @@ export default function RecordsPanel({
         },
         auditReason.trim()
       );
+      await api.saveFormAnswers('client', editingRecord.id, editExtra);
 
       setSuccessBanner(`Record #${editingRecord.id.slice(0, 8)} updated successfully with audit trail.`);
       setEditingRecord(null);
@@ -1317,6 +1328,10 @@ export default function RecordsPanel({
                 )}
 
                 {/* Mandatory Audit Reason Input (Decision C2 / Invariant §8) */}
+                <div style={{ gridColumn: 'span 2' }}>
+                  <ExtraQuestions target="client" gnId={editingRecord.gnId} recordId={editingRecord.id} value={editExtra} onChange={setEditExtra} />
+                </div>
+
                 <div style={{ gridColumn: 'span 2', paddingTop: '0.75rem', borderTop: '1px solid var(--slate-100)' }}>
                   <label className="form-label" style={{ color: 'var(--warning-text)', display: 'flex', alignItems: 'center', gap: '4px' }}>
                     <ShieldAlert size={14} />
