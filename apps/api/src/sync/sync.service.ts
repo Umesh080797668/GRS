@@ -544,6 +544,7 @@ export class SyncService {
     // STEP 1: code-level validation across all records
     const validRecords = await this.validatePushBatch(dto, results);
     if (validRecords.length === 0) {
+      await this.logRejections(user, dto, results);
       return { results, finishedHouseholds };
     }
 
@@ -561,6 +562,7 @@ export class SyncService {
     }
 
     await this.saveLocations(validRecords, results);
+    await this.logRejections(user, dto, results);
 
     return { results, finishedHouseholds };
   }
@@ -569,6 +571,30 @@ export class SyncService {
    * Stores the GPS fix of accepted records (first fix wins). Best-effort: a failure here never
    * changes a record's sync result.
    */
+  /** Keeps area and error code only, so repeated sync mistakes can be corrected. */
+  private async logRejections(user: ScopeContext, dto: SyncPushDto, results: SyncRecordResultItem[]) {
+    try {
+      const bad = dto.records
+        .map((record: any, i) => ({ record, result: results[i] }))
+        .filter((x) => x.result?.status === 'rejected');
+      if (!bad.length) return;
+      const households = await this.prisma.household.findMany({
+        where: { id: { in: bad.map((x) => x.record.householdId).filter(Boolean) } },
+        select: { id: true, gnId: true },
+      });
+      const rejected = bad.flatMap(({ record, result }) => {
+        const gnId = households.find((h) => h.id === record.householdId)?.gnId ?? user.gnId;
+        return gnId ? [{ id: result.id, gnId, code: result.code ?? 'REJECTED' }] : [];
+      });
+      if (!rejected.length) return;
+      await this.prisma.syncLog.create({
+        data: { userId: user.userId, recordsSent: dto.records.length, status: 'rejected', details: { rejected } },
+      });
+    } catch {
+      // Logging must never fail a sync.
+    }
+  }
+
   private async saveLocations(
     validRecords: ValidPushRecord[],
     results: SyncRecordResultItem[],
@@ -580,12 +606,12 @@ export class SyncService {
       );
       return fix
         ? [
-            {
-              clientId: v.record.id,
-              householdId: v.normalized.householdId,
-              ...fix,
-            },
-          ]
+          {
+            clientId: v.record.id,
+            householdId: v.normalized.householdId,
+            ...fix,
+          },
+        ]
         : [];
     });
     if (rows.length === 0) return;

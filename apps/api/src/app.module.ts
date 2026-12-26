@@ -23,6 +23,7 @@ import { ImportModule } from './imports/import.module';
 import { DuplicatesModule } from './duplicates/duplicates.module';
 import { BackCheckModule } from './back-checks/back-check.module';
 import { FormModule } from './forms/form.module';
+import { AnnouncementModule } from './announcements/announcement.module';
 import { VisitModule } from './visits/visit.module';
 import { SdaModule } from './sda/sda.module';
 import { SecurityModule } from './common/security/security.module';
@@ -64,6 +65,7 @@ import { AuditModule } from './audit/audit.module';
     DuplicatesModule,
     SdaModule,
     BackCheckModule,
+    AnnouncementModule,
     VisitModule,
     FormModule,
   ],

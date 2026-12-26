@@ -9,6 +9,7 @@ import 'package:workmanager/workmanager.dart';
 import '../data/local/database.dart';
 import '../data/local/secure_storage_service.dart';
 import 'sync_engine.dart';
+import 'announcement_store.dart';
 
 const String kBackgroundSyncTask = 'lk.gov.grs.sync_pending_task';
 
@@ -16,11 +17,31 @@ const String kBackgroundSyncTask = 'lk.gov.grs.sync_pending_task';
 @pragma('vm:entry-point')
 void callbackDispatcher() {
   Workmanager().executeTask((taskName, inputData) async {
-    if (taskName == kBackgroundSyncTask) {
+    if (taskName == kBackgroundSyncTask || taskName == kAnnouncementTask) {
       try {
         final storage = SecureStorageService();
         final profile = await storage.getActiveProfile();
         if (profile == null) return true;
+
+        if (taskName == kAnnouncementTask) {
+          final api = GrsApiClient(
+            baseUrl:
+                await storage.getApiBaseUrl() ??
+                ApiEndpointResolver.resolveDefault(),
+            appVersion: AppEnv.appVersion,
+            accessToken: await storage.getAccessToken(),
+            refreshToken: await storage.getRefreshToken(),
+            onTokenRefreshed: (access, refresh) async {
+              await storage.saveTokens(
+                accessToken: access,
+                refreshToken: refresh,
+              );
+            },
+            readStoredRefreshToken: storage.getRefreshToken,
+          );
+          await AnnouncementStore.load(api, profile.id);
+          return true;
+        }
 
         final cipherKey = await storage.getDatabaseKey(userId: profile.id);
         if (cipherKey == null) return true;

@@ -1119,3 +1119,27 @@ model SdaFormAnswer {
   @@index([dsId], map: "sda_form_answers_ds")
   @@map("sda_form_answers")
 }
+
+model Announcement {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  dsId      String   @map("ds_id") @db.Uuid
+  gnId      String?  @map("gn_id") @db.Uuid
+  title     String   @db.VarChar(120)
+  body      String   @db.VarChar(1000)
+  createdBy String   @map("created_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+
+  // Relations are enforced by the SQL migration.
+  @@index([dsId, expiresAt])
+  @@map("announcements")
+}
+
+model AnnouncementRead {
+  announcementId String   @map("announcement_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  readAt         DateTime @default(now()) @map("read_at") @db.Timestamptz(6)
+
+  @@id([announcementId, userId])
+  @@map("announcement_reads")
+}

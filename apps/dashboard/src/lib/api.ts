@@ -1524,6 +1524,29 @@ export class ApiClient {
     return this.request(`/v1/stats/skills-demand?level=${level}`);
   }
 
+  async getAnnouncements(): Promise<{ id: string; title: string; body: string; createdAt: string; read: boolean; readCount?: number }[]> {
+    return this.request('/v1/announcements');
+  }
+
+  async getAnnouncementSuggestions(): Promise<{
+    repeated: { gnId: string; reason: string; count: number }[];
+    areas: { id: string; gnNumber: string; gnName: string }[];
+  }> {
+    return this.request('/v1/announcements/suggestions');
+  }
+
+  async sendAnnouncement(body: { gnId?: string; title: string; body: string }) {
+    return this.request('/v1/announcements', { method: 'POST', body: JSON.stringify(body) });
+  }
+
+  async markAnnouncementRead(id: string) {
+    return this.request(`/v1/announcements/${id}/read`, { method: 'POST' });
+  }
+
+  async removeAnnouncement(id: string) {
+    return this.request(`/v1/announcements/${id}`, { method: 'DELETE' });
+  }
+
   async getForecast(): Promise<ForecastPlan> {
     return this.request('/v1/visits/forecast');
   }

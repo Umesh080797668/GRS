@@ -12,6 +12,7 @@ import '../../providers/database_provider.dart';
 import '../../providers/duplicates_provider.dart';
 import '../../providers/sync_provider.dart';
 import '../../providers/theme_provider.dart';
+import 'announcement_banner.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -365,6 +366,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       ),
       body: Column(
         children: [
+          const AnnouncementBanner(),
           // ── Hero Status Panel ──────────────────────────────────────────────
           GrsRiseIn(
             riseY: GrsMotion.heroRise,

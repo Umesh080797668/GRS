@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Area corrections.** SDAs and super admins see areas with repeated back-check mistakes and send announcements
+  that appear on the web dashboard and mobile home screen for 14 days. Apply `39_announcements.sql` first.
+  Repeats also count duplicates and rejected syncs. Includes read receipts and Android notifications.
 - **Skills analytics.** A dashboard page (`/skills`) and `GET /v1/stats/skills-demand` show training demand and
   skills gaps by DS division or district. Aggregates only: groups under 10 are hidden and counts rounded down to 5.
   Vocational courses now take a training stream. Apply `38_course_stream.sql` before deploying the API.

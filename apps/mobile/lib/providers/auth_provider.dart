@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grs_core/grs_core.dart';
 
+import '../services/announcement_store.dart';
 import '../services/visit_reminders.dart';
 import '../config/app_flavor.dart';
 import '../data/local/secure_storage_service.dart';
@@ -761,6 +762,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
   /// Local records are intentionally kept so unsynced work is never lost.
   Future<void> _endSession({String? errorMessage}) async {
     await VisitReminders.clear();
+    await AnnouncementStore.clear();
     try {
       await _storage.clearTokens();
       await _storage.clearActiveProfile();
@@ -791,6 +793,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
     if (error.isAccountDeactivated) {
       await VisitReminders.clear();
+      await AnnouncementStore.clear();
       try {
         await _storage.clearTokens();
       } catch (_) {}
@@ -871,6 +874,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   Future<void> logout({String? deviceId}) async {
     await VisitReminders.clear();
+    await AnnouncementStore.clear();
     await _pushPendingFinishedHouses();
     try {
       await _apiClient.logout(deviceId: deviceId ?? await _currentDeviceId());

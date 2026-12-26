@@ -953,6 +953,28 @@ class GrsApiClient {
     return (json['results'] as List).cast<Map<String, dynamic>>();
   }
 
+  /// Raw JSON list of the corrections addressed to the signed-in user's area.
+  Future<String> fetchAnnouncements() async {
+    final uri = Uri.parse('$baseUrl/v1/announcements');
+    final response = await _sendWithAuthRetry(
+      () => _client.get(uri, headers: _headers(authenticated: true)),
+    );
+    if (response.statusCode != 200) {
+      throw Exception('Announcements failed: ${response.statusCode}');
+    }
+    return utf8.decode(response.bodyBytes);
+  }
+
+  Future<void> markAnnouncementRead(String id) async {
+    final uri = Uri.parse('$baseUrl/v1/announcements/$id/read');
+    final response = await _sendWithAuthRetry(
+      () => _client.post(uri, headers: _headers(authenticated: true)),
+    );
+    if (response.statusCode >= 300) {
+      throw Exception('Read receipt failed: ${response.statusCode}');
+    }
+  }
+
   Future<List<Map<String, dynamic>>> recordVisits(
     List<Map<String, Object?>> visits,
   ) async {
