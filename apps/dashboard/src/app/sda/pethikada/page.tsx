@@ -44,6 +44,7 @@ interface SchoolForm {
 }
 
 interface CourseForm {
+  vocationalStream: string;
   name: string;
   qualification: string;
   language: string;
@@ -76,7 +77,7 @@ const emptySchool = (): SchoolForm => ({
   alVocationalSubjects: '',
   grades: { 9: '', 10: '', 11: '', 12: '', 13: '' },
 });
-const emptyCourse = (): CourseForm => ({ name: '', qualification: 'nvq', language: 'sinhala', duration: '', startDate: '', endDate: '' });
+const emptyCourse = (): CourseForm => ({ vocationalStream: '', name: '', qualification: 'nvq', language: 'sinhala', duration: '', startDate: '', endDate: '' });
 const emptyInstitute = (): InstituteForm => ({ instituteType: 'government', name: '', tvecRegNo: '', medium: 'sinhala', dropoutsLastYear: '', courses: [] });
 
 function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
@@ -108,6 +109,10 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
 
   const [schoolModal, setSchoolModal] = useState<{ id: string | null; form: SchoolForm } | null>(null);
   const [instModal, setInstModal] = useState<{ id: string | null; form: InstituteForm } | null>(null);
+  const [streams, setStreams] = useState<any[]>([]);
+  useEffect(() => {
+    api.getLookups('vocational_stream').then((r) => setStreams(r.categories.vocational_stream ?? [])).catch(console.error);
+  }, []);
   const [modalError, setModalError] = useState<string | null>(null);
   const [modalSaving, setModalSaving] = useState(false);
 
@@ -274,6 +279,7 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
         medium: i.medium,
         dropoutsLastYear: str(i.dropoutsLastYear),
         courses: (i.courses || []).map((c: any) => ({
+          vocationalStream: c.vocationalStream || '',
           name: c.name,
           qualification: c.qualification,
           language: c.language,
@@ -297,6 +303,7 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
       medium: f.medium,
       dropoutsLastYear: numOrNull(f.dropoutsLastYear),
       courses: f.courses.map((c) => ({
+        vocationalStream: c.vocationalStream || null,
         name: c.name.trim(),
         qualification: c.qualification,
         language: c.language,
@@ -674,6 +681,10 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
                             <input className="input-field" style={{ flex: 1 }} placeholder={t('sda.pk.course_name')} aria-label={t('sda.pk.course_name')} maxLength={255} value={c.name} onChange={(e) => updCourse(idx, { name: e.target.value })} />
                             <button type="button" className="btn-secondary" aria-label={t('sda.delete')} onClick={() => upd({ courses: f.courses.filter((_, i) => i !== idx) })}><Trash2 size={14} /></button>
                           </div>
+                          <select className="select-field" aria-label={t('sda.pk.stream')} value={c.vocationalStream} onChange={(e) => updCourse(idx, { vocationalStream: e.target.value })}>
+                            <option value="">{t('sda.pk.stream')}</option>
+                            {streams.map((x) => <option key={x.code} value={x.code}>{lang === 'si' ? x.labelSi : lang === 'ta' ? x.labelTa : x.labelEn}</option>)}
+                          </select>
                           <div style={grid2}>
                             <select className="select-field" aria-label={t('sda.pk.qualification')} value={c.qualification} onChange={(e) => updCourse(idx, { qualification: e.target.value })}>
                               <option value="nvq">{t('sda.pk.nvq')}</option>

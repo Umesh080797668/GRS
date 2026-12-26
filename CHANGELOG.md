@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Skills analytics.** A dashboard page (`/skills`) and `GET /v1/stats/skills-demand` show training demand and
+  skills gaps by DS division or district. Aggregates only: groups under 10 are hidden and counts rounded down to 5.
+  Vocational courses now take a training stream. Apply `38_course_stream.sql` before deploying the API.
 - **Pilot forms.** Versioned extra questions for the client and household forms, tried in up to 25 GN areas before
   national release. A published question key keeps its type and option codes. Available on the mobile app and the
   web dashboard (data entry, houses, record correction), with counts on the Reports page, a per-record CSV and two

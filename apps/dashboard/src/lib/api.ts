@@ -376,6 +376,23 @@ export interface FormVersion {
 export interface FormAnswers { formVersionId: string; answers: Record<string, unknown>; missing: string[] }
 export interface FormResult { target: FormTarget; version: number; key: string; question: string; value: string; count: number }
 
+type Named = { si: string; ta: string; en: string };
+export interface SkillRow {
+  areaId: string;
+  code: string;
+  interested: number;
+  untrained: number | null;
+  courses: number;
+  action: 'open' | 'expand' | 'check';
+}
+export interface SkillsDemand {
+  minGroup: number;
+  streams: SkillRow[];
+  jobs: SkillRow[];
+  areas: (Named & { id: string })[];
+  labels: (Named & { code: string })[];
+}
+
 export class ApiClient {
   private baseUrl: string;
   private refreshPromise: Promise<RefreshOutcome> | null = null;
@@ -1501,6 +1518,10 @@ export class ApiClient {
 
   async getCoverage(): Promise<CoverageReport> {
     return this.request('/v1/visits/coverage');
+  }
+
+  async getSkillsDemand(level: 'district' | 'ds'): Promise<SkillsDemand> {
+    return this.request(`/v1/stats/skills-demand?level=${level}`);
   }
 
   async getForecast(): Promise<ForecastPlan> {

@@ -13,6 +13,8 @@ import { StatsRefreshService } from '../jobs/stats-refresh.service';
 import { CacheService } from '../common/cache/cache.service';
 import { CacheNamespaces } from '../common/cache/cache.policies';
 
+import { MIN_GROUP, summariseSkills, type SkillGroup } from './skills-demand';
+
 const VALID_AREA_TYPES = ['national', 'district', 'ds', 'gn', 'team'] as const;
 
 @Injectable()
@@ -48,6 +50,71 @@ export class StatsService {
       default:
         return 'all';
     }
+  }
+
+  /** Demand and skills gap per district or DS division, limited to the caller's own area. */
+  async getSkillsDemand(caller: ScopeContext, level: 'district' | 'ds' = 'ds') {
+    if (level !== 'district' && level !== 'ds') {
+      throw new BadRequestException({ code: 'INVALID_LEVEL', message: 'level must be district or ds' });
+    }
+    let area: { districtId?: string; dsId?: string } = {};
+    if (caller.role === UserRole.dc || caller.role === UserRole.sda) {
+      const id = caller.role === UserRole.dc ? caller.districtId : caller.dsId;
+      if (!id) throw new ForbiddenException({ code: 'FORBIDDEN_SCOPE' });
+      area = caller.role === UserRole.dc ? { districtId: id } : { dsId: id };
+    }
+    const key = level === 'ds' ? 'dsId' : 'districtId';
+
+    return scopedRead(this.prisma, caller.userId, async (db) => {
+      const where = { ...area, deletedAt: null, duplicateOf: null, consentGiven: true };
+      const byStream = await db.client.groupBy({
+        by: [key, 'interestedVocationalStream', 'highestVocational'],
+        where,
+        _count: { _all: true },
+      });
+      const byJob = await db.client.groupBy({
+        by: [key, 'interestedJob', 'highestVocational'],
+        where,
+        _count: { _all: true },
+      });
+      const today = new Date(new Date().toISOString().slice(0, 10));
+      const offered = await db.sdaVocationalCourse.findMany({
+        where: { OR: [{ endDate: null }, { endDate: { gte: today } }] },
+        select: { vocationalStream: true, institute: { select: { dsId: true } } },
+      });
+      const divisions = await db.divisionalSecretariat.findMany({ include: { district: true } });
+
+      const courses = new Map<string, number>();
+      const unclassified = new Set<string>();
+      for (const c of offered) {
+        const ds = divisions.find((d) => d.id === c.institute.dsId);
+        if (!ds) continue;
+        const id = level === 'ds' ? ds.id : ds.districtId;
+        if (!c.vocationalStream) {
+          unclassified.add(id);
+          continue;
+        }
+        const key = `${id}|${c.vocationalStream}`;
+        courses.set(key, (courses.get(key) ?? 0) + 1);
+      }
+      const toGroups = (rows: any[], field: string): SkillGroup[] =>
+        rows
+          .filter((r) => r[field])
+          .map((r) => ({ areaId: r[key], code: r[field], qualification: r.highestVocational, count: r._count._all }));
+      const streams = summariseSkills(toGroups(byStream, 'interestedVocationalStream'), courses, unclassified);
+      const jobs = summariseSkills(toGroups(byJob, 'interestedJob'), courses);
+
+      const used = new Set([...streams, ...jobs].map((r) => r.areaId));
+      const areas = (level === 'ds' ? divisions : divisions.map((d) => d.district))
+        .filter((a) => used.has(a.id))
+        .map((a) => ({ id: a.id, si: a.nameSi, ta: a.nameTa, en: a.nameEn }));
+      const lookups = await db.lookupValue.findMany({
+        where: { code: { in: [...new Set([...streams, ...jobs].map((r) => r.code))] } },
+      });
+      const labels = lookups.map((l) => ({ code: l.code, si: l.labelSi, ta: l.labelTa, en: l.labelEn }));
+
+      return { minGroup: MIN_GROUP, streams, jobs, areas: [...new Map(areas.map((a) => [a.id, a])).values()], labels };
+    });
   }
 
   async getProgress(

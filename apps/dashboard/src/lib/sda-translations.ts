@@ -187,6 +187,7 @@ const ROWS: Record<string, Row> = {
   'sda.pk.edit_school': ['Edit school', 'පාසල සංස්කරණය', 'பாடசாலையைத் திருத்து'],
   'sda.pk.school_type': ['Government / Private / Semi', 'රජයේ / පෞද්ගලික / අර්ධ රාජ්‍ය', 'அரசு / தனியார் / அரை அரசு'],
   'sda.pk.school_name': ['Name of school', 'පාසලේ නම', 'பாடசாலையின் பெயர்'],
+  'sda.pk.stream': ['Training stream', 'පුහුණු ක්ෂේත්‍රය', 'பயிற்சித் துறை'],
   'sda.pk.medium': ['Medium', 'මාධ්‍යය', 'மொழிமூலம்'],
   'sda.pk.up_to_ol': ['Up to O/L', 'සා/පෙළ දක්වා', 'சா/த வரை'],
   'sda.pk.up_to_al': ['Up to A/L', 'උ/පෙළ දක්වා', 'உ/த வரை'],

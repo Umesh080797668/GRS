@@ -221,6 +221,12 @@ export function Shell({ children, activePath }: ShellProps) {
       roles: ['super_admin', 'sda', 'cdc_secretary'],
     },
     {
+      key: 'nav.skills',
+      href: '/skills',
+      icon: <FileSpreadsheet size={18} />,
+      roles: ['super_admin', 'admin', 'cg', 'dc', 'sda'],
+    },
+    {
       key: 'nav.pilot_forms',
       href: '/pilot-forms',
       icon: <FileText size={18} />,

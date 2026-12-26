@@ -751,15 +751,16 @@ model SdaVocationalInstitute {
 }
 
 model SdaVocationalCourse {
-  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  instituteId   String    @map("institute_id") @db.Uuid
-  name          String    @db.VarChar(255)
-  qualification String    @db.VarChar(10)
-  language      String    @db.VarChar(10)
-  duration      String?   @db.VarChar(100)
-  startDate     DateTime? @map("start_date") @db.Date
-  endDate       DateTime? @map("end_date") @db.Date
-  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  instituteId      String    @map("institute_id") @db.Uuid
+  name             String    @db.VarChar(255)
+  vocationalStream String?   @map("vocational_stream") @db.VarChar(50)
+  qualification    String    @db.VarChar(10)
+  language         String    @db.VarChar(10)
+  duration         String?   @db.VarChar(100)
+  startDate        DateTime? @map("start_date") @db.Date
+  endDate          DateTime? @map("end_date") @db.Date
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 
   institute SdaVocationalInstitute @relation(fields: [instituteId], references: [id], onDelete: Cascade)
 

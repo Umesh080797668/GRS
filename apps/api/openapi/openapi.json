@@ -4318,6 +4318,33 @@
         ]
       }
     },
+    "/v1/stats/skills-demand": {
+      "get": {
+        "operationId": "StatsController_getSkillsDemand",
+        "parameters": [
+          {
+            "name": "level",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "district",
+                "ds"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Stats"
+        ]
+      }
+    },
     "/v1/stats/progress": {
       "get": {
         "operationId": "StatsController_getProgress",

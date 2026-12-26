@@ -208,6 +208,7 @@ export class SdaPethikadaService {
       }
       return {
         name: c.name.trim(),
+        vocationalStream: c.vocationalStream || null,
         qualification: c.qualification,
         language: c.language,
         duration: c.duration?.trim() || null,

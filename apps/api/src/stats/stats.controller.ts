@@ -15,6 +15,12 @@ import { RateLimit } from '../common/security/rate-limit.guard';
 export class StatsController {
   constructor(private readonly statsService: StatsService) { }
 
+  @Get('skills-demand')
+  @Roles(UserRole.sda, UserRole.dc, UserRole.cg, UserRole.admin, UserRole.super_admin)
+  async getSkillsDemand(@CurrentUser() user: ScopeContext, @Query('level') level?: 'district' | 'ds') {
+    return this.statsService.getSkillsDemand(user, level);
+  }
+
   @Get('progress')
   @Roles(
     UserRole.team_member,

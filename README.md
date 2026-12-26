@@ -40,6 +40,8 @@ Powering the *Door-to-Door National Skills Census 2026*
 
 <br />
 
+> **Skills analytics:** training demand and skills gaps by DS division or district, published as privacy-protected totals.
+
 ## 📑 Table of Contents
 
 <details open>

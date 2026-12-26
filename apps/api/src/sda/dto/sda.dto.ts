@@ -1,3 +1,4 @@
+import { CANONICAL_LOOKUPS } from '../../lookups/lookup.data';
 import { PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
@@ -148,6 +149,10 @@ export class UpdateSchoolDto extends PartialType(CreateSchoolDto) { }
 export class VocationalCourseDto {
   @IsString() @IsNotEmpty() @MaxLength(255)
   name: string;
+
+  @IsOptional()
+  @IsIn(CANONICAL_LOOKUPS.filter((l) => l.category === 'vocational_stream').map((l) => l.code))
+  vocationalStream?: string | null;
 
   @IsIn(['nvq', 'non_nvq'])
   qualification: string;
