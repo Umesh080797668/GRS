@@ -267,6 +267,7 @@ model DivisionalSecretariat {
   sdaInstitutes       SdaVocationalInstitute[]
   sdaPlanEntries      SdaPlanEntry[]
   sdaProgrammeEntries SdaProgrammeEntry[]
+  sdaFormAnswers      SdaFormAnswer[]
 
   @@index([districtId])
   @@map("divisional_secretariats")
@@ -1070,7 +1071,7 @@ model FormVersion {
   id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   version     Int       @unique @default(autoincrement())
   title       String    @db.VarChar(150)
-  target      String    @default("client") @db.VarChar(10)
+  target      String    @default("client") @db.VarChar(20)
   status      String    @default("draft") @db.VarChar(10)
   questions   Json
   pilotGnIds  String[]  @default([]) @map("pilot_gn_ids") @db.Uuid
@@ -1078,7 +1079,8 @@ model FormVersion {
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   publishedAt DateTime? @map("published_at") @db.Timestamptz(6)
 
-  answerRows FormAnswer[]
+  answerRows    FormAnswer[]
+  sdaAnswerRows SdaFormAnswer[]
 
   @@map("form_versions")
 }
@@ -1098,4 +1100,21 @@ model FormAnswer {
   @@unique([clientId, formVersionId])
   @@unique([householdId, formVersionId])
   @@map("form_answers")
+}
+
+model SdaFormAnswer {
+  id            String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  target        String                @db.VarChar(20)
+  subject       String                @db.VarChar(80)
+  dsId          String                @map("ds_id") @db.Uuid
+  formVersionId String                @map("form_version_id") @db.Uuid
+  answers       String                @db.Text
+  answeredBy    String                @map("answered_by") @db.Uuid
+  updatedAt     DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  ds            DivisionalSecretariat @relation(fields: [dsId], references: [id], onDelete: Cascade)
+  form          FormVersion           @relation(fields: [formVersionId], references: [id])
+
+  @@unique([target, subject, formVersionId])
+  @@index([dsId], map: "sda_form_answers_ds")
+  @@map("sda_form_answers")
 }

@@ -8,7 +8,8 @@ const cipher = () => (crypto ??= new FieldEncryptionService());
 export const sealAnswers = (answers: object) => cipher().encrypt(JSON.stringify(answers));
 export const openAnswers = (stored: string): Record<string, unknown> => JSON.parse(cipher().decrypt(stored));
 
-type Lang = 'en' | 'si' | 'ta';
+export type Lang = 'en' | 'si' | 'ta';
+const YES_NO = { en: ['Yes', 'No'], si: ['ඔව්', 'නැත'], ta: ['ஆம்', 'இல்லை'] };
 type Label = { en: string; si?: string; ta?: string };
 
 /** Question and answer as readable text, one pair per answered question. */
@@ -20,10 +21,11 @@ export function readable(questions: Question[], answers: Record<string, unknown>
       const one = (v: unknown) => {
         const option = q.options?.find((o) => o.code === v);
         if (option) return text(option.label);
-        return typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v);
+        return typeof v === 'boolean' ? YES_NO[lang][v ? 0 : 1] : String(v);
       };
       const v = answers[q.key];
-      return { key: q.key, question: text(q.label), answer: Array.isArray(v) ? v.map(one).join(', ') : one(v) };
+      const values = Array.isArray(v) ? v.map(one) : [one(v)];
+      return { key: q.key, question: text(q.label), answer: values.join(', '), values };
     });
 }
 

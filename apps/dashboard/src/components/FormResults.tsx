@@ -2,21 +2,24 @@
 
 import { useEffect, useState } from 'react';
 import { api, type FormResult } from '../lib/api';
+import { useLanguage } from '../context/LanguageContext';
+import { formText } from '../lib/formText';
 
 /** Quotes a CSV cell and stops spreadsheet formulas. */
 const cell = (v: unknown) => `"${String(v).replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`;
 
 export function FormResults() {
+  const { lang } = useLanguage();
   const [rows, setRows] = useState<FormResult[]>([]);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    api.getFormResults().then(setRows).catch((e) => setError(e.message));
-  }, []);
+    api.getFormResults(lang).then(setRows).catch((e) => setError(e.message));
+  }, [lang]);
 
   const download = async () => {
     try {
-      const data = await api.exportFormAnswers();
+      const data = await api.exportFormAnswers(lang);
       const keys = ['target', 'recordId', 'version', 'key', 'question', 'answer'];
       const csv = [keys, ...data.map((r) => keys.map((k) => r[k]))].map((r) => r.map(cell).join(',')).join('\n');
       const a = document.createElement('a');
@@ -31,14 +34,14 @@ export function FormResults() {
 
   return (
     <section className="table-container">
-      <h2>Extra question answers</h2>
+      <h2>{formText('answersTitle', lang)}</h2>
       {error && <p role="alert" className="notice notice-error">{error}</p>}
-      <button onClick={download}>Download all answers (CSV)</button>
+      <button onClick={download}>{formText('download', lang)}</button>
       <table className="data-table">
-        <thead><tr><th>Form</th><th>Question</th><th>Version</th><th>Answer</th><th>Count</th></tr></thead>
+        <thead><tr>{(['form', 'question', 'version', 'answer', 'count'] as const).map((k) => <th key={k}>{formText(k, lang)}</th>)}</tr></thead>
         <tbody>{rows.map((r) => (
           <tr key={`${r.target}-${r.version}-${r.key}-${r.value}`}>
-            <td>{r.target}</td><td>{r.key}</td><td>v{r.version}</td><td>{r.value}</td><td>{r.count}</td>
+            <td>{formText(r.target, lang)}</td><td>{r.question}</td><td>v{r.version}</td><td>{r.value}</td><td>{r.count}</td>
           </tr>
         ))}</tbody>
       </table>

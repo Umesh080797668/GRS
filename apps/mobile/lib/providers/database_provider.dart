@@ -92,8 +92,10 @@ Future<bool> hasUnsyncedRecordsForUser({
     );
     final allClients = await db.getAllClients();
     final unsentVisits = await db.getUnsentVisits();
+    final unsentExtra = await db.countUnsentExtra();
     await db.close();
     return unsentVisits.isNotEmpty ||
+        unsentExtra > 0 ||
         allClients.any((c) => c['sync_status'] != 'synced');
   } catch (_) {
     return false;

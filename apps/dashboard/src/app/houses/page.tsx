@@ -4,6 +4,7 @@ import type { FormAnswers } from '../../lib/api';
 
 import React, { useState, useEffect } from 'react';
 import { ExtraQuestions } from '../../components/ExtraQuestions';
+import { formText } from '../../lib/formText';
 import { Shell } from '@/components/Shell';
 import RecordsPanel from '@/components/RecordsPanel';
 import { useLanguage } from '@/context/LanguageContext';
@@ -33,7 +34,7 @@ import {
 export default function HousesPage() {
   const [newExtra, setNewExtra] = useState<FormAnswers | null>(null);
   const [editExtra, setEditExtra] = useState<FormAnswers | null>(null);
-  const { t } = useLanguage();
+  const { t, lang: language } = useLanguage();
   const { user, isLoading: authLoading } = useAuth();
 
   // Focus filter: when a user clicks "Records" on a specific household
@@ -384,7 +385,7 @@ export default function HousesPage() {
     e.preventDefault();
     if (!selectedGn) return;
     if (newExtra?.missing.length) {
-      setErrorBanner(`Please answer: ${newExtra.missing.join(', ')}`);
+      setErrorBanner(`${formText('pleaseAnswer', language)}: ${newExtra.missing.join(', ')}`);
       return;
     }
     setActionLoading(true);
@@ -404,7 +405,7 @@ export default function HousesPage() {
         isNonBeneficiary: newIsNonBeneficiary,
         hasSpecialNeeds: newHasSpecialNeeds,
       });
-      await api.saveFormAnswers('household', created.id, newExtra).catch(() => setErrorBanner('House saved, but its extra answers were not. Add them with Edit.'));
+      await api.saveFormAnswers('household', created.id, newExtra).catch(() => setErrorBanner(formText('houseNotSaved', language)));
       setNewExtra(null);
       setShowAddModal(false);
       setSuccessBanner(t('houses.house_added'));

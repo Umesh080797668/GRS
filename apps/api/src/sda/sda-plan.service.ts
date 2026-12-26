@@ -3,12 +3,13 @@ import { scopedRead } from '../prisma/rls-context';
 import { PrismaService } from '../prisma/prisma.service';
 import { ScopeContext } from '../common/scope/scope.types';
 import { SavePlanDto } from './dto/sda.dto';
+import { SdaExtraService } from './sda-extra.service';
 import { SDA_PROGRAMME_BY_CODE } from './sda-programmes.data';
 import { badRequest, requireSdaDs, todayColombo } from './sda-scope';
 
 @Injectable()
 export class SdaPlanService {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(private readonly prisma: PrismaService, private readonly extra: SdaExtraService) { }
 
   async getPlan(user: ScopeContext, year?: number) {
     return this.getPlanForDs(requireSdaDs(user), year, user.userId);
@@ -36,7 +37,8 @@ export class SdaPlanService {
       t.programmesCount += c.programmesCount;
       t.beneficiaries += c.beneficiaries ?? 0;
     }
-    return { year: y, cells, totals };
+    const [saved] = await this.extra.attach('sda_plan', [{ subject: `${dsId}:${y}` }], (r) => r.subject);
+    return { year: y, cells, totals, extra: (saved as { extra?: unknown }).extra };
   }
 
   async savePlan(user: ScopeContext, dto: SavePlanDto) {
@@ -64,6 +66,7 @@ export class SdaPlanService {
       seen.add(key);
     }
 
+    const writeExtra = await this.extra.prepare(dsId, user.userId, 'sda_plan', dto.extra);
     await this.prisma.$transaction(async (tx) => {
       for (const cell of dto.cells) {
         const where = {
@@ -101,6 +104,7 @@ export class SdaPlanService {
       }
     });
 
+    await writeExtra(`${dsId}:${dto.year}`);
     return this.getPlan(user, dto.year);
   }
 }

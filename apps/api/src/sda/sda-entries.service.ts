@@ -12,6 +12,7 @@ import {
   SdaProgramme,
   requiresExactPlace,
 } from './sda-programmes.data';
+import { SdaExtraService } from './sda-extra.service';
 import {
   badRequest,
   fmtDate,
@@ -31,7 +32,7 @@ interface PlaceInput {
 
 @Injectable()
 export class SdaEntriesService {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(private readonly prisma: PrismaService, private readonly extra: SdaExtraService) { }
 
   private programmeOrThrow(code: string): SdaProgramme {
     const p = SDA_PROGRAMME_BY_CODE[code];
@@ -154,7 +155,8 @@ export class SdaEntriesService {
         orderBy: [{ entryDate: 'asc' }, { createdAt: 'asc' }],
       });
     const rows = await (userId ? scopedRead(this.prisma, userId, query) : query(this.prisma));
-    return { month: range.month, items: rows.map((r) => this.shape(r)) };
+    const target = kind === 'activity' ? 'sda_activity' : 'sda_upcoming';
+    return { month: range.month, items: await this.extra.attach(target, rows.map((r) => this.shape(r)), (r) => r.id) };
   }
 
   async create(user: ScopeContext, kind: EntryKind, dto: CreateEntryDto) {
@@ -166,6 +168,7 @@ export class SdaEntriesService {
     }
     const place = await this.resolvePlace(dsId, programme, dto);
 
+    const writeExtra = await this.extra.prepare(dsId, user.userId, kind === 'activity' ? 'sda_activity' : 'sda_upcoming', dto.extra);
     const row = await this.prisma.sdaProgrammeEntry.create({
       data: {
         dsId,
@@ -181,6 +184,7 @@ export class SdaEntriesService {
       },
       include: this.include,
     });
+    await writeExtra(row.id);
     return this.shape(row);
   }
 
@@ -225,6 +229,7 @@ export class SdaEntriesService {
       }
     }
 
+    const writeExtra = await this.extra.prepare(dsId, user.userId, kind === 'activity' ? 'sda_activity' : 'sda_upcoming', dto.extra);
     const row = await this.prisma.sdaProgrammeEntry.update({
       where: { id },
       data: {
@@ -245,6 +250,7 @@ export class SdaEntriesService {
       },
       include: this.include,
     });
+    await writeExtra(id);
     return this.shape(row);
   }
 

@@ -4,6 +4,7 @@ import type { FormAnswers } from '../../lib/api';
 
 import React, { useState, useEffect } from 'react';
 import { ExtraQuestions } from '../../components/ExtraQuestions';
+import { formText } from '../../lib/formText';
 import { Shell } from '@/components/Shell';
 import { useLanguage } from '@/context/LanguageContext';
 import { useAuth } from '@/context/AuthContext';
@@ -432,7 +433,7 @@ export default function DataEntryPage() {
     }
     const unanswered = [...(selectedHouseholdId ? [] : extraHouse?.missing ?? []), ...(extraClient?.missing ?? [])];
     if (unanswered.length) {
-      setSubmitError(`Please answer: ${unanswered.join(', ')}`);
+      setSubmitError(`${formText('pleaseAnswer', language)}: ${unanswered.join(', ')}`);
       return;
     }
 
@@ -463,7 +464,7 @@ export default function DataEntryPage() {
             hasSpecialNeeds,
           });
           householdId = houseRes.id;
-          await api.saveFormAnswers('household', houseRes.id, extraHouse).catch(() => setSubmitError('House saved, but its extra answers were not. Add them from Houses > Edit.'));
+          await api.saveFormAnswers('household', houseRes.id, extraHouse).catch(() => setSubmitError(formText('houseNotSaved', language)));
         } catch (err: any) {
           // If household already exists, attach to it instead of failing with duplicate error
           if (
@@ -518,7 +519,7 @@ export default function DataEntryPage() {
         consentVersion,
       });
 
-      await api.saveFormAnswers('client', created.id, extraClient).catch(() => setSubmitError('Record saved, but its extra answers were not. Add them from Records > Edit.'));
+      await api.saveFormAnswers('client', created.id, extraClient).catch(() => setSubmitError(formText('recordNotSaved', language)));
       setExtraClient(null);
       setExtraHouse(null);
 
@@ -764,7 +765,7 @@ export default function DataEntryPage() {
         };
       }
       const pending = [...(draft.selectedHouseholdId ? [] : draft.extraHouse?.missing ?? []), ...(draft.extraClient?.missing ?? [])];
-      if (pending.length) return { success: false, error: `Please answer: ${pending.join(', ')}` };
+      if (pending.length) return { success: false, error: `${formText('pleaseAnswer', language)}: ${pending.join(', ')}` };
       let householdId = draft.selectedHouseholdId;
       if (!householdId) {
         if (user?.role === 'admin') {
@@ -838,7 +839,7 @@ export default function DataEntryPage() {
       });
 
       // The record exists now, so a failure here must not make the draft create it twice.
-      await api.saveFormAnswers('client', created.id, draft.extraClient).catch(() => alert(`Extra answers for ${draft.clientName} were not saved. Add them from Records > Edit.`));
+      await api.saveFormAnswers('client', created.id, draft.extraClient).catch(() => alert(`${draft.clientName}: ${formText('recordNotSaved', language)}`));
       return { success: true };
     } catch (err: any) {
       return {

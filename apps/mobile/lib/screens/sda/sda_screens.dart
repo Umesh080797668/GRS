@@ -9,6 +9,7 @@ import 'package:grs_ui/grs_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../../providers/api_client_provider.dart';
+import '../client/pilot_questions.dart';
 import 'sda_offline.dart';
 import '../../l10n/app_translations.dart';
 import '../../providers/auth_provider.dart';
@@ -53,6 +54,21 @@ class F {
   final Map<String, String>? options;
   final bool Function(Json)? when;
   final List<F>? sub;
+}
+
+/// The extra questions of one SDA form. [active] is the live version for this DS.
+class ExtraF extends F {
+  const ExtraF(this.active) : super('extra', '', 'extra');
+  final Map? active;
+
+  /// A saved record keeps the version it answered.
+  Json? form(Json v) {
+    final saved = v['extra']?['form'] ?? active;
+    return saved == null ? null : Json.from(saved as Map);
+  }
+
+  static Json answers(Json v) =>
+      Json.from(v['extra']?['answers'] as Map? ?? {});
 }
 
 Map<String, String> opts(String prefix, String csv) => {
@@ -577,8 +593,22 @@ class _FormPageState extends State<FormPage> {
 
   Future<void> save({bool next = false}) async {
     final out = <String, dynamic>{};
+    for (final f in widget.fields.whereType<ExtraF>()) {
+      final form = f.form(v);
+      if (form == null) continue;
+      final answers = ExtraF.answers(v);
+      final missing = PilotQuestions.missing(form, answers);
+      if (missing != null) {
+        return toast(context, '${PilotQuestions.label(missing, lang)} *');
+      }
+      out['extra'] = {
+        'formVersionId': form['id'],
+        'answers': answers,
+        'form': form,
+      };
+    }
     for (final f in widget.fields.where(
-      (f) => f.type != 'info' && (f.when?.call(v) ?? true),
+      (f) => f.type != 'info' && f.type != 'extra' && (f.when?.call(v) ?? true),
     )) {
       var x = v[f.key];
       if (f.type == 'bool') x = x == true;
@@ -643,6 +673,24 @@ class _FormPageState extends State<FormPage> {
   Widget field(F f) {
     final x = v[f.key];
     switch (f.type) {
+      case 'extra':
+        final extra = f as ExtraF;
+        final form = extra.form(v);
+        if (form == null) return const SizedBox.shrink();
+        final answers = ExtraF.answers(v);
+        return PilotQuestions(
+          form: form,
+          answers: answers,
+          lang: lang,
+          enabled: true,
+          onChanged: () => setState(
+            () => v['extra'] = {
+              'formVersionId': form['id'],
+              'answers': answers,
+              'form': form,
+            },
+          ),
+        );
       case 'info':
         return Container(
           padding: const EdgeInsets.all(14),
@@ -1185,6 +1233,7 @@ class _SdaHomeState extends ConsumerState<SdaHomeScreen> {
   Future<void> prefetch() async {
     final now = DateTime.now().toIso8601String();
     for (final p in [
+      'forms',
       'pethikada',
       'context',
       'programmes',
@@ -1633,12 +1682,20 @@ class _ModuleState extends State<ModulePage> {
     try {
       final c = widget.call;
       final Json d = {};
+      try {
+        d['forms'] = await c('GET', 'forms');
+      } catch (_) {
+        // Never downloaded: the forms open without extra questions.
+        d['forms'] = <String, dynamic>{};
+      }
       if (widget.index == 0) {
         d.addAll(Json.from(await c('GET', 'pethikada')));
       } else {
         d.addAll(Json.from(await c('GET', 'programmes')));
         if (widget.index == 1) {
-          d['cells'] = (await c('GET', 'plan?year=${month.year}'))['cells'];
+          final plan = await c('GET', 'plan?year=${month.year}');
+          d['cells'] = plan['cells'];
+          d['extra'] = plan['extra'];
         } else {
           d.addAll(Json.from(await c('GET', 'context')));
           final res = await c('GET', '$kind?month=$ym');
@@ -1738,10 +1795,17 @@ class _ModuleState extends State<ModulePage> {
     List<Widget> section(
       String label,
       String path,
-      List<F> fields,
+      List<F> base,
       String emptyKey,
     ) {
       final items = d[path] as List;
+      final fields = [
+        ...base,
+        ExtraF(
+          d['forms'][path == 'schools' ? 'sda_school' : 'sda_institute']
+              as Map?,
+        ),
+      ];
       return [
         _SectionHeader(
           label,
@@ -1790,7 +1854,7 @@ class _ModuleState extends State<ModulePage> {
         '${t('pk.system_gn_count')}: ${d['suggestedGnDivisionCount'] ?? '-'}',
         () => open(
           t('pk.title'),
-          profileFields,
+          [...profileFields, ExtraF(d['forms']['sda_profile'] as Map?)],
           Json.from(
             d['profile'] ?? {'gnDivisionCount': d['suggestedGnDivisionCount']},
           ),
@@ -1867,7 +1931,26 @@ class _ModuleState extends State<ModulePage> {
       );
     }
 
+    final extra = ExtraF(d['forms']['sda_plan'] as Map?);
+    final extraForm = extra.form({'extra': d['extra']});
+
     return [
+      // Extra questions are answered once per plan year.
+      if (extraForm != null)
+        row(
+          '${extraForm['title']} (${month.year})',
+          '',
+          () => open(
+            '${extraForm['title']}',
+            [extra],
+            {'extra': d['extra']},
+            (v) async => widget.call('PUT', 'plan', {
+              'year': month.year,
+              'cells': [],
+              'extra': v['extra'],
+            }),
+          ),
+        ),
       for (final g in d['groups'] as List)
         if ((d['programmes'] as List).any(
           (p) => p['inPlan'] == true && p['group'] == g['group'],
@@ -1947,6 +2030,10 @@ class _ModuleState extends State<ModulePage> {
         (v) => place(v, ['district_secretariat']),
       ),
       const F('remarks', 'entry.remarks'),
+      ExtraF(
+        d['forms'][kind == 'activities' ? 'sda_activity' : 'sda_upcoming']
+            as Map?,
+      ),
       if (kind == 'upcoming' && r != null) ...[
         F('status', 'up.status', 'choice', opts('up', 'planned,cancelled')),
         F(

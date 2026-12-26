@@ -12,6 +12,13 @@ import { SecurityEventsService } from '../common/security/security-events.servic
  * area statistics stay correct. The tamper-evident ledger only holds hashes, so it
  * contains no personal data and the erasure itself is logged as a security event.
  */
+/** Extra-answer values are stored encrypted in the audit rows. */
+const openAudit = (snapshot: unknown) =>
+  snapshot && typeof snapshot === 'object'
+    ? Object.fromEntries(Object.entries(snapshot).map(([k, v]) =>
+      [k, k.startsWith('extra.') && typeof v === 'string' ? openAnswers(v).v : v]))
+    : snapshot;
+
 @Injectable()
 export class PrivacyService {
   constructor(
@@ -47,8 +54,8 @@ export class PrivacyService {
         changedAt: h.changedAt,
         changedBy: h.changedBy,
         reason: h.reason,
-        before: h.before,
-        after: h.after,
+        before: openAudit(h.before),
+        after: openAudit(h.after),
       })),
     };
   }

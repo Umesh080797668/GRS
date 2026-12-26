@@ -3,7 +3,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Ban, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
-import { api } from '../../lib/api';
+import { api, extraBody, type FormAnswers } from '../../lib/api';
+import { ExtraQuestions } from '../ExtraQuestions';
+import { formText } from '../../lib/formText';
 import {
   SdaEntry,
   SdaProgramme,
@@ -66,6 +68,7 @@ export default function ProgrammeEntryManager({ mode, context, programmes, group
   const [editing, setEditing] = useState<SdaEntry | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState<FormState>(EMPTY);
+  const [extra, setExtra] = useState<FormAnswers | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -95,6 +98,7 @@ export default function ProgrammeEntryManager({ mode, context, programmes, group
 
   const openCreate = () => {
     setEditing(null);
+    setExtra(null);
     setForm({ ...EMPTY, entryDate: month === currentMonthValue() ? todayValue() : `${month}-01` });
     setFormError(null);
     setFormOpen(true);
@@ -102,6 +106,7 @@ export default function ProgrammeEntryManager({ mode, context, programmes, group
 
   const openEdit = (e: SdaEntry) => {
     setEditing(e);
+    setExtra(null);
     setForm({
       entryDate: e.entryDate,
       programmeCode: e.programmeCode,
@@ -149,7 +154,12 @@ export default function ProgrammeEntryManager({ mode, context, programmes, group
       setFormError(t(placeErr));
       return;
     }
+    if (extra?.missing.length) {
+      setFormError(`${formText('pleaseAnswer', lang)}: ${extra.missing.join(', ')}`);
+      return;
+    }
     const payload = {
+      extra: extraBody(extra),
       entryDate: form.entryDate,
       programmeCode: form.programmeCode,
       beneficiariesCount: programme?.hasBeneficiaries === false ? null : Number(form.beneficiariesCount),
@@ -436,6 +446,8 @@ export default function ProgrammeEntryManager({ mode, context, programmes, group
                 <label className="form-label">{t('sda.entry.remarks')}</label>
                 <textarea className="input-field" rows={2} maxLength={2000} value={form.remarks} onChange={(e) => set('remarks', e.target.value)} />
               </div>
+
+              <ExtraQuestions target={isUpcoming ? 'sda_upcoming' : 'sda_activity'} recordId={editing?.id} saved={editing?.extra} value={extra} onChange={setExtra} />
 
               {formError && (
                 <div role="alert" className="form-error">{formError}</div>

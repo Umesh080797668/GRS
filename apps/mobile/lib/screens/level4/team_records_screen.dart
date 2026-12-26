@@ -9,6 +9,7 @@ import '../../providers/api_client_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/connectivity_provider.dart';
 import '../../providers/database_provider.dart';
+import '../../services/form_service.dart';
 import '../client/extra_answers_dialog.dart';
 
 /// Screen for Level 4 (CDC Secretary) to view and correct team client records (M4.4, Decision C2/C13).
@@ -62,6 +63,12 @@ class _TeamRecordsScreenState extends ConsumerState<TeamRecordsScreen> {
     if (isOnline && hasRemoteScope) {
       try {
         final apiClient = ref.read(apiClientProvider);
+        // Send queued corrections before reading the list back.
+        try {
+          final db = await ref.read(databaseProvider.future);
+          await refreshForms(db, apiClient);
+          await flushCorrections(db, apiClient);
+        } catch (_) {}
         final response = await apiClient.getClients(
           gnId: (gnId != null && gnId.isNotEmpty) ? gnId : null,
           teamId: (gnId == null || gnId.isEmpty) ? teamId : null,
@@ -156,6 +163,23 @@ class _TeamRecordsScreenState extends ConsumerState<TeamRecordsScreen> {
             })
             .toList();
 
+        // Keep a copy for offline correction, only while client forms are live.
+        // A search returns part of the list, so it never replaces the copy.
+        try {
+          final db = await ref.read(databaseProvider.future);
+          if (_searchCtrl.text.trim().isEmpty) {
+            final wanted = (await db.getActiveForms()).any(
+              (f) => f['target'] == 'client',
+            );
+            await db.saveTeamRecords(wanted ? clientList : []);
+            if (wanted) {
+              await cacheTeamExtras(db, apiClient, [
+                for (final c in clientList) c['id'] as String,
+              ]);
+            }
+          }
+        } catch (_) {}
+
         final mergedRecords = [...localUnsynced, ...clientList];
 
         if (mounted) {
@@ -163,6 +187,7 @@ class _TeamRecordsScreenState extends ConsumerState<TeamRecordsScreen> {
             _records = mergedRecords;
             _isLoading = false;
           });
+          await _flagRefused();
         }
         return;
       } catch (e) {
@@ -213,12 +238,22 @@ class _TeamRecordsScreenState extends ConsumerState<TeamRecordsScreen> {
         };
       }).toList();
 
+      // Team members' records cached from the last online visit.
+      final cached = await db.getTeamRecords();
+      final cachedIds = cached.map((c) => c['id']).toSet();
+      mapped.removeWhere(
+        (c) => c['syncStatus'] == 'synced' && cachedIds.contains(c['id']),
+      );
+      final ownIds = mapped.map((c) => c['id']).toSet();
+      mapped.addAll(cached.where((c) => !ownIds.contains(c['id'])));
+
       if (mounted) {
         setState(() {
           _records = mapped;
           _isLoading = false;
           _errorMessage = serverWarning;
         });
+        await _flagRefused();
       }
     } catch (e) {
       if (mounted) {
@@ -231,6 +266,21 @@ class _TeamRecordsScreenState extends ConsumerState<TeamRecordsScreen> {
         });
       }
     }
+  }
+
+  Future<void> _flagRefused() async {
+    final db = await ref.read(databaseProvider.future);
+    final ids = (await db.getRefusedCorrectionIds()).toSet();
+    if (ids.isEmpty || !mounted) return;
+    final names = _records
+        .where((r) => ids.contains(r['id']))
+        .map((r) => r['name'])
+        .join(', ');
+    final lang = GrsL10n.of(context).locale.languageCode;
+    setState(
+      () =>
+          _errorMessage = '${extraText('review', lang)}: ${ids.length} $names',
+    );
   }
 
   List<Map<String, dynamic>> get _filteredRecords {
@@ -329,8 +379,16 @@ class _TeamRecordsScreenState extends ConsumerState<TeamRecordsScreen> {
 
   Future<void> _showRecordDetails(Map<String, dynamic> record) async {
     final lookupLabels = await _loadLookupLabels();
+    // Extra questions apply to records the server already has.
+    final db = await ref.read(databaseProvider.future);
+    final status = (record['syncStatus'] ?? 'synced').toString();
+    final hasExtra =
+        status == 'synced' &&
+        ((await db.getClientExtra(record['id'] as String))?['form'] != null ||
+            pickForm(await db.getActiveForms(), record['gnId'] as String?) !=
+                null);
     if (!mounted) return;
-    final shouldEdit = await showModalBottomSheet<bool>(
+    final action = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
@@ -456,7 +514,7 @@ class _TeamRecordsScreenState extends ConsumerState<TeamRecordsScreen> {
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       onPressed: isOnline
-                          ? () => Navigator.of(sheetCtx).pop(true)
+                          ? () => Navigator.of(sheetCtx).pop('edit')
                           : () {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
@@ -469,6 +527,18 @@ class _TeamRecordsScreenState extends ConsumerState<TeamRecordsScreen> {
                             },
                     ),
                   ),
+
+                  if (hasExtra)
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        icon: const Icon(Icons.playlist_add_check, size: 22),
+                        label: Text(
+                          extraText('button', l10n.locale.languageCode),
+                        ),
+                        onPressed: () => Navigator.of(sheetCtx).pop('extra'),
+                      ),
+                    ),
 
                   if (lastError != null && lastError.isNotEmpty) ...[
                     const SizedBox(height: GrsSpacing.md),
@@ -647,7 +717,19 @@ class _TeamRecordsScreenState extends ConsumerState<TeamRecordsScreen> {
       },
     );
 
-    if (shouldEdit == true && mounted) {
+    if (action == 'extra' && mounted) {
+      await editExtraAnswers(
+        context,
+        ref.read(apiClientProvider),
+        db,
+        clientId: record['id'] as String,
+        gnId: record['gnId'] as String?,
+        online: ref.read(connectivityProvider),
+      );
+      return;
+    }
+
+    if (action == 'edit' && mounted) {
       final updatedPayload = await _showCorrectionDialog(record);
       if (updatedPayload != null && mounted) {
         try {
@@ -659,8 +741,11 @@ class _TeamRecordsScreenState extends ConsumerState<TeamRecordsScreen> {
             await editExtraAnswers(
               context,
               apiClient,
+              db,
               clientId: clientId,
               gnId: record['gnId'] as String?,
+              online: true,
+              reason: updatedPayload['correctionReason'] as String?,
             );
           }
 
@@ -802,6 +887,9 @@ class _TeamRecordsScreenState extends ConsumerState<TeamRecordsScreen> {
   Widget build(BuildContext context) {
     final l10n = GrsL10n.of(context);
     final isOnline = ref.watch(connectivityProvider);
+    ref.listen<bool>(connectivityProvider, (previous, current) {
+      if (previous == false && current) _fetchRecords();
+    });
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final ink = isDark ? GrsColors.textPrimaryDark : GrsColors.textPrimaryLight;
     final secondary = isDark

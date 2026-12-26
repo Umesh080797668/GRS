@@ -8,6 +8,7 @@ import {
   IsInt,
   IsISO8601,
   IsNotEmpty,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -39,11 +40,31 @@ export const SDA_AL_STREAMS = [
   'vocational',
 ] as const;
 
+/** Answers to the extra questions of one SDA form. */
+export class ExtraDto {
+  @IsUUID()
+  formVersionId: string;
+
+  @IsObject()
+  answers: Record<string, unknown>;
+
+  /** Sent back by clients that keep the version with the answers; ignored. */
+  @IsOptional() @IsObject()
+  form?: Record<string, unknown>;
+}
+
+export class WithExtraDto {
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ExtraDto)
+  extra?: ExtraDto;
+}
+
 // -----------------------------------------------------------------------------
 // Sampath Pethikada
 // -----------------------------------------------------------------------------
 
-export class UpsertDsProfileDto {
+export class UpsertDsProfileDto extends WithExtraDto {
   @IsOptional()
   @IsISO8601({ strict: true })
   dataUpdatedOn?: string;
@@ -81,7 +102,7 @@ export class UpsertDsProfileDto {
   gnDivisionCount?: number | null;
 }
 
-export class CreateSchoolDto {
+export class CreateSchoolDto extends WithExtraDto {
   @IsIn(SDA_SCHOOL_TYPES as unknown as string[])
   schoolType: string;
 
@@ -144,7 +165,7 @@ export class VocationalCourseDto {
   endDate?: string | null;
 }
 
-export class CreateInstituteDto {
+export class CreateInstituteDto extends WithExtraDto {
   @IsIn(SDA_INSTITUTE_TYPES as unknown as string[])
   instituteType: string;
 
@@ -189,7 +210,7 @@ export class PlanCellDto {
   beneficiaries?: number | null;
 }
 
-export class SavePlanDto {
+export class SavePlanDto extends WithExtraDto {
   @IsInt() @Min(2020) @Max(2100) @Type(() => Number)
   year: number;
 
@@ -217,7 +238,7 @@ export class ListEntriesDto {
   month?: string;
 }
 
-export class CreateEntryDto {
+export class CreateEntryDto extends WithExtraDto {
   @IsISO8601({ strict: true })
   entryDate: string;
 

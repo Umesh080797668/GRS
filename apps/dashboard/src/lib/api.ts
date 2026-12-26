@@ -358,9 +358,12 @@ export interface FormQuestion {
   type: 'text' | 'number' | 'yesno' | 'single' | 'multi';
   label: { en: string; si?: string; ta?: string };
   required?: boolean;
-  options?: { code: string; label: { en: string } }[];
+  options?: { code: string; label: { en: string; si?: string; ta?: string } }[];
 }
-export type FormTarget = 'client' | 'household';
+export type FormTarget = 'client' | 'household' | 'sda_profile' | 'sda_school' | 'sda_institute' | 'sda_plan' | 'sda_activity' | 'sda_upcoming';
+export interface SavedExtra { form: FormVersion; answers: Record<string, unknown> }
+/** The request body part of an SDA save. */
+export const extraBody = (v: FormAnswers | null) => (v ? { formVersionId: v.formVersionId, answers: v.answers } : undefined);
 export interface FormVersion {
   target: FormTarget;
   id: string;
@@ -371,7 +374,7 @@ export interface FormVersion {
   pilotGnIds: string[];
 }
 export interface FormAnswers { formVersionId: string; answers: Record<string, unknown>; missing: string[] }
-export interface FormResult { target: FormTarget; version: number; key: string; value: string; count: number }
+export interface FormResult { target: FormTarget; version: number; key: string; question: string; value: string; count: number }
 
 export class ApiClient {
   private baseUrl: string;
@@ -1649,6 +1652,10 @@ export class ApiClient {
     return this.request('/v1/sda/context');
   }
 
+  async getSdaForms(): Promise<Partial<Record<FormTarget, FormVersion | null>>> {
+    return this.request('/v1/sda/forms');
+  }
+
   async getSdaPethikada(): Promise<any> {
     return this.request('/v1/sda/pethikada');
   }
@@ -1685,12 +1692,13 @@ export class ApiClient {
     year: number;
     cells: SdaPlanCell[];
     totals: Record<string, { programmesCount: number; beneficiaries: number }>;
+    extra?: SavedExtra;
   }> {
     return this.request(`/v1/sda/plan${year ? `?year=${year}` : ''}`);
   }
 
-  async saveSdaPlan(year: number, cells: SdaPlanCell[]): Promise<any> {
-    return this.request('/v1/sda/plan', { method: 'PUT', body: JSON.stringify({ year, cells }) });
+  async saveSdaPlan(year: number, cells: SdaPlanCell[], extra?: ReturnType<typeof extraBody>): Promise<any> {
+    return this.request('/v1/sda/plan', { method: 'PUT', body: JSON.stringify({ year, cells, extra }) });
   }
 
   async listSdaEntries(kind: 'activities' | 'upcoming', month?: string): Promise<{ month: string; items: SdaEntry[] }> {
@@ -1748,22 +1756,22 @@ export class ApiClient {
     return this.request(`/v1/forms/answers/${target}/${id}`);
   }
 
-  async saveFormAnswers(target: FormTarget, subjectId: string, extra: FormAnswers | null | undefined) {
+  async saveFormAnswers(target: FormTarget, subjectId: string, extra: FormAnswers | null | undefined, reason?: string) {
     if (!extra) return;
     const { formVersionId, answers } = extra;
     const res = await this.request<{ results: { status: string }[] }>('/v1/forms/answers', {
       method: 'PUT',
-      body: JSON.stringify({ items: [{ target, subjectId, formVersionId, answers }] }),
+      body: JSON.stringify({ items: [{ target, subjectId, formVersionId, answers, reason }] }),
     });
     if (res.results[0]?.status !== 'ok') throw new Error('The extra answers were not accepted');
   }
 
-  async exportFormAnswers(): Promise<Record<string, string | number>[]> {
-    return this.request('/v1/forms/export');
+  async exportFormAnswers(lang = 'en'): Promise<Record<string, string | number>[]> {
+    return this.request(`/v1/forms/export?lang=${lang}`);
   }
 
-  async getFormResults(): Promise<FormResult[]> {
-    return this.request('/v1/forms/results');
+  async getFormResults(lang = 'en'): Promise<FormResult[]> {
+    return this.request(`/v1/forms/results?lang=${lang}`);
   }
 
   async createForm(title: string, target: FormTarget, questions: FormQuestion[]) {

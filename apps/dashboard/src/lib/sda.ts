@@ -36,6 +36,7 @@ export interface SdaContext {
 }
 
 export interface SdaEntry {
+  extra?: import('./api').SavedExtra;
   id: string;
   kind: 'activity' | 'upcoming';
   entryDate: string;
@@ -53,6 +54,7 @@ export interface SdaEntry {
 }
 
 export interface SdaEntryInput {
+  extra?: { formVersionId: string; answers: Record<string, unknown> };
   entryDate: string;
   programmeCode: string;
   beneficiariesCount?: number | null;

@@ -222,6 +222,10 @@
         },
         "type": "object"
       },
+      "LookupAnswersDto": {
+        "properties": {},
+        "type": "object"
+      },
       "MfaCodeDto": {
         "properties": {},
         "type": "object"
@@ -2756,6 +2760,35 @@
         ]
       }
     },
+    "/v1/forms/answers/lookup": {
+      "post": {
+        "operationId": "FormController_lookup",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LookupAnswersDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "forms"
+        ]
+      }
+    },
     "/v1/forms/answers/{target}/{id}": {
       "get": {
         "operationId": "FormController_answersFor",
@@ -3707,6 +3740,20 @@
     "/v1/sda/ds-divisions": {
       "get": {
         "operationId": "SdaController_getDsDivisions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Sda"
+        ]
+      }
+    },
+    "/v1/sda/forms": {
+      "get": {
+        "operationId": "SdaController_getForms",
         "parameters": [],
         "responses": {
           "200": {

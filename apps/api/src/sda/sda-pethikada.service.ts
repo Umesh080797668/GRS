@@ -10,6 +10,7 @@ import {
   UpsertDsProfileDto,
   VocationalCourseDto,
 } from './dto/sda.dto';
+import { SdaExtraService } from './sda-extra.service';
 import { badRequest, fmtDate, requireSdaDs, toDate } from './sda-scope';
 
 const INDUSTRY_FIELDS = [
@@ -21,7 +22,7 @@ const INDUSTRY_FIELDS = [
 
 @Injectable()
 export class SdaPethikadaService {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(private readonly prisma: PrismaService, private readonly extra: SdaExtraService) { }
 
   /** Everything the Sampath Pethikada form shows, in one call. */
   async getAll(user: ScopeContext) {
@@ -45,13 +46,14 @@ export class SdaPethikadaService {
       ? scopedRead(this.prisma, userId, query)
       : query(this.prisma));
 
+    const [profileRow] = await this.extra.attach('sda_profile', profile ? [profile] : [], () => dsId);
     return {
-      profile: profile
-        ? { ...profile, dataUpdatedOn: fmtDate(profile.dataUpdatedOn) }
+      profile: profileRow
+        ? { ...profileRow, dataUpdatedOn: fmtDate(profileRow.dataUpdatedOn) }
         : null,
       suggestedGnDivisionCount: gnCount,
-      schools,
-      institutes: institutes.map((i) => ({
+      schools: await this.extra.attach('sda_school', schools, (s) => s.id),
+      institutes: (await this.extra.attach('sda_institute', institutes, (i) => i.id)).map((i) => ({
         ...i,
         courses: i.courses.map((c) => ({
           ...c,
@@ -106,11 +108,13 @@ export class SdaPethikadaService {
     if (dto.totalPopulation !== undefined) data.totalPopulation = dto.totalPopulation;
     if (dto.gnDivisionCount !== undefined) data.gnDivisionCount = dto.gnDivisionCount;
 
+    const writeExtra = await this.extra.prepare(dsId, user.userId, 'sda_profile', dto.extra);
     const saved = await this.prisma.sdaDsProfile.upsert({
       where: { dsId },
       create: { dsId, ...data },
       update: data,
     });
+    await writeExtra(dsId);
     return { ...saved, dataUpdatedOn: fmtDate(saved.dataUpdatedOn) };
   }
 
@@ -157,9 +161,12 @@ export class SdaPethikadaService {
 
   async createSchool(user: ScopeContext, dto: CreateSchoolDto) {
     const dsId = requireSdaDs(user);
-    return this.prisma.sdaSchool.create({
+    const writeExtra = await this.extra.prepare(dsId, user.userId, 'sda_school', dto.extra);
+    const school = await this.prisma.sdaSchool.create({
       data: { dsId, createdBy: user.userId, ...this.normalizeSchool(dto) },
     });
+    await writeExtra(school.id);
+    return school;
   }
 
   async updateSchool(user: ScopeContext, id: string, dto: UpdateSchoolDto) {
@@ -168,10 +175,13 @@ export class SdaPethikadaService {
     if (!existing) {
       throw new NotFoundException({ code: 'SCHOOL_NOT_FOUND', message: 'School not found' });
     }
-    return this.prisma.sdaSchool.update({
+    const writeExtra = await this.extra.prepare(dsId, user.userId, 'sda_school', dto.extra);
+    const school = await this.prisma.sdaSchool.update({
       where: { id },
       data: this.normalizeSchool(dto, existing),
     });
+    await writeExtra(id);
+    return school;
   }
 
   async deleteSchool(user: ScopeContext, id: string) {
@@ -223,7 +233,8 @@ export class SdaPethikadaService {
   async createInstitute(user: ScopeContext, dto: CreateInstituteDto) {
     const dsId = requireSdaDs(user);
     await this.assertInstitutesAllowed(dsId);
-    return this.prisma.sdaVocationalInstitute.create({
+    const writeExtra = await this.extra.prepare(dsId, user.userId, 'sda_institute', dto.extra);
+    const institute = await this.prisma.sdaVocationalInstitute.create({
       data: {
         dsId,
         createdBy: user.userId,
@@ -236,6 +247,8 @@ export class SdaPethikadaService {
       },
       include: { courses: true },
     });
+    await writeExtra(institute.id);
+    return institute;
   }
 
   async updateInstitute(user: ScopeContext, id: string, dto: UpdateInstituteDto) {
@@ -251,7 +264,8 @@ export class SdaPethikadaService {
     if (dto.medium !== undefined) data.medium = dto.medium;
     if (dto.dropoutsLastYear !== undefined) data.dropoutsLastYear = dto.dropoutsLastYear;
 
-    return this.prisma.$transaction(async (tx) => {
+    const writeExtra = await this.extra.prepare(dsId, user.userId, 'sda_institute', dto.extra);
+    const institute = await this.prisma.$transaction(async (tx) => {
       if (dto.courses !== undefined) {
         const rows = this.courseRows(dto.courses);
         await tx.sdaVocationalCourse.deleteMany({ where: { instituteId: id } });
@@ -263,6 +277,8 @@ export class SdaPethikadaService {
         include: { courses: true },
       });
     });
+    await writeExtra(id);
+    return institute;
   }
 
   async deleteInstitute(user: ScopeContext, id: string) {

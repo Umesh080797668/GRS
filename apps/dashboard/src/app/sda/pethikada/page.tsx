@@ -4,7 +4,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, Pencil, Plus, Trash2, X } from 'lucide-react';
 import SdaPage from '../../../components/sda/SdaPage';
 import { useLanguage } from '../../../context/LanguageContext';
-import { api } from '../../../lib/api';
+import { api, extraBody, type FormAnswers, type SavedExtra } from '../../../lib/api';
+import { ExtraQuestions } from '../../../components/ExtraQuestions';
+import { formText } from '../../../lib/formText';
 import {
   SDA_AL_STREAMS,
   SDA_GRADES,
@@ -78,7 +80,12 @@ const emptyCourse = (): CourseForm => ({ name: '', qualification: 'nvq', languag
 const emptyInstitute = (): InstituteForm => ({ instituteType: 'government', name: '', tvecRegNo: '', medium: 'sinhala', dropoutsLastYear: '', courses: [] });
 
 function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const [profileSaved, setProfileSaved] = useState<SavedExtra>();
+  const [profileExtra, setProfileExtra] = useState<FormAnswers | null>(null);
+  const [modalExtra, setModalExtra] = useState<FormAnswers | null>(null);
+  const [modalSaved, setModalSaved] = useState<SavedExtra>();
+  const unanswered = (x: FormAnswers | null) => (x?.missing.length ? `${formText('pleaseAnswer', lang)}: ${x.missing.join(', ')}` : null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [schools, setSchools] = useState<any[]>([]);
@@ -112,6 +119,7 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
       setInstitutes(res.institutes);
       setSuggestedGn(res.suggestedGnDivisionCount);
       const p = res.profile;
+      setProfileSaved(p?.extra);
       setProfile({
         dataUpdatedOn: p?.dataUpdatedOn || todayValue(),
         noVocationalInstitute: !!p?.noVocationalInstitute,
@@ -142,6 +150,11 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
 
   const saveProfile = async (override?: Partial<ProfileForm>) => {
     const f = { ...profile, ...override };
+    // Ticking "no institute" saves at once; it must not wait for unanswered extra questions.
+    if (!override && unanswered(profileExtra)) {
+      setError(unanswered(profileExtra));
+      return false;
+    }
     setProfileSaving(true);
     setError(null);
     try {
@@ -156,6 +169,7 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
         selfEmploymentOpportunities: f.selfEmploymentOpportunities.trim() || null,
         totalPopulation: numOrNull(f.totalPopulation),
         gnDivisionCount: numOrNull(f.gnDivisionCount),
+        extra: override ? undefined : extraBody(profileExtra),
       });
       setProfileMsg(t('sda.saved'));
       return true;
@@ -179,6 +193,8 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
   // ---- Schools --------------------------------------------------------------
   const openSchool = (s?: any) => {
     setModalError(null);
+    setModalExtra(null);
+    setModalSaved(s?.extra);
     if (!s) return setSchoolModal({ id: null, form: emptySchool() });
     setSchoolModal({
       id: s.id,
@@ -215,7 +231,9 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
       studentsGrade11: numOrNull(f.grades[11]),
       studentsGrade12: f.upToAl ? numOrNull(f.grades[12]) : null,
       studentsGrade13: f.upToAl ? numOrNull(f.grades[13]) : null,
+      extra: extraBody(modalExtra),
     };
+    if (unanswered(modalExtra)) return setModalError(unanswered(modalExtra));
     setModalSaving(true);
     try {
       if (schoolModal.id) await api.updateSdaSchool(schoolModal.id, body);
@@ -244,6 +262,8 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
   // ---- Institutes -------------------------------------------------------------
   const openInstitute = (i?: any) => {
     setModalError(null);
+    setModalExtra(null);
+    setModalSaved(i?.extra);
     if (!i) return setInstModal({ id: null, form: emptyInstitute() });
     setInstModal({
       id: i.id,
@@ -284,7 +304,9 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
         startDate: c.startDate || null,
         endDate: c.endDate || null,
       })),
+      extra: extraBody(modalExtra),
     };
+    if (unanswered(modalExtra)) return setModalError(unanswered(modalExtra));
     setModalSaving(true);
     try {
       if (instModal.id) await api.updateSdaInstitute(instModal.id, body);
@@ -480,6 +502,8 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
           </div>
         </div>
 
+        <ExtraQuestions target="sda_profile" saved={profileSaved} value={profileExtra} onChange={setProfileExtra} onEdit={() => setProfileMsg(null)} />
+
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <button type="button" className="btn-primary" disabled={profileSaving} onClick={() => saveProfile()}>
             {profileSaving ? t('sda.saving') : t('sda.pk.save_profile')}
@@ -581,6 +605,7 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
                   </>
                 );
               })()}
+              <ExtraQuestions target="sda_school" recordId={schoolModal.id ?? undefined} saved={modalSaved} value={modalExtra} onChange={setModalExtra} />
               {modalError && <div role="alert" className="form-error">{modalError}</div>}
             </div>
             <div className="modal-footer">
@@ -675,6 +700,7 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
                   </>
                 );
               })()}
+              <ExtraQuestions target="sda_institute" recordId={instModal.id ?? undefined} saved={modalSaved} value={modalExtra} onChange={setModalExtra} />
               {modalError && <div role="alert" className="form-error">{modalError}</div>}
             </div>
             <div className="modal-footer">

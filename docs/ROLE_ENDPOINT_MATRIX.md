@@ -4,6 +4,8 @@
 | --- | --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | --- |
 | `/forms/active` | **GET** | ❌ 401 | ❌ 401 | ✅ Allow | ✅ Allow | ✅ Allow | ✅ Allow | ✅ Allow | ✅ Allow | ✅ Allow | `none` |
 | `/forms/answers` | **PUT** | ❌ 401 | ❌ 401 | ✅ Allow | ✅ Allow | ✅ Allow | ❌ 403 | ❌ 403 | ✅ Allow | ✅ Allow | `hierarchical` |
+| `/forms/answers/lookup` | **POST** | ❌ 401 | ❌ 401 | ❌ 403 | ✅ Allow | ✅ Allow | ❌ 403 | ❌ 403 | ✅ Allow | ✅ Allow | `hierarchical` |
+| `/sda/forms` | **GET** | ❌ 401 | ❌ 401 | ❌ 403 | ❌ 403 | ✅ Allow | ✅ Allow | ❌ 403 | ❌ 403 | ❌ 403 | `hierarchical` |
 | `/forms/answers/:target/:id` | **GET** | ❌ 401 | ❌ 401 | ✅ Allow | ✅ Allow | ✅ Allow | ✅ Allow | ✅ Allow | ✅ Allow | ✅ Allow | `hierarchical` |
 | `/forms` | **GET** | ❌ 401 | ❌ 401 | ❌ 403 | ❌ 403 | ❌ 403 | ❌ 403 | ❌ 403 | ✅ Allow | ✅ Allow | `none` |
 | `/forms/results` | **GET** | ❌ 401 | ❌ 401 | ❌ 403 | ✅ Allow | ✅ Allow | ✅ Allow | ✅ Allow | ✅ Allow | ✅ Allow | `hierarchical` |

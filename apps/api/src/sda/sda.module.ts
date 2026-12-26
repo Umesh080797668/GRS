@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module';
+import { SdaExtraService } from './sda-extra.service';
 import { SdaController } from './sda.controller';
 import { SdaContextService } from './sda-context.service';
 import { SdaPethikadaService } from './sda-pethikada.service';
@@ -15,6 +16,7 @@ import { SdaAdminService } from './sda-admin.service';
   controllers: [SdaController, SdaReportController, SdaAdminController],
   providers: [
     SdaContextService,
+    SdaExtraService,
     SdaPethikadaService,
     SdaPlanService,
     SdaEntriesService,

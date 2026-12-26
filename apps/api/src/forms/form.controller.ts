@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseEnumPipe, ParseUUIDPipe, Post, Put, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseEnumPipe, ParseUUIDPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -6,8 +6,11 @@ import { Roles } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { UserRole } from '../common/scope/scope.types';
 import type { ScopeContext } from '../common/scope/scope.types';
-import { AnswersDto, DraftFormDto, PilotDto } from './form.dto';
+import { AnswersDto, DraftFormDto, LookupAnswersDto, PilotDto } from './form.dto';
 import { FormService } from './form.service';
+import type { Lang } from './form-answers';
+
+const LANG = new ParseEnumPipe(['en', 'si', 'ta'], { optional: true });
 
 @ApiTags('forms')
 @ApiBearerAuth()
@@ -24,6 +27,11 @@ export class FormController {
   @Put('answers')
   answers(@CurrentUser() user: ScopeContext, @Body() dto: AnswersDto) { return this.service.saveAnswers(user, dto); }
 
+  @Roles(UserRole.cdc_secretary, UserRole.sda, UserRole.admin, UserRole.super_admin)
+  @Post('answers/lookup')
+  @HttpCode(200)
+  lookup(@CurrentUser() user: ScopeContext, @Body() dto: LookupAnswersDto) { return this.service.lookup(user, dto.clientIds); }
+
   @Roles(UserRole.team_member, UserRole.cdc_secretary, UserRole.sda, UserRole.dc, UserRole.cg, UserRole.admin, UserRole.super_admin)
   @Get('answers/:target/:id')
   answersFor(
@@ -38,11 +46,11 @@ export class FormController {
 
   @Roles(UserRole.cdc_secretary, UserRole.sda, UserRole.dc, UserRole.cg, UserRole.admin, UserRole.super_admin)
   @Get('results')
-  results(@CurrentUser() user: ScopeContext) { return this.service.results(user); }
+  results(@CurrentUser() user: ScopeContext, @Query('lang', LANG) lang?: Lang) { return this.service.results(user, lang); }
 
   @Roles(UserRole.cdc_secretary, UserRole.sda, UserRole.dc, UserRole.cg, UserRole.admin, UserRole.super_admin)
   @Get('export')
-  exportRows(@CurrentUser() user: ScopeContext) { return this.service.exportRows(user); }
+  exportRows(@CurrentUser() user: ScopeContext, @Query('lang', LANG) lang?: Lang) { return this.service.exportRows(user, lang); }
 
   @Roles(UserRole.super_admin)
   @Post()

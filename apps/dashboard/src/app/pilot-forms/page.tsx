@@ -6,7 +6,21 @@ import { Shell } from '../../components/Shell';
 import { useAuth } from '../../context/AuthContext';
 import { api, type FormQuestion, type FormTarget, type FormVersion } from '../../lib/api';
 
+const TARGETS: Record<FormTarget, string> = {
+  client: 'Client form', household: 'Household form', sda_profile: 'SDA: Pethikada', sda_school: 'SDA: Pethikada school',
+  sda_institute: 'SDA: Pethikada vocational institute', sda_plan: 'SDA: Programme plan', sda_activity: 'SDA: Activities',
+  sda_upcoming: 'SDA: Upcoming programmes',
+};
+
 const blank = { key: '', type: 'yesno', en: '', si: '', ta: '', options: '', required: false };
+
+/** Options are typed as "code=English|Sinhala|Tamil, code=...". */
+const parseOptions = (text: string) => text.split(',').map((o) => o.split('=').map((s) => s.trim()))
+  .filter(([code]) => code)
+  .map(([code, labels = '']) => {
+    const [en = '', si = '', ta = ''] = labels.split('|').map((s) => s.trim());
+    return { code, label: { en, si, ta } };
+  });
 
 export default function PilotFormsPage() {
   const { user } = useAuth();
@@ -36,9 +50,7 @@ export default function PilotFormsPage() {
   }, [user, load]);
 
   const addQuestion = () => {
-    // Options are typed as "code=Label, code=Label".
-    const options = q.options.split(',').map((o) => o.split('=').map((s) => s.trim()))
-      .filter(([code]) => code).map(([code, en]) => ({ code, label: { en: en || code } }));
+    const options = parseOptions(q.options);
     setQuestions([...questions, {
       key: q.key.trim(), type: q.type as FormQuestion['type'], required: q.required,
       label: { en: q.en, si: q.si, ta: q.ta },
@@ -59,9 +71,13 @@ export default function PilotFormsPage() {
         {canEdit && (
           <section>
             <h2>New version</h2>
-            <select value={target} onChange={(e) => setTarget(e.target.value as FormTarget)}>
-              <option value="client">Client form</option>
-              <option value="household">Household form</option>
+            <select value={target} onChange={(e) => {
+              const next = e.target.value as FormTarget;
+              // Household/client pilots use GN areas, SDA pilots use DS divisions.
+              if (next.startsWith('sda_') !== target.startsWith('sda_')) setPicked({});
+              setTarget(next);
+            }}>
+              {Object.entries(TARGETS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
             <input placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
             <ul>{questions.map((x, i) => (
@@ -77,10 +93,11 @@ export default function PilotFormsPage() {
               <input placeholder="Sinhala" value={q.si} onChange={(e) => setQ({ ...q, si: e.target.value })} />
               <input placeholder="Tamil" value={q.ta} onChange={(e) => setQ({ ...q, ta: e.target.value })} />
               {(q.type === 'single' || q.type === 'multi') && (
-                <input placeholder="bus=Bus, bike=Bike" value={q.options} onChange={(e) => setQ({ ...q, options: e.target.value })} />
+                <input placeholder="bus=Bus|බස්|பேருந்து, bike=…" style={{ minWidth: 320 }} value={q.options} onChange={(e) => setQ({ ...q, options: e.target.value })} />
               )}
               <label><input type="checkbox" checked={q.required} onChange={(e) => setQ({ ...q, required: e.target.checked })} /> Required</label>
-              <button onClick={addQuestion} disabled={!q.key || !q.en}>Add question</button>
+              <button onClick={addQuestion} disabled={!q.key || !q.en.trim() || !q.si.trim() || !q.ta.trim()
+                || ((q.type === 'single' || q.type === 'multi') && parseOptions(q.options).some((o) => !o.label.en || !o.label.si || !o.label.ta))}>Add question</button>
             </div>
             <button disabled={!title || !questions.length} onClick={() => run(async () => {
               await api.createForm(title, target, questions); setTitle(''); setQuestions([]);
@@ -91,21 +108,38 @@ export default function PilotFormsPage() {
         {canEdit && (
           <section>
             <h2>Pilot areas ({Object.keys(picked).length}/25)</h2>
-            <select defaultValue="" onChange={(e) => api.getGnDivisions(e.target.value).then(setGns).catch((x) => setError(x.message))}>
-              <option value="" disabled>Choose DS division</option>
-              {ds.map((d) => <option key={d.id} value={d.id}>{d.nameEn}</option>)}
-            </select>
-            <div style={{ maxHeight: 200, overflow: 'auto' }}>
-              {gns.map((g) => (
-                <label key={g.id} style={{ display: 'block' }}>
-                  <input type="checkbox" checked={g.id in picked} onChange={(e) => {
-                    const next = { ...picked };
-                    if (e.target.checked) next[g.id] = `${g.gnNumber} ${g.gnName}`; else delete next[g.id];
-                    setPicked(next);
-                  }} /> {g.gnNumber} {g.gnName}
-                </label>
-              ))}
-            </div>
+            {target.startsWith('sda_') ? (
+              <>
+                <p>DS divisions that will try this SDA form.</p>
+                <div style={{ maxHeight: 200, overflow: 'auto' }}>
+                  {ds.map((d) => (
+                    <label key={d.id} style={{ display: 'block' }}>
+                      <input type="checkbox" checked={d.id in picked} onChange={(e) => {
+                        const next = { ...picked };
+                        if (e.target.checked) next[d.id] = d.nameEn; else delete next[d.id];
+                        setPicked(next);
+                      }} /> {d.nameEn}
+                    </label>
+                  ))}
+                </div>
+              </>
+            ) : (<>
+              <select defaultValue="" onChange={(e) => api.getGnDivisions(e.target.value).then(setGns).catch((x) => setError(x.message))}>
+                <option value="" disabled>Choose DS division</option>
+                {ds.map((d) => <option key={d.id} value={d.id}>{d.nameEn}</option>)}
+              </select>
+              <div style={{ maxHeight: 200, overflow: 'auto' }}>
+                {gns.map((g) => (
+                  <label key={g.id} style={{ display: 'block' }}>
+                    <input type="checkbox" checked={g.id in picked} onChange={(e) => {
+                      const next = { ...picked };
+                      if (e.target.checked) next[g.id] = `${g.gnNumber} ${g.gnName}`; else delete next[g.id];
+                      setPicked(next);
+                    }} /> {g.gnNumber} {g.gnName}
+                  </label>
+                ))}
+              </div>
+            </>)}
             <p>{Object.values(picked).join(', ')}</p>
           </section>
         )}
@@ -115,13 +149,14 @@ export default function PilotFormsPage() {
             <thead><tr><th>Version</th><th>Title</th><th>Status</th><th>Questions</th><th /></tr></thead>
             <tbody>{forms.map((f) => (
               <tr key={f.id}>
-                <td>v{f.version}</td><td>{f.title} ({f.target})</td>
+                <td>v{f.version}</td><td>{f.title} ({TARGETS[f.target]})</td>
                 <td>{f.status}{f.status === 'pilot' && ` (${f.pilotGnIds.length} areas)`}</td>
                 <td>{f.questions.map((x) => x.key).join(', ')}</td>
                 <td>{canEdit && (<>
                   <button onClick={() => { setTitle(f.title); setTarget(f.target); setQuestions(f.questions); }}>Copy</button>
                   {f.status === 'draft' && (
-                    <button disabled={!Object.keys(picked).length} onClick={() => run(() => api.pilotForm(f.id, Object.keys(picked)))}>Start pilot</button>
+                    <button disabled={!Object.keys(picked).length || f.target.startsWith('sda_') !== target.startsWith('sda_')}
+                      title="Choose the same kind of form above, then its pilot areas" onClick={() => run(() => api.pilotForm(f.id, Object.keys(picked)))}>Start pilot</button>
                   )}
                   {f.status === 'pilot' && (<>
                     <button onClick={() => run(() => api.releaseForm(f.id))}>Release nationally</button>

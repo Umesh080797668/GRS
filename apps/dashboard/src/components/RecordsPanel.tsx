@@ -1,6 +1,7 @@
 'use client';
 
 import { ExtraQuestions } from './ExtraQuestions';
+import { formText } from '../lib/formText';
 import type { FormAnswers } from '../lib/api';
 
 import { useState, useEffect, useRef } from 'react';
@@ -307,7 +308,7 @@ export default function RecordsPanel({
     }
 
     if (editExtra?.missing.length) {
-      setAuditError(`Please answer: ${editExtra.missing.join(', ')}`);
+      setAuditError(`${formText('pleaseAnswer', language)}: ${editExtra.missing.join(', ')}`);
       return;
     }
 
@@ -342,7 +343,7 @@ export default function RecordsPanel({
         },
         auditReason.trim()
       );
-      await api.saveFormAnswers('client', editingRecord.id, editExtra);
+      await api.saveFormAnswers('client', editingRecord.id, editExtra, auditReason.trim().slice(0, 255));
 
       setSuccessBanner(`Record #${editingRecord.id.slice(0, 8)} updated successfully with audit trail.`);
       setEditingRecord(null);

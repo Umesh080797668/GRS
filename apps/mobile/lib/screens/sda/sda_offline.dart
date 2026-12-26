@@ -161,6 +161,7 @@ class SdaStore {
           );
           data['cells'].add(c);
         }
+        if (op['b']['extra'] != null) data['extra'] = op['b']['extra'];
       } else if (parts.first == base &&
           (base == 'activities' || base == 'upcoming')) {
         if (op['m'] != 'POST' || '${op['b']['entryDate']}'.startsWith(query)) {

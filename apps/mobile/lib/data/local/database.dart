@@ -321,6 +321,13 @@ class AppDatabase {
       'answers TEXT NOT NULL, synced INTEGER NOT NULL DEFAULT 0);',
     );
     await _executor.runCustom(
+      'CREATE TABLE IF NOT EXISTS team_records (id INTEGER PRIMARY KEY, body TEXT NOT NULL);',
+    );
+    await _executor.runCustom(
+      'CREATE TABLE IF NOT EXISTS client_extra (client_id TEXT PRIMARY KEY, form TEXT, answers TEXT NOT NULL, '
+      'base TEXT, reason TEXT, pending INTEGER NOT NULL DEFAULT 0, error TEXT);',
+    );
+    await _executor.runCustom(
       'CREATE TRIGGER IF NOT EXISTS form_answers_house_cleanup AFTER DELETE ON households '
       'BEGIN DELETE FROM form_answers WHERE client_id = OLD.id; END;',
     );
@@ -328,6 +335,113 @@ class AppDatabase {
       'CREATE TRIGGER IF NOT EXISTS form_answers_cleanup AFTER DELETE ON clients '
       'BEGIN DELETE FROM form_answers WHERE client_id = OLD.id; END;',
     );
+  }
+
+  // Supervisor side: the team list and its extra answers, kept for offline correction.
+
+  /// Also drops cached answers of records no longer listed (deleted or moved).
+  Future<void> saveTeamRecords(List<Map<String, dynamic>> records) async {
+    final keep = {for (final r in records) r['id']};
+    final rows = await _executor.runSelect(
+      'SELECT client_id FROM client_extra WHERE pending = 0;',
+      [],
+    );
+    for (final r in rows) {
+      if (keep.contains(r['client_id'])) continue;
+      await _executor.runCustom(
+        'DELETE FROM client_extra WHERE client_id = ?;',
+        [r['client_id']],
+      );
+    }
+    await _executor.runInsert(
+      'INSERT OR REPLACE INTO team_records (id, body) VALUES (1, ?);',
+      [jsonEncode(records)],
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getTeamRecords() async {
+    final rows = await _executor.runSelect(
+      'SELECT body FROM team_records;',
+      [],
+    );
+    if (rows.isEmpty) return [];
+    return (jsonDecode(rows.first['body'] as String) as List)
+        .cast<Map<String, dynamic>>();
+  }
+
+  /// Stores the server's answers. A queued or refused correction is left alone.
+  Future<void> cacheClientExtra(
+    String clientId,
+    Map<String, dynamic>? form,
+    Map<String, dynamic> answers,
+  ) async {
+    await _executor.runCustom(
+      'INSERT INTO client_extra (client_id, form, answers) VALUES (?, ?, ?) '
+      'ON CONFLICT(client_id) DO UPDATE SET form = excluded.form, answers = excluded.answers '
+      'WHERE pending = 0 AND error IS NULL;',
+      [clientId, form == null ? null : jsonEncode(form), jsonEncode(answers)],
+    );
+  }
+
+  Future<Map<String, dynamic>?> getClientExtra(String clientId) async {
+    final rows = await _executor.runSelect(
+      'SELECT * FROM client_extra WHERE client_id = ?;',
+      [clientId],
+    );
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  Future<void> queueCorrection(
+    String clientId, {
+    required Map<String, dynamic> form,
+    required Map<String, dynamic> answers,
+    required Map<String, dynamic>? base,
+    required String reason,
+  }) async {
+    await _executor.runInsert(
+      'INSERT OR REPLACE INTO client_extra (client_id, form, answers, base, reason, pending, error) '
+      'VALUES (?, ?, ?, ?, ?, 1, NULL);',
+      [
+        clientId,
+        jsonEncode(form),
+        jsonEncode(answers),
+        base == null ? null : jsonEncode(base),
+        reason,
+      ],
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getPendingCorrections() => _executor
+      .runSelect('SELECT * FROM client_extra WHERE pending = 1 LIMIT 100;', []);
+
+  /// Corrections the server refused and the supervisor has not redone yet.
+  Future<List<String>> getRefusedCorrectionIds() async {
+    final rows = await _executor.runSelect(
+      'SELECT client_id FROM client_extra WHERE error IS NOT NULL;',
+      [],
+    );
+    return [for (final r in rows) r['client_id'] as String];
+  }
+
+  /// Matching on the answers keeps an edit made while the upload was running.
+  Future<void> finishCorrection(
+    String clientId,
+    String answers, {
+    String? error,
+  }) async {
+    await _executor.runCustom(
+      'UPDATE client_extra SET pending = 0, error = ?, base = NULL WHERE client_id = ? AND answers = ?;',
+      [error, clientId, answers],
+    );
+  }
+
+  /// Supervisor corrections that exist only on this phone.
+  Future<int> countUnsentExtra() async {
+    final rows = await _executor.runSelect(
+      'SELECT COUNT(*) AS n FROM client_extra WHERE pending = 1;',
+      [],
+    );
+    return (rows.first['n'] as num).toInt();
   }
 
   Future<void> saveActiveForms(String body) async {
@@ -1445,6 +1559,8 @@ class AppDatabase {
     await _executor.runCustom('DELETE FROM clients;');
     await _executor.runCustom('DELETE FROM record_locations;');
     await _executor.runCustom('DELETE FROM form_answers;');
+    await _executor.runCustom('DELETE FROM client_extra;');
+    await _executor.runCustom('DELETE FROM team_records;');
     await _executor.runCustom('DELETE FROM active_forms;');
     await _executor.runCustom('DELETE FROM household_visits;');
     await _executor.runCustom('DELETE FROM households;');

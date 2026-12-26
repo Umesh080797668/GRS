@@ -45,6 +45,22 @@ export const ROLE_ENDPOINT_POLICIES: EndpointPolicy[] = [
     description: 'PUT /forms/answers',
   },
   {
+    method: 'POST',
+    path: '/forms/answers/lookup',
+    category: 'forms',
+    allowedRoles: ['cdc_secretary', 'sda', 'admin', 'super_admin'],
+    scopeEnforcement: 'hierarchical',
+    description: 'POST /forms/answers/lookup',
+  },
+  {
+    method: 'GET',
+    path: '/sda/forms',
+    category: 'sda',
+    allowedRoles: ['sda', 'dc'],
+    scopeEnforcement: 'hierarchical',
+    description: 'GET /sda/forms',
+  },
+  {
     method: 'GET',
     path: '/forms/answers/:target/:id',
     category: 'forms',

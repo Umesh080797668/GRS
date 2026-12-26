@@ -3,8 +3,9 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ScopeService } from '../common/scope/scope.service';
 import type { ScopeContext } from '../common/scope/scope.types';
-import { cleanAnswers, comparabilityError, questionError, type Question } from './form-rules';
-import { openAnswers, readable, sealAnswers } from './form-answers';
+import { changedKeys, cleanAnswers, comparabilityError, questionError, type Question } from './form-rules';
+import { openAnswers, readable, sealAnswers, type Lang } from './form-answers';
+import { UserRole } from '../common/scope/scope.types';
 import type { AnswersDto, DraftFormDto } from './form.dto';
 
 @Injectable()
@@ -87,28 +88,66 @@ export class FormService {
       household: await this.visible(user, 'household', ids('household')),
     };
     const forms = await this.prisma.formVersion.findMany({ where: { status: { not: 'draft' } } });
-    const results: { subjectId: string; formVersionId: string; status: 'ok' | 'retry' | 'rejected' }[] = [];
-    for (const { target, subjectId, formVersionId, answers } of dto.items) {
-      const form = forms.find((f) => f.id === formVersionId && f.target === target);
-      if (!form || !allowed[target].has(subjectId)) {
-        results.push({ subjectId, formVersionId, status: form ? 'retry' : 'rejected' });
+    const results: { subjectId: string; formVersionId: string; status: 'ok' | 'retry' | 'rejected' | 'conflict' }[] = [];
+    for (const { target, subjectId, formVersionId, answers, reason, base } of dto.items) {
+      // SDA answers are saved together with their record, by the SDA endpoints.
+      if (target !== 'client' && target !== 'household') {
+        results.push({ subjectId, formVersionId, status: 'rejected' });
         continue;
       }
-      const data = {
-        answers: sealAnswers(cleanAnswers(form.questions as unknown as Question[], answers)),
-        answeredBy: user.userId,
-      };
+      const form = forms.find((f) => f.id === formVersionId && f.target === target);
+      if (!form || !allowed[target].has(subjectId)) {
+        // A first upload may arrive before its record; a correction of a missing record never will succeed.
+        results.push({ subjectId, formVersionId, status: form && !reason ? 'retry' : 'rejected' });
+        continue;
+      }
+      const questions = form.questions as unknown as Question[];
+      const next = cleanAnswers(questions, answers);
+      const data = { answers: sealAnswers(next), answeredBy: user.userId };
       const subject = target === 'client' ? { clientId: subjectId } : { householdId: subjectId };
-      await this.prisma.formAnswer.upsert({
-        where: target === 'client'
-          ? { clientId_formVersionId: { clientId: subjectId, formVersionId } }
-          : { householdId_formVersionId: { householdId: subjectId, formVersionId } },
-        create: { ...subject, formVersionId, ...data },
-        update: data,
+      const where: Prisma.FormAnswerWhereUniqueInput = target === 'client'
+        ? { clientId_formVersionId: { clientId: subjectId, formVersionId } }
+        : { householdId_formVersionId: { householdId: subjectId, formVersionId } };
+      const status = await this.prisma.$transaction(async (tx) => {
+        if (target === 'client') {
+          const row = await tx.formAnswer.findUnique({ where });
+          const before = row ? openAnswers(row.answers) : {};
+          const changed = changedKeys(before, next);
+          if (base && changed.length && changedKeys(before, cleanAnswers(questions, base)).length) return 'conflict' as const;
+          // The first upload of a new record is not a change. A reason marks a correction.
+          if ((row || reason) && changed.length) {
+            // Field names stay readable for the audit feed; the values stay encrypted.
+            const seal = (from: Record<string, unknown>) => Object.fromEntries(
+              changed.map((k) => [`extra.v${form.version}.${k}`, from[k] === undefined ? null : sealAnswers({ v: from[k] })]),
+            );
+            await tx.clientAudit.create({
+              data: {
+                clientId: subjectId,
+                changedBy: user.userId,
+                reason: reason?.trim() || 'Extra answers changed',
+                before: seal(before) as Prisma.InputJsonValue,
+                after: seal(next) as Prisma.InputJsonValue,
+              },
+            });
+          }
+        }
+        await tx.formAnswer.upsert({ where, create: { ...subject, formVersionId, ...data }, update: data });
+        return 'ok' as const;
       });
-      results.push({ subjectId, formVersionId, status: 'ok' });
+      results.push({ subjectId, formVersionId, status });
     }
     return { results };
+  }
+
+  /** Saved answers of many clients, so a phone can keep them for offline correction. */
+  async lookup(user: ScopeContext, clientIds: string[]) {
+    const ids = [...(await this.visible(user, 'client', clientIds))];
+    const rows = await this.prisma.formAnswer.findMany({
+      where: { clientId: { in: ids } }, include: { form: true }, orderBy: { updatedAt: 'asc' },
+    });
+    // Later rows win, so each client gets its latest version.
+    const latest = new Map(rows.map((r) => [r.clientId!, r]));
+    return { items: [...latest].map(([subjectId, r]) => ({ subjectId, form: r.form, answers: openAnswers(r.answers) })) };
   }
 
   /** The latest answers of one record, for edit screens. */
@@ -123,7 +162,7 @@ export class FormService {
   }
 
   /** Every answered record in the caller's area, decrypted in batches. */
-  private async scopedAnswers(user: ScopeContext) {
+  private async scopedAnswers(user: ScopeContext, lang: Lang) {
     const where: Prisma.FormAnswerWhereInput = {
       OR: [
         { client: { is: { AND: [this.scope.getClientScopeFilter(user), { deletedAt: null }] } } },
@@ -144,24 +183,45 @@ export class FormService {
           id: (r.clientId ?? r.householdId)!,
           version: r.form.version,
           type: new Map(questions.map((q) => [q.key, q.type])),
-          pairs: readable(questions, openAnswers(r.answers)),
+          pairs: readable(questions, openAnswers(r.answers), lang),
         });
       }
-      if (rows.length < 1000) return out;
+      if (rows.length < 1000) break;
       cursor = rows[rows.length - 1].id;
     }
+    return [...out, ...(await this.sdaAnswers(user, lang))];
+  }
+
+  /** SDA and DC see their DS or district; national roles see all; others see none. */
+  private async sdaAnswers(user: ScopeContext, lang: Lang) {
+    let where: Prisma.SdaFormAnswerWhereInput;
+    if (user.role === UserRole.sda && user.dsId) where = { dsId: user.dsId };
+    else if (user.role === UserRole.dc && user.districtId) where = { ds: { districtId: user.districtId } };
+    else if (([UserRole.super_admin, UserRole.admin, UserRole.cg] as string[]).includes(user.role)) where = {};
+    else return [];
+    const rows = await this.prisma.sdaFormAnswer.findMany({ where, include: { form: true } });
+    return rows.map((r) => {
+      const questions = r.form.questions as unknown as Question[];
+      return {
+        target: r.target,
+        id: r.subject,
+        version: r.form.version,
+        type: new Map<string, string>(questions.map((q) => [q.key, q.type])),
+        pairs: readable(questions, openAnswers(r.answers), lang),
+      };
+    });
   }
 
   /** Counts per question per version, so a key can be compared across versions. Free text is not grouped. */
-  async results(user: ScopeContext) {
-    const counts = new Map<string, { target: string; version: number; key: string; value: string; count: number }>();
-    for (const r of await this.scopedAnswers(user)) {
+  async results(user: ScopeContext, lang: Lang = 'en') {
+    const counts = new Map<string, { target: string; version: number; key: string; question: string; value: string; count: number }>();
+    for (const r of await this.scopedAnswers(user, lang)) {
       for (const p of r.pairs) {
         const type = r.type.get(p.key);
         if (type === 'text') continue;
-        for (const value of type === 'multi' ? p.answer.split(', ') : [p.answer]) {
+        for (const value of p.values) {
           const k = JSON.stringify([r.target, r.version, p.key, value]);
-          const row = counts.get(k) ?? { target: r.target, version: r.version, key: p.key, value, count: 0 };
+          const row = counts.get(k) ?? { target: r.target, version: r.version, key: p.key, question: p.question, value, count: 0 };
           row.count += 1;
           counts.set(k, row);
         }
@@ -171,9 +231,9 @@ export class FormService {
   }
 
   /** One row per record and question, free text included. */
-  async exportRows(user: ScopeContext) {
-    return (await this.scopedAnswers(user)).flatMap((r) =>
-      r.pairs.map((p) => ({ target: r.target, recordId: r.id, version: r.version, ...p })),
+  async exportRows(user: ScopeContext, lang: Lang = 'en') {
+    return (await this.scopedAnswers(user, lang)).flatMap((r) =>
+      r.pairs.map(({ key, question, answer }) => ({ target: r.target, recordId: r.id, version: r.version, key, question, answer })),
     );
   }
 }

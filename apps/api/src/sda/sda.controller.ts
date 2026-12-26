@@ -18,6 +18,8 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { UserRole } from '../common/scope/scope.types';
 import type { ScopeContext } from '../common/scope/scope.types';
 import { DcDsGuard } from './dc-ds.guard';
+import { SdaExtraService } from './sda-extra.service';
+import { requireSdaDs } from './sda-scope';
 import { SdaContextService } from './sda-context.service';
 import { SdaPethikadaService } from './sda-pethikada.service';
 import { SdaPlanService } from './sda-plan.service';
@@ -47,6 +49,7 @@ export class SdaController {
     private readonly pethikada: SdaPethikadaService,
     private readonly plan: SdaPlanService,
     private readonly entries: SdaEntriesService,
+    private readonly extra: SdaExtraService,
   ) { }
 
   // ---- Reference -------------------------------------------------------------
@@ -64,6 +67,12 @@ export class SdaController {
   @Get('context')
   getContext(@CurrentUser() user: ScopeContext) {
     return this.contextService.getContext(user);
+  }
+
+  /** Extra questions of each SDA form for the caller's DS. */
+  @Get('forms')
+  getForms(@CurrentUser() user: ScopeContext) {
+    return this.extra.activeForms(requireSdaDs(user));
   }
 
   // ---- Sampath Pethikada update ------------------------------------------------

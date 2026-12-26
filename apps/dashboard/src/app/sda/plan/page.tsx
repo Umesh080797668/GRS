@@ -4,7 +4,9 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, CheckCircle2, Save } from 'lucide-react';
 import SdaPage from '../../../components/sda/SdaPage';
 import { useLanguage } from '../../../context/LanguageContext';
-import { api } from '../../../lib/api';
+import { api, extraBody, type FormAnswers, type SavedExtra } from '../../../lib/api';
+import { ExtraQuestions } from '../../../components/ExtraQuestions';
+import { formText } from '../../../lib/formText';
 import { SdaPlanCell, SdaProgramme, SdaProgrammeGroup, programmeLabel } from '../../../lib/sda';
 
 const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -34,6 +36,8 @@ function PlanEditor({ allProgrammes, allGroups }: { allProgrammes: SdaProgramme[
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [extraSaved, setExtraSaved] = useState<SavedExtra>();
+  const [extra, setExtra] = useState<FormAnswers | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
@@ -43,6 +47,8 @@ function PlanEditor({ allProgrammes, allGroups }: { allProgrammes: SdaProgramme[
     try {
       const res = await api.getSdaPlan(year);
       setGrid(toGrid(res.cells));
+      setExtra(null);
+      setExtraSaved(res.extra);
       setDirty(false);
     } catch (err: any) {
       setError(err?.message || 'Failed to load');
@@ -81,6 +87,10 @@ function PlanEditor({ allProgrammes, allGroups }: { allProgrammes: SdaProgramme[
   }, [grid, programmes]);
 
   const save = async () => {
+    if (extra?.missing.length) {
+      setError(`${formText('pleaseAnswer', lang)}: ${extra.missing.join(', ')}`);
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -99,7 +109,7 @@ function PlanEditor({ allProgrammes, allGroups }: { allProgrammes: SdaProgramme[
           });
         }
       }
-      const res = await api.saveSdaPlan(year, cells);
+      const res = await api.saveSdaPlan(year, cells, extraBody(extra));
       setGrid(toGrid(res.cells));
       setDirty(false);
       setSaved(true);
@@ -225,6 +235,12 @@ function PlanEditor({ allProgrammes, allGroups }: { allProgrammes: SdaProgramme[
           </tbody>
         </table>
       </div>
+
+      {/* Remounted per year so one year's answers never carry into another. */}
+      {!loading && (
+        <ExtraQuestions key={year} target="sda_plan" saved={extraSaved} value={extra} onChange={setExtra}
+          onEdit={() => { setDirty(true); setSaved(false); }} />
+      )}
     </>
   );
 }

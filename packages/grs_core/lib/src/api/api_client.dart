@@ -920,6 +920,23 @@ class GrsApiClient {
     return json['saved'] as Map<String, dynamic>?;
   }
 
+  /// Saved answers of up to 100 clients as {subjectId, form, answers}.
+  Future<List<Map<String, dynamic>>> lookupFormAnswers(
+    List<String> clientIds,
+  ) async {
+    final uri = Uri.parse('$baseUrl/v1/forms/answers/lookup');
+    final body = jsonEncode({'clientIds': clientIds});
+    final response = await _sendWithAuthRetry(
+      () =>
+          _client.post(uri, headers: _headers(authenticated: true), body: body),
+    );
+    if (response.statusCode != 200) {
+      throw Exception('Answers lookup failed: ${response.statusCode}');
+    }
+    final json = jsonDecode(response.body) as Map<String, dynamic>;
+    return (json['items'] as List).cast<Map<String, dynamic>>();
+  }
+
   Future<List<Map<String, dynamic>>> saveFormAnswers(
     List<Map<String, Object?>> items,
   ) async {
