@@ -27,4 +27,10 @@ export class VisitController {
   coverage(@CurrentUser() user: ScopeContext) {
     return this.service.coverage(user);
   }
+
+  @Roles(UserRole.sda, UserRole.super_admin)
+  @Get('redeployment')
+  redeployment(@CurrentUser() user: ScopeContext) {
+    return this.service.redeployment(user);
+  }
 }

@@ -1,0 +1,3 @@
+Boundaries: OCHA COD-AB Sri Lanka (source: Survey Department of Sri Lanka), CC BY 3.0 IGO.
+https://data.humdata.org/dataset/cod-ab-lka
+Simplified and split by district for this dashboard.

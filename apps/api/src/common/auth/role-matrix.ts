@@ -866,6 +866,14 @@ export const ROLE_ENDPOINT_POLICIES: EndpointPolicy[] = [
     scopeEnforcement: 'hierarchical',
     description: 'Who is still being missed (totals only)',
   },
+  {
+    method: 'GET',
+    path: '/visits/redeployment',
+    category: 'clients',
+    allowedRoles: ['sda', 'super_admin'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Suggested weekly agent moves between areas',
+  },
 
   // Sync Engine (M3)
   {

@@ -251,6 +251,34 @@ export interface ReturnReasonReport {
   reasons: { reason: ReturnReason; count: number; share: number; previous: number; fix: 'validation' | 'training' }[];
 }
 
+export interface RedeploymentPlan {
+  nearlyDone: number;
+  lagging: number;
+  note: string;
+  areas: {
+    gnId: string;
+    gnName: string;
+    name: string;
+    dsName: string;
+    districtName: string;
+    households: number;
+    remaining: number;
+    donePercent: number;
+    agents: number;
+    status: 'nearly_done' | 'on_track' | 'lagging';
+  }[];
+  moves: {
+    agentId: string;
+    agentName: string;
+    fromGnId: string;
+    fromArea: string;
+    toGnId: string;
+    toArea: string;
+    toTeamId: string;
+    toTeamNo: number;
+  }[];
+}
+
 export interface CoverageReport {
   /** Set when the figures come from the national rollup. */
   asOf: string | null;
@@ -1427,6 +1455,10 @@ export class ApiClient {
 
   async getCoverage(): Promise<CoverageReport> {
     return this.request('/v1/visits/coverage');
+  }
+
+  async getRedeployment(): Promise<RedeploymentPlan> {
+    return this.request('/v1/visits/redeployment');
   }
 
   async getReturnReasons(days = 90): Promise<ReturnReasonReport> {

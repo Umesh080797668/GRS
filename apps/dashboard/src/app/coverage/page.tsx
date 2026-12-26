@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
+import { RedeploymentSection } from '../../components/RedeploymentSection';
 import { Shell } from '../../components/Shell';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -96,6 +97,8 @@ export default function CoveragePage() {
             </Table>
           </>
         )}
+
+        {(user?.role === 'super_admin' || user?.role === 'sda') && <RedeploymentSection />}
       </div>
     </Shell>
   );
