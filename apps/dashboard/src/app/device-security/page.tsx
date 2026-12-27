@@ -5,6 +5,7 @@ import { Bug, RefreshCw, Search, Smartphone } from 'lucide-react';
 import Shell from '../../components/Shell';
 import { useLanguage } from '../../context/LanguageContext';
 import { api } from '../../lib/api';
+import PageHeader from '../../components/PageHeader';
 import {
   canSubmitCommand,
   eventDetail,
@@ -139,12 +140,7 @@ export default function DeviceSecurityPage() {
   return (
     <Shell>
       <div className="page page-narrow">
-        <header>
-          <h1 className="page-title">
-            {t('devsec.title')}
-          </h1>
-          <p className="page-intro">{t('devsec.intro')}</p>
-        </header>
+        <PageHeader title={t('devsec.title')} description={t('devsec.intro')} />
 
         {error && (
           <div role="alert" className="notice notice-error">

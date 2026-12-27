@@ -5,6 +5,7 @@ import { Shell } from '../../components/Shell';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { api, ApiError, type BackCheckItem, type BackCheckOutcome, type ReviewQueueItem, type BackCheckReport, RETURN_REASONS, type ReturnReason, type ReturnReasonReport } from '../../lib/api';
+import PageHeader from '../../components/PageHeader';
 
 const OUTCOMES: BackCheckOutcome[] = ['confirmed', 'needs_correction', 'not_reached'];
 
@@ -64,10 +65,7 @@ export default function BackChecksPage() {
   return (
     <Shell activePath="/back-checks">
       <div className="page">
-        <header>
-          <h1 className="page-title">{t('back_checks.title')}</h1>
-          <p className="page-intro">{t('back_checks.intro')}</p>
-        </header>
+        <PageHeader title={t('back_checks.title')} description={t('back_checks.intro')} />
 
         <div className="row">
           <button

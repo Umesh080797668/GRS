@@ -5,6 +5,7 @@ import { FormResults } from '../../components/FormResults';
 import { Shell } from '../../components/Shell';
 import { useAuth } from '../../context/AuthContext';
 import { api, type FormQuestion, type FormTarget, type FormVersion } from '../../lib/api';
+import PageHeader from '../../components/PageHeader';
 
 const TARGETS: Record<FormTarget, string> = {
   client: 'Client form', household: 'Household form', sda_profile: 'SDA: Pethikada', sda_school: 'SDA: Pethikada school',
@@ -62,10 +63,7 @@ export default function PilotFormsPage() {
   return (
     <Shell activePath="/pilot-forms">
       <div className="page page-narrow">
-        <header>
-          <h1 className="page-title">Pilot forms</h1>
-          <p className="page-intro">Try extra questions in a few GN areas, then release them nationally. Published versions never change.</p>
-        </header>
+        <PageHeader title="Pilot forms" description="Try extra questions in a few GN areas, then release them nationally. Published versions never change." />
         {error && <p role="alert" className="notice notice-error">{error}</p>}
 
         {canEdit && (

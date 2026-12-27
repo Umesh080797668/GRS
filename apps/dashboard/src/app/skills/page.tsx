@@ -5,6 +5,7 @@ import { Shell } from '../../components/Shell';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { api, type SkillsDemand } from '../../lib/api';
+import PageHeader from '../../components/PageHeader';
 
 export default function SkillsPage() {
   const { user } = useAuth();
@@ -29,10 +30,7 @@ export default function SkillsPage() {
   return (
     <Shell activePath="/skills">
       <div className="page page-narrow">
-        <header>
-          <h1 className="page-title">{t('skills.title')}</h1>
-          <p className="page-intro">{t('skills.intro')}</p>
-        </header>
+        <PageHeader title={t('skills.title')} description={t('skills.intro')} />
         <select value={level} onChange={(e) => setLevel(e.target.value as 'ds' | 'district')} aria-label={t('skills.area')}>
           <option value="ds">{t('skills.ds')}</option>
           <option value="district">{t('skills.district')}</option>

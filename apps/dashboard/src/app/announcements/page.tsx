@@ -5,6 +5,7 @@ import { Shell } from '../../components/Shell';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { api } from '../../lib/api';
+import PageHeader from '../../components/PageHeader';
 
 export default function AnnouncementsPage() {
   const { user } = useAuth();
@@ -57,7 +58,7 @@ export default function AnnouncementsPage() {
   return (
     <Shell activePath="/announcements">
       <div className="page page-narrow">
-        <h1 className="page-title">{t('ann.title')}</h1>
+        <PageHeader title={t('ann.title')} />
         {failed && <p role="alert" className="notice notice-error">{t('ann.error')}</p>}
         {sender && hints && (
           <>

@@ -70,7 +70,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } else if (user.mustChangePassword && !isFirstSignIn) {
         router.replace('/first-sign-in');
       } else if (!user.mustChangePassword && (isPublic || isFirstSignIn)) {
-        router.replace('/progress');
+        router.replace('/home');
       }
     }
   }, [user, isLoading, pathname, router]);
@@ -213,7 +213,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (session.user.mustChangePassword) {
       router.push('/first-sign-in');
     } else {
-      router.push('/progress');
+      router.push('/home');
     }
   };
 

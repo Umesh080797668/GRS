@@ -10,6 +10,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import { getAreaScopeLocks, loadScopedAreaLists } from '@/lib/area-scope';
+import PageHeader from '../../components/PageHeader';
 import {
   PenTool,
   ShieldAlert,
@@ -907,73 +908,57 @@ export default function DataEntryPage() {
     <Shell activePath="/data-entry">
       <div className="de-page">
         {/* Page Header */}
-        <div className="panel de-header-card">
-          <div className="de-header-main">
-            <div className="de-icon-badge de-icon-badge-lg">
-              <PenTool size={22} />
-            </div>
-            <div>
-              <div className="de-eyebrow-row">
-                <span className="de-eyebrow-pill">Administrative Field Entry</span>
-                <span className="de-dot">•</span>
-                <span className="de-code-label">DD/S/001 &amp; DD/S/002</span>
-              </div>
-              <h1 className="de-page-title">{t('entry.title')}</h1>
-              <p className="de-page-subtitle">
-                Manual paper census entry fallback for official enumerator forms DD/S/001 (Household) and DD/S/002 (Individual).
-              </p>
-            </div>
-          </div>
-
-          <div className="de-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+        <PageHeader
+          title={t('entry.title')}
+          description="Manual paper census entry fallback for official enumerator forms DD/S/001 (Household) and DD/S/002 (Individual)."
+        >
+          <button
+            type="button"
+            onClick={() => setShowDraftsModal(true)}
+            className="btn-secondary"
+            style={{ fontSize: '12.5px', padding: '0.5rem 0.85rem', display: 'flex', alignItems: 'center', gap: '6px' }}
+            title="View and manage locally drafted survey records"
+          >
+            <FileText size={15} />
+            <span>Drafts ({drafts.length})</span>
+          </button>
+          {drafts.length > 0 && (
             <button
               type="button"
-              onClick={() => setShowDraftsModal(true)}
-              className="btn-secondary"
+              onClick={handleSyncAllDrafts}
+              disabled={syncingDrafts}
+              className="btn-primary"
               style={{ fontSize: '12.5px', padding: '0.5rem 0.85rem', display: 'flex', alignItems: 'center', gap: '6px' }}
-              title="View and manage locally drafted survey records"
+              title="Sync all drafted records to the server"
             >
-              <FileText size={15} />
-              <span>Drafts ({drafts.length})</span>
+              {syncingDrafts ? <Loader2 size={15} className="animate-spin" /> : <UploadCloud size={15} />}
+              <span>Sync Drafts ({drafts.length})</span>
             </button>
-            {drafts.length > 0 && (
-              <button
-                type="button"
-                onClick={handleSyncAllDrafts}
-                disabled={syncingDrafts}
-                className="btn-primary"
-                style={{ fontSize: '12.5px', padding: '0.5rem 0.85rem', display: 'flex', alignItems: 'center', gap: '6px' }}
-                title="Sync all drafted records to the server"
-              >
-                {syncingDrafts ? <Loader2 size={15} className="animate-spin" /> : <UploadCloud size={15} />}
-                <span>Sync Drafts ({drafts.length})</span>
-              </button>
-            )}
-            {user?.role === 'super_admin' && (
-              <button
-                type="button"
-                onClick={toggleWebEntryRole}
-                disabled={togglingConfig}
-                className={webEntryEnabled ? 'de-btn-c19-lock' : 'btn-primary'}
-                style={{ fontSize: '12.5px', padding: '0.5rem 0.9rem' }}
-              >
-                {togglingConfig ? (
-                  <Loader2 size={14} className="animate-spin" />
-                ) : webEntryEnabled ? (
-                  <>
-                    <Lock size={14} />
-                    <span>{t('entry.enforce_c19')}</span>
-                  </>
-                ) : (
-                  <>
-                    <Unlock size={14} />
-                    <span>Override Decision C19 (Enable Entry)</span>
-                  </>
-                )}
-              </button>
-            )}
-          </div>
-        </div>
+          )}
+          {user?.role === 'super_admin' && (
+            <button
+              type="button"
+              onClick={toggleWebEntryRole}
+              disabled={togglingConfig}
+              className={webEntryEnabled ? 'de-btn-c19-lock' : 'btn-primary'}
+              style={{ fontSize: '12.5px', padding: '0.5rem 0.9rem' }}
+            >
+              {togglingConfig ? (
+                <Loader2 size={14} className="animate-spin" />
+              ) : webEntryEnabled ? (
+                <>
+                  <Lock size={14} />
+                  <span>{t('entry.enforce_c19')}</span>
+                </>
+              ) : (
+                <>
+                  <Unlock size={14} />
+                  <span>Override Decision C19 (Enable Entry)</span>
+                </>
+              )}
+            </button>
+          )}
+        </PageHeader>
 
         {/* Loading authorization state */}
         {loadingConfig && (

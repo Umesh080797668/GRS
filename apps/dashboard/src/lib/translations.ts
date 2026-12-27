@@ -1,4 +1,5 @@
 import { SDA_TRANSLATIONS } from './sda-translations.ts';
+import { HOME_TRANSLATIONS } from './home-translations.ts';
 
 export type Language = 'en' | 'si' | 'ta';
 
@@ -2829,6 +2830,9 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
 Object.assign(TRANSLATIONS.en, SDA_TRANSLATIONS.en);
 Object.assign(TRANSLATIONS.si, SDA_TRANSLATIONS.si);
 Object.assign(TRANSLATIONS.ta, SDA_TRANSLATIONS.ta);
+Object.assign(TRANSLATIONS.en, HOME_TRANSLATIONS.en);
+Object.assign(TRANSLATIONS.si, HOME_TRANSLATIONS.si);
+Object.assign(TRANSLATIONS.ta, HOME_TRANSLATIONS.ta);
 
 export function translateMessageKey(key: string, lang?: Language): string | null {
   const currentLang =

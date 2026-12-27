@@ -5,6 +5,7 @@ import { Laptop, LogOut, Smartphone, Tablet } from 'lucide-react';
 import Shell from '../../components/Shell';
 import { useLanguage } from '../../context/LanguageContext';
 import { api } from '../../lib/api';
+import PageHeader from '../../components/PageHeader';
 
 type DeviceRow = Awaited<ReturnType<typeof api.listSessions>>['sessions'][number];
 
@@ -50,12 +51,7 @@ export default function SecurityPage() {
   return (
     <Shell>
       <div className="page page-narrow">
-        <header>
-          <h1 className="page-title">
-            {t('security.title')}
-          </h1>
-          <p className="page-intro">{t('security.intro')}</p>
-        </header>
+        <PageHeader title={t('security.title')} description={t('security.intro')} />
 
         <div className="row row-between">
           <h2 className="section-title">{t('security.devices')}</h2>

@@ -114,7 +114,7 @@ export default function FirstSignInPage() {
     try {
       await api.verifyEmail(emailCode.trim());
       refreshUser();
-      router.replace('/progress');
+      router.replace('/home');
     } catch (err: any) {
       setError(err.messageKey ? t(err.messageKey) : (err.message || t('auth.error.otp_invalid_expired')));
     } finally {
@@ -124,7 +124,7 @@ export default function FirstSignInPage() {
 
   const handleSkip = () => {
     refreshUser();
-    router.replace('/progress');
+    router.replace('/home');
   };
 
   return (

@@ -9,6 +9,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { api } from '../../lib/api';
 import { currentMonthValue, entryPlaceText } from '../../lib/sda';
 import type { SdaProgramme } from '../../lib/sda';
+import PageHeader from '../../components/PageHeader';
 
 type Tab = 'pethikada' | 'plan' | 'activities' | 'upcoming';
 const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -143,10 +144,7 @@ export default function SdaRecordsPage() {
   return (
     <Shell activePath="/sda-records">
       <div className="page">
-        <header>
-          <h1 className="page-title">{t('sda.adm.title')}</h1>
-          <p className="page-intro">{t('sda.adm.subtitle')}</p>
-        </header>
+        <PageHeader title={t('sda.adm.title')} description={t('sda.adm.subtitle')} />
 
         {error && (
           <div role="alert" className="notice notice-error">

@@ -6,6 +6,7 @@ import { AlertCircle, Download, RefreshCw, Search, X } from 'lucide-react';
 import Shell from '../../components/Shell';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
+import PageHeader from '../../components/PageHeader';
 import {
   api,
   ApiError,
@@ -220,12 +221,7 @@ export default function AuditPage() {
   return (
     <Shell>
       <div className="page">
-        <header>
-          <h1 className="page-title">
-            {t('audit.title')}
-          </h1>
-          <p className="page-intro">{t('audit.intro')}</p>
-        </header>
+        <PageHeader title={t('audit.title')} description={t('audit.intro')} />
 
         <div className="section-card">
           <div className="row row-end">

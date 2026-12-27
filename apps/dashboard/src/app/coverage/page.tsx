@@ -7,6 +7,7 @@ import { Shell } from '../../components/Shell';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { api, type CoverageReport } from '../../lib/api';
+import PageHeader from '../../components/PageHeader';
 
 const TOTALS = [
   'households', 'noVisit', 'nobodyHome', 'partly', 'onlyTriedByDay', 'interviewed', 'refused', 'vacant',
@@ -39,10 +40,7 @@ export default function CoveragePage() {
   return (
     <Shell activePath="/coverage">
       <div className="page page-narrow">
-        <header>
-          <h1 className="page-title">{t('coverage.title')}</h1>
-          <p className="page-intro">{t('coverage.intro')}</p>
-        </header>
+        <PageHeader title={t('coverage.title')} description={t('coverage.intro')} />
         {failed && <p role="alert" className="notice notice-error">{t('coverage.error')}</p>}
 
         {report && (
