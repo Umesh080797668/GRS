@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import type { RedeploymentPlan } from '../lib/api';
-import { type Boundary, districtFile, matchAreas, normalise } from '../lib/gn-map';
+import { type Boundary, districtFile, linkByName, matchAreas } from '../lib/gn-map';
 
 type Area = RedeploymentPlan['areas'][number];
 
@@ -33,8 +33,10 @@ export function GnMap({ areas, colours }: { areas: Area[]; colours: Record<Area[
     if (!loaded?.boundaries || loaded.district !== district) return null;
     const mine = areas.filter((a) => a.districtName === district);
     // Zoom to the DS divisions that have data. If no DS name matches, show the whole district.
-    const dsNames = new Set(mine.map((a) => normalise(a.dsName)));
-    const inDs = loaded.boundaries.filter((b) => dsNames.has(normalise(b.d)));
+    const mapDs = [...new Set(loaded.boundaries.map((b) => b.d))];
+    const dsLinks = linkByName(mapDs, [...new Set(mine.map((a) => a.dsName))], (ds) => [ds]);
+    const withData = new Set([...dsLinks.keys()].map((i) => mapDs[i]));
+    const inDs = loaded.boundaries.filter((b) => withData.has(b.d));
     const shown = inDs.length ? inDs : loaded.boundaries;
     const points = shown.flatMap((b) => b.r.flat());
     const xs = points.map((p) => p[0]);

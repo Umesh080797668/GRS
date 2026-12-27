@@ -220,12 +220,12 @@ export default function AuditPage() {
 
   return (
     <Shell>
-      <div className="page">
+      <div className="page dash">
         <PageHeader title={t('audit.title')} description={t('audit.intro')} />
 
-        <div className="section-card">
-          <div className="row row-end">
-            <label className="field" style={{ minWidth: 260, position: 'relative' }}>
+        <div className="dash-card dash-stack">
+          <div className="dash-form">
+            <label className="dash-field" style={{ position: 'relative' }}>
               <span>{t('audit.user')}</span>
               {actor ? (
                 <div className="input-field" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -275,15 +275,15 @@ export default function AuditPage() {
               )}
             </label>
 
-            <label className="field">
+            <label className="dash-field">
               <span>{t('audit.from')}</span>
               <input className="input-field" type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} />
             </label>
-            <label className="field">
+            <label className="dash-field">
               <span>{t('audit.to')}</span>
               <input className="input-field" type="datetime-local" value={to} onChange={(e) => setTo(e.target.value)} />
             </label>
-            <label className="field">
+            <label className="dash-field">
               <span>{t('audit.outcome')}</span>
               <select className="select-field" value={outcome} onChange={(e) => setOutcome(e.target.value as typeof outcome)}>
                 <option value="">{t('audit.outcome_all')}</option>
@@ -291,7 +291,7 @@ export default function AuditPage() {
                 <option value="failure">{t('audit.outcome_failure')}</option>
               </select>
             </label>
-            <label className="field grow">
+            <label className="dash-field wide">
               <span>
                 <Search size={12} /> {t('audit.search')}
               </span>
@@ -321,7 +321,7 @@ export default function AuditPage() {
         </div>
 
         {visibleSummary && (
-          <div className="section-card">
+          <div className="dash-card dash-stack">
             <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'baseline' }}>
               <strong>
                 {visibleSummary.profile.userCode} · {visibleSummary.profile.fullName}
@@ -335,14 +335,14 @@ export default function AuditPage() {
                 </span>
               )}
             </div>
-            <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', }}>
+            <dl className="dash-tiles">
               {ALL_SOURCES.map((s) => (
                 <div key={s}>
-                  <div style={{ fontSize: 22, fontWeight: 700, color: sourceColor(s) }}>{visibleSummary.counts[s]}</div>
-                  <div style={{ fontSize: 12, color: 'var(--slate-500)' }}>{t(`audit.src.${s}`)}</div>
+                  <dt>{t(`audit.src.${s}`)}</dt>
+                  <dd style={{ color: sourceColor(s) }}>{visibleSummary.counts[s]}</dd>
                 </div>
               ))}
-            </div>
+            </dl>
             {visibleSummary.topRoutes.length > 0 && (
               <details>
                 <summary style={{ cursor: 'pointer', fontSize: 13 }}>{t('audit.top_routes')}</summary>
@@ -362,13 +362,13 @@ export default function AuditPage() {
         )}
 
         {error && (
-          <div role="alert" className="notice notice-error">
+          <div role="alert" className="dash-alert bad">
             <AlertCircle size={16} /> {error}
           </div>
         )}
 
-        <div className="table-container">
-          <table className="data-table">
+        <div className="dash-card dash-scroll">
+          <table className="dash-table">
             <thead>
               <tr>
                 <th>{t('audit.col.time')}</th>
@@ -383,12 +383,12 @@ export default function AuditPage() {
             <tbody>
               {loading && (
                 <tr>
-                  <td colSpan={7}>{t('audit.loading')}</td>
+                  <td colSpan={7} className="dash-empty">{t('audit.loading')}</td>
                 </tr>
               )}
               {!loading && items.length === 0 && !error && (
                 <tr>
-                  <td colSpan={7}>{t('audit.empty')}</td>
+                  <td colSpan={7} className="dash-empty">{t('audit.empty')}</td>
                 </tr>
               )}
               {!loading &&
@@ -408,7 +408,7 @@ export default function AuditPage() {
         </div>
 
         {cursor && !loading && (
-          <div style={{ textAlign: 'center', margin: '16px 0' }}>
+          <div className="dash-pager">
             <button className="btn-secondary" type="button" onClick={() => void loadMore()} disabled={loadingMore}>
               {loadingMore ? t('audit.loading') : t('audit.load_more')}
             </button>
@@ -454,7 +454,7 @@ function FeedRow(props: {
           {i.entity ?? ''}
           {i.entityId ? <div style={{ color: 'var(--slate-500)' }}>{i.entityId.slice(0, 8)}…</div> : null}
         </td>
-        <td style={{ color: i.outcome === 'failure' ? '#b91c1c' : '#15803d', fontWeight: 600, fontSize: 12 }}>{i.outcome}</td>
+        <td><span className={`dash-pill ${i.outcome === 'failure' ? 'bad' : 'ok'}`}>{i.outcome}</span></td>
         <td style={{ fontSize: 12 }}>{i.ip ?? ''}</td>
       </tr>
       {open && (

@@ -92,12 +92,12 @@ export default function BackChecksPage() {
           <button type="button" aria-pressed={view === 'insights'} onClick={() => setView('insights')}>{t('back_checks.accuracy')}</button>
         </div>
 
-        {message && <p role="status" className="notice">{message}</p>}
+        {message && <p role="status" className="dash-alert warn">{message}</p>}
 
-        {view === 'insights' && report.rounds.length === 0 && <p className="empty-state">{t('dash.empty')}</p>}
+        {view === 'insights' && report.rounds.length === 0 && <p className="dash-card dash-empty">{t('dash.empty')}</p>}
         {view === 'insights' && report.rounds.length > 0 && (
-          <section className="dash-card">
-            <strong>{t('back_checks.accuracy')}</strong>
+          <section className="dash-card dash-stack">
+            <h2>{t('back_checks.accuracy')}</h2>
             {report.overall ? (
               <p>
                 {percent(report.overall.accuracy)} ({percent(report.overall.interval[0])}–
@@ -108,8 +108,8 @@ export default function BackChecksPage() {
               <p>{t('back_checks.no_estimate')}</p>
             )}
             <p>{t('back_checks.accuracy_help')}</p>
-            <div className="table-container">
-              <table className="data-table">
+            <div className="dash-scroll">
+              <table className="dash-table">
                 <thead>
                   <tr>
                     {['period', 'records', 'estimate', 'range', 'random_checks', 'not_reached', 'removed', 'risk_found'].map(
@@ -146,8 +146,8 @@ export default function BackChecksPage() {
           </section>
         )}
         {view === 'insights' && returns && (returns.total > 0 || returns.unrecorded > 0) && (
-          <section className="dash-card">
-            <strong>{t('back_checks.return_title')}</strong>
+          <section className="dash-card dash-stack">
+            <h2>{t('back_checks.return_title')}</h2>
             <p>{t('back_checks.return_help')}</p>
             {returns.unrecorded > 0 && (
               <p>
@@ -155,8 +155,8 @@ export default function BackChecksPage() {
               </p>
             )}
             {returns.total > 0 && (
-              <div className="table-container">
-                <table className="data-table">
+              <div className="dash-scroll">
+                <table className="dash-table">
                   <thead>
                     <tr>
                       {['return_reason', 'return_count', 'return_share', 'return_previous', 'return_fix'].map((key) => (
@@ -185,13 +185,13 @@ export default function BackChecksPage() {
 
         {view === 'work' && status === 'risk' && (
           <>
-            <p>
+            <p className="dash-note">
               {t('back_checks.risk_help')} ({queue.items.length}/{queue.total})
             </p>
-            {queue.truncated && <p>{t('back_checks.truncated')}</p>}
-            {!queue.items.length && <p className="empty-state">{t('back_checks.empty')}</p>}
+            {queue.truncated && <p className="dash-alert warn">{t('back_checks.truncated')}</p>}
+            {!queue.items.length && <p className="dash-card dash-empty">{t('back_checks.empty')}</p>}
             {queue.items.map((item, index) => (
-              <article key={item.id} className="dash-card">
+              <article key={item.id} className="dash-card dash-stack">
                 <div className="dash-card-head">
                   <strong>{index + 1}. {item.client.name} ({item.client.age})</strong>
                   <span className="dash-score">{t('back_checks.score')} {item.score}</span>
@@ -200,13 +200,13 @@ export default function BackChecksPage() {
                   {item.client.household.houseNo} · {item.client.household.houseLeaderName}
                   {item.client.household.address ? ` · ${item.client.household.address}` : ''}
                 </div>
-                <ul style={{ paddingLeft: 20, fontSize: 14 }}>
+                <div className="dash-actions" style={{ justifyContent: 'flex-start' }}>
                   {item.reasons.map((r) => (
-                    <li key={r.key}>
+                    <span key={r.key} className="dash-pill warn">
                       {t(`back_checks.${r.key}`)} (+{r.points})
-                    </li>
+                    </span>
                   ))}
-                </ul>
+                </div>
                 <div className="row">
                   {(['back_check', 'no_action'] as const).map((action) => (
                     <button
@@ -230,7 +230,7 @@ export default function BackChecksPage() {
           </>
         )}
 
-        {view === 'work' && status !== 'risk' && !items.length && <p className="empty-state">{t('back_checks.empty')}</p>}
+        {view === 'work' && status !== 'risk' && !items.length && <p className="dash-card dash-empty">{t('back_checks.empty')}</p>}
 
         {view === 'work' && status !== 'risk' && items.map((item) => {
           const { client } = item;
@@ -238,10 +238,8 @@ export default function BackChecksPage() {
           const update = (next: typeof draft) =>
             setDrafts((d) => ({ ...d, [item.id]: { ...d[item.id], ...next } }));
           return (
-            <article key={item.id} className="dash-card">
-              <strong>
-                {client.name} ({client.age})
-              </strong>
+            <article key={item.id} className="dash-card dash-stack">
+              <h2>{client.name} ({client.age})</h2>
               <div>
                 {client.household.houseNo} · {client.household.houseLeaderName}
                 {client.household.address ? ` · ${client.household.address}` : ''}
@@ -249,7 +247,7 @@ export default function BackChecksPage() {
               </div>
               <div className="row">
                 {item.reasons.filter((r) => r !== 'random').map((r) => (
-                  <span key={r} className="badge badge-neutral">
+                  <span key={r} className="dash-pill">
                     {t(`back_checks.${r}`)}
                   </span>
                 ))}

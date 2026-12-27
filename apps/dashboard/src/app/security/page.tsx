@@ -50,60 +50,48 @@ export default function SecurityPage() {
 
   return (
     <Shell>
-      <div className="page page-narrow">
-        <PageHeader title={t('security.title')} description={t('security.intro')} />
-
-        <div className="row row-between">
-          <h2 className="section-title">{t('security.devices')}</h2>
-          <button className="btn-secondary" onClick={() => void revokeOthers()} disabled={devices.length < 2}>
+      <div className="page dash">
+        <PageHeader title={t('security.title')} description={t('security.intro')}>
+          <button type="button" className="btn-secondary" onClick={() => void revokeOthers()} disabled={devices.length < 2}>
             <LogOut size={14} /> {t('security.revoke_others')}
           </button>
-        </div>
+        </PageHeader>
 
-        {error && <div role="alert" className="notice notice-error">{error}</div>}
-        {loading && <p>…</p>}
+        {error && <div role="alert" className="dash-alert bad">{error}</div>}
+        {loading && <div className="dash-card dash-skeleton" style={{ height: 220 }} aria-label={t('dash.loading')} />}
 
-        {!loading && !error && devices.length === 0 && (
-          <p className="empty-state">{t('security.no_devices')}</p>
-        )}
-
-        <ul style={{ listStyle: 'none', display: 'grid', gap: 8 }}>
-          {devices.map((d) => {
-            const details = [
-              d.os,
-              d.browser ?? (d.clientType === 'mobile' ? t('security.type_mobile') : null),
-              d.appVersion ? `${t('security.app_version')} ${d.appVersion}` : null,
-            ].filter(Boolean);
-            return (
-              <li key={d.id} className={d.current ? 'device-card is-current' : 'device-card'}>
-                <DeviceIcon kind={d.deviceKind} />
-                <div style={{ flex: '1 1 200px', minWidth: 0 }}>
-                  <div style={{ fontWeight: 600, fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {d.deviceName}
-                    {d.current && (
-                      <span style={{ marginLeft: 8, fontSize: 11, color: '#047857' }}>{t('security.current')}</span>
+        {!loading && !error && (
+          <section className="dash-card">
+            <h2>{t('security.devices')} <span className="dash-count">{devices.length}</span></h2>
+            {devices.length === 0 && <p className="dash-empty">{t('security.no_devices')}</p>}
+            <ul className="dash-list">
+              {devices.map((d) => {
+                const details = [
+                  d.os,
+                  d.browser ?? (d.clientType === 'mobile' ? t('security.type_mobile') : null),
+                  d.appVersion ? `${t('security.app_version')} ${d.appVersion}` : null,
+                ].filter(Boolean);
+                return (
+                  <li key={d.id}>
+                    <DeviceIcon kind={d.deviceKind} />
+                    <div className="dash-main">
+                      <strong>{d.deviceName}</strong> {d.current && <span className="dash-pill ok">{t('security.current')}</span>}
+                      {details.length > 0 && <span className="dash-sub">{details.join(' · ')}</span>}
+                      <span className="dash-sub">
+                        {d.ipMasked ? `${t('security.ip')}: ${d.ipMasked} · ` : ''}
+                        {t('security.signed_in')}: {new Date(d.signedInAt).toLocaleString()}
+                      </span>
+                      <span className="dash-sub">{t('security.last_used')}: {new Date(d.lastUsedAt || d.createdAt).toLocaleString()}</span>
+                    </div>
+                    {!d.current && (
+                      <button type="button" className="btn-secondary" onClick={() => void revoke(d.id)}>{t('security.revoke')}</button>
                     )}
-                  </div>
-                  {details.length > 0 && (
-                    <div style={{ fontSize: 12, color: 'var(--slate-500)' }}>{details.join(' · ')}</div>
-                  )}
-                  <div style={{ fontSize: 12, color: 'var(--slate-500)' }}>
-                    {d.ipMasked ? `${t('security.ip')}: ${d.ipMasked} · ` : ''}
-                    {t('security.signed_in')}: {new Date(d.signedInAt).toLocaleString()}
-                  </div>
-                  <div style={{ fontSize: 12, color: 'var(--slate-500)' }}>
-                    {t('security.last_used')}: {new Date(d.lastUsedAt || d.createdAt).toLocaleString()}
-                  </div>
-                </div>
-                {!d.current && (
-                  <button className="btn-secondary" onClick={() => void revoke(d.id)}>
-                    {t('security.revoke')}
-                  </button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
       </div>
     </Shell>
   );

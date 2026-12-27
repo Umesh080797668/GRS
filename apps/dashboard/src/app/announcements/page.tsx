@@ -57,49 +57,66 @@ export default function AnnouncementsPage() {
 
   return (
     <Shell activePath="/announcements">
-      <div className="page page-narrow">
+      <div className="page dash">
         <PageHeader title={t('ann.title')} />
-        {failed && <p role="alert" className="notice notice-error">{t('ann.error')}</p>}
+        {failed && <p role="alert" className="dash-alert bad">{t('ann.error')}</p>}
+        {sender && !hints && !failed && <div className="dash-card dash-skeleton" style={{ height: 220 }} aria-label={t('dash.loading')} />}
         {sender && hints && (
-          <>
-            <section>
-              <h2>{t('ann.repeated')}</h2>
-              {hints.repeated.length === 0 && <p>{t('ann.none')}</p>}
-              {hints.repeated.map((r) => (
-                <button key={`${r.gnId}|${r.reason}`} type="button" className="btn-secondary"
-                  onClick={() => { setGnId(r.gnId); setTitle(r.reason.replace(/_/g, ' ')); }}>
-                  {areaName(r.gnId)}: {r.reason.replace(/_/g, ' ')} ({r.count} {t('ann.times')})
-                </button>
-              ))}
-            </section>
-            <form onSubmit={send}>
-              <select className="select-field" aria-label={t('ann.area')} value={gnId}
-                required={user?.role !== 'sda'} onChange={(e) => setGnId(e.target.value)}>
-                <option value="">{user?.role === 'sda' ? t('ann.whole') : t('ann.area')}</option>
-                {hints.areas.map((a) => <option key={a.id} value={a.id}>{a.gnNumber} {a.gnName}</option>)}
-              </select>
-              <input className="input-field" required maxLength={120} placeholder={t('ann.subject')}
-                aria-label={t('ann.subject')} value={title} onChange={(e) => setTitle(e.target.value)} />
-              <textarea className="input-field" required maxLength={1000} rows={4} placeholder={t('ann.message')}
-                aria-label={t('ann.message')} value={body} onChange={(e) => setBody(e.target.value)} />
-              <button type="submit" className="btn-primary form-submit" disabled={busy}>{t('ann.send')}</button>
+          <div className="dash-duo">
+            <form className="dash-card dash-stack" onSubmit={send}>
+              <h2>{t('ann.send')}</h2>
+              <label className="dash-field">
+                {t('ann.area')}
+                <select value={gnId} required={user?.role !== 'sda'} onChange={(e) => setGnId(e.target.value)}>
+                  <option value="">{user?.role === 'sda' ? t('ann.whole') : t('ann.area')}</option>
+                  {hints.areas.map((a) => <option key={a.id} value={a.id}>{a.gnNumber} {a.gnName}</option>)}
+                </select>
+              </label>
+              <label className="dash-field">
+                {t('ann.subject')}
+                <input className="input-field" required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
+              </label>
+              <label className="dash-field">
+                {t('ann.message')}
+                <textarea className="input-field" required maxLength={1000} rows={5} value={body} onChange={(e) => setBody(e.target.value)} />
+              </label>
+              <button type="submit" className="btn-primary" disabled={busy}>{t('ann.send')}</button>
             </form>
-          </>
+            <section className="dash-card">
+              <h2>{t('ann.repeated')} <span className="dash-count">{hints.repeated.length}</span></h2>
+              {hints.repeated.length === 0 && <p className="dash-empty">{t('ann.none')}</p>}
+              <ul className="dash-list">
+                {hints.repeated.map((r) => (
+                  <li key={`${r.gnId}|${r.reason}`}>
+                    <span className="dash-main">{areaName(r.gnId)}<span className="dash-sub">{r.reason.replace(/_/g, ' ')}</span></span>
+                    <button type="button" className="btn-secondary" onClick={() => { setGnId(r.gnId); setTitle(r.reason.replace(/_/g, ' ')); }}>
+                      {r.count} {t('ann.times')}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
         )}
+        {list.length === 0 && !failed && <p className="dash-card dash-empty">{t('dash.empty')}</p>}
         {list.map((a) => (
-          <article key={a.id}>
-            <h3>{a.title}</h3>
+          <article key={a.id} className="dash-card dash-stack">
+            <div className="dash-toolbar">
+              <h2>{a.title}</h2>
+              <span className="dash-note">{new Date(a.createdAt).toLocaleString('en-GB', { timeZone: 'Asia/Colombo' })}</span>
+            </div>
             <p style={{ whiteSpace: 'pre-wrap' }}>{a.body}</p>
-            <small>{new Date(a.createdAt).toLocaleString('en-GB', { timeZone: 'Asia/Colombo' })}</small>
-            {sender && <small> · {t('ann.readBy')}: {a.readCount ?? 0}</small>}
-            {!sender && !a.read && (
-              <button type="button" className="btn-secondary" disabled={busy}
-                onClick={() => void run(() => api.markAnnouncementRead(a.id))}>{t('ann.markRead')}</button>
-            )}
-            {sender && (
-              <button type="button" className="btn-secondary" disabled={busy}
-                onClick={() => void run(() => api.removeAnnouncement(a.id))}>{t('ann.remove')}</button>
-            )}
+            <div className="dash-toolbar">
+              {sender ? <span className="dash-pill">{t('ann.readBy')}: {a.readCount ?? 0}</span> : <span />}
+              {!sender && !a.read && (
+                <button type="button" className="btn-secondary" disabled={busy}
+                  onClick={() => void run(() => api.markAnnouncementRead(a.id))}>{t('ann.markRead')}</button>
+              )}
+              {sender && (
+                <button type="button" className="btn-secondary" disabled={busy}
+                  onClick={() => void run(() => api.removeAnnouncement(a.id))}>{t('ann.remove')}</button>
+              )}
+            </div>
           </article>
         ))}
       </div>

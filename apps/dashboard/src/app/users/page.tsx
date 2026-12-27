@@ -496,294 +496,223 @@ export default function UsersPage() {
 
   return (
     <Shell>
-      {/* Title & Action Bar */}
-      <PageHeader title={t('users.title')} description={<>
-        Administrative account lifecycle management, printable credential slips, and role provisioning.
-      </>}>
-        <button type="button" onClick={() => setShowReissueModal(true)} className="btn-secondary">
-          <KeyRound size={15} />
-          <span>{t('users.reissue_batch')}</span>
-        </button>
-        <button type="button" onClick={handleOpenSingleModal} className="btn-secondary">
-          <UserPlus size={15} />
-          <span>{t('users.create_single')}</span>
-        </button>
-        <button type="button" onClick={handleOpenBulkModal} className="btn-primary">
-          <Layers size={15} />
-          <span>{t('users.create_bulk')}</span>
-        </button>
-      </PageHeader>
-
-      {error && (
-        <div
-          style={{
-            background: 'var(--danger-bg)',
-            border: '1px solid var(--danger-border)',
-            borderRadius: 'var(--radius-sm)',
-            padding: '12px 16px',
-            color: 'var(--danger-text)',
-            marginBottom: '1.5rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '10px',
-            fontSize: '13.5px',
-          }}
-        >
-          <AlertCircle size={18} style={{ flexShrink: 0 }} />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {successMessage && (
-        <div
-          style={{
-            background: 'var(--success-bg)',
-            border: '1px solid var(--success-border)',
-            borderRadius: 'var(--radius-sm)',
-            padding: '12px 16px',
-            color: 'var(--success-text)',
-            marginBottom: '1.5rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '10px',
-            fontSize: '13.5px',
-          }}
-        >
-          <CheckCircle size={18} style={{ flexShrink: 0 }} />
-          <span>{successMessage}</span>
-        </div>
-      )}
-
-      {/* Filters & Search Toolbar */}
-      <div
-        className="panel"
-        style={{
-          padding: '0.875rem 1.25rem',
-          marginBottom: '1.5rem',
-          display: 'flex',
-          gap: '12px',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-        }}
-      >
-        <div style={{ position: 'relative', flex: 1, minWidth: '240px' }}>
-          <Search
-            size={16}
-            color="var(--slate-400)"
-            style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)' }}
-          />
-          <input
-            type="text"
-            className="input-field"
-            placeholder="Search by User Code, Name, or Phone..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            style={{ paddingLeft: '34px' }}
-          />
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <select
-            value={roleFilter}
-            onChange={(e) => setRoleFilter(e.target.value)}
-            className="select-field"
-            style={{ width: '180px' }}
-          >
-            {user?.role === 'cdc_secretary' ? (
-              <option value="team_member">{t('users.team_members_assigned')}</option>
-            ) : user?.role === 'sda' ? (
-              <>
-                <option value="">{t('users.all_roles')}</option>
-                <option value="team_member">Team Member</option>
-                <option value="cdc_secretary">CDC Secretary</option>
-                <option value="sda">SDA Officer (Level 3)</option>
-              </>
-            ) : user?.role === 'dc' ? (
-              <>
-                <option value="">{t('users.all_roles')}</option>
-                <option value="team_member">Team Member</option>
-                <option value="cdc_secretary">CDC Secretary</option>
-                <option value="sda">SDA Officer (Level 3)</option>
-                <option value="dc">DC (District)</option>
-              </>
-            ) : (
-              <>
-                <option value="">{t('users.all_roles')}</option>
-                <option value="team_member">Team Member</option>
-                <option value="cdc_secretary">CDC Secretary</option>
-                <option value="sda">SDA Officer (Level 3)</option>
-                <option value="dc">DC (District)</option>
-                <option value="cg">CG (Central)</option>
-                <option value="admin">Administrator</option>
-              </>
-            )}
-          </select>
-
-          <button
-            type="button"
-            onClick={() => fetchAccounts(undefined, true)}
-            className="btn-secondary"
-            title="Refresh users"
-            style={{ padding: '0.55rem 0.75rem' }}
-          >
-            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+      <div className="page dash">
+        {/* Title & Action Bar */}
+        <PageHeader title={t('users.title')} description={<>
+          Administrative account lifecycle management, printable credential slips, and role provisioning.
+        </>}>
+          <button type="button" onClick={() => setShowReissueModal(true)} className="btn-secondary">
+            <KeyRound size={15} />
+            <span>{t('users.reissue_batch')}</span>
           </button>
-        </div>
-      </div>
+          <button type="button" onClick={handleOpenSingleModal} className="btn-secondary">
+            <UserPlus size={15} />
+            <span>{t('users.create_single')}</span>
+          </button>
+          <button type="button" onClick={handleOpenBulkModal} className="btn-primary">
+            <Layers size={15} />
+            <span>{t('users.create_bulk')}</span>
+          </button>
+        </PageHeader>
 
-      {/* Accounts Table */}
-      <div className="table-container">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>{t('users.user_code')}</th>
-              <th>{t('users.name')}</th>
-              <th>{t('users.role')}</th>
-              <th>{t('users.phone')}</th>
-              <th>{t('users.status')}</th>
-              <th>{t('users.created_date')}</th>
-              <th style={{ textAlign: 'right' }}>{t('users.actions')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {accounts.length === 0 ? (
-              <tr>
-                <td colSpan={7} style={{ textAlign: 'center', color: 'var(--slate-400)', padding: '2.5rem' }}>
-                  {loading ? 'Loading user accounts...' : 'No accounts matching criteria.'}
-                </td>
-              </tr>
-            ) : (
-              accounts.map((acc) => {
-                const isActive = acc.is_active ?? acc.isActive ?? true;
-                return (
-                  <tr key={acc.id}>
-                    <td style={{ fontWeight: 600, fontFamily: 'monospace', color: 'var(--primary)' }}>
-                      {acc.user_code || acc.userCode}
-                    </td>
-                    <td style={{ fontWeight: 600, color: 'var(--slate-900)' }}>
-                      {acc.full_name || acc.fullName || '—'}
-                    </td>
-                    <td>
-                      <span className="badge badge-neutral" style={{ textTransform: 'uppercase' }}>
-                        {acc.role}
-                      </span>
-                    </td>
-                    <td>{acc.phoneE164 || acc.phone_e164 || acc.phone || '—'}</td>
-                    <td>
-                      {isActive ? (
-                        <span className="badge badge-success">{t('users.active')}</span>
-                      ) : (
-                        <span className="badge badge-danger">{t('users.deactivated')}</span>
-                      )}
-                    </td>
-                    <td style={{ fontSize: '12px', color: 'var(--slate-500)' }}>
-                      {formatDate(acc.created_at || acc.createdAt)}
-                    </td>
-                    <td style={{ textAlign: 'right' }}>
-                      {/* Match backend rank hierarchy: callers can manage strictly lower roles within scope */}
-                      {acc.id !== user?.id && (ROLE_RANK[user?.role || ''] ?? 0) > (ROLE_RANK[acc.role || ''] ?? 999) && (
-                        <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(acc)}
-                            title={t('users.edit')}
-                            aria-label={t('users.edit')}
-                            className="btn-secondary"
-                            style={{ padding: '5px 8px', fontSize: '11px' }}
-                          >
-                            <Edit2 size={13} />
-                          </button>
+        {error && <div role="alert" className="dash-alert bad"><AlertCircle size={16} /> {error}</div>}
+        {successMessage && <div role="status" className="dash-pill ok"><CheckCircle size={16} /> {successMessage}</div>}
 
-                          <button
-                            type="button"
-                            onClick={() => handleResetPassword(acc.id)}
-                            title={t('users.reset_pwd')}
-                            aria-label={t('users.reset_pwd')}
-                            className="btn-secondary"
-                            style={{ padding: '5px 8px', fontSize: '11px' }}
-                          >
-                            <KeyRound size={13} />
-                          </button>
+        <section className="dash-card">
+          <div className="dash-card-head">
+            <h2>{t('users.title')} <span className="dash-count">{accounts.length}{hasMore ? '+' : ''}</span></h2>
+            <div className="dash-tools">
+              <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} aria-label={t('users.role')}>
+                {user?.role === 'cdc_secretary' ? (
+                  <option value="team_member">{t('users.team_members_assigned')}</option>
+                ) : user?.role === 'sda' ? (
+                  <>
+                    <option value="">{t('users.all_roles')}</option>
+                    <option value="team_member">Team Member</option>
+                    <option value="cdc_secretary">CDC Secretary</option>
+                    <option value="sda">SDA Officer (Level 3)</option>
+                  </>
+                ) : user?.role === 'dc' ? (
+                  <>
+                    <option value="">{t('users.all_roles')}</option>
+                    <option value="team_member">Team Member</option>
+                    <option value="cdc_secretary">CDC Secretary</option>
+                    <option value="sda">SDA Officer (Level 3)</option>
+                    <option value="dc">DC (District)</option>
+                  </>
+                ) : (
+                  <>
+                    <option value="">{t('users.all_roles')}</option>
+                    <option value="team_member">Team Member</option>
+                    <option value="cdc_secretary">CDC Secretary</option>
+                    <option value="sda">SDA Officer (Level 3)</option>
+                    <option value="dc">DC (District)</option>
+                    <option value="cg">CG (Central)</option>
+                    <option value="admin">Administrator</option>
+                  </>
+                )}
+              </select>
+              <label className="dash-search">
+                <Search size={14} aria-hidden="true" />
+                <input type="search" placeholder={t('dash.search')} aria-label="Search by User Code, Name, or Phone" title="Search by User Code, Name, or Phone"
+                  value={search} onChange={(e) => setSearch(e.target.value)} />
+              </label>
+              <button type="button" onClick={() => fetchAccounts(undefined, true)} className="btn-secondary" title="Refresh users" aria-label="Refresh users">
+                <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+              </button>
+            </div>
+          </div>
 
-                          {isActive ? (
-                            <button
-                              type="button"
-                              onClick={() => handleDeactivate(acc.id)}
-                              title={t('users.deactivate')}
-                              aria-label={t('users.deactivate')}
-                              className="btn-danger"
-                              style={{ padding: '5px 8px', fontSize: '11px' }}
-                            >
-                              <UserX size={13} />
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => handleReactivate(acc.id)}
-                              title={t('users.reactivate')}
-                              aria-label={t('users.reactivate')}
-                              className="btn-secondary"
-                              style={{ padding: '5px 8px', fontSize: '11px', color: 'var(--success)' }}
-                            >
-                              <UserCheck size={13} />
-                            </button>
-                          )}
-
-                          {canResetMfa && acc.id !== user?.id && (
-                            <button
-                              type="button"
-                              onClick={() => setMfaTarget(acc)}
-                              title={t('users.reset_mfa')}
-                              aria-label={t('users.reset_mfa')}
-                              className="btn-secondary"
-                              style={{ padding: '5px 8px', fontSize: '11px' }}
-                            >
-                              <ShieldOff size={13} />
-                            </button>
-                          )}
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setModalError(null);
-                              setDeletingAccount(acc);
-                            }}
-                            title={t('users.delete')}
-                            aria-label={t('users.delete')}
-                            className="btn-secondary"
-                            style={{
-                              padding: '5px 8px',
-                              fontSize: '11px',
-                              color: 'var(--danger-text)',
-                              borderColor: 'var(--danger-border)',
-                            }}
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        </div>
-                      )}
+          {/* Accounts Table */}
+          <div className="dash-scroll">
+            <table className="dash-table">
+              <thead>
+                <tr>
+                  <th>{t('users.user_code')}</th>
+                  <th>{t('users.name')}</th>
+                  <th>{t('users.role')}</th>
+                  <th>{t('users.phone')}</th>
+                  <th>{t('users.status')}</th>
+                  <th>{t('users.created_date')}</th>
+                  <th style={{ textAlign: 'right' }}>{t('users.actions')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {accounts.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="dash-empty">
+                      {loading ? 'Loading user accounts...' : 'No accounts matching criteria.'}
                     </td>
                   </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+                ) : (
+                  accounts.map((acc) => {
+                    const isActive = acc.is_active ?? acc.isActive ?? true;
+                    return (
+                      <tr key={acc.id}>
+                        <td><code>
+                          {acc.user_code || acc.userCode}
+                        </code></td>
+                        <td><strong>
+                          {acc.full_name || acc.fullName || '—'}
+                        </strong></td>
+                        <td>
+                          <span className="dash-pill">
+                            {acc.role.replace(/_/g, ' ')}
+                          </span>
+                        </td>
+                        <td>{acc.phoneE164 || acc.phone_e164 || acc.phone || '—'}</td>
+                        <td>
+                          {isActive ? (
+                            <span className="dash-pill ok">{t('users.active')}</span>
+                          ) : (
+                            <span className="dash-pill bad">{t('users.deactivated')}</span>
+                          )}
+                        </td>
+                        <td style={{ fontSize: '12px', color: 'var(--slate-500)' }}>
+                          {formatDate(acc.created_at || acc.createdAt)}
+                        </td>
+                        <td style={{ textAlign: 'right' }}>
+                          {/* Match backend rank hierarchy: callers can manage strictly lower roles within scope */}
+                          {acc.id !== user?.id && (ROLE_RANK[user?.role || ''] ?? 0) > (ROLE_RANK[acc.role || ''] ?? 999) && (
+                            <div className="dash-actions" style={{ flexWrap: 'nowrap' }}>
+                              <button
+                                type="button"
+                                onClick={() => openEditModal(acc)}
+                                title={t('users.edit')}
+                                aria-label={t('users.edit')}
+                                className="btn-secondary"
+                                style={{ padding: '5px 8px', fontSize: '11px' }}
+                              >
+                                <Edit2 size={13} />
+                              </button>
 
-      {/* Pagination Keyset */}
-      {hasMore && (
-        <div style={{ textAlign: 'center', marginTop: '1.5rem' }}>
-          <button
-            type="button"
-            onClick={() => fetchAccounts(nextCursor || undefined)}
-            disabled={loading}
-            className="btn-secondary"
-          >
-            {loading ? 'Loading more...' : 'Load More Accounts (Keyset)'}
-          </button>
-        </div>
-      )}
+                              <button
+                                type="button"
+                                onClick={() => handleResetPassword(acc.id)}
+                                title={t('users.reset_pwd')}
+                                aria-label={t('users.reset_pwd')}
+                                className="btn-secondary"
+                                style={{ padding: '5px 8px', fontSize: '11px' }}
+                              >
+                                <KeyRound size={13} />
+                              </button>
+
+                              {isActive ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeactivate(acc.id)}
+                                  title={t('users.deactivate')}
+                                  aria-label={t('users.deactivate')}
+                                  className="btn-danger"
+                                  style={{ padding: '5px 8px', fontSize: '11px' }}
+                                >
+                                  <UserX size={13} />
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => handleReactivate(acc.id)}
+                                  title={t('users.reactivate')}
+                                  aria-label={t('users.reactivate')}
+                                  className="btn-secondary"
+                                  style={{ padding: '5px 8px', fontSize: '11px', color: 'var(--success)' }}
+                                >
+                                  <UserCheck size={13} />
+                                </button>
+                              )}
+
+                              {canResetMfa && acc.id !== user?.id && (
+                                <button
+                                  type="button"
+                                  onClick={() => setMfaTarget(acc)}
+                                  title={t('users.reset_mfa')}
+                                  aria-label={t('users.reset_mfa')}
+                                  className="btn-secondary"
+                                  style={{ padding: '5px 8px', fontSize: '11px' }}
+                                >
+                                  <ShieldOff size={13} />
+                                </button>
+                              )}
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setModalError(null);
+                                  setDeletingAccount(acc);
+                                }}
+                                title={t('users.delete')}
+                                aria-label={t('users.delete')}
+                                className="btn-secondary"
+                                style={{
+                                  padding: '5px 8px',
+                                  fontSize: '11px',
+                                  color: 'var(--danger-text)',
+                                  borderColor: 'var(--danger-border)',
+                                }}
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Pagination Keyset */}
+          {hasMore && (
+            <div className="dash-pager">
+              <button type="button" onClick={() => fetchAccounts(nextCursor || undefined)} disabled={loading} className="btn-secondary">
+                {loading ? 'Loading more...' : 'Load more accounts'}
+              </button>
+            </div>
+          )}
+        </section>
+      </div>
 
       {/* Single Account Modal */}
       {showSingleModal && (

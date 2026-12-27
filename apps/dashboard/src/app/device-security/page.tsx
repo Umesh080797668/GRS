@@ -139,18 +139,18 @@ export default function DeviceSecurityPage() {
 
   return (
     <Shell>
-      <div className="page page-narrow">
+      <div className="page dash">
         <PageHeader title={t('devsec.title')} description={t('devsec.intro')} />
 
         {error && (
-          <div role="alert" className="notice notice-error">
+          <div role="alert" className="dash-alert bad">
             {error}
           </div>
         )}
 
         {/* 1. Find an account ------------------------------------------------------------------------------ */}
-        <section className="section-card" aria-labelledby="devsec-find">
-          <h2 id="devsec-find" className="section-title">
+        <section className="dash-card dash-stack" aria-labelledby="devsec-find">
+          <h2 id="devsec-find">
             {t('devsec.find_account')}
           </h2>
           <div className="row">
@@ -166,12 +166,12 @@ export default function DeviceSecurityPage() {
               <Search size={14} /> {t('devsec.search')}
             </button>
           </div>
-          {hits && hits.length === 0 && <p style={{ fontSize: 13 }}>{t('devsec.no_results')}</p>}
+          {hits && hits.length === 0 && <p className="dash-note">{t('devsec.no_results')}</p>}
           {hits && hits.length > 0 && (
-            <ul className="item-list">
+            <ul className="dash-list">
               {hits.map((a) => (
-                <li key={a.id} className="row row-between">
-                  <span style={{ flex: 1 }}>
+                <li key={a.id}>
+                  <span className="dash-main">
                     <strong>{a.userCode}</strong> · {a.fullName} · {a.role}
                   </span>
                   <button className="btn-secondary" onClick={() => choose(a)}>
@@ -185,12 +185,12 @@ export default function DeviceSecurityPage() {
 
         {/* 2. Selected account: devices + command ------------------------------------------------------- */}
         {account && (
-          <section className="section-card" aria-labelledby="devsec-account">
-            <h2 id="devsec-account" className="section-title">
+          <section className="dash-card dash-stack" aria-labelledby="devsec-account">
+            <h2 id="devsec-account">
               {account.userCode} · {account.fullName}
             </h2>
 
-            <h3 className="section-sub">{t('devsec.devices')}</h3>
+            <h3 className="dash-note">{t('devsec.devices')}</h3>
             <div role="radiogroup" aria-label={t('devsec.devices')} style={{ display: 'grid', gap: 6 }}>
               <label className="check">
                 <input type="radio" name="target" checked={target === 'all'} onChange={() => setTarget('all')} />
@@ -209,13 +209,13 @@ export default function DeviceSecurityPage() {
                   <span>
                     {d.install_id ? `#${shortId(d.install_id)}` : t('devsec.legacy_device')} ·{' '}
                     {t('devsec.last_active')}: {when(d.last_active_at)}
-                    {d.active && <strong style={{ marginLeft: 6, color: '#047857' }}>{t('devsec.active_now')}</strong>}
+                    {d.active && <span className="dash-pill ok">{t('devsec.active_now')}</span>}
                   </span>
                 </label>
               ))}
             </div>
 
-            <h3 className="section-sub">{t('devsec.command')}</h3>
+            <h3 className="dash-note">{t('devsec.command')}</h3>
             <div role="radiogroup" aria-label={t('devsec.command')} style={{ display: 'grid', gap: 6 }}>
               <label className="check">
                 <input type="radio" name="cmd" checked={command === 'lock'} onChange={() => setCommand('lock')} />
@@ -255,14 +255,14 @@ export default function DeviceSecurityPage() {
               >
                 {t('devsec.issue')}
               </button>
-              {notice && <span role="status" style={{ fontSize: 13, color: '#047857' }}>{notice}</span>}
+              {notice && <span role="status" className="dash-pill ok">{notice}</span>}
             </div>
 
-            <h3 className="section-sub">{t('devsec.history')}</h3>
+            <h3 className="dash-note">{t('devsec.history')}</h3>
             {history.length === 0 ? (
-              <p style={{ fontSize: 13 }}>{t('devsec.empty')}</p>
+              <p className="dash-note">{t('devsec.empty')}</p>
             ) : (
-              <ul className="item-list">
+              <ul className="dash-list">
                 {history.map((h) => (
                   <li key={h.id}>
                     <strong>{h.command}</strong> · {h.device_id ? `#${shortId(h.device_id)}` : t('devsec.all_devices')} ·{' '}
@@ -276,9 +276,9 @@ export default function DeviceSecurityPage() {
         )}
 
         {/* 3. Recent device events --------------------------------------------------------------------------- */}
-        <section className="section-card" aria-labelledby="devsec-events">
-          <div className="row row-between">
-            <h2 id="devsec-events" className="section-title">
+        <section className="dash-card dash-stack" aria-labelledby="devsec-events">
+          <div className="dash-toolbar">
+            <h2 id="devsec-events">
               {t('devsec.events')}
             </h2>
             <button className="btn-secondary" onClick={() => void loadFeeds()}>
@@ -286,9 +286,9 @@ export default function DeviceSecurityPage() {
             </button>
           </div>
           {events.length === 0 ? (
-            <p style={{ fontSize: 13 }}>{t('devsec.empty')}</p>
+            <p className="dash-note">{t('devsec.empty')}</p>
           ) : (
-            <ul className="item-list">
+            <ul className="dash-list">
               {events.map((e) => (
                 <li key={e.id}>
                   <strong>{t(eventTitleKey(e.type))}</strong> · {e.user_code ?? '—'} · {when(e.at)}
@@ -300,18 +300,18 @@ export default function DeviceSecurityPage() {
         </section>
 
         {/* 4. App crash reports -------------------------------------------------------------------------------- */}
-        <section className="section-card" aria-labelledby="devsec-diag">
-          <h2 id="devsec-diag" className="section-title">
+        <section className="dash-card dash-stack" aria-labelledby="devsec-diag">
+          <h2 id="devsec-diag">
             <Bug size={16} /> {t('devsec.diagnostics')}
           </h2>
-          <p style={{ color: 'var(--slate-500)', fontSize: 13 }}>{t('devsec.diag_intro')}</p>
+          <p className="dash-note">{t('devsec.diag_intro')}</p>
           {diags.length === 0 ? (
-            <p style={{ fontSize: 13 }}>{t('devsec.empty')}</p>
+            <p className="dash-note">{t('devsec.empty')}</p>
           ) : (
-            <ul className="item-list">
+            <ul className="dash-list">
               {diags.map((d) => (
                 <li key={d.id}>
-                  <div>
+                  <div className="dash-main">
                     <strong>{d.category}</strong> · {d.user_code ?? '—'} · #{shortId(d.install_id)}
                     {d.app_version ? ` · v${d.app_version}` : ''} · {when(d.received_at)}
                   </div>

@@ -5,7 +5,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { api, type MapArea, type MapData } from '../lib/api';
 import MapPeople from './MapPeople';
-import { type Boundary, districtFile, normalise, uniqueBy } from '../lib/gn-map';
+import { type Boundary, districtFile, linkByName, normalise } from '../lib/gn-map';
 
 type Point = [number, number];
 type Outline = { name: string; c: Point; r: Point[][] };
@@ -54,7 +54,7 @@ const frame = (shapes: Shape[]): Box => {
 };
 
 export default function SriLankaExplorer() {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const { user } = useAuth();
   const national = ['super_admin', 'admin', 'cg'].includes(user?.role ?? '');
   const lang = language as 'en' | 'si' | 'ta';
@@ -151,19 +151,32 @@ export default function SriLankaExplorer() {
 
   const shapes = useMemo(() => {
     if (!ready || !country) return [];
-    const byName = new Map<string, MapArea>(ready.areas.map((r) => [key(r.en), r]));
     const label = (row: MapArea | undefined, fallback: string) => (row ? row[lang] || row.en : fallback);
-    if (!district) return country.map((o) => shape(o.name, o.r, byName.get(key(o.name)), label(byName.get(key(o.name)), o.name), o.c));
+    const outlines = (list: Outline[]) => {
+      const rows = linkByName(list.map((o) => o.name), ready.areas, (r) => [r.en]);
+      return list.map((o, i) => shape(o.name, o.r, rows.get(i), label(rows.get(i), o.name), o.c));
+    };
+    if (!district) return outlines(country);
     const outline = country.find((o) => key(o.name) === key(district.en));
-    if (!ds) return (outline?.ds ?? []).map((o) => shape(o.name, o.r, byName.get(key(o.name)), label(byName.get(key(o.name)), o.name), o.c));
-    // A name shared by two divisions can't be placed on the map; the list still shows both counts.
-    const uniqueByName = uniqueBy(ready.areas, (r) => key(r.en));
+    if (!ds) return outlines(outline?.ds ?? []);
+    const mapDs = [...new Set(ready.gn.map((b) => b.d))];
+    const dsIndex = [...linkByName(mapDs, [ds], (d) => [d.en]).keys()][0];
+    const inDs = ready.gn.filter((b) => b.d === mapDs[dsIndex]);
+    const rows = linkByName(inDs.map((b) => b.n), ready.areas, (r) => [r.en]);
     // A CDC secretary only gets their own GN division, so only that outline is drawn.
     const own = user?.role === 'cdc_secretary';
-    return ready.gn
-      .filter((b) => key(b.d) === key(ds.en) && (!own || byName.has(key(b.n))))
-      .map((b, i) => shape(`${b.n}-${i}`, b.r, uniqueByName.get(key(b.n)), b.n));
+    return inDs.flatMap((b, i) => {
+      const row = rows.get(i);
+      return own && !row ? [] : [shape(`${b.n}-${i}`, b.r, row, label(row, b.n))];
+    });
   }, [ready, country, district, ds, lang, user?.role]);
+
+  /** Areas in the list that no outline could be paired with. */
+  const offMap = useMemo(() => {
+    if (!shapes.length) return [];
+    const drawn = new Set(shapes.map((s) => s.row?.id));
+    return (ready?.areas ?? []).filter((r) => !drawn.has(r.id));
+  }, [ready, shapes]);
 
   const view = useMemo(() => (shapes.length ? frame(shapes) : null), [shapes]);
   const id = `${district?.id ?? ''}/${ds?.id ?? ''}`;
@@ -296,6 +309,9 @@ export default function SriLankaExplorer() {
             ))}
           </ul>
         </div>
+      )}
+      {offMap.length > 0 && (
+        <p className="dash-note">{t('redeploy.unmatched')}: {offMap.map(name).join(', ')}</p>
       )}
       {!ds && <p className="page-intro">{text.hint}</p>}
       <small>{text.figures}</small>
