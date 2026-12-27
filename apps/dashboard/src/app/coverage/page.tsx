@@ -14,16 +14,14 @@ const TOTALS = [
 
 function Table({ head, children }: { head: string[]; children: ReactNode }) {
   return (
-    <section>
-      <div className="table-container">
-        <table className="data-table">
-          <thead>
-            <tr>{head.map((h) => <th key={h}>{h}</th>)}</tr>
-          </thead>
-          <tbody>{children}</tbody>
-        </table>
-      </div>
-    </section>
+    <div className="table-container">
+      <table className="data-table">
+        <thead>
+          <tr>{head.map((h) => <th key={h}>{h}</th>)}</tr>
+        </thead>
+        <tbody>{children}</tbody>
+      </table>
+    </div>
   );
 }
 

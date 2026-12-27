@@ -59,8 +59,8 @@ export function ForecastSection() {
   };
 
   return (
-    <section>
-      <h2>{t('forecast.title')}</h2>
+    <section className="section-card">
+      <h2 className="section-title">{t('forecast.title')}</h2>
       <p className="page-intro">{t('forecast.intro')}</p>
       {error && <p role="alert" className="notice notice-error">{t(error)}</p>}
 
@@ -68,24 +68,24 @@ export function ForecastSection() {
 
       {plan && plan.areas.length > 0 && (
         <>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'end', marginBottom: '0.75rem' }}>
-            <label style={{ display: 'grid' }}>
+          <div className="row row-end">
+            <label className="field" style={{ flex: '1 1 12rem', maxWidth: '18rem' }}>
               {t('forecast.area')}
-              <select value={gnId} onChange={(e) => setGnId(e.target.value)}>
+              <select className="select-field" value={gnId} onChange={(e) => setGnId(e.target.value)}>
                 <option value="">{t('forecast.scope_all')} ({plan.areas.length})</option>
                 {plan.areas.map((a) => (
                   <option key={a.gnId} value={a.gnId}>{a.gnName}</option>
                 ))}
               </select>
             </label>
-            <label style={{ display: 'grid' }}>
+            <label className="field" style={{ flex: '1 1 12rem', maxWidth: '18rem' }}>
               {t('forecast.deadline')}
-              <input type="date" value={deadline} min={plan.today} onChange={(e) => setDeadline(e.target.value)} />
+              <input className="input-field" type="date" value={deadline} min={plan.today} onChange={(e) => setDeadline(e.target.value)} />
             </label>
-            <button type="button" className="btn btn-primary" disabled={busy || !deadline} onClick={() => save(deadline)}>
+            <button type="button" className="btn-primary" disabled={busy || !deadline} onClick={() => save(deadline)}>
               {t('forecast.save')}
             </button>
-            <button type="button" className="btn" disabled={busy} onClick={() => save(null)}>
+            <button type="button" className="btn-secondary" disabled={busy} onClick={() => save(null)}>
               {t('forecast.clear')}
             </button>
           </div>
@@ -122,7 +122,7 @@ export function ForecastSection() {
 
           {plan.moves.length > 0 && (
             <>
-              <h3>{t('forecast.moves')}</h3>
+              <h3 className="section-sub">{t('forecast.moves')}</h3>
               <div className="table-container">
                 <table className="data-table">
                   <thead>

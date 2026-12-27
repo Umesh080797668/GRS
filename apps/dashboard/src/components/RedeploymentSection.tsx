@@ -36,8 +36,8 @@ export function RedeploymentSection() {
   };
 
   return (
-    <section>
-      <h2>{t('redeploy.title')}</h2>
+    <section className="section-card">
+      <h2 className="section-title">{t('redeploy.title')}</h2>
       <p className="page-intro">{t('redeploy.intro')}</p>
       {error && <p role="alert" className="notice notice-error">{t(error)}</p>}
 

@@ -137,6 +137,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         const allowed = {
           '/sda',
           '/settings',
+          '/settings/report-problem',
           '/add-email',
           '/change-password',
           '/signed-in-devices',
