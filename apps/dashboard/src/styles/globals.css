@@ -2294,6 +2294,30 @@ textarea {
   overflow-x: auto;
 }
 
+/* SDA records detail */
+.dash-facts {
+  display: flex;
+  flex-direction: column;
+  font-size: .875rem;
+}
+
+.dash-facts>div {
+  padding: .55rem 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.dash-facts>div:last-child {
+  border-bottom: 0;
+}
+
+.dash-pin :is(td, th[rowspan]):first-child {
+  position: sticky;
+  left: 0;
+  min-width: 220px;
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border-subtle);
+}
+
 /* ==========================================================================
    Print Stylesheet for Credential Slips (Preserved Invariant M5.2)
    ========================================================================== */

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertCircle, ArrowLeft, Loader2 } from 'lucide-react';
 import { Shell } from '../../components/Shell';
@@ -10,6 +10,7 @@ import { api } from '../../lib/api';
 import { currentMonthValue, entryPlaceText } from '../../lib/sda';
 import type { SdaProgramme } from '../../lib/sda';
 import PageHeader from '../../components/PageHeader';
+import DataTable, { type Column } from '../../components/DataTable';
 
 type Tab = 'pethikada' | 'plan' | 'activities' | 'upcoming';
 const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -41,6 +42,8 @@ export default function SdaRecordsPage() {
   const [dataTab, setDataTab] = useState<Tab | null>(null);
   const [dataLoading, setDataLoading] = useState(false);
 
+  const [entered, setEntered] = useState<'' | 'yes' | 'no'>('');
+  const loadSeq = useRef(0);
   const isSuper = user?.role === 'super_admin';
 
   useEffect(() => {
@@ -79,20 +82,23 @@ export default function SdaRecordsPage() {
 
   const loadData = useCallback(async () => {
     if (!selected) return;
+    const seq = ++loadSeq.current;
     setDataLoading(true);
     setError(null);
     setData(null);
     setDataTab(null);
     try {
       const result = await api.getSdaAdminData(tab, { dsId: selected.dsId, year, month });
+      if (seq !== loadSeq.current) return;
       setData(result);
       setDataTab(tab);
     } catch (err: any) {
+      if (seq !== loadSeq.current) return;
       setData(null);
       setDataTab(null);
       setError(err?.message || 'Failed to load');
     } finally {
-      setDataLoading(false);
+      if (seq === loadSeq.current) setDataLoading(false);
     }
   }, [selected, tab, year, month]);
 
@@ -104,8 +110,8 @@ export default function SdaRecordsPage() {
   const yn = (v: boolean) => (v ? t('sda.yes') : t('sda.no'));
 
   const renderEntries = (items: any[], upcoming: boolean) => (
-    <div className="table-container">
-      <table className="data-table">
+    <div className="dash-card dash-scroll">
+      <table className="dash-table">
         <thead>
           <tr>
             <th>{t('sda.serial_no')}</th><th>{t('sda.date')}</th><th>{t('sda.entry.programme')}</th>
@@ -135,15 +141,32 @@ export default function SdaRecordsPage() {
   );
 
   const tabBtn = (k: Tab, label: string) => (
-    <button key={k} type="button" className={tab === k ? 'btn-primary' : 'btn-secondary'} onClick={() => setTab(k)}>{label}</button>
+    <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{label}</button>
   );
 
   const profile = data?.profile;
   const planProgs = (overview?.programmes?.items ?? []).filter((p: SdaProgramme) => p.inPlan);
 
+  const rows: any[] = overview?.items ?? [];
+  const sum = (key: string) => rows.reduce((total, r) => total + (r[key] || 0), 0);
+  const shownRows = entered ? rows.filter((r) => !!r.hasPethikadaProfile === (entered === 'yes')) : rows;
+  const count = (key: string, label: string): Column<any> => ({ key, label: t(label), numeric: true, value: (r) => r[key] || 0 });
+  const columns: Column<any>[] = [
+    { key: 'district', label: t('sda.district'), value: (r) => name(r, lang, 'districtName') },
+    { key: 'ds', label: t('sda.ds_division'), value: (r) => name(r, lang, 'dsName'), render: (r) => <strong>{name(r, lang, 'dsName')}</strong> },
+    { key: 'officers', label: t('sda.adm.officers'), value: (r) => r.officers.join(', '), render: (r) => r.officers.length ? r.officers.join(', ') : <span className="dash-score">{t('sda.adm.no_officer')}</span> },
+    { key: 'pethikada', label: t('sda.adm.pethikada_status'), value: (r) => (r.hasPethikadaProfile ? r.pethikadaUpdatedOn ?? '' : ''), render: (r) => r.hasPethikadaProfile ? <span className="dash-pill ok">{t('sda.adm.updated')}: {r.pethikadaUpdatedOn ?? '—'}</span> : <span className="text-muted">{t('sda.adm.not_entered')}</span> },
+    count('schools', 'sda.adm.schools'),
+    count('institutes', 'sda.adm.institutes'),
+    count('planCells', 'sda.adm.plan_cells'),
+    count('activities', 'sda.adm.activities'),
+    count('upcoming', 'sda.adm.upcoming'),
+    { key: 'view', label: t('sda.actions'), value: () => '', render: (r) => <button type="button" className="btn-secondary" onClick={() => { setSelected(r); setTab('pethikada'); setData(null); }}>{t('sda.adm.view')}</button> },
+  ];
+
   return (
     <Shell activePath="/sda-records">
-      <div className="page">
+      <div className="page dash">
         <PageHeader title={t('sda.adm.title')} description={t('sda.adm.subtitle')} />
 
         {error && (
@@ -154,62 +177,63 @@ export default function SdaRecordsPage() {
 
         {!selected && (
           <>
-            <div className="section-card row row-end" style={{ flexDirection: 'row' }}>
-              <div>
-                <label className="form-label" htmlFor="adm-district">{t('sda.district')}</label>
-                <select id="adm-district" className="select-field" value={districtId} onChange={(e) => setDistrictId(e.target.value)}>
+            <div className="dash-bar">
+              <div className="dash-field">
+                <label htmlFor="adm-district">{t('sda.district')}</label>
+                <select id="adm-district" value={districtId} onChange={(e) => setDistrictId(e.target.value)}>
                   <option value="">{t('sda.adm.all_districts')}</option>
                   {districts.map((d: any) => <option key={d.id} value={d.id}>{name(d, lang)}</option>)}
                 </select>
               </div>
-              <div>
-                <label className="form-label" htmlFor="adm-year">{t('sda.year')}</label>
-                <input id="adm-year" type="number" min={2020} max={2100} className="input-field" style={{ width: 100 }} value={year} onChange={(e) => { const y = Number(e.target.value); if (y >= 2020 && y <= 2100) setYear(y); }} />
+              <div className="dash-field">
+                <label htmlFor="adm-year">{t('sda.year')}</label>
+                <input id="adm-year" type="number" min={2020} max={2100} value={year} onChange={(e) => { const y = Number(e.target.value); if (y >= 2020 && y <= 2100) setYear(y); }} />
               </div>
             </div>
             {loading ? (
-              <div className="text-muted" style={{ display: 'flex', gap: 8, alignItems: 'center' }}><Loader2 size={16} className="animate-spin" /> {t('sda.loading')}</div>
+              <div className="dash-card dash-skeleton" style={{ height: 320 }} aria-label={t('sda.loading')} />
             ) : (
-              <div className="table-container">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>{t('sda.district')}</th><th>{t('sda.ds_division')}</th><th>{t('sda.adm.officers')}</th><th>{t('sda.adm.pethikada_status')}</th>
-                      <th>{t('sda.adm.schools')}</th><th>{t('sda.adm.institutes')}</th><th>{t('sda.adm.plan_cells')}</th><th>{t('sda.adm.activities')}</th><th>{t('sda.adm.upcoming')}</th><th>{t('sda.actions')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(overview?.items ?? []).map((row: any) => (
-                      <tr key={row.dsId}>
-                        <td>{name(row, lang, 'districtName')}</td>
-                        <td>{name(row, lang, 'dsName')}</td>
-                        <td>{row.officers.length ? row.officers.join(', ') : <span className="text-muted">{t('sda.adm.no_officer')}</span>}</td>
-                        <td>{row.hasPethikadaProfile ? `${t('sda.adm.updated')}: ${row.pethikadaUpdatedOn ?? '—'}` : <span className="text-muted">{t('sda.adm.not_entered')}</span>}</td>
-                        <td className="numeric">{row.schools}</td><td className="numeric">{row.institutes}</td><td className="numeric">{row.planCells}</td>
-                        <td className="numeric">{row.activities}</td><td className="numeric">{row.upcoming}</td>
-                        <td><button type="button" className="btn-secondary" onClick={() => { setSelected(row); setTab('pethikada'); setData(null); }}>{t('sda.adm.view')}</button></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <>
+                <dl className="dash-tiles">
+                  <div><dt>{t('sda.ds_division')}</dt><dd>{rows.length}</dd></div>
+                  <div><dt>{t('sda.adm.pethikada_status')}</dt><dd>{rows.filter((r) => r.hasPethikadaProfile).length} / {rows.length}</dd></div>
+                  <div><dt>{t('sda.adm.no_officer')}</dt><dd>{rows.filter((r) => !r.officers.length).length}</dd></div>
+                  <div><dt>{t('sda.adm.activities')}</dt><dd>{sum('activities').toLocaleString()}</dd></div>
+                  <div><dt>{t('sda.adm.upcoming')}</dt><dd>{sum('upcoming').toLocaleString()}</dd></div>
+                </dl>
+                <DataTable
+                  title={t('sda.adm.title')}
+                  rows={shownRows}
+                  columns={columns}
+                  rowKey={(r) => r.dsId}
+                  empty={t('dash.empty')}
+                >
+                  <select value={entered} onChange={(e) => setEntered(e.target.value as '' | 'yes' | 'no')} aria-label={t('sda.adm.pethikada_status')}>
+                    <option value="">{t('dash.all')}</option>
+                    <option value="yes">{t('sda.adm.updated')}</option>
+                    <option value="no">{t('sda.adm.not_entered')}</option>
+                  </select>
+                </DataTable>
+              </>
             )}
           </>
         )}
 
         {selected && (
           <>
-            <div className="section-card row" style={{ flexDirection: 'row' }}>
+            <div className="dash-card dash-toolbar" style={{ justifyContent: 'flex-start' }}>
               <button type="button" className="btn-secondary" onClick={() => { setSelected(null); setData(null); }}><ArrowLeft size={14} /> {t('sda.adm.back')}</button>
               <strong>{name(selected, lang, 'dsName')}</strong>
               <span className="text-muted">{name(selected, lang, 'districtName')}</span>
               <span className="text-muted">{selected.officers.join(', ')}</span>
             </div>
-            <div className="row">
+            <div className="dash-tabs" role="group">
               {tabBtn('pethikada', t('nav.sda_pethikada'))}
               {tabBtn('plan', t('nav.sda_plan'))}
               {tabBtn('activities', t('nav.sda_activities'))}
               {tabBtn('upcoming', t('nav.sda_upcoming'))}
+            </div>
+            <div className="dash-tools">
               {tab === 'plan' && (
                 <input type="number" aria-label={t('sda.year')} min={2020} max={2100} className="input-field" style={{ width: 100 }} value={year} onChange={(e) => { const y = Number(e.target.value); if (y >= 2020 && y <= 2100) setYear(y); }} />
               )}
@@ -226,15 +250,15 @@ export default function SdaRecordsPage() {
                   <p className="empty-state">{t('sda.adm.no_data')}</p>
                 ) : (
                   <>
-                    <div className="section-card" style={{ fontSize: 14 }}>
+                    <div className="dash-card dash-facts">
                       <div>{t('sda.pk.date_of_update')}: <strong>{profile?.dataUpdatedOn ?? '—'}</strong></div>
                       <div>{t('sda.pk.no_institute')}: <strong>{yn(!!profile?.noVocationalInstitute)}</strong></div>
                       <div>{t('sda.pk.ind_lt50')}: <strong>{profile?.industriesLt50 ?? '—'}</strong> · {t('sda.pk.ind_50_100')}: <strong>{profile?.industries50100 ?? '—'}</strong> · {t('sda.pk.ind_100_500')}: <strong>{profile?.industries100500 ?? '—'}</strong> · {t('sda.pk.ind_gt500')}: <strong>{profile?.industriesGt500 ?? '—'}</strong> · {t('sda.pk.ind_none')}: <strong>{yn(!!profile?.noIndustries)}</strong></div>
                       <div>{t('sda.pk.sec_self')}: <strong>{profile?.selfEmploymentOpportunities || '—'}</strong></div>
                       <div>{t('sda.pk.sec_population')}: <strong>{profile?.totalPopulation ?? '—'}</strong> · {t('sda.pk.sec_gn')}: <strong>{profile?.gnDivisionCount ?? '—'}</strong> ({t('sda.pk.system_gn_count')}: {data.suggestedGnDivisionCount})</div>
                     </div>
-                    <div className="table-container">
-                      <table className="data-table">
+                    <div className="dash-card dash-scroll">
+                      <table className="dash-table">
                         <thead><tr><th>{t('sda.pk.school_name')}</th><th>{t('sda.pk.school_type')}</th><th>{t('sda.pk.medium')}</th><th>{t('sda.pk.up_to_ol')}</th><th>{t('sda.pk.up_to_al')}</th><th>{t('sda.pk.al_streams')}</th>{[9, 10, 11, 12, 13].map((g) => <th key={g}>{t('sda.pk.grade')} {g}</th>)}</tr></thead>
                         <tbody>
                           {(data.schools ?? []).length === 0 && <tr><td colSpan={11} className="text-muted" style={{ textAlign: 'center', padding: '1rem' }}>{t('sda.pk.empty_schools')}</td></tr>}
@@ -248,8 +272,8 @@ export default function SdaRecordsPage() {
                         </tbody>
                       </table>
                     </div>
-                    <div className="table-container">
-                      <table className="data-table">
+                    <div className="dash-card dash-scroll">
+                      <table className="dash-table">
                         <thead><tr><th>{t('sda.pk.institute_name')}</th><th>{t('sda.pk.school_type')}</th><th>{t('sda.pk.tvec_reg_no')}</th><th>{t('sda.pk.medium')}</th><th>{t('sda.pk.courses')}</th><th>{t('sda.pk.dropouts')}</th></tr></thead>
                         <tbody>
                           {(data.institutes ?? []).length === 0 && <tr><td colSpan={6} className="text-muted" style={{ textAlign: 'center', padding: '1rem' }}>{t('sda.pk.empty_institutes')}</td></tr>}
@@ -269,8 +293,8 @@ export default function SdaRecordsPage() {
             )}
 
             {!dataLoading && data && dataTab === 'plan' && tab === 'plan' && (
-              <div className="table-container" style={{ overflowX: 'auto' }}>
-                <table className="data-table" style={{ minWidth: 1300 }}>
+              <div className="dash-card dash-scroll dash-pin">
+                <table className="dash-table" style={{ minWidth: 1300 }}>
                   <thead>
                     <tr>
                       <th rowSpan={2}>{t('sda.plan.programme')}</th>
