@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { api, type MapArea, type MapData } from '../lib/api';
@@ -10,6 +10,7 @@ type Point = [number, number];
 type Outline = { name: string; c: Point; r: Point[][] };
 type District = Outline & { ds: Outline[] };
 type Box = [number, number, number, number];
+type Parent = { districtId?: string; dsId?: string };
 type Shape = { key: string; row?: MapArea; label: string; d: string; at: Point; box: Box };
 
 const TEXT = {
@@ -57,41 +58,75 @@ export default function SriLankaExplorer() {
   const lang = language as 'en' | 'si' | 'ta';
   const text = TEXT[lang] ?? TEXT.en;
   const [country, setCountry] = useState<District[] | null>(null);
-  // What the user opened. The server decides where each role actually starts.
-  const [pickedDistrict, setDistrict] = useState<MapArea | null>(null);
-  const [pickedDs, setDs] = useState<MapArea | null>(null);
-  const [loaded, setLoaded] = useState<(MapData & { level: string; gn: Boundary[] }) | null>(null);
+  // What is on screen. It is replaced only once the next level is fully loaded, so nothing blanks in between.
+  const [ready, setReady] = useState<(MapData & { gn: Boundary[] }) | null>(null);
   const [failed, setFailed] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
   const [zoom, setZoom] = useState<Box | null>(null);
   const timer = useRef(0);
-  const level = `${pickedDistrict?.id ?? ''}/${pickedDs?.id ?? ''}`;
+  const turn = useRef(0);
+  const hoverTimer = useRef(0);
+  const cache = useRef(new Map<string, { at: number; data: Promise<MapData & { gn: Boundary[] }> }>());
+  const files = useRef(new Map<string, Promise<Boundary[]>>());
+  const district = ready?.district ?? null;
+  const ds = ready?.ds ?? null;
+
+  /** One level's counts and outlines. Kept for a minute, and reused while still in flight. */
+  const load = useCallback((parent: Parent = {}) => {
+    const id = JSON.stringify(parent);
+    const hit = cache.current.get(id);
+    if (hit && Date.now() - hit.at < 60_000) return hit.data;
+    const data = api.getMapCounts(parent).then(async (counts) => {
+      let gn: Boundary[] = [];
+      if (counts.district) {
+        const url = districtFile(key(counts.district.en));
+        // Boundary files are large: fetch them as soon as a district opens, ahead of the GN click.
+        const file = files.current.get(url)
+          ?? fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(new Error())));
+        files.current.set(url, file);
+        file.catch(() => files.current.delete(url));
+        if (counts.ds) gn = await file.catch(() => []);
+      }
+      return { ...counts, gn };
+    });
+    cache.current.set(id, { at: Date.now(), data });
+    data.catch(() => cache.current.delete(id));
+    return data;
+  }, []);
+
+  /** Switches level when both the data and the zoom (if any) have finished. A later click wins. */
+  const show = useCallback((parent: Parent, zoomed: Promise<void> = Promise.resolve()) => {
+    const mine = ++turn.current;
+    Promise.all([load(parent), zoomed])
+      .then(([data]) => {
+        if (mine !== turn.current) return;
+        setFailed(false);
+        setZoom(null);
+        setHover(null);
+        setReady(data);
+      })
+      .catch(() => {
+        if (mine !== turn.current) return;
+        setZoom(null);
+        setFailed(true);
+      });
+  }, [load]);
 
   useEffect(() => {
     fetch('/geo/country.json')
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error())))
       .then(setCountry)
       .catch(() => setFailed(true));
-    return () => cancelAnimationFrame(timer.current);
+    return () => {
+      cancelAnimationFrame(timer.current);
+      clearTimeout(hoverTimer.current);
+    };
   }, []);
 
   useEffect(() => {
-    let live = true;
-    setFailed(false);
-    api.getMapCounts(pickedDs ? { dsId: pickedDs.id } : pickedDistrict ? { districtId: pickedDistrict.id } : {})
-      .then(async (data) => {
-        const gn: Boundary[] = data.ds && data.district
-          ? await fetch(districtFile(key(data.district.en))).then((r) => (r.ok ? r.json() : [])).catch(() => [])
-          : [];
-        if (live) setLoaded({ level, ...data, gn });
-      })
-      .catch(() => live && setFailed(true));
-    return () => { live = false; };
-  }, [level, pickedDistrict, pickedDs]);
+    if (user?.id) show({});
+  }, [user?.id, show]);
 
-  const ready = loaded?.level === level ? loaded : null;
-  const district = ready?.district ?? null;
-  const ds = ready?.ds ?? null;
   const name = (row: MapArea) => (row.code ? `${row.code} ${row.en}` : row[lang] || row.en);
 
   const shapes = useMemo(() => {
@@ -113,31 +148,46 @@ export default function SriLankaExplorer() {
   const max = Math.max(1, ...(ready?.areas.map((r) => r.count) ?? []));
   const total = ready?.areas.reduce((sum, r) => sum + r.count, 0) ?? 0;
 
-  const go = (nextDistrict: MapArea | null, nextDs: MapArea | null) => {
+  const go = (parent: Parent) => {
     cancelAnimationFrame(timer.current);
     setZoom(null);
-    setHover(null);
-    setDistrict(nextDistrict);
-    setDs(nextDs);
+    show(parent);
   };
 
-  /** Zooms into the chosen area, then opens its divisions. */
+  const childOf = (row: MapArea): Parent => (district ? { dsId: row.id } : { districtId: row.id });
+
+  /** Starts loading while the pointer rests on an area, so the click is usually instant. */
+  const enter = (row: MapArea | undefined) => {
+    setHover(row?.id ?? null);
+    clearTimeout(hoverTimer.current);
+    if (row && !ds) hoverTimer.current = window.setTimeout(() => void load(childOf(row)).catch(() => { }), 120);
+  };
+
+  const leave = () => {
+    setHover(null);
+    clearTimeout(hoverTimer.current);
+  };
+
+  /** Zooms into the chosen area while its divisions load. */
   const open = (row: MapArea | undefined) => {
     if (!row || ds) return;
-    const next = () => (district ? go(district, row) : go(row, null));
-    const target = shapes.find((s) => s.row?.id === row.id);
-    if (!target || !view || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return next();
     cancelAnimationFrame(timer.current);
+    const target = shapes.find((s) => s.row?.id === row.id);
+    if (!target || !view || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return go(childOf(row));
+    const from = zoom ?? view;
     const end = frame([target]);
-    const start = performance.now();
-    const step = (now: number) => {
-      const p = Math.min(1, (now - start) / 550);
-      const eased = 1 - (1 - p) ** 3;
-      setZoom(view.map((v, i) => v + (end[i] - v) * eased) as Box);
-      if (p < 1) timer.current = requestAnimationFrame(step);
-      else next();
-    };
-    timer.current = requestAnimationFrame(step);
+    const zoomed = new Promise<void>((done) => {
+      const start = performance.now();
+      const step = (now: number) => {
+        const p = Math.max(0, Math.min(1, (now - start) / 550));
+        const eased = 1 - (1 - p) ** 3;
+        setZoom(from.map((v, i) => v + (end[i] - v) * eased) as Box);
+        if (p < 1) timer.current = requestAnimationFrame(step);
+        else done();
+      };
+      timer.current = requestAnimationFrame(step);
+    });
+    show(childOf(row), zoomed);
   };
 
   const font = view ? Math.max(view[2], view[3]) * 0.018 : 0;
@@ -149,9 +199,9 @@ export default function SriLankaExplorer() {
         <strong>{text.total}: {ready ? total.toLocaleString() : '…'}</strong>
       </div>
       <nav className="row">
-        {national && <button type="button" className="btn-secondary" onClick={() => go(null, null)}>{text.all}</button>}
+        {national && <button type="button" className="btn-secondary" onClick={() => go({})}>{text.all}</button>}
         {district && (national || user?.role === 'dc') && (
-          <button type="button" className="btn-secondary" onClick={() => go(national ? district : null, null)}>{name(district)}</button>
+          <button type="button" className="btn-secondary" onClick={() => go(national ? { districtId: district.id } : {})}>{name(district)}</button>
         )}
         {ds && <span>› {name(ds)}</span>}
       </nav>
@@ -160,17 +210,17 @@ export default function SriLankaExplorer() {
       {ready && country && (
         <div className="sl-body">
           {box && (
-            <svg key={level} viewBox={box.join(' ')} className="sl-svg" aria-label={text.title}>
+            <svg key={`${district?.id}/${ds?.id}`} viewBox={box.join(' ')} className="sl-svg" aria-label={text.title}>
               {shapes.map((s, i) => (
                 <path
                   key={s.key}
                   d={s.d}
                   className={`sl-area${s.row && s.row.id === hover ? ' is-hover' : ''}${ds ? '' : ' is-link'}`}
-                  style={{ fillOpacity: 0.15 + 0.75 * Math.sqrt((s.row?.count ?? 0) / max), animationDelay: `${Math.min(i * 18, 600)}ms` }}
+                  style={{ fillOpacity: 0.15 + 0.75 * Math.sqrt((s.row?.count ?? 0) / max), animationDelay: `${Math.min(i * 6, 150)}ms` }}
                   vectorEffect="non-scaling-stroke"
                   onClick={() => open(s.row)}
-                  onPointerEnter={() => setHover(s.row?.id ?? null)}
-                  onPointerLeave={() => setHover(null)}
+                  onPointerEnter={() => enter(s.row)}
+                  onPointerLeave={leave}
                 >
                   <title>{`${s.label}: ${s.row ? s.row.count.toLocaleString() : '–'}`}</title>
                 </path>
@@ -186,7 +236,7 @@ export default function SriLankaExplorer() {
           <ul className="sl-list">
             {[...ready.areas].sort((a, b) => b.count - a.count).map((row) => (
               <li key={row.id}>
-                <button type="button" onClick={() => open(row)} onPointerEnter={() => setHover(row.id)} onPointerLeave={() => setHover(null)}>
+                <button type="button" onClick={() => open(row)} onPointerEnter={() => enter(row)} onPointerLeave={leave}>
                   <span>{name(row)}</span>
                   <strong>{row.count.toLocaleString()}</strong>
                 </button>
