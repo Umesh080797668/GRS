@@ -116,7 +116,7 @@ Authentication, scoped authorisation, sync engine, background jobs, audit ledger
 
 <div align="center">
 
-| 3 | 7 | 25 | 3 | 48 | 100 % |
+| 3 | 7 | 25 | 3 | 54 | 100 % |
 | :-: | :-: | :-: | :-: | :-: | :-: |
 | **Client surfaces**<br/>mobile · web · API | **Role levels**<br/>L00 → L5 | **Districts**<br/>seeded, trilingual | **Languages**<br/>සිංහල · தமிழ் · English | **Data models**<br/>Prisma schema | **i18n key parity**<br/>enforced in CI |
 
@@ -159,6 +159,8 @@ Full methodology and raw outputs: [`docs/spikes`](docs/spikes) and [`docs/benchm
 - **Resilient networking** — batching, jitter, exponential back-off, `Retry-After`, background sync, user-switch wipe, forced-update gate (HTTP 426).
 - **App lock**, OTA update checks, MFA step for privileged roles.
 - **Visit outcomes & revisits** — record what happened at each house, plan an evening, weekend or weekday return, and get a phone reminder 30 minutes before.
+- **Voice input** — on-device speech to text in English, Sinhala and Tamil, reviewed before it enters a field ([details](docs/VOICE_INPUT.md)).
+- **Area announcements** — corrections from the SDA on the home screen, with read receipts.
 - **GPS verification** — one location fix when a record is created, with no tracking or background location. Saving works without it.
 - **Lost-device protection** — remote **lock / wipe** commands from administrators, a daily non-blocking root/tamper signal, and automatic **sign-in after 30 days offline** (data kept).
 - **Support tools** — scrubbed crash/ANR log with background upload, and an in-app *Report a problem* screen (en/si/ta).
@@ -177,6 +179,9 @@ Full methodology and raw outputs: [`docs/spikes`](docs/spikes) and [`docs/benchm
 - **Progress, activity and records** monitoring; **duplicate review queue**.
 - **Back-checks** — records ranked by rule-based risk with every reason shown, verification rounds with an accuracy estimate (95 % interval) from a random sample, and the most common return reasons with a suggested fix. Ranks records, never agents.
 - **Coverage** — totals of households interviewed, to be revisited or not yet visited, with answer rates by time of day.
+- **Survey map** — people surveyed by district, DS division and GN division, within the viewer's area.
+- **Targets, forecasting & redeployment** (SDA, super admin) — GN deadlines, areas likely to miss them, and suggested agent moves on a boundary map.
+- **Skills analytics, pilot forms & area announcements** — training demand, versioned extra questions, and corrections sent to field teams.
 - **Reports & exports** — asynchronous, large-volume, retry-safe jobs.
 - **SDA module** — planning, programme entries, school and vocational-institute reporting.
 - **Security centre** — sessions, MFA enrolment, device visibility.
@@ -408,7 +413,7 @@ node scripts/generate-security-keys.cjs
 pnpm --filter api exec prisma generate
 node scripts/check-migrations.mjs --from 17     # migration safety lint
 
-# Apply every SQL migration (01 → 34) in numeric order
+# Apply every SQL migration (01 → 39) in numeric order
 for f in apps/api/prisma/migrations/*.sql; do
   psql "$DIRECT_URL" -v ON_ERROR_STOP=1 -f "$f" || break
 done
@@ -558,6 +563,7 @@ Evidence for every task (commands, counts, benchmarks) lives in [`docs/PROGRESS.
 | 🎨 | [Design system](docs/design/DESIGN.md) | Tokens, typography, UX principles |
 | 🌐 | [Lookups](docs/lookups.md) | Trilingual reference values |
 | 🔌 | [API versioning](docs/api/versioning-and-deprecation.md) | Contract and deprecation policy |
+| 🎙️ | [Voice input](docs/VOICE_INPUT.md) | Offline models, builds and limits |
 | 🧾 | [Privacy](docs/privacy) | Retention and data-subject requests |
 | 🧪 | [Benchmarks](docs/benchmarks) | Performance evidence |
 | 📘 | [Blueprint & build plan](docs/sources) | Source requirements |

@@ -7,6 +7,15 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Survey map.** The Progress page shows people surveyed by district, DS division and GN division
+  (`GET /v1/stats/map`), limited to the caller's own area.
+- **Targets and forecasting.** SDAs and super admins set GN deadlines, see areas likely to miss them and get
+  suggested staff moves (`GET /v1/visits/forecast`, `PUT /v1/visits/targets`). Apply `35_gn_targets.sql`.
+- **Weekly redeployment.** A GN boundary map with suggested agent moves from nearly finished areas to lagging
+  ones (`GET /v1/visits/redeployment`).
+- **Voice input (mobile).** On-device speech to text in English, Sinhala and Tamil, with review before use.
+  Build with `--dart-define=VOICE_INPUT=false` to leave it out. See `docs/VOICE_INPUT.md`.
+- **SDA form questions.** Pilot forms also cover the SDA forms. Apply `37_sda_forms.sql`.
 - **Area corrections.** SDAs and super admins see areas with repeated back-check mistakes and send announcements
   that appear on the web dashboard and mobile home screen for 14 days. Apply `39_announcements.sql` first.
   Repeats also count duplicates and rejected syncs. Includes read receipts and Android notifications.
@@ -23,6 +32,11 @@ All notable changes to this project are documented here. The format follows
   soft-deleted or erased, and included in subject-access exports.
 
 ### Fixed
+- CI gates failing after the recent features: Android permission check (`RECORD_AUDIO`), OpenAPI snapshot,
+  `any` budget, migration lint (`37_sda_forms.sql`), traceability check and two unlabelled buttons.
+- Mobile: extra answers not yet uploaded now block a user switch, and they and unsent visits trigger the sign-out warning.
+- Dashboard: clicking a multiple-choice question's text no longer ticks its first option.
+- Dashboard map: GN divisions that share a name are no longer given each other's count.
 - `GET /v1/visits/forecast` and `PUT /v1/visits/targets` added to the role matrix.
 
 ### Security

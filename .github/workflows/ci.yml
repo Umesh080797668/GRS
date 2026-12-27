@@ -98,6 +98,7 @@ jobs:
               grep -v "android.permission.POST_NOTIFICATIONS" | \
               grep -v "android.permission.ACCESS_COARSE_LOCATION" | \
               grep -v "android.permission.ACCESS_FINE_LOCATION" | \
+              grep -v "android.permission.RECORD_AUDIO" | \
               grep -v "android.permission.REQUEST_INSTALL_PACKAGES" || true)
             if [ -n "$DISALLOWED" ]; then
               echo "FATAL: Unauthorized Android permissions found:"

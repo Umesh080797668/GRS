@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { api, type MapArea, type MapData } from '../lib/api';
-import { type Boundary, districtFile, normalise } from '../lib/gn-map';
+import { type Boundary, districtFile, normalise, uniqueBy } from '../lib/gn-map';
 
 type Point = [number, number];
 type Outline = { name: string; c: Point; r: Point[][] };
@@ -154,11 +154,13 @@ export default function SriLankaExplorer() {
     if (!district) return country.map((o) => shape(o.name, o.r, byName.get(key(o.name)), label(byName.get(key(o.name)), o.name), o.c));
     const outline = country.find((o) => key(o.name) === key(district.en));
     if (!ds) return (outline?.ds ?? []).map((o) => shape(o.name, o.r, byName.get(key(o.name)), label(byName.get(key(o.name)), o.name), o.c));
+    // A name shared by two divisions can't be placed on the map; the list still shows both counts.
+    const uniqueByName = uniqueBy(ready.areas, (r) => key(r.en));
     // A CDC secretary only gets their own GN division, so only that outline is drawn.
     const own = user?.role === 'cdc_secretary';
     return ready.gn
       .filter((b) => key(b.d) === key(ds.en) && (!own || byName.has(key(b.n))))
-      .map((b, i) => shape(`${b.n}-${i}`, b.r, byName.get(key(b.n)), b.n));
+      .map((b, i) => shape(`${b.n}-${i}`, b.r, uniqueByName.get(key(b.n)), b.n));
   }, [ready, country, district, ds, lang, user?.role]);
 
   const view = useMemo(() => (shapes.length ? frame(shapes) : null), [shapes]);

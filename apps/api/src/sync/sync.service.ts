@@ -575,7 +575,7 @@ export class SyncService {
   private async logRejections(user: ScopeContext, dto: SyncPushDto, results: SyncRecordResultItem[]) {
     try {
       const bad = dto.records
-        .map((record: any, i) => ({ record, result: results[i] }))
+        .map((record: unknown, i) => ({ record: record as { householdId: string }, result: results[i] }))
         .filter((x) => x.result?.status === 'rejected');
       if (!bad.length) return;
       const households = await this.prisma.household.findMany({

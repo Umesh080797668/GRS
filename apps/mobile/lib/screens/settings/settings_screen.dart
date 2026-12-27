@@ -29,7 +29,8 @@ class SettingsScreen extends ConsumerWidget {
       draftCount = drafts.length;
       pendingCount = pending.length;
       rejectedCount = rejected.length;
-      final int extra = await db.countUnsentExtra();
+      final int extra =
+          await db.countUnsentExtra() + (await db.getUnsentVisits()).length;
       pendingCount += extra;
       unsyncedRecords = [
         ...drafts,

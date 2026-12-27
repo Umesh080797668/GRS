@@ -22,3 +22,10 @@ export function matchAreas<T extends { gnId: string; dsName: string; name: strin
   }
   return { matched, unmatched };
 }
+
+/** Rows whose key belongs to exactly one of them. */
+export function uniqueBy<T>(rows: T[], keyOf: (row: T) => string) {
+  const found = new Map<string, T | undefined>();
+  for (const row of rows) found.set(keyOf(row), found.has(keyOf(row)) ? undefined : row);
+  return found;
+}

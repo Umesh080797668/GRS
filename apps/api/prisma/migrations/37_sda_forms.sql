@@ -1,6 +1,7 @@
 -- Extra questions for the SDA forms. Apply after 36 and before deploying the API.
 BEGIN;
 
+-- lint-allow: alter-type: widens VARCHAR(10) to VARCHAR(20), a metadata-only change in PostgreSQL
 ALTER TABLE "form_versions" ALTER COLUMN "target" TYPE VARCHAR(20);
 ALTER TABLE "form_versions" DROP CONSTRAINT IF EXISTS "form_versions_target_check";
 ALTER TABLE "form_versions" ADD CONSTRAINT "form_versions_target_check" CHECK ("target" IN

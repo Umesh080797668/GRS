@@ -56,13 +56,14 @@ if [ -f "apps/mobile/android/app/src/main/AndroidManifest.xml" ]; then
     grep -v "android.permission.POST_NOTIFICATIONS" | \
     grep -v "android.permission.ACCESS_COARSE_LOCATION" | \
     grep -v "android.permission.ACCESS_FINE_LOCATION" | \
+    grep -v "android.permission.RECORD_AUDIO" | \
     grep -v "android.permission.REQUEST_INSTALL_PACKAGES" || true)
   if [ -n "$DISALLOWED" ]; then
     echo "ERROR: Disallowed Android permissions found:"
     echo "$DISALLOWED"
     exit 1
   fi
-  echo "Android permissions valid: network, OTA updater (C22), revisit reminders and one-shot GPS (D15) only."
+  echo "Android permissions valid: network, OTA updater (C22), revisit reminders, one-shot GPS (D15) and voice input only."
 fi
 
 echo "Checking migrations are backward compatible (expand/contract)..."

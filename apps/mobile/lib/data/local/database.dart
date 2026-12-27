@@ -435,10 +435,13 @@ class AppDatabase {
     );
   }
 
-  /// Supervisor corrections that exist only on this phone.
+  /// Extra answers that exist only on this phone: supervisor corrections, and
+  /// form answers of records already uploaded (unsent records are counted as records).
   Future<int> countUnsentExtra() async {
     final rows = await _executor.runSelect(
-      'SELECT COUNT(*) AS n FROM client_extra WHERE pending = 1;',
+      'SELECT (SELECT COUNT(*) FROM client_extra WHERE pending = 1) + '
+      '(SELECT COUNT(*) FROM form_answers a LEFT JOIN clients c ON c.id = a.client_id '
+      "WHERE a.synced = 0 AND (a.target = 'household' OR c.sync_status = 'synced')) AS n;",
       [],
     );
     return (rows.first['n'] as num).toInt();

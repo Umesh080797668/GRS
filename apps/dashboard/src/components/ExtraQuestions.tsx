@@ -71,8 +71,10 @@ export function ExtraQuestions({ target, gnId, recordId, saved: given, onEdit, v
       {form.questions.map((q) => {
         const v = answers[q.key];
         const picked = Array.isArray(v) ? (v as string[]) : [];
+        // A <label> around several checkboxes would tick the first one on any click.
+        const Wrapper = q.type === 'multi' ? 'div' : 'label';
         return (
-          <label key={q.key} style={{ display: 'block', marginBottom: 8 }}>
+          <Wrapper key={q.key} style={{ display: 'block', marginBottom: 8 }}>
             <span style={{ display: 'block' }}>{pickLabel(q.label, lang)}{q.required ? ' *' : ''}</span>
             {(q.type === 'text' || q.type === 'number') && (
               <input type={q.type} maxLength={500} value={String(v ?? '')}
@@ -91,12 +93,12 @@ export function ExtraQuestions({ target, gnId, recordId, saved: given, onEdit, v
               </select>
             )}
             {q.type === 'multi' && q.options?.map((o) => (
-              <span key={o.code} style={{ marginRight: 12 }}>
+              <label key={o.code} style={{ marginRight: 12 }}>
                 <input type="checkbox" checked={picked.includes(o.code)}
                   onChange={(e) => set(q.key, e.target.checked ? [...picked, o.code] : picked.filter((c) => c !== o.code))} /> {pickLabel(o.label, lang)}
-              </span>
+              </label>
             ))}
-          </label>
+          </Wrapper>
         );
       })}
     </fieldset>

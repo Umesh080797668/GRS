@@ -106,10 +106,10 @@ function main() {
   );
 
   // 5. Load Export Columns
-  const exportService = fs.readFileSync(
-    path.join(rootDir, 'apps/api/src/jobs/export-job.service.ts'),
-    'utf-8',
-  );
+  // Column lists and row mapping live beside the service since it was split.
+  const exportService = ['export-job.service.ts', 'export-columns.registry.ts', 'export-row-mappers.ts']
+    .map((file) => fs.readFileSync(path.join(rootDir, 'apps/api/src/jobs', file), 'utf-8'))
+    .join('\n');
 
   const errors = [];
 

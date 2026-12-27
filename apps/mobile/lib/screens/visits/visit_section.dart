@@ -145,6 +145,7 @@ class _VisitSheetState extends State<_VisitSheet> {
               children: [
                 Expanded(child: Text(l10n.get('visitMissedCount'))),
                 IconButton(
+                  tooltip: l10n.get('visitMissedFewer'),
                   icon: const Icon(Icons.remove),
                   onPressed: _missed > 1
                       ? () => setState(() => _missed--)
@@ -152,6 +153,7 @@ class _VisitSheetState extends State<_VisitSheet> {
                 ),
                 Text('$_missed'),
                 IconButton(
+                  tooltip: l10n.get('visitMissedMore'),
                   icon: const Icon(Icons.add),
                   onPressed: _missed < 30
                       ? () => setState(() => _missed++)

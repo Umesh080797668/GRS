@@ -1,5 +1,6 @@
 import { FieldEncryptionService } from '../common/crypto/field-encryption.service';
 import type { Question } from './form-rules';
+import type { PrismaService } from '../prisma/prisma.service';
 
 let crypto: FieldEncryptionService | null = null;
 const cipher = () => (crypto ??= new FieldEncryptionService());
@@ -30,7 +31,7 @@ export function readable(questions: Question[], answers: Record<string, unknown>
 }
 
 /** One export cell per client or household id. */
-export async function answerCells(prisma: any, field: 'clientId' | 'householdId', ids: string[], lang: Lang) {
+export async function answerCells(prisma: PrismaService, field: 'clientId' | 'householdId', ids: string[], lang: Lang) {
   const cells = new Map<string, string>();
   if (!prisma.formAnswer || !ids.length) return cells;
   const rows = await prisma.formAnswer.findMany({
@@ -39,9 +40,9 @@ export async function answerCells(prisma: any, field: 'clientId' | 'householdId'
     orderBy: { updatedAt: 'asc' },
   });
   for (const r of rows) {
-    const pairs = readable(r.form.questions, openAnswers(r.answers), lang);
+    const pairs = readable(r.form.questions as unknown as Question[], openAnswers(r.answers), lang);
     const cell = `v${r.form.version}: ${pairs.map((p) => `${p.question} = ${p.answer}`).join('; ')}`;
-    cells.set(r[field], [cells.get(r[field]), cell].filter(Boolean).join(' | '));
+    cells.set(r[field]!, [cells.get(r[field]!), cell].filter(Boolean).join(' | '));
   }
   return cells;
 }

@@ -69,7 +69,7 @@ npx -y serve out -p 8080
 
 ---
 
-## 🌟 Key Capabilities (Milestone 5)
+## 🌟 Key Capabilities
 
 1. **Trilingual Language Engine (M5.1):** 100% key parity across Sinhala (සිංහල), Tamil (தமிழ்), and English.
 2. **User Management & Credential Slips (M5.2):** Single and bulk account creation (≤ 100 chunked), in-browser credential slip printing (`@media print`), and formula-injection safe CSV exports (escaped `=,+,-,@`).
@@ -80,3 +80,6 @@ npx -y serve out -p 8080
 7. **Sync Health Monitor (M5.7):** Real-time tracking of field teams with pending or unaggregated sync data.
 8. **Online Admin Data Entry (M5.8):** Direct paper form entry (DD/S/001 & DD/S/002) with Decision C19 administrative safety gates.
 9. **Civic Typography & XLSX Benchmark (Spike S5):** Live specimen for Noto Sans fonts and in-browser 3.39 MB spreadsheet processing.
+10. **Survey Map:** District → DS → GN drill-down of people surveyed, on the Progress page. Boundaries are in `public/geo`.
+11. **Coverage, Forecasting & Redeployment:** Household coverage, GN deadlines, at-risk areas and suggested agent moves.
+12. **Skills, Pilot Forms & Announcements:** Skills demand analytics, versioned extra questions and area corrections.

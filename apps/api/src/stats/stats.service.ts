@@ -15,6 +15,17 @@ import { CacheNamespaces } from '../common/cache/cache.policies';
 
 import { MIN_GROUP, summariseSkills, type SkillGroup } from './skills-demand';
 
+type CountRow = Record<string, unknown> & { _count: { _all: number } };
+type AreaRow = { id: string; nameEn?: string; nameSi?: string; nameTa?: string; gnName?: string; gnNumber?: string };
+type SkillCountRow = {
+  districtId?: string | null;
+  dsId?: string | null;
+  highestVocational: string | null;
+  interestedVocationalStream?: string | null;
+  interestedJob?: string | null;
+  _count: { _all: number };
+};
+
 const VALID_AREA_TYPES = ['national', 'district', 'ds', 'gn', 'team'] as const;
 
 @Injectable()
@@ -102,14 +113,14 @@ export class StatsService {
           ? this.prisma.divisionalSecretariat.findMany({ where: { districtId: district } })
           : this.prisma.district.findMany(),
     ]);
-    const counts = new Map(groups.map((g: any) => [g[by], g._count._all]));
-    const shape = (a: any) => ({
-      id: a.id as string,
-      en: (a.nameEn ?? a.gnName) as string,
-      si: (a.nameSi ?? a.gnName) as string,
-      ta: (a.nameTa ?? a.gnName) as string,
-      code: (a.gnNumber ?? '') as string,
-      count: (counts.get(a.id) ?? 0) as number,
+    const counts = new Map((groups as unknown as CountRow[]).map((g) => [g[by] as string, g._count._all]));
+    const shape = (a: AreaRow) => ({
+      id: a.id,
+      en: a.nameEn ?? a.gnName ?? '',
+      si: a.nameSi ?? a.gnName ?? '',
+      ta: a.nameTa ?? a.gnName ?? '',
+      code: a.gnNumber ?? '',
+      count: counts.get(a.id) ?? 0,
     });
     return {
       district: districtRow && shape(districtRow),
@@ -163,10 +174,10 @@ export class StatsService {
         const key = `${id}|${c.vocationalStream}`;
         courses.set(key, (courses.get(key) ?? 0) + 1);
       }
-      const toGroups = (rows: any[], field: string): SkillGroup[] =>
+      const toGroups = (rows: SkillCountRow[], field: 'interestedVocationalStream' | 'interestedJob'): SkillGroup[] =>
         rows
           .filter((r) => r[field])
-          .map((r) => ({ areaId: r[key], code: r[field], qualification: r.highestVocational, count: r._count._all }));
+          .map((r) => ({ areaId: r[key] as string, code: r[field] as string, qualification: r.highestVocational, count: r._count._all }));
       const streams = summariseSkills(toGroups(byStream, 'interestedVocationalStream'), courses, unclassified);
       const jobs = summariseSkills(toGroups(byJob, 'interestedJob'), courses);
 
