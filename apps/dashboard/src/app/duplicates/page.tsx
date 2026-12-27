@@ -437,355 +437,342 @@ export default function DuplicatesPage() {
 
   return (
     <Shell activePath="/duplicates">
-      {/* Header */}
-      <PageHeader title={t('duplicates.title')} description={t('duplicates.subtitle')}>
-        <div
-          className="badge"
-          style={{
-            fontSize: '13px',
-            padding: '6px 12px',
-            background: openCount > 0 ? '#fef3c7' : 'var(--slate-100)',
-            color: openCount > 0 ? '#92400e' : 'var(--slate-700)',
-            border: openCount > 0 ? '1px solid #fcd34d' : '1px solid var(--border-subtle)',
-          }}
-        >
-          {t('duplicates.open_count')}:{' '}
-          <strong style={{ marginLeft: '4px' }}>{openCount.toLocaleString()}</strong>
-        </div>
-        <button
-          type="button"
-          className="btn-secondary"
-          onClick={() => {
-            const activeCursor = cursorHistory.length > 0 ? cursorHistory[cursorHistory.length - 1] : undefined;
-            loadDuplicates(activeCursor);
-          }}
-          disabled={loading}
-          style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', padding: '6px 12px' }}
-        >
-          <RefreshCw size={14} />
-          <span>{t('duplicates.refresh')}</span>
-        </button>
-      </PageHeader>
-
-      {/* Banners */}
-      {banner && (
-        <div
-          style={{
-            background: banner.type === 'success' ? 'var(--success-bg)' : '#eff6ff',
-            border: banner.type === 'success' ? '1px solid var(--success-border)' : '1px solid #bfdbfe',
-            borderRadius: 'var(--radius-sm)',
-            padding: '12px 16px',
-            color: banner.type === 'success' ? 'var(--success-text)' : '#1e40af',
-            marginBottom: '1rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '10px',
-            fontSize: '13.5px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            {banner.type === 'success' ? <CheckCircle size={18} /> : <Info size={18} />}
-            <span>{banner.message}</span>
-          </div>
+      <div className="dash">
+        {/* Header */}
+        <PageHeader title={t('duplicates.title')} description={t('duplicates.subtitle')}>
           <button
             type="button"
-            onClick={() => setBanner(null)}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit' }}
+            className="btn-secondary"
+            onClick={() => {
+              const activeCursor = cursorHistory.length > 0 ? cursorHistory[cursorHistory.length - 1] : undefined;
+              loadDuplicates(activeCursor);
+            }}
+            disabled={loading}
+            style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', padding: '6px 12px' }}
           >
-            <X size={16} />
+            <RefreshCw size={14} />
+            <span>{t('duplicates.refresh')}</span>
           </button>
-        </div>
-      )}
+        </PageHeader>
 
-      {!canAct && (
-        <div
-          style={{
-            background: '#fffbeb',
-            border: '1px solid #fde68a',
-            borderRadius: 'var(--radius-sm)',
-            padding: '10px 14px',
-            color: '#92400e',
-            marginBottom: '1rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            fontSize: '13px',
-          }}
-        >
-          <ShieldCheck size={17} />
-          <span>{t('duplicates.view_only_notice')}</span>
-        </div>
-      )}
+        {/* Banners */}
+        {banner && (
+          <div
+            style={{
+              background: banner.type === 'success' ? 'var(--success-bg)' : '#eff6ff',
+              border: banner.type === 'success' ? '1px solid var(--success-border)' : '1px solid #bfdbfe',
+              borderRadius: 'var(--radius-sm)',
+              padding: '12px 16px',
+              color: banner.type === 'success' ? 'var(--success-text)' : '#1e40af',
+              marginBottom: '1rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '10px',
+              fontSize: '13.5px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              {banner.type === 'success' ? <CheckCircle size={18} /> : <Info size={18} />}
+              <span>{banner.message}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setBanner(null)}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit' }}
+            >
+              <X size={16} />
+            </button>
+          </div>
+        )}
 
-      {error && (
-        <div
-          style={{
-            background: '#fef2f2',
-            border: '1px solid #fecaca',
-            borderRadius: 'var(--radius-sm)',
-            padding: '10px 14px',
-            color: '#991b1b',
-            marginBottom: '1rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            fontSize: '13px',
-          }}
-        >
-          <AlertTriangle size={17} />
-          <span>{error}</span>
-        </div>
-      )}
+        {!canAct && (
+          <div
+            style={{
+              background: '#fffbeb',
+              border: '1px solid #fde68a',
+              borderRadius: 'var(--radius-sm)',
+              padding: '10px 14px',
+              color: '#92400e',
+              marginBottom: '1rem',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              fontSize: '13px',
+            }}
+          >
+            <ShieldCheck size={17} />
+            <span>{t('duplicates.view_only_notice')}</span>
+          </div>
+        )}
 
-      {/* Filter Bar */}
-      <div className="panel" style={{ padding: '1rem 1.25rem', marginBottom: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
-          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-            {(['open', 'confirmed', 'dismissed', 'all'] as const).map((st) => {
-              const active = statusFilter === st;
-              return (
-                <button
-                  key={st}
-                  type="button"
-                  onClick={() => setStatusFilter(st)}
-                  className={active ? 'btn-primary' : 'btn-secondary'}
-                  style={{ padding: '6px 12px', fontSize: '12.5px' }}
-                >
-                  {t(`duplicates.status_${st}`)}
-                </button>
-              );
-            })}
+        {error && (
+          <div
+            style={{
+              background: '#fef2f2',
+              border: '1px solid #fecaca',
+              borderRadius: 'var(--radius-sm)',
+              padding: '10px 14px',
+              color: '#991b1b',
+              marginBottom: '1rem',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              fontSize: '13px',
+            }}
+          >
+            <AlertTriangle size={17} />
+            <span>{error}</span>
+          </div>
+        )}
+
+        <dl className="dash-tiles">
+          <div><dt>{t('duplicates.open_count')}</dt><dd>{openCount.toLocaleString()}</dd></div>
+          {(['probable', 'possible'] as const).map((c) => (
+            <div key={c}><dt>{t(`duplicates.classification_${c}`)} · {t('dash.on_page')}</dt><dd>{items.filter((x) => x.classification === c).length}</dd></div>
+          ))}
+        </dl>
+
+        <div className="dash-tabs" role="group">
+          {(['open', 'confirmed', 'dismissed', 'all'] as const).map((st) => (
+            <button key={st} type="button" aria-pressed={statusFilter === st} onClick={() => setStatusFilter(st)}>
+              {t(`duplicates.status_${st}`)}
+            </button>
+          ))}
+        </div>
+
+        {/* Filter Bar */}
+        <div className="dash-card" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+            <div style={{ marginLeft: 'auto', minWidth: '170px' }}>
+              <select
+                className="select-field"
+                value={classificationFilter}
+                onChange={(e) => setClassificationFilter(e.target.value as any)}
+              >
+                <option value="all">{t('duplicates.classification_all')}</option>
+                <option value="probable">{t('duplicates.classification_probable')} (≥85)</option>
+                <option value="possible">{t('duplicates.classification_possible')} (70–84)</option>
+              </select>
+            </div>
           </div>
 
-          <div style={{ marginLeft: 'auto', minWidth: '170px' }}>
+          {/* Geo Filters */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+              gap: '10px',
+              paddingTop: '0.75rem',
+              borderTop: '1px solid var(--slate-100)',
+            }}
+          >
             <select
               className="select-field"
-              value={classificationFilter}
-              onChange={(e) => setClassificationFilter(e.target.value as any)}
+              value={selectedDistrict}
+              onChange={(e) => handleDistrictChange(e.target.value)}
+              disabled={areaLocks.isDistrictLocked}
             >
-              <option value="all">{t('duplicates.classification_all')}</option>
-              <option value="probable">{t('duplicates.classification_probable')} (≥85)</option>
-              <option value="possible">{t('duplicates.classification_possible')} (70–84)</option>
+              <option value="">{areaLocks.isDistrictLocked ? 'Assigned District' : 'All Districts'}</option>
+              {districts.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.nameEn || d.name}
+                </option>
+              ))}
+            </select>
+
+            <select
+              className="select-field"
+              value={selectedDs}
+              onChange={(e) => handleDsChange(e.target.value)}
+              disabled={!selectedDistrict || dsDivisions.length === 0 || areaLocks.isDsLocked}
+            >
+              <option value="">{areaLocks.isDsLocked ? 'Assigned DS Division' : 'All DS Divisions'}</option>
+              {dsDivisions.map((ds) => (
+                <option key={ds.id} value={ds.id}>
+                  {ds.nameEn || ds.name}
+                </option>
+              ))}
+            </select>
+
+            <select
+              className="select-field"
+              value={selectedGn}
+              onChange={(e) => setSelectedGn(e.target.value)}
+              disabled={!selectedDs || gnDivisions.length === 0 || areaLocks.isGnLocked}
+            >
+              <option value="">{areaLocks.isGnLocked ? 'Assigned GN Division' : 'All GN Divisions'}</option>
+              {gnDivisions.map((gn) => (
+                <option key={gn.id} value={gn.id}>
+                  {gn.gnNumber || gn.gnCode} — {gn.gnName || gn.nameEn || gn.name}
+                </option>
+              ))}
             </select>
           </div>
         </div>
 
-        {/* Geo Filters */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-            gap: '10px',
-            paddingTop: '0.75rem',
-            borderTop: '1px solid var(--slate-100)',
-          }}
-        >
-          <select
-            className="select-field"
-            value={selectedDistrict}
-            onChange={(e) => handleDistrictChange(e.target.value)}
-            disabled={areaLocks.isDistrictLocked}
-          >
-            <option value="">{areaLocks.isDistrictLocked ? 'Assigned District' : 'All Districts'}</option>
-            {districts.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.nameEn || d.name}
-              </option>
-            ))}
-          </select>
+        {/* Candidate List */}
+        {loading ? (
+          <div className="panel" style={{ padding: '3rem', textAlign: 'center', color: 'var(--slate-500)' }}>
+            <Loader2 size={24} className="animate-spin" style={{ margin: '0 auto 8px auto' }} />
+            <div style={{ fontSize: '13.5px' }}>Loading duplicate candidates...</div>
+          </div>
+        ) : items.length === 0 ? (
+          <div className="panel" style={{ padding: '3rem', textAlign: 'center', color: 'var(--slate-500)' }}>
+            <CopyCheck size={28} style={{ margin: '0 auto 10px auto', color: 'var(--slate-400)' }} />
+            <div style={{ fontSize: '14px', fontWeight: 500 }}>{t('duplicates.empty')}</div>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            {items.map((item) => {
+              const isProbable = item.classification === 'probable';
+              const factors = Array.isArray(item.reasons?.factors) ? item.reasons.factors : [];
+              const isOpen = item.status === 'open';
+              const isActing = actingId === item.id;
 
-          <select
-            className="select-field"
-            value={selectedDs}
-            onChange={(e) => handleDsChange(e.target.value)}
-            disabled={!selectedDistrict || dsDivisions.length === 0 || areaLocks.isDsLocked}
-          >
-            <option value="">{areaLocks.isDsLocked ? 'Assigned DS Division' : 'All DS Divisions'}</option>
-            {dsDivisions.map((ds) => (
-              <option key={ds.id} value={ds.id}>
-                {ds.nameEn || ds.name}
-              </option>
-            ))}
-          </select>
+              return (
+                <div key={item.id} className={`dash-card dup-${item.classification}`} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                  {/* Pair Header */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <span
+                        className="badge"
+                        style={{
+                          background: isProbable ? '#fee2e2' : '#fef3c7',
+                          color: isProbable ? '#991b1b' : '#92400e',
+                          border: isProbable ? '1px solid #fca5a5' : '1px solid #fcd34d',
+                          fontWeight: 700,
+                        }}
+                      >
+                        {t(`duplicates.classification_${item.classification}`)} • {t('duplicates.score')} {item.score}
+                      </span>
 
-          <select
-            className="select-field"
-            value={selectedGn}
-            onChange={(e) => setSelectedGn(e.target.value)}
-            disabled={!selectedDs || gnDivisions.length === 0 || areaLocks.isGnLocked}
-          >
-            <option value="">{areaLocks.isGnLocked ? 'Assigned GN Division' : 'All GN Divisions'}</option>
-            {gnDivisions.map((gn) => (
-              <option key={gn.id} value={gn.id}>
-                {gn.gnNumber || gn.gnCode} — {gn.gnName || gn.nameEn || gn.name}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+                      <span
+                        className="badge badge-neutral"
+                        style={{ textTransform: 'capitalize' }}
+                      >
+                        {t(`duplicates.status_${item.status}`)}
+                      </span>
+                    </div>
 
-      {/* Candidate List */}
-      {loading ? (
-        <div className="panel" style={{ padding: '3rem', textAlign: 'center', color: 'var(--slate-500)' }}>
-          <Loader2 size={24} className="animate-spin" style={{ margin: '0 auto 8px auto' }} />
-          <div style={{ fontSize: '13.5px' }}>Loading duplicate candidates...</div>
-        </div>
-      ) : items.length === 0 ? (
-        <div className="panel" style={{ padding: '3rem', textAlign: 'center', color: 'var(--slate-500)' }}>
-          <CopyCheck size={28} style={{ margin: '0 auto 10px auto', color: 'var(--slate-400)' }} />
-          <div style={{ fontSize: '14px', fontWeight: 500 }}>{t('duplicates.empty')}</div>
-        </div>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          {items.map((item) => {
-            const isProbable = item.classification === 'probable';
-            const factors = Array.isArray(item.reasons?.factors) ? item.reasons.factors : [];
-            const isOpen = item.status === 'open';
-            const isActing = actingId === item.id;
-
-            return (
-              <div key={item.id} className="panel" style={{ padding: '1.15rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                {/* Pair Header */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                    <span
-                      className="badge"
-                      style={{
-                        background: isProbable ? '#fee2e2' : '#fef3c7',
-                        color: isProbable ? '#991b1b' : '#92400e',
-                        border: isProbable ? '1px solid #fca5a5' : '1px solid #fcd34d',
-                        fontWeight: 700,
-                      }}
-                    >
-                      {t(`duplicates.classification_${item.classification}`)} • {t('duplicates.score')} {item.score}
-                    </span>
-
-                    <span
-                      className="badge badge-neutral"
-                      style={{ textTransform: 'capitalize' }}
-                    >
-                      {t(`duplicates.status_${item.status}`)}
-                    </span>
+                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                      {factors.map((f, idx) => {
+                        const label = formatFactor(f);
+                        if (!label) return null;
+                        return (
+                          <span
+                            key={`${extractFactorKey(f)}-${idx}`}
+                            style={{
+                              fontSize: '11px',
+                              background: 'var(--slate-100)',
+                              color: 'var(--slate-700)',
+                              padding: '2px 8px',
+                              borderRadius: '9999px',
+                              border: '1px solid var(--slate-200)',
+                            }}
+                          >
+                            {label}
+                          </span>
+                        );
+                      })}
+                    </div>
                   </div>
 
-                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                    {factors.map((f, idx) => {
-                      const label = formatFactor(f);
-                      if (!label) return null;
-                      return (
-                        <span
-                          key={`${extractFactorKey(f)}-${idx}`}
-                          style={{
-                            fontSize: '11px',
-                            background: 'var(--slate-100)',
-                            color: 'var(--slate-700)',
-                            padding: '2px 8px',
-                            borderRadius: '9999px',
-                            border: '1px solid var(--slate-200)',
-                          }}
-                        >
-                          {label}
-                        </span>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Side-by-side records */}
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-                    gap: '1rem',
-                  }}
-                >
-                  {renderClientCard(item, item.clientARecord, item.clientA, 'Record A')}
-                  {renderClientCard(item, item.clientBRecord, item.clientB, 'Record B')}
-                </div>
-
-                {/* Review Actions */}
-                {isOpen && canAct && (
+                  {/* Side-by-side records */}
                   <div
                     style={{
-                      display: 'flex',
-                      gap: '10px',
-                      flexWrap: 'wrap',
-                      alignItems: 'center',
-                      paddingTop: '0.75rem',
-                      borderTop: '1px solid var(--slate-100)',
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+                      gap: '1rem',
                     }}
                   >
-                    <input
-                      type="text"
-                      className="input-field"
-                      placeholder={t('duplicates.reason_placeholder')}
-                      value={reasonNotes[item.id] || ''}
-                      onChange={(e) =>
-                        setReasonNotes((prev) => ({ ...prev, [item.id]: e.target.value }))
-                      }
-                      style={{ flex: 1, minWidth: '220px' }}
-                    />
-
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      disabled={isActing}
-                      onClick={() => handleDismiss(item)}
-                      style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
-                    >
-                      <XCircle size={15} />
-                      <span>{t('duplicates.dismiss')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      className="btn-primary"
-                      disabled={isActing}
-                      onClick={() => handleConfirm(item)}
-                      style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
-                    >
-                      {isActing ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle size={15} />}
-                      <span>{t('duplicates.confirm')}</span>
-                    </button>
+                    {renderClientCard(item, item.clientARecord, item.clientA, 'Record A')}
+                    {renderClientCard(item, item.clientBRecord, item.clientB, 'Record B')}
                   </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
 
-      {/* Keyset Pagination */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'flex-end',
-          alignItems: 'center',
-          gap: '8px',
-          marginTop: '1.25rem',
-        }}
-      >
-        <button
-          type="button"
-          onClick={handlePrevPage}
-          disabled={cursorHistory.length === 0 || loading}
-          className="btn-secondary"
-          style={{ padding: '5px 12px', fontSize: '12.5px', display: 'flex', alignItems: 'center', gap: '4px' }}
+                  {/* Review Actions */}
+                  {isOpen && canAct && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        gap: '10px',
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        paddingTop: '0.75rem',
+                        borderTop: '1px solid var(--slate-100)',
+                      }}
+                    >
+                      <input
+                        type="text"
+                        className="input-field"
+                        placeholder={t('duplicates.reason_placeholder')}
+                        value={reasonNotes[item.id] || ''}
+                        onChange={(e) =>
+                          setReasonNotes((prev) => ({ ...prev, [item.id]: e.target.value }))
+                        }
+                        style={{ flex: 1, minWidth: '220px' }}
+                      />
+
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        disabled={isActing}
+                        onClick={() => handleDismiss(item)}
+                        style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+                      >
+                        <XCircle size={15} />
+                        <span>{t('duplicates.dismiss')}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        className="btn-primary"
+                        disabled={isActing}
+                        onClick={() => handleConfirm(item)}
+                        style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+                      >
+                        {isActing ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle size={15} />}
+                        <span>{t('duplicates.confirm')}</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Keyset Pagination */}
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'flex-end',
+            alignItems: 'center',
+            gap: '8px',
+            marginTop: '1.25rem',
+          }}
         >
-          <ChevronLeft size={14} />
-          <span>{t('duplicates.previous')}</span>
-        </button>
-        <button
-          type="button"
-          onClick={handleNextPage}
-          disabled={!nextCursor || loading}
-          className="btn-secondary"
-          style={{ padding: '5px 12px', fontSize: '12.5px', display: 'flex', alignItems: 'center', gap: '4px' }}
-        >
-          <span>{t('duplicates.next')}</span>
-          <ChevronRight size={14} />
-        </button>
+          <button
+            type="button"
+            onClick={handlePrevPage}
+            disabled={cursorHistory.length === 0 || loading}
+            className="btn-secondary"
+            style={{ padding: '5px 12px', fontSize: '12.5px', display: 'flex', alignItems: 'center', gap: '4px' }}
+          >
+            <ChevronLeft size={14} />
+            <span>{t('duplicates.previous')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleNextPage}
+            disabled={!nextCursor || loading}
+            className="btn-secondary"
+            style={{ padding: '5px 12px', fontSize: '12.5px', display: 'flex', alignItems: 'center', gap: '4px' }}
+          >
+            <span>{t('duplicates.next')}</span>
+            <ChevronRight size={14} />
+          </button>
+        </div>
       </div>
     </Shell>
   );

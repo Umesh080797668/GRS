@@ -2926,6 +2926,19 @@ Object.assign(TRANSLATIONS.ta, {
   'areas.teams': 'களக் குழுக்கள்',
 });
 
+Object.assign(TRANSLATIONS.en, {
+  'dash.on_page': 'on this page',
+  'dash.forecast': 'Forecast and redeployment',
+});
+Object.assign(TRANSLATIONS.si, {
+  'dash.on_page': 'මෙම පිටුවේ',
+  'dash.forecast': 'පුරෝකථනය සහ නැවත යෙදවීම',
+});
+Object.assign(TRANSLATIONS.ta, {
+  'dash.on_page': 'இந்தப் பக்கத்தில்',
+  'dash.forecast': 'முன்னறிவிப்பும் மீள்பணியமர்த்தலும்',
+});
+
 // SDA (Level 3) module strings live in sda-translations.ts
 Object.assign(TRANSLATIONS.en, SDA_TRANSLATIONS.en);
 Object.assign(TRANSLATIONS.si, SDA_TRANSLATIONS.si);

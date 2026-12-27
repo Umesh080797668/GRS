@@ -2266,6 +2266,34 @@ textarea {
   background: var(--bg-surface);
 }
 
+/* Data quality pages */
+.dash-card.dup-probable {
+  border-left: 4px solid var(--danger);
+}
+
+.dash-card.dup-possible {
+  border-left: 4px solid var(--warning);
+}
+
+.dash-score {
+  padding: .15rem .6rem;
+  border-radius: 99px;
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  font-size: .8rem;
+  font-weight: 700;
+}
+
+.dash-duo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1rem;
+}
+
+.dash-duo>.dash-card {
+  overflow-x: auto;
+}
+
 /* ==========================================================================
    Print Stylesheet for Credential Slips (Preserved Invariant M5.2)
    ========================================================================== */

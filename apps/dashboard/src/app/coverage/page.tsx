@@ -8,6 +8,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { api, type CoverageReport } from '../../lib/api';
 import PageHeader from '../../components/PageHeader';
+import DataTable, { type Column } from '../../components/DataTable';
 
 const TOTALS = [
   'households', 'noVisit', 'nobodyHome', 'partly', 'onlyTriedByDay', 'interviewed', 'refused', 'vacant',
@@ -16,7 +17,7 @@ const TOTALS = [
 function Table({ head, children }: { head: string[]; children: ReactNode }) {
   return (
     <div className="table-container">
-      <table className="data-table">
+      <table className="dash-table">
         <thead>
           <tr>{head.map((h) => <th key={h}>{h}</th>)}</tr>
         </thead>
@@ -31,71 +32,90 @@ export default function CoveragePage() {
   const { t } = useLanguage();
   const [report, setReport] = useState<CoverageReport | null>(null);
   const [failed, setFailed] = useState(false);
+  const [view, setView] = useState<'overview' | 'forecast'>('overview');
 
   useEffect(() => {
     if (!user) return;
     api.getCoverage().then(setReport).catch(() => setFailed(true));
   }, [user]);
 
+  const canForecast = user?.role === 'super_admin' || user?.role === 'sda';
+  type Area = CoverageReport['areas'][number];
+  const columns: Column<Area>[] = [
+    { key: 'area', label: t('coverage.area'), value: (a) => a.gnName },
+    { key: 'households', label: t('coverage.households'), numeric: true, value: (a) => a.households },
+    { key: 'revisit', label: t('coverage.toRevisit'), numeric: true, value: (a) => a.toRevisit },
+    { key: 'noVisit', label: t('coverage.noVisit'), numeric: true, value: (a) => a.noVisit },
+  ];
+
   return (
     <Shell activePath="/coverage">
-      <div className="page page-narrow">
-        <PageHeader title={t('coverage.title')} description={t('coverage.intro')} />
-        {failed && <p role="alert" className="notice notice-error">{t('coverage.error')}</p>}
+      <div className="page dash">
+        <PageHeader
+          title={t('coverage.title')}
+          description={<>{t('coverage.intro')}{report?.asOf && <> {t('coverage.as_of')}: {new Date(report.asOf).toLocaleString('en-GB', { timeZone: 'Asia/Colombo' })}</>}</>}
+        />
+        {failed && <p role="alert" className="dash-alert bad">{t('coverage.error')}</p>}
 
-        {report && (
+        {canForecast && (
+          <div className="dash-tabs" role="group">
+            <button type="button" aria-pressed={view === 'overview'} onClick={() => setView('overview')}>{t('coverage.title')}</button>
+            <button type="button" aria-pressed={view === 'forecast'} onClick={() => setView('forecast')}>{t('dash.forecast')}</button>
+          </div>
+        )}
+
+        {view === 'overview' && !report && !failed && <div className="dash-card dash-skeleton" style={{ height: 320 }} aria-label={t('dash.loading')} />}
+
+        {view === 'overview' && report && (
           <>
-            {report.asOf && (
-              <p className="page-intro">
-                {t('coverage.as_of')}: {new Date(report.asOf).toLocaleString('en-GB', { timeZone: 'Asia/Colombo' })}
-              </p>
-            )}
-
-            <Table head={[t('coverage.status'), t('coverage.houses')]}>
+            <dl className="dash-tiles">
               {TOTALS.map((key) => (
-                <tr key={key}>
-                  <td>{t(`coverage.${key}`)}</td>
-                  <td>{report.totals[key]}</td>
-                </tr>
+                <div key={key}><dt>{t(`coverage.${key}`)}</dt><dd>{report.totals[key].toLocaleString()}</dd></div>
               ))}
-            </Table>
+            </dl>
 
-            <Table head={[t('coverage.time'), t('coverage.attempts'), t('coverage.answered'), t('coverage.rate')]}>
-              {report.bySlot.map((s) => (
-                <tr key={s.slot}>
-                  <td>{t(`coverage.${s.slot}`)}</td>
-                  <td>{s.attempts}</td>
-                  <td>{s.answered}</td>
-                  <td>{s.attempts ? `${Math.round((s.answered / s.attempts) * 100)}%` : '–'}</td>
-                </tr>
-              ))}
-            </Table>
+            <div className="dash-duo">
+              <section className="dash-card">
+                <h2>{t('coverage.rate')}</h2>
+                <Table head={[t('coverage.time'), t('coverage.attempts'), t('coverage.answered'), t('coverage.rate')]}>
+                  {report.bySlot.map((s) => {
+                    const rate = s.attempts ? Math.round((s.answered / s.attempts) * 100) : null;
+                    return (
+                      <tr key={s.slot}>
+                        <td>{t(`coverage.${s.slot}`)}</td>
+                        <td>{s.attempts}</td>
+                        <td>{s.answered}</td>
+                        <td>{rate === null ? '–' : <span className="dash-meter"><i><b style={{ width: `${rate}%` }} /></i>{rate}%</span>}</td>
+                      </tr>
+                    );
+                  })}
+                </Table>
+              </section>
 
-            {report.missedPeople.length > 0 && (
-              <Table head={[t('coverage.missed_reason'), t('coverage.people')]}>
-                {report.missedPeople.map((m) => (
-                  <tr key={m.reason}>
-                    <td>{t(`coverage.${m.reason}`)}</td>
-                    <td>{m.people}</td>
-                  </tr>
-                ))}
-              </Table>
-            )}
+              {report.missedPeople.length > 0 && (
+                <section className="dash-card">
+                  <h2>{t('coverage.missed_reason')}</h2>
+                  <Table head={[t('coverage.missed_reason'), t('coverage.people')]}>
+                    {report.missedPeople.map((m) => (
+                      <tr key={m.reason}><td>{t(`coverage.${m.reason}`)}</td><td>{m.people}</td></tr>
+                    ))}
+                  </Table>
+                </section>
+              )}
+            </div>
 
-            <Table head={[t('coverage.area'), t('coverage.households'), t('coverage.toRevisit'), t('coverage.noVisit')]}>
-              {report.areas.map((a) => (
-                <tr key={a.gnName}>
-                  <td>{a.gnName}</td>
-                  <td>{a.households}</td>
-                  <td>{a.toRevisit}</td>
-                  <td>{a.noVisit}</td>
-                </tr>
-              ))}
-            </Table>
+            <DataTable
+              title={t('coverage.area')}
+              rows={report.areas}
+              columns={columns}
+              rowKey={(a) => a.gnName}
+              empty={t('dash.empty')}
+              initialSort={{ key: 'revisit', desc: true }}
+            />
           </>
         )}
 
-        {(user?.role === 'super_admin' || user?.role === 'sda') && (
+        {view === 'forecast' && canForecast && (
           <>
             <ForecastSection />
             <RedeploymentSection />

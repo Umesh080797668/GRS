@@ -25,6 +25,7 @@ export default function BackChecksPage() {
   });
   const [report, setReport] = useState<BackCheckReport>({ rounds: [], overall: null });
   const [returns, setReturns] = useState<ReturnReasonReport | null>(null);
+  const [view, setView] = useState<'work' | 'insights'>('work');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -64,10 +65,8 @@ export default function BackChecksPage() {
 
   return (
     <Shell activePath="/back-checks">
-      <div className="page">
-        <PageHeader title={t('back_checks.title')} description={t('back_checks.intro')} />
-
-        <div className="row">
+      <div className="page dash">
+        <PageHeader title={t('back_checks.title')} description={t('back_checks.intro')}>
           <button
             type="button"
             className="btn-primary"
@@ -81,23 +80,23 @@ export default function BackChecksPage() {
           >
             {t('back_checks.select')}
           </button>
+        </PageHeader>
+
+        <div className="dash-tabs" role="group">
           {(['risk', 'open', 'done'] as const).map((s) => (
-            <button
-              key={s}
-              type="button"
-              className={status === s ? 'btn-secondary' : 'btn-ghost'}
-              aria-pressed={status === s}
-              onClick={() => setStatus(s)}
-            >
+            <button key={s} type="button" aria-pressed={view === 'work' && status === s} onClick={() => { setStatus(s); setView('work'); }}>
               {t(`back_checks.${s}`)}
+              {s === 'risk' && queue.total > 0 && <span className="dash-count">{queue.total}</span>}
             </button>
           ))}
+          <button type="button" aria-pressed={view === 'insights'} onClick={() => setView('insights')}>{t('back_checks.accuracy')}</button>
         </div>
 
-        <p role="status" className="notice">{message}</p>
+        {message && <p role="status" className="notice">{message}</p>}
 
-        {report.rounds.length > 0 && (
-          <section className="section-card">
+        {view === 'insights' && report.rounds.length === 0 && <p className="empty-state">{t('dash.empty')}</p>}
+        {view === 'insights' && report.rounds.length > 0 && (
+          <section className="dash-card">
             <strong>{t('back_checks.accuracy')}</strong>
             {report.overall ? (
               <p>
@@ -146,8 +145,8 @@ export default function BackChecksPage() {
             </div>
           </section>
         )}
-        {returns && (returns.total > 0 || returns.unrecorded > 0) && (
-          <section className="section-card">
+        {view === 'insights' && returns && (returns.total > 0 || returns.unrecorded > 0) && (
+          <section className="dash-card">
             <strong>{t('back_checks.return_title')}</strong>
             <p>{t('back_checks.return_help')}</p>
             {returns.unrecorded > 0 && (
@@ -184,7 +183,7 @@ export default function BackChecksPage() {
           </section>
         )}
 
-        {status === 'risk' && (
+        {view === 'work' && status === 'risk' && (
           <>
             <p>
               {t('back_checks.risk_help')} ({queue.items.length}/{queue.total})
@@ -192,10 +191,11 @@ export default function BackChecksPage() {
             {queue.truncated && <p>{t('back_checks.truncated')}</p>}
             {!queue.items.length && <p className="empty-state">{t('back_checks.empty')}</p>}
             {queue.items.map((item, index) => (
-              <article key={item.id} className="section-card">
-                <strong>
-                  {index + 1}. {item.client.name} ({item.client.age}) · {t('back_checks.score')} {item.score}
-                </strong>
+              <article key={item.id} className="dash-card">
+                <div className="dash-card-head">
+                  <strong>{index + 1}. {item.client.name} ({item.client.age})</strong>
+                  <span className="dash-score">{t('back_checks.score')} {item.score}</span>
+                </div>
                 <div>
                   {item.client.household.houseNo} · {item.client.household.houseLeaderName}
                   {item.client.household.address ? ` · ${item.client.household.address}` : ''}
@@ -230,15 +230,15 @@ export default function BackChecksPage() {
           </>
         )}
 
-        {status !== 'risk' && !items.length && <p className="empty-state">{t('back_checks.empty')}</p>}
+        {view === 'work' && status !== 'risk' && !items.length && <p className="empty-state">{t('back_checks.empty')}</p>}
 
-        {status !== 'risk' && items.map((item) => {
+        {view === 'work' && status !== 'risk' && items.map((item) => {
           const { client } = item;
           const draft = drafts[item.id] ?? {};
           const update = (next: typeof draft) =>
             setDrafts((d) => ({ ...d, [item.id]: { ...d[item.id], ...next } }));
           return (
-            <article key={item.id} className="section-card">
+            <article key={item.id} className="dash-card">
               <strong>
                 {client.name} ({client.age})
               </strong>
