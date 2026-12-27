@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import { api } from '../../lib/api';
 import { Lock, Unlock, AlertCircle, CheckCircle, Trash2, Plus, RefreshCw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import PageHeader from '../../components/PageHeader';
 
 interface AreaLock {
   key: string;
@@ -135,32 +136,11 @@ export default function PlatformLockPage() {
   return (
     <Shell>
       {/* Header */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: '1.5rem',
-          flexWrap: 'wrap',
-          gap: '1rem',
-        }}
-      >
-        <div>
-          <h1
-            style={{
-              fontSize: '22px',
-              fontWeight: 700,
-              color: 'var(--slate-900)',
-              letterSpacing: '-0.02em',
-              margin: 0,
-            }}
-          >
-            Platform Lock
-          </h1>
-          <p style={{ fontSize: '13px', color: 'var(--slate-500)', marginTop: '4px' }}>
-            Control system-wide and area-level access restrictions. Super Admin only.
-          </p>
-        </div>
+      <PageHeader title={<>
+        Platform Lock
+      </>} description={<>
+        Control system-wide and area-level access restrictions. Super Admin only.
+      </>}>
         <button
           type="button"
           onClick={loadData}
@@ -171,7 +151,7 @@ export default function PlatformLockPage() {
         >
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
         </button>
-      </div>
+      </PageHeader>
 
       {/* Feedback */}
       {error && (

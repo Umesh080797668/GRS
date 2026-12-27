@@ -8,6 +8,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { api } from '../../lib/api';
 import type { SdaContext, SdaProgramme, SdaProgrammeGroup } from '../../lib/sda';
+import PageHeader from '../PageHeader';
 
 export interface SdaPageData {
   context: SdaContext;
@@ -78,14 +79,7 @@ export default function SdaPage({ activePath, title, subtitle, children }: SdaPa
   return (
     <Shell activePath={activePath}>
       <div className="page-container">
-        <div style={{ marginBottom: '1.25rem' }}>
-          <h1 style={{ fontSize: '1.375rem', fontWeight: 700, color: 'var(--slate-900)', margin: 0 }}>{title}</h1>
-          {subtitle && (
-            <p className="text-muted" style={{ margin: '4px 0 0', fontSize: '0.875rem' }}>
-              {subtitle}
-            </p>
-          )}
-        </div>
+        <PageHeader title={title} description={subtitle} />
 
         {dsList.length > 0 && (
           <select

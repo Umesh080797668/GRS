@@ -18,6 +18,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { api } from '../../lib/api';
 import SdaReportView from '../../components/sda/SdaReportView';
+import PageHeader from '../../components/PageHeader';
 
 type ExportKind =
   | 'progress'
@@ -383,54 +384,31 @@ export default function ReportsPage() {
     <Shell activePath="/reports">
       <div className="page-container">
         {/* Header Bar */}
-        <div
-          className="no-print"
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'space-between',
-            alignItems: 'flex-start',
-            gap: '16px',
-            marginBottom: '20px',
-          }}
-        >
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <FileSpreadsheet size={24} style={{ color: 'var(--primary)' }} />
-              <h1 style={{ fontSize: '22px', fontWeight: 700 }}>
-                {t('reports.title')}
-              </h1>
-            </div>
-            <p className="text-muted" style={{ fontSize: '14px', marginTop: '4px' }}>
-              {t('reports.subtitle')}
-            </p>
-          </div>
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            {kind !== 'clients' && kind !== 'sda' && (
-              <button
-                type="button"
-                onClick={handlePrintPdf}
-                disabled={previewLoading || !preview}
-                className="btn-secondary"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '9px 14px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--border-strong)',
-                  background: 'var(--bg-surface)',
-                  cursor: preview ? 'pointer' : 'not-allowed',
-                  fontWeight: 600,
-                  fontSize: '13px',
-                }}
-              >
-                <Printer size={16} />
-                {t('reports.btn_print_pdf')}
-              </button>
-            )}
-          </div>
-        </div>
+        <PageHeader title={t('reports.title')} description={t('reports.subtitle')}>
+          {kind !== 'clients' && kind !== 'sda' && (
+            <button
+              type="button"
+              onClick={handlePrintPdf}
+              disabled={previewLoading || !preview}
+              className="btn-secondary"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '9px 14px',
+                borderRadius: '8px',
+                border: '1px solid var(--border-strong)',
+                background: 'var(--bg-surface)',
+                cursor: preview ? 'pointer' : 'not-allowed',
+                fontWeight: 600,
+                fontSize: '13px',
+              }}
+            >
+              <Printer size={16} />
+              {t('reports.btn_print_pdf')}
+            </button>
+          )}
+        </PageHeader>
 
         {/* Report Configuration Form */}
         <form

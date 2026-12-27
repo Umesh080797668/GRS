@@ -34,6 +34,7 @@ import {
   formatDate,
   formatRelativeTime,
 } from '../../lib/utils';
+import PageHeader from '../../components/PageHeader';
 
 const ROLE_LABELS: Record<string, string> = {
   super_admin: 'Super Admin',
@@ -281,98 +282,55 @@ export default function UserActivityPage() {
   return (
     <Shell activePath="/activity">
       {/* Page Header */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: '1.5rem',
-          flexWrap: 'wrap',
-          gap: '1rem',
-        }}
-      >
-        <div>
-          <h1
-            style={{
-              fontSize: '22px',
-              fontWeight: 700,
-              color: 'var(--slate-900)',
-              letterSpacing: '-0.02em',
-              margin: 0,
-            }}
+      <PageHeader title={t('activity.title')} description={t('activity.subtitle')}>
+        {data?.generatedAt && (
+          <span
+            className="tabular-nums"
+            style={{ fontSize: '12px', color: 'var(--slate-500)' }}
           >
-            {t('activity.title')}
-          </h1>
-          <p
-            style={{
-              fontSize: '13px',
-              color: 'var(--slate-500)',
-              marginTop: '4px',
-            }}
-          >
-            {t('activity.subtitle')}
-          </p>
-        </div>
-
-        <div
+            {t('activity.last_updated')}:{' '}
+            <strong style={{ color: 'var(--slate-700)', fontWeight: 600 }}>
+              {formatDate(data.generatedAt)}
+            </strong>
+          </span>
+        )}
+        <label
           style={{
-            display: 'flex',
+            display: 'inline-flex',
             alignItems: 'center',
-            gap: '10px',
-            flexWrap: 'wrap',
+            gap: '8px',
+            fontSize: '12.5px',
+            fontWeight: 500,
+            color: 'var(--slate-700)',
+            cursor: 'pointer',
+            padding: '0.45rem 0.75rem',
+            borderRadius: 'var(--radius-sm)',
+            border: '1px solid var(--border-subtle)',
+            background: '#ffffff',
+            boxShadow: 'var(--shadow-xs)',
           }}
         >
-          {data?.generatedAt && (
-            <span
-              className="tabular-nums"
-              style={{ fontSize: '12px', color: 'var(--slate-500)' }}
-            >
-              {t('activity.last_updated')}:{' '}
-              <strong style={{ color: 'var(--slate-700)', fontWeight: 600 }}>
-                {formatDate(data.generatedAt)}
-              </strong>
-            </span>
-          )}
-
-          <label
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              fontSize: '12.5px',
-              fontWeight: 500,
-              color: 'var(--slate-700)',
-              cursor: 'pointer',
-              padding: '0.45rem 0.75rem',
-              borderRadius: 'var(--radius-sm)',
-              border: '1px solid var(--border-subtle)',
-              background: '#ffffff',
-              boxShadow: 'var(--shadow-xs)',
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={autoRefresh}
-              onChange={(e) => setAutoRefresh(e.target.checked)}
-              style={{ accentColor: 'var(--primary)' }}
-            />
-            <span>{t('activity.auto_refresh')}</span>
-          </label>
-
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => void fetchActivity(true)}
-            disabled={loading || refreshing}
-          >
-            <RefreshCw
-              size={14}
-              className={refreshing ? 'animate-spin' : undefined}
-            />
-            <span>{t('activity.refresh_now')}</span>
-          </button>
-        </div>
-      </div>
+          <input
+            type="checkbox"
+            checked={autoRefresh}
+            onChange={(e) => setAutoRefresh(e.target.checked)}
+            style={{ accentColor: 'var(--primary)' }}
+          />
+          <span>{t('activity.auto_refresh')}</span>
+        </label>
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={() => void fetchActivity(true)}
+          disabled={loading || refreshing}
+        >
+          <RefreshCw
+            size={14}
+            className={refreshing ? 'animate-spin' : undefined}
+          />
+          <span>{t('activity.refresh_now')}</span>
+        </button>
+      </PageHeader>
 
       {/* Error Alert */}
       {error && (

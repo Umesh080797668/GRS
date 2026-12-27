@@ -22,6 +22,7 @@ import {
   Edit2,
   Trash2,
 } from 'lucide-react';
+import PageHeader from '../../components/PageHeader';
 
 const ROLE_RANK: Record<string, number> = {
   super_admin: 100,
@@ -478,50 +479,22 @@ export default function UsersPage() {
   return (
     <Shell>
       {/* Title & Action Bar */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: '1.5rem',
-          flexWrap: 'wrap',
-          gap: '1rem',
-        }}
-      >
-        <div>
-          <h1
-            style={{
-              fontSize: '22px',
-              fontWeight: 700,
-              color: 'var(--slate-900)',
-              letterSpacing: '-0.02em',
-              margin: 0,
-            }}
-          >
-            {t('users.title')}
-          </h1>
-          <p style={{ fontSize: '13px', color: 'var(--slate-500)', marginTop: '4px' }}>
-            Administrative account lifecycle management, printable credential slips, and role provisioning.
-          </p>
-        </div>
-
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          <button type="button" onClick={() => setShowReissueModal(true)} className="btn-secondary">
-            <KeyRound size={15} />
-            <span>{t('users.reissue_batch')}</span>
-          </button>
-
-          <button type="button" onClick={handleOpenSingleModal} className="btn-secondary">
-            <UserPlus size={15} />
-            <span>{t('users.create_single')}</span>
-          </button>
-
-          <button type="button" onClick={handleOpenBulkModal} className="btn-primary">
-            <Layers size={15} />
-            <span>{t('users.create_bulk')}</span>
-          </button>
-        </div>
-      </div>
+      <PageHeader title={t('users.title')} description={<>
+        Administrative account lifecycle management, printable credential slips, and role provisioning.
+      </>}>
+        <button type="button" onClick={() => setShowReissueModal(true)} className="btn-secondary">
+          <KeyRound size={15} />
+          <span>{t('users.reissue_batch')}</span>
+        </button>
+        <button type="button" onClick={handleOpenSingleModal} className="btn-secondary">
+          <UserPlus size={15} />
+          <span>{t('users.create_single')}</span>
+        </button>
+        <button type="button" onClick={handleOpenBulkModal} className="btn-primary">
+          <Layers size={15} />
+          <span>{t('users.create_bulk')}</span>
+        </button>
+      </PageHeader>
 
       {error && (
         <div

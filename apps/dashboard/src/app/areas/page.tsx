@@ -33,6 +33,7 @@ import {
   getPilotAreaTemplateCsv,
   downloadFile,
 } from '../../lib/utils';
+import PageHeader from '../../components/PageHeader';
 
 const DEFAULT_PILOT_GRID_ROWS: PilotGridRow[] = [
   {
@@ -777,37 +778,11 @@ export default function AreasPage() {
   return (
     <Shell activePath="/areas">
       {/* Title & Actions Bar */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: '1.5rem',
-          flexWrap: 'wrap',
-          gap: '1rem',
-        }}
-      >
-        <div>
-          <h1
-            style={{
-              fontSize: '22px',
-              fontWeight: 700,
-              color: 'var(--slate-900)',
-              letterSpacing: '-0.02em',
-              margin: 0,
-            }}
-          >
-            {t('areas.title')}
-          </h1>
-          <p style={{ fontSize: '13px', color: 'var(--slate-500)', marginTop: '4px' }}>
-            {isSdo
-              ? 'Manage GN metadata and Field Teams within your assigned DS division (SDA Officer — Level 3).'
-              : isDc
-                ? 'Monitor DS divisions, GN divisions, and Field Teams within your assigned district (DC Officer — Level 2, Read-Only).'
-                : 'Administrative boundaries, team allocations, capacity limits, and system releases (Level 00).'}
-          </p>
-        </div>
-
+      <PageHeader title={t('areas.title')} description={isSdo
+        ? 'Manage GN metadata and Field Teams within your assigned DS division (SDA Officer — Level 3).'
+        : isDc
+          ? 'Monitor DS divisions, GN divisions, and Field Teams within your assigned district (DC Officer — Level 2, Read-Only).'
+          : 'Administrative boundaries, team allocations, capacity limits, and system releases (Level 00).'}>
         {(isSuperAdmin || canManageAreas) && (
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             {isSuperAdmin && (
@@ -833,7 +808,7 @@ export default function AreasPage() {
             )}
           </div>
         )}
-      </div>
+      </PageHeader>
 
       {errorBanner && (
         <div

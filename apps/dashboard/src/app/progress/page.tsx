@@ -27,6 +27,7 @@ import {
   ShieldAlert,
   Accessibility,
 } from 'lucide-react';
+import PageHeader from '../../components/PageHeader';
 
 export default function ProgressPage() {
   const { t, language } = useLanguage();
@@ -180,36 +181,14 @@ export default function ProgressPage() {
   return (
     <Shell>
       {/* Top Header / Actions */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: '1.5rem',
-          flexWrap: 'wrap',
-          gap: '1rem',
-        }}
-      >
-        <div>
-          <h1
-            style={{
-              fontSize: '22px',
-              fontWeight: 700,
-              color: 'var(--slate-900)',
-              letterSpacing: '-0.02em',
-              margin: 0,
-            }}
-          >
-            {t('progress.title')}
-          </h1>
-          <p style={{ fontSize: '13px', color: 'var(--slate-500)', marginTop: '4px' }}>
-            {t('progress.refreshed_at')}:{' '}
-            <strong style={{ color: 'var(--slate-700)', fontWeight: 600 }}>
-              {formatDate(refreshedAt)}
-            </strong>
-          </p>
-        </div>
-
+      <PageHeader title={t('progress.title')} description={<>
+        {t('progress.refreshed_at')}
+        :
+        {' '}
+        <strong style={{ color: 'var(--slate-700)', fontWeight: 600 }}>
+          {formatDate(refreshedAt)}
+        </strong>
+      </>}>
         <button
           onClick={handleManualRefresh}
           disabled={refreshing}
@@ -218,9 +197,7 @@ export default function ProgressPage() {
           <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
           <span>{t('progress.refresh_btn')}</span>
         </button>
-      </div>
-
-      {user && user.role !== 'team_member' && <SriLankaExplorer />}
+      </PageHeader>
 
       {error && (
         <div
@@ -424,14 +401,7 @@ export default function ProgressPage() {
       </div>
 
       {/* Primary KPI Grid (M5.6) */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: '1rem',
-          marginBottom: '1.5rem',
-        }}
-      >
+      <div className="kpi-grid">
         <KPICard
           title={t('progress.houses_assigned')}
           value={summary.housesAssigned.toLocaleString()}
@@ -527,6 +497,8 @@ export default function ProgressPage() {
           </div>
         </div>
       </div>
+
+      {user && user.role !== 'team_member' && <SriLankaExplorer />}
 
       {/* Regional Progress Breakdown Table (M5.6) */}
       <div className="panel" style={{ padding: '1.25rem 1.5rem' }}>

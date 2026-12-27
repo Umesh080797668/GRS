@@ -20,6 +20,7 @@ import {
   Sparkles,
   MapPin
 } from 'lucide-react';
+import PageHeader from '../../components/PageHeader';
 
 interface StagingRowView {
   rowNo: number;
@@ -254,33 +255,9 @@ export default function ImportPage() {
   return (
     <Shell activePath="/import">
       {/* Title & Actions */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: '1.5rem',
-          flexWrap: 'wrap',
-          gap: '1rem',
-        }}
-      >
-        <div>
-          <h1
-            style={{
-              fontSize: '22px',
-              fontWeight: 700,
-              color: 'var(--slate-900)',
-              letterSpacing: '-0.02em',
-              margin: 0,
-            }}
-          >
-            {t('import.title')}
-          </h1>
-          <p style={{ fontSize: '13px', color: 'var(--slate-500)', marginTop: '4px' }}>
-            Server-side preview and atomic confirmation for GN household rosters with 4.5 MB hosting cap.
-          </p>
-        </div>
-
+      <PageHeader title={t('import.title')} description={<>
+        Server-side preview and atomic confirmation for GN household rosters with 4.5 MB hosting cap.
+      </>}>
         <button
           type="button"
           onClick={handleDownloadTemplate}
@@ -289,7 +266,7 @@ export default function ImportPage() {
           <Download size={15} style={{ color: 'var(--primary)' }} />
           <span>{t('import.download_template')}</span>
         </button>
-      </div>
+      </PageHeader>
 
       {/* Target Location Card */}
       <div className="panel" style={{ padding: '1.25rem', marginBottom: '1.5rem' }}>

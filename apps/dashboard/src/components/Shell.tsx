@@ -2,35 +2,7 @@
 
 import React, { useState, useEffect, useSyncExternalStore } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import {
-  BarChart3,
-  Users,
-  MapPin,
-  FileSpreadsheet,
-  ClipboardCheck,
-  FileText,
-  CopyCheck,
-  MapPinCheck,
-  Activity,
-  Radio,
-  Sparkles,
-  LogOut,
-  ChevronLeft,
-  ChevronRight,
-  Home,
-  Menu,
-  X,
-  Loader2,
-  Lock,
-  Package,
-  CalendarDays,
-  ClipboardList,
-  CalendarClock,
-  Database,
-  ShieldCheck,
-  ShieldAlert,
-  ScrollText,
-} from 'lucide-react';
+import { ChevronDown, ChevronRight, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, ShieldCheck, X, Loader2, MapPin } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { formatRoleLabel } from '../lib/utils';
@@ -41,14 +13,9 @@ import {
   writeSidebarCollapsed,
 } from '../lib/sidebar-state';
 import LanguageSwitch from './LanguageSwitch';
+import CommandPalette from './CommandPalette';
+import { NAV_GROUPS, NAV_ITEMS, activeHref, canSee } from '../lib/navigation';
 import { api } from '../lib/api';
-
-interface NavItem {
-  key: string;
-  href: string;
-  icon: React.ReactNode;
-  roles?: string[];
-}
 
 export interface ShellProps {
   children: React.ReactNode;
@@ -135,777 +102,228 @@ export function Shell({ children, activePath }: ShellProps) {
     }
   };
 
-  // Close mobile drawer on route change
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [hash, setHash] = useState('');
+
+  // Close overlays on route change and follow the URL hash for the active menu entry
   useEffect(() => {
     setMobileMenuOpen(false);
+    setUserMenuOpen(false);
+    const readHash = () => setHash(window.location.hash);
+    readHash();
+    window.addEventListener('hashchange', readHash);
+    return () => window.removeEventListener('hashchange', readHash);
   }, [pathname]);
 
-  const navItems: NavItem[] = [
-    {
-      key: 'nav.progress',
-      href: '/progress',
-      icon: <BarChart3 size={18} />,
-      roles: ['super_admin', 'admin', 'cg', 'dc', 'sda', 'cdc_secretary'],
-    },
-    {
-      key: 'nav.users',
-      href: '/users',
-      icon: <Users size={18} />,
-      roles: ['super_admin', 'admin', 'cg', 'dc', 'sda', 'cdc_secretary'],
-    },
-    {
-      key: 'nav.activity',
-      href: '/activity',
-      icon: <Radio size={18} />,
-      roles: ['super_admin'],
-    },
-    {
-      key: 'nav.audit',
-      href: '/audit',
-      icon: <ScrollText size={18} />,
-      roles: ['super_admin'],
-    },
-    {
-      key: 'nav.platform_lock',
-      href: '/platform-lock',
-      icon: <Lock size={18} />,
-      roles: ['super_admin'],
-    },
-    {
-      key: 'nav.assignments',
-      href: '/assignments',
-      icon: <MapPin size={18} />,
-      roles: ['super_admin', 'admin', 'cg', 'dc', 'sda'],
-    },
-    {
-      key: 'nav.areas',
-      href: '/areas',
-      icon: <MapPin size={18} />,
-      roles: ['super_admin', 'admin', 'dc', 'sda'],
-    },
-    {
-      key: 'nav.houses',
-      href: '/houses',
-      icon: <Home size={18} />,
-      roles: ['super_admin', 'admin', 'dc', 'sda', 'cdc_secretary'],
-    },
-    {
-      key: 'nav.import',
-      href: '/import',
-      icon: <FileSpreadsheet size={18} />,
-      roles: ['super_admin', 'admin', 'cdc_secretary'],
-    },
-    {
-      key: 'nav.records',
-      href: '/records',
-      icon: <ClipboardCheck size={18} />,
-      // CG uses standalone /records. Other roles are routed to /houses#records on the unified single page.
-      roles: ['super_admin', 'admin', 'cg', 'dc', 'sda', 'cdc_secretary'],
-    },
-    {
-      key: 'nav.duplicates',
-      href: '/duplicates',
-      icon: <CopyCheck size={18} />,
-      roles: ['super_admin', 'admin', 'cg', 'dc', 'sda', 'cdc_secretary'],
-    },
-    {
-      key: 'nav.back_checks',
-      href: '/back-checks',
-      icon: <MapPinCheck size={18} />,
-      roles: ['super_admin', 'sda', 'cdc_secretary'],
-    },
-    {
-      key: 'nav.coverage',
-      href: '/coverage',
-      icon: <MapPinCheck size={18} />,
-      roles: ['super_admin', 'sda', 'cdc_secretary'],
-    },
-    {
-      key: 'nav.skills',
-      href: '/skills',
-      icon: <FileSpreadsheet size={18} />,
-      roles: ['super_admin', 'admin', 'cg', 'dc', 'sda'],
-    },
-    {
-      key: 'nav.announcements',
-      href: '/announcements',
-      icon: <FileText size={18} />,
-      roles: ['super_admin', 'sda', 'cdc_secretary'],
-    },
-    {
-      key: 'nav.pilot_forms',
-      href: '/pilot-forms',
-      icon: <FileText size={18} />,
-      roles: ['super_admin', 'admin'],
-    },
-    {
-      key: 'nav.reports',
-      href: '/reports',
-      icon: <FileSpreadsheet size={18} />,
-      roles: ['super_admin', 'admin', 'cg', 'dc', 'sda', 'cdc_secretary'],
-    },
-    {
-      key: 'nav.data_entry',
-      href: '/data-entry',
-      icon: <FileText size={18} />,
-      // Decision C19: Super admin disabled by default, available to Level 4/3/Admin
-      roles: ['admin', 'sda', 'cdc_secretary'],
-    },
-    {
-      key: 'nav.sda_records',
-      href: '/sda-records',
-      icon: <Database size={18} />,
-      roles: ['super_admin'],
-    },
-    {
-      key: 'nav.sda_pethikada',
-      href: '/sda/pethikada',
-      icon: <Package size={18} />,
-      roles: ['sda', 'dc'],
-    },
-    {
-      key: 'nav.sda_plan',
-      href: '/sda/plan',
-      icon: <CalendarDays size={18} />,
-      roles: ['sda', 'dc'],
-    },
-    {
-      key: 'nav.sda_activities',
-      href: '/sda/activities',
-      icon: <ClipboardList size={18} />,
-      roles: ['sda', 'dc'],
-    },
-    {
-      key: 'nav.sda_upcoming',
-      href: '/sda/upcoming',
-      icon: <CalendarClock size={18} />,
-      roles: ['sda', 'dc'],
-    },
-    {
-      key: 'nav.sync_health',
-      href: '/progress#sync-health',
-      icon: <Activity size={18} />,
-      roles: ['super_admin', 'admin', 'cg', 'dc', 'sda', 'cdc_secretary'],
-    },
-    {
-      key: 'nav.security',
-      href: '/security',
-      icon: <ShieldCheck size={18} />,
-      roles: ['super_admin', 'admin', 'cg', 'dc', 'sda', 'cdc_secretary'],
-    },
-    {
-      key: 'nav.device_security',
-      href: '/device-security',
-      icon: <ShieldAlert size={18} />,
-      roles: ['super_admin', 'admin'],
-    },
-    ...(process.env.NODE_ENV !== 'production'
-      ? [{ key: 'nav.showcase', href: '/showcase', icon: <Sparkles size={18} /> }]
-      : []),
-  ];
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((open) => !open);
+      } else if (e.key === 'Escape') {
+        setUserMenuOpen(false);
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const currentPath = pathname === '/' ? '/' : pathname?.replace(/\/$/, '') || '/';
 
   // Role guard: redirect if navigating to a restricted page
   useEffect(() => {
     if (!user?.role) return;
-    const normalizedPath = pathname === '/' ? '/' : pathname?.replace(/\/$/, '');
-    const currentItem = navItems.find((item) => normalizedPath === item.href);
-    if (currentItem && currentItem.roles && !currentItem.roles.includes(user.role)) {
-      // Super admin can access data-entry for C19 override
-      if (user.role === 'super_admin' && normalizedPath === '/data-entry') {
-        return;
-      }
-      router.replace('/progress');
-    }
-  }, [pathname, user?.role, router]);
+    const item = NAV_ITEMS.find((i) => i.href === currentPath);
+    if (item && !canSee(item, user.role)) router.replace('/progress');
+  }, [currentPath, user?.role, router]);
 
-  const allowedNavItems = navItems.filter((item) => {
-    if (!item.roles) return true;
-    if (!user?.role) return false;
-    if (user.role === 'super_admin' && item.href === '/data-entry') {
-      return true;
-    }
-    return item.roles.includes(user.role);
-  });
+  const groups = NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => canSee(i, user?.role)) })).filter(
+    (g) => g.items.length > 0,
+  );
+  const current = activeHref(currentPath, hash, user?.role);
+  const currentGroup = groups.find((g) => g.items.some((i) => i.href === current));
+  const currentItem = currentGroup?.items.find((i) => i.href === current);
 
-  const getRoleBadgeStyle = (role?: string) => {
-    switch (role) {
-      case 'super_admin':
-        return { bg: '#ede9fe', color: '#6d28d9', border: '#ddd6fe' };
-      case 'admin':
-        return { bg: '#e0f2fe', color: '#0369a1', border: '#bae6fd' };
-      case 'cg':
-        return { bg: '#ecfdf5', color: '#047857', border: '#a7f3d0' };
-      case 'dc':
-        return { bg: '#fef3c7', color: '#b45309', border: '#fde68a' };
-      case 'sda':
-        return { bg: '#f0f9ff', color: '#0284c7', border: '#e0f2fe' };
-      default:
-        return { bg: '#f1f5f9', color: '#475569', border: '#e2e8f0' };
-    }
+  const go = (href: string) => {
+    setPaletteOpen(false);
+    setMobileMenuOpen(false);
+    setUserMenuOpen(false);
+    setHash(href.includes('#') ? href.slice(href.indexOf('#')) : '');
+    router.push(href);
   };
 
-  const roleStyle = getRoleBadgeStyle(user?.role);
+  const displayName = user?.fullName || user?.userCode || '';
+  const initials = displayName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => Array.from(part)[0])
+    .join('')
+    .toUpperCase();
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--bg-page)' }}>
-      {/* Mobile Drawer Backdrop */}
-      {mobileMenuOpen && (
-        <div
-          className="mobile-overlay"
-          onClick={() => setMobileMenuOpen(false)}
-          aria-hidden="true"
-        />
-      )}
+    <div className="shell-layout">
+      <a href="#main-content" className="skip-link">{t('shell.skip')}</a>
 
-      {/* Sidebar (Desktop + Mobile Drawer) */}
-      <aside
-        style={{
-          width: collapsed ? '68px' : '256px',
-          background: 'var(--slate-900)',
-          color: '#ffffff',
-          display: 'flex',
-          flexDirection: 'column',
-          transition: 'width 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.25s ease',
-          borderRight: '1px solid rgba(255, 255, 255, 0.08)',
-          position: 'sticky',
-          top: 0,
-          height: '100vh',
-          zIndex: 50,
-          flexShrink: 0,
-        }}
-        className={mobileMenuOpen ? 'sidebar-mobile-open' : 'sidebar-desktop'}
-      >
-        {/* Brand Header */}
-        <div
-          style={{
-            padding: collapsed ? '1.125rem 0.5rem' : '1.125rem 1.25rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: collapsed ? 'center' : 'space-between',
-            borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-            height: 'var(--header-height)',
-          }}
-        >
-          {!collapsed ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <div
-                style={{
-                  background: 'var(--primary)',
-                  color: '#ffffff',
-                  fontWeight: 800,
-                  fontSize: '11px',
-                  letterSpacing: '0.05em',
-                  padding: '4px 7px',
-                  borderRadius: 'var(--radius-xs)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  border: '1px solid rgba(255,255,255,0.15)',
-                }}
-              >
-                GRS
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <span style={{ fontWeight: 700, fontSize: '14px', letterSpacing: '-0.01em', color: '#ffffff' }}>
-                  Web Dashboard
-                </span>
-                <span style={{ fontSize: '11px', color: 'var(--slate-400)' }}>
-                  Skills Campaign 2026
-                </span>
-              </div>
-            </div>
-          ) : (
-            <span
-              style={{
-                background: 'var(--primary)',
-                color: '#ffffff',
-                fontWeight: 800,
-                fontSize: '11px',
-                padding: '4px 6px',
-                borderRadius: 'var(--radius-xs)',
-              }}
-            >
-              GRS
+      {mobileMenuOpen && <div className="mobile-overlay" onClick={() => setMobileMenuOpen(false)} aria-hidden="true" />}
+
+      <aside className={`sidebar${collapsed ? ' is-collapsed' : ''}${mobileMenuOpen ? ' is-open' : ''}`}>
+        <div className="sidebar-brand">
+          <span className="brand-mark">GRS</span>
+          {!collapsed && (
+            <span className="brand-text">
+              <strong>Skills Census</strong>
+              <span>Gov.lk · 2026</span>
             </span>
           )}
-
-          {/* Close button for mobile drawer */}
-          <button
-            className="mobile-close-btn"
-            onClick={() => setMobileMenuOpen(false)}
-            aria-label="Close Navigation"
-            style={{
-              display: 'none',
-              background: 'transparent',
-              border: 'none',
-              color: '#94a3b8',
-              cursor: 'pointer',
-              padding: '4px',
-            }}
-          >
-            <X size={20} />
+          <button type="button" className="icon-btn sidebar-close" onClick={() => setMobileMenuOpen(false)} aria-label={t('shell.close_menu')}>
+            <X size={18} />
           </button>
         </div>
 
-        {/* Navigation Items */}
-        <nav
-          style={{
-            flex: 1,
-            padding: '1rem 0.625rem',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '2px',
-            overflowY: 'auto',
-          }}
-          aria-label="Sidebar Navigation"
-        >
-          {allowedNavItems.map((item) => {
-            const normalizedPath =
-              pathname === '/' ? '/' : pathname?.replace(/\/$/, '');
-            const isActive =
-              normalizedPath === item.href ||
-              (item.href.includes('#') && normalizedPath === '/progress');
-            return (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => {
-                  router.push(item.href);
-                  setMobileMenuOpen(false);
-                }}
-                title={collapsed ? t(item.key) : undefined}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '12px',
-                  padding: collapsed ? '10px 0' : '9px 12px',
-                  justifyContent: collapsed ? 'center' : 'flex-start',
-                  width: '100%',
-                  borderRadius: 'var(--radius-sm)',
-                  border: 'none',
-                  background: isActive ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
-                  color: isActive ? '#ffffff' : 'var(--slate-300)',
-                  fontWeight: isActive ? 600 : 500,
-                  fontSize: '13.5px',
-                  cursor: 'pointer',
-                  transition: 'background-color 0.15s ease, color 0.15s ease',
-                  textAlign: 'left',
-                }}
-                onMouseEnter={(e) => {
-                  if (!isActive) {
-                    e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)';
-                    e.currentTarget.style.color = '#ffffff';
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!isActive) {
-                    e.currentTarget.style.background = 'transparent';
-                    e.currentTarget.style.color = 'var(--slate-300)';
-                  }
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: isActive ? '#34d399' : 'var(--slate-400)',
-                    flexShrink: 0,
-                    position: 'relative',
-                  }}
-                >
-                  {item.icon}
-                  {collapsed && item.key === 'nav.duplicates' && openDuplicatesCount > 0 && (
-                    <span
-                      style={{
-                        position: 'absolute',
-                        top: -3,
-                        right: -4,
-                        width: 7,
-                        height: 7,
-                        borderRadius: '9999px',
-                        background: '#f59e0b',
-                      }}
-                    />
-                  )}
-                </div>
-                {!collapsed && (
-                  <span
-                    style={{
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                      flex: 1,
-                    }}
+        <nav className="sidebar-nav" aria-label="Sidebar Navigation">
+          {groups.map((group) => (
+            <div key={group.key} className="nav-group">
+              {!collapsed && <p className="nav-group-label">{t(group.key)}</p>}
+              {group.items.map((item) => {
+                const isActive = item.href === current;
+                const badge = item.key === 'nav.duplicates' && openDuplicatesCount > 0;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    className={`nav-item${isActive ? ' is-active' : ''}`}
+                    aria-current={isActive ? 'page' : undefined}
+                    title={collapsed ? t(item.key) : undefined}
+                    aria-label={collapsed ? t(item.key) : undefined}
+                    onClick={() => go(item.href)}
                   >
-                    {t(item.key)}
-                  </span>
-                )}
-                {!collapsed && item.key === 'nav.duplicates' && openDuplicatesCount > 0 && (
-                  <span
-                    data-testid="nav-duplicates-badge"
-                    style={{
-                      background: '#f59e0b',
-                      color: '#1e293b',
-                      borderRadius: '9999px',
-                      padding: '1px 7px',
-                      fontSize: '11px',
-                      fontWeight: 700,
-                      lineHeight: '16px',
-                      flexShrink: 0,
-                    }}
-                  >
-                    {openDuplicatesCount > 99 ? '99+' : openDuplicatesCount}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+                    <span className="nav-icon">
+                      {item.icon}
+                      {collapsed && badge && <span className="nav-dot" />}
+                    </span>
+                    {!collapsed && <span className="nav-label">{t(item.key)}</span>}
+                    {!collapsed && badge && (
+                      <span className="nav-badge" data-testid="nav-duplicates-badge">
+                        {openDuplicatesCount > 99 ? '99+' : openDuplicatesCount}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
-        {/* Zyntrix Systems Attribution in Sidebar */}
-        {!collapsed ? (
-          <div
-            style={{
-              padding: '0.75rem 1rem',
-              borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-            }}
-          >
+        <div className="sidebar-footer">
+          <div className="sidebar-powered" title={t('app.powered_by')}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/zyntrix_diamond.png"
-              alt="Zyntrix Systems"
-              style={{ width: '22px', height: '22px', objectFit: 'contain' }}
-            />
-            <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-              <span style={{ fontSize: '10px', color: 'var(--slate-400)', letterSpacing: '0.04em' }}>
-                {t('app.powered_by')}
-              </span>
-              <span style={{ fontSize: '12px', fontWeight: 600, color: '#ffffff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                Zyntrix Systems
-              </span>
-            </div>
+            <img src="/zyntrix_diamond.png" alt="Zyntrix Systems" width={18} height={18} />
+            {!collapsed && <span>Zyntrix Systems</span>}
           </div>
-        ) : (
-          <div
-            style={{
-              padding: '0.75rem 0',
-              borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-              display: 'flex',
-              justifyContent: 'center',
-            }}
-            title={t('app.powered_by')}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/zyntrix_diamond.png"
-              alt="Zyntrix Systems"
-              style={{ width: '20px', height: '20px', objectFit: 'contain' }}
-            />
-          </div>
-        )}
-
-        {/* Desktop Collapse Toggle */}
-        <div
-          style={{
-            padding: '0.75rem',
-            borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-            display: 'flex',
-            justifyContent: 'center',
-          }}
-          className="desktop-collapse-container"
-        >
           <button
             type="button"
+            className="icon-btn desktop-collapse-container"
             onClick={() => writeSidebarCollapsed(!desktopCollapsed)}
-            aria-label={desktopCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            style={{
-              background: 'rgba(255, 255, 255, 0.05)',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
-              borderRadius: 'var(--radius-sm)',
-              color: 'var(--slate-400)',
-              padding: '6px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: '100%',
-              transition: 'all 0.15s ease',
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.1)';
-              e.currentTarget.style.color = '#ffffff';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)';
-              e.currentTarget.style.color = 'var(--slate-400)';
-            }}
+            aria-label={desktopCollapsed ? t('shell.expand') : t('shell.collapse')}
+            title={desktopCollapsed ? t('shell.expand') : t('shell.collapse')}
           >
-            {desktopCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+            {desktopCollapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
           </button>
         </div>
       </aside>
 
-      {/* Main Content Area */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        {/* Top Header */}
-        <header
-          className="civic-topbar"
-          style={{
-            padding: '0 1.5rem',
-            height: 'var(--header-height)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            position: 'sticky',
-            top: 0,
-            zIndex: 40,
-            background: '#ffffff',
-            borderBottom: '1px solid var(--border-subtle)',
-          }}
-        >
-          {/* Left: Mobile hamburger & breadcrumbs */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <button
-              type="button"
-              className="mobile-hamburger-btn"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-label="Open Navigation"
-              style={{
-                display: 'none',
-                background: 'transparent',
-                border: '1px solid var(--border-subtle)',
-                borderRadius: 'var(--radius-sm)',
-                padding: '6px',
-                cursor: 'pointer',
-                color: 'var(--slate-700)',
-              }}
-            >
+      <div className="shell-main">
+        <header className="civic-topbar">
+          <div className="topbar-left">
+            <button type="button" className="mobile-hamburger-btn" onClick={() => setMobileMenuOpen(true)} aria-label={t('shell.open_menu')}>
               <Menu size={18} />
             </button>
-
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span
-                  style={{
-                    fontSize: '11px',
-                    fontWeight: 700,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.04em',
-                    color: 'var(--primary)',
-                    background: 'var(--primary-subtle)',
-                    padding: '1px 6px',
-                    borderRadius: 'var(--radius-xs)',
-                  }}
-                >
-                  Gov.lk
-                </span>
-                <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--slate-900)' }}>
-                  {t('app.title')}
-                </span>
+            {currentGroup && currentItem && (
+              <div className="breadcrumb">
+                <span>{t(currentGroup.key)}</span>
+                <ChevronRight size={14} />
+                <strong>{t(currentItem.key)}</strong>
               </div>
-            </div>
+            )}
           </div>
 
-          {/* Right: Language switch, GN switcher, user profile, logout */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.875rem' }}>
+          <div className="topbar-right">
+            <button type="button" className="search-trigger" onClick={() => setPaletteOpen(true)} aria-label={t('shell.search')}>
+              <Search size={15} />
+              <span>{t('shell.search')}</span>
+              <kbd>Ctrl K</kbd>
+            </button>
+
             {user?.role === 'cdc_secretary' && activeGnList.length > 1 && (
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  background: 'var(--slate-50)',
-                  border: '1px solid var(--border-subtle)',
-                  borderRadius: 'var(--radius-sm)',
-                  padding: '3px 8px',
-                }}
-              >
-                <MapPin size={14} style={{ color: 'var(--primary)' }} />
-                <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--slate-600)' }}>
-                  GN Area:
-                </span>
-                <select
-                  value={user.gnId || ''}
-                  onChange={handleAreaSwitch}
-                  disabled={switchingArea}
-                  style={{
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    color: 'var(--primary)',
-                    background: 'transparent',
-                    border: 'none',
-                    cursor: switchingArea ? 'wait' : 'pointer',
-                    outline: 'none',
-                    padding: '2px 4px',
-                  }}
-                >
+              <label className="area-switch">
+                <MapPin size={14} />
+                <span className="sr-only">GN Area</span>
+                <select value={user.gnId || ''} onChange={handleAreaSwitch} disabled={switchingArea}>
                   {activeGnList.map((a) => (
                     <option key={a.gnId} value={a.gnId}>
-                      {a.gnName
-                        ? `${a.gnName} (${a.gnNumber || a.gnCode || a.gnId.slice(0, 6)})`
-                        : `GN ${a.gnId.slice(0, 8)}`}
+                      {a.gnName ? `${a.gnName} (${a.gnNumber || a.gnCode || a.gnId.slice(0, 6)})` : `GN ${a.gnId.slice(0, 8)}`}
                       {a.teamNo ? ` — Team ${a.teamNo}` : ''}
                     </option>
                   ))}
                 </select>
                 {switchingArea && <Loader2 size={12} className="animate-spin" />}
-              </div>
+              </label>
             )}
 
             <LanguageSwitch variant="light" />
 
             {user && (
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '10px',
-                  paddingLeft: '0.75rem',
-                  borderLeft: '1px solid var(--border-subtle)',
-                }}
-              >
-                <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-                  <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--slate-900)', lineHeight: 1.2 }}>
-                    {user.fullName || user.userCode}
-                  </span>
-                  <span
-                    style={{
-                      fontSize: '10px',
-                      fontWeight: 700,
-                      textTransform: 'uppercase',
-                      padding: '1px 6px',
-                      borderRadius: 'var(--radius-xs)',
-                      background: roleStyle.bg,
-                      color: roleStyle.color,
-                      border: `1px solid ${roleStyle.border}`,
-                      marginTop: '3px',
-                      letterSpacing: '0.03em',
-                    }}
-                  >
-                    {formatRoleLabel(user.role)}
-                  </span>
-                </div>
-
+              <div className="user-menu">
                 <button
                   type="button"
-                  onClick={logout}
-                  title={t('auth.logout')}
-                  aria-label={t('auth.logout')}
-                  style={{
-                    background: 'var(--slate-100)',
-                    border: '1px solid var(--border-subtle)',
-                    borderRadius: 'var(--radius-sm)',
-                    color: 'var(--slate-600)',
-                    padding: '7px',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    transition: 'all 0.15s ease',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.background = '#fee2e2';
-                    e.currentTarget.style.color = '#dc2626';
-                    e.currentTarget.style.borderColor = '#fecaca';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.background = 'var(--slate-100)';
-                    e.currentTarget.style.color = 'var(--slate-600)';
-                    e.currentTarget.style.borderColor = 'var(--border-subtle)';
-                  }}
+                  className="user-trigger"
+                  onClick={() => setUserMenuOpen((open) => !open)}
+                  aria-expanded={userMenuOpen}
+                  aria-label={t('shell.account')}
                 >
-                  <LogOut size={15} />
+                  <span className="avatar">{initials}</span>
+                  <span className="user-meta">
+                    <strong>{displayName}</strong>
+                    <span>{formatRoleLabel(user.role)}</span>
+                  </span>
+                  <ChevronDown size={14} />
                 </button>
+                {userMenuOpen && (
+                  <>
+                    <div className="menu-scrim" onClick={() => setUserMenuOpen(false)} />
+                    <div className="menu-pop">
+                      <div className="menu-head">
+                        <strong>{displayName}</strong>
+                        <span>{formatRoleLabel(user.role)}</span>
+                      </div>
+                      <button type="button" onClick={() => go('/security')}>
+                        <ShieldCheck size={15} /> {t('nav.security')}
+                      </button>
+                      <button type="button" className="is-danger" onClick={logout}>
+                        <LogOut size={15} /> {t('auth.logout')}
+                      </button>
+                    </div>
+                  </>
+                )}
               </div>
             )}
           </div>
         </header>
 
-        {/* Page Canvas Container */}
-        <main
-          style={{
-            flex: 1,
-            padding: 'clamp(1rem, 2.5vw, 1.75rem)',
-            maxWidth: '1440px',
-            width: '100%',
-            margin: '0 auto',
-          }}
-        >
+        <main id="main-content" className="shell-content">
           {children}
         </main>
 
-        {/* Civic System Footer with Zyntrix Systems Attribution */}
-        <footer
-          style={{
-            borderTop: '1px solid var(--border-subtle)',
-            background: '#ffffff',
-            padding: '0.875rem 1.5rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            fontSize: '12px',
-            color: 'var(--slate-500)',
-            flexWrap: 'wrap',
-            gap: '8px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span>{t('app.subtitle')} • Door-to-Door Skills Campaign 2026</span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/zyntrix_diamond.png"
-              alt="Zyntrix Systems"
-              style={{ width: '16px', height: '16px', objectFit: 'contain' }}
-            />
-            <span style={{ fontWeight: 600, color: 'var(--slate-700)' }}>
-              {t('app.created_by')}
-            </span>
-          </div>
+        <footer className="shell-footer">
+          <span>{t('app.subtitle')} • Door-to-Door Skills Campaign 2026</span>
+          <span>{t('app.created_by')}</span>
         </footer>
       </div>
 
-      <style jsx global>{`
-        @media (max-width: 1024px) {
-          .desktop-collapse-container {
-            display: none !important;
-          }
-
-          .mobile-hamburger-btn {
-            display: inline-flex !important;
-          }
-
-          .sidebar-desktop {
-            position: fixed !important;
-            top: 0;
-            left: 0;
-            bottom: 0;
-            transform: translateX(-100%);
-            width: 260px !important;
-            z-index: 60 !important;
-          }
-
-          .sidebar-mobile-open {
-            position: fixed !important;
-            top: 0;
-            left: 0;
-            bottom: 0;
-            transform: translateX(0) !important;
-            width: 260px !important;
-            z-index: 60 !important;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3) !important;
-          }
-
-          .mobile-close-btn {
-            display: inline-flex !important;
-          }
-        }
-      `}</style>
+      {paletteOpen && <CommandPalette groups={groups} onSelect={go} onClose={() => setPaletteOpen(false)} />}
     </div>
   );
 }

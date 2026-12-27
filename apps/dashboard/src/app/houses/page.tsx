@@ -30,6 +30,7 @@ import {
   Columns,
   Rows,
 } from 'lucide-react';
+import PageHeader from '../../components/PageHeader';
 
 export default function HousesPage() {
   const [newExtra, setNewExtra] = useState<FormAnswers | null>(null);
@@ -549,37 +550,11 @@ export default function HousesPage() {
   return (
     <Shell activePath="/houses">
       {/* Title & Top Action Bar */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: '1.5rem',
-          flexWrap: 'wrap',
-          gap: '1rem',
-        }}
-      >
-        <div>
-          <h1
-            style={{
-              fontSize: '22px',
-              fontWeight: 700,
-              color: 'var(--slate-900)',
-              letterSpacing: '-0.02em',
-              margin: 0,
-            }}
-          >
-            {t('houses.title')}
-          </h1>
-          <p style={{ fontSize: '13px', color: 'var(--slate-500)', marginTop: '4px' }}>
-            {isReadOnlyHouses
-              ? 'View households and team assignment progress within your assigned scope (View-Only Mode).'
-              : isSdo
-                ? 'Manage households, team assignments, survey completion marking, and GN office contact setup within your assigned DS division (SDA Officer — Level 3).'
-                : 'Field household assignment, unassignment, survey completion marking, and GN office contact setup.'}
-          </p>
-        </div>
-
+      <PageHeader title={t('houses.title')} description={isReadOnlyHouses
+        ? 'View households and team assignment progress within your assigned scope (View-Only Mode).'
+        : isSdo
+          ? 'Manage households, team assignments, survey completion marking, and GN office contact setup within your assigned DS division (SDA Officer — Level 3).'
+          : 'Field household assignment, unassignment, survey completion marking, and GN office contact setup.'}>
         {!isReadOnlyHouses && (
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             <button
@@ -601,7 +576,7 @@ export default function HousesPage() {
             </button>
           </div>
         )}
-      </div>
+      </PageHeader>
 
       {isReadOnlyHouses && (
         <div

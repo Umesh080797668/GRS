@@ -18,6 +18,7 @@ import {
   X,
   Users,
 } from 'lucide-react';
+import PageHeader from '../../components/PageHeader';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -1372,29 +1373,19 @@ export default function AssignmentsPage() {
   return (
     <Shell>
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
-        <div>
-          <h1 style={{ fontSize: '22px', fontWeight: 700, color: 'var(--slate-900)', letterSpacing: '-0.02em', margin: 0 }}>
-            {t('assignments.title')}
-          </h1>
-          <p style={{ fontSize: '13px', color: 'var(--slate-500)', marginTop: '4px' }}>
-            {t('assignments.subtitle')}
-          </p>
-        </div>
-        <div style={{ display: 'flex', gap: '8px' }}>
-          <button
-            type="button"
-            onClick={() => { handleDsChange(''); setShowBulk(true); }}
-            className="btn-primary"
-          >
-            <Users size={14} />
-            <span>{t('assignments.bulk_assign')}</span>
-          </button>
-          <button type="button" onClick={() => fetchAssignments()} className="btn-secondary" title="Refresh">
-            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-          </button>
-        </div>
-      </div>
+      <PageHeader title={t('assignments.title')} description={t('assignments.subtitle')}>
+        <button
+          type="button"
+          onClick={() => { handleDsChange(''); setShowBulk(true); }}
+          className="btn-primary"
+        >
+          <Users size={14} />
+          <span>{t('assignments.bulk_assign')}</span>
+        </button>
+        <button type="button" onClick={() => fetchAssignments()} className="btn-secondary" title="Refresh">
+          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+        </button>
+      </PageHeader>
 
       {/* Alerts */}
       {error && (

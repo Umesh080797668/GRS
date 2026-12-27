@@ -19,6 +19,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { api } from '../../lib/api';
 import { getAreaScopeLocks, loadScopedAreaLists } from '../../lib/area-scope';
+import PageHeader from '../../components/PageHeader';
 
 interface DuplicateClientSummary {
   id: string;
@@ -437,62 +438,34 @@ export default function DuplicatesPage() {
   return (
     <Shell activePath="/duplicates">
       {/* Header */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          flexWrap: 'wrap',
-          gap: '12px',
-          marginBottom: '1.5rem',
-        }}
-      >
-        <div>
-          <h1
-            style={{
-              fontSize: '22px',
-              fontWeight: 700,
-              color: 'var(--slate-900)',
-              letterSpacing: '-0.02em',
-              margin: 0,
-            }}
-          >
-            {t('duplicates.title')}
-          </h1>
-          <p style={{ fontSize: '13px', color: 'var(--slate-500)', marginTop: '4px', marginBottom: 0 }}>
-            {t('duplicates.subtitle')}
-          </p>
+      <PageHeader title={t('duplicates.title')} description={t('duplicates.subtitle')}>
+        <div
+          className="badge"
+          style={{
+            fontSize: '13px',
+            padding: '6px 12px',
+            background: openCount > 0 ? '#fef3c7' : 'var(--slate-100)',
+            color: openCount > 0 ? '#92400e' : 'var(--slate-700)',
+            border: openCount > 0 ? '1px solid #fcd34d' : '1px solid var(--border-subtle)',
+          }}
+        >
+          {t('duplicates.open_count')}:{' '}
+          <strong style={{ marginLeft: '4px' }}>{openCount.toLocaleString()}</strong>
         </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          <div
-            className="badge"
-            style={{
-              fontSize: '13px',
-              padding: '6px 12px',
-              background: openCount > 0 ? '#fef3c7' : 'var(--slate-100)',
-              color: openCount > 0 ? '#92400e' : 'var(--slate-700)',
-              border: openCount > 0 ? '1px solid #fcd34d' : '1px solid var(--border-subtle)',
-            }}
-          >
-            {t('duplicates.open_count')}:{' '}
-            <strong style={{ marginLeft: '4px' }}>{openCount.toLocaleString()}</strong>
-          </div>
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => {
-              const activeCursor = cursorHistory.length > 0 ? cursorHistory[cursorHistory.length - 1] : undefined;
-              loadDuplicates(activeCursor);
-            }}
-            disabled={loading}
-            style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', padding: '6px 12px' }}
-          >
-            <RefreshCw size={14} />
-            <span>{t('duplicates.refresh')}</span>
-          </button>
-        </div>
-      </div>
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={() => {
+            const activeCursor = cursorHistory.length > 0 ? cursorHistory[cursorHistory.length - 1] : undefined;
+            loadDuplicates(activeCursor);
+          }}
+          disabled={loading}
+          style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', padding: '6px 12px' }}
+        >
+          <RefreshCw size={14} />
+          <span>{t('duplicates.refresh')}</span>
+        </button>
+      </PageHeader>
 
       {/* Banners */}
       {banner && (
