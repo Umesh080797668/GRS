@@ -1,4 +1,5 @@
 import java.io.FileInputStream
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -27,6 +28,12 @@ val hasValidReleaseKeystore =
     releaseStoreFile != null &&
     releaseStoreFile.exists()
 
+// --dart-define=VOICE_INPUT=false builds an APK without the voice feature.
+val voiceEnabled = (project.findProperty("dart-defines") as String?)
+    ?.split(",")
+    ?.none { String(Base64.getDecoder().decode(it)) == "VOICE_INPUT=false" }
+    ?: true
+
 android {
     namespace = "lk.gov.grs.mobile"
     compileSdk = flutter.compileSdkVersion
@@ -36,10 +43,16 @@ android {
     // gitignored). Without the folder the build still works and the app offers
     // a download instead.
     val voiceModels = file("../../scripts/voice-models")
-    if (voiceModels.resolve("manifest.json").exists()) {
+    if (voiceEnabled && voiceModels.resolve("manifest.json").exists()) {
         sourceSets.getByName("main").assets.srcDir(voiceModels)
-    } else {
+    } else if (voiceEnabled) {
         logger.warn("Voice models not found in scripts/voice-models: building without them.")
+    }
+
+    if (!voiceEnabled) {
+        // Drop the speech engine libraries and the microphone permission.
+        packaging.jniLibs.excludes += listOf("**/libsherpa-onnx*.so", "**/libonnxruntime*.so")
+        sourceSets.getByName("release").manifest.srcFile("src/novoice/AndroidManifest.xml")
     }
 
     compileOptions {

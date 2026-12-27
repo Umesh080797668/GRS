@@ -579,7 +579,7 @@ export class SyncService {
         .filter((x) => x.result?.status === 'rejected');
       if (!bad.length) return;
       const households = await this.prisma.household.findMany({
-        where: { id: { in: bad.map((x) => x.record.householdId).filter(Boolean) } },
+        where: { id: { in: bad.map((x) => x.record.householdId).filter((id) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) } },
         select: { id: true, gnId: true },
       });
       const rejected = bad.flatMap(({ record, result }) => {

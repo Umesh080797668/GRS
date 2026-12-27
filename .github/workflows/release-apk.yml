@@ -10,6 +10,10 @@ on:
       - 'apps/mobile/pubspec.yaml'
   workflow_dispatch:
     inputs:
+      voice:
+        description: 'Include voice input'
+        type: boolean
+        default: true
       bump:
         description: 'Auto-bump type (if tag_name is empty)'
         required: true
@@ -221,6 +225,7 @@ jobs:
             flutter build apk --release --flavor "${FLAVOR}" \
               --build-name="${VERSION}" --build-number="${BUILD_NUMBER}" \
               --dart-define=APP_VERSION="${VERSION}" --dart-define=FLAVOR="${FLAVOR}" \
+              --dart-define=VOICE_INPUT="${{ github.event.inputs.voice != 'false' }}" \
               --dart-define=VOICE_MODEL_BASE_URL="${{ vars.VOICE_MODEL_BASE_URL }}"
             echo "::endgroup::"
           done

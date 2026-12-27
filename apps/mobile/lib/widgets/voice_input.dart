@@ -13,6 +13,9 @@ import '../services/voice_engine.dart';
 /// review and nothing reaches a field until the user taps "Use text".
 const voiceChannel = MethodChannel('grs/voice');
 
+/// False in builds made with --dart-define=VOICE_INPUT=false.
+const voiceEnabled = bool.fromEnvironment('VOICE_INPUT', defaultValue: true);
+
 enum VoiceKind { text, number, phone }
 
 /// The value offered for review: text is appended to what is already there,
@@ -176,6 +179,7 @@ class _VoiceInputButtonState extends State<VoiceInputButton> {
 
   @override
   Widget build(BuildContext context) {
+    if (!voiceEnabled) return const SizedBox.shrink();
     if (!_available || !widget.enabled) return const SizedBox.shrink();
     return IconButton(
       tooltip: _t(context, 'speak'),

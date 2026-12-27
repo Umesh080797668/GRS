@@ -66,7 +66,7 @@ export function ExtraQuestions({ target, gnId, recordId, saved: given, onEdit, v
   };
 
   return (
-    <fieldset>
+    <fieldset className="extra-questions">
       <legend>{form.title} (v{form.version})</legend>
       {form.questions.map((q) => {
         const v = answers[q.key];

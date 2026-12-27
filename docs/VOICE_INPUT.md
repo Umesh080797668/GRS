@@ -40,3 +40,12 @@ Names and numbers are the weakest area. Get the Sinhala licence checked before r
 - On your lowest-end phone, check speed and memory use for each model.
 - In airplane mode, dictate in all three languages.
 - Measure accuracy on Sri Lankan speakers, names and addresses.
+
+## Building without voice input
+
+```bash
+cd apps/mobile
+flutter build apk --release --flavor full --dart-define=VOICE_INPUT=false
+```
+
+This hides the microphone buttons and leaves out the speech libraries, bundled models and microphone permission. Add your usual `--dart-define` values. In GitHub Actions, untick **Include voice input** when running the release workflow.
