@@ -9,7 +9,8 @@ import { SessionsService } from '../sessions.service';
 import { bindSessionToDevice } from '../device-binding';
 import type { ScopeContext } from '../../common/scope/scope.types';
 import { MfaService } from './mfa.service';
-import { MfaCodeDto, MfaSetupConfirmDto, MfaSetupStartDto, MfaVerifyDto } from './mfa.dto';
+import { EmailService } from '../../email/email.service';
+import { MfaCodeDto, MfaReplaceConfirmDto, MfaReplaceStartDto, MfaSetupConfirmDto, MfaSetupStartDto, MfaVerifyDto } from './mfa.dto';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { Request, Response } from 'express';
 
@@ -34,6 +35,7 @@ export class MfaController {
     private readonly auth: AuthService,
     private readonly prisma: PrismaService,
     @Optional() private readonly sessions?: SessionsService,
+    @Optional() private readonly email?: EmailService,
   ) { }
 
   // ---- login completion (uses the short-lived mfaToken, no bearer token) ----
@@ -73,6 +75,35 @@ export class MfaController {
       deviceId: dto.deviceId || m.deviceId,
     });
     await bindSessionToDevice(this.sessions, req, res, m.clientType, session);
+    return { ...deliverSession(session, m.clientType, res), recoveryCodes };
+  }
+
+  @Post('replace/start')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Lost authenticator: spend a recovery code to get a new secret' })
+  async replaceStart(@Body() dto: MfaReplaceStartDto, @Req() req: Request) {
+    const subject = await this.mfa.resolveToken(dto.mfaToken);
+    return this.mfa.startReplacement(subject, dto.recoveryCode, meta(req));
+  }
+
+  @Post('replace/confirm')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Confirm the new authenticator, receive recovery codes and the session' })
+  async replaceConfirm(@Body() dto: MfaReplaceConfirmDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const m = meta(req);
+    const { profileId, recoveryCodes } = await this.mfa.confirmReplacement(dto.replaceToken, dto.code, m);
+    // Sign out everything opened before the authenticator changed.
+    await this.sessions?.revokeOthers(profileId);
+    const session = await this.auth.issueSessionAfterMfa(profileId, { ...m, deviceId: dto.deviceId || m.deviceId });
+    await bindSessionToDevice(this.sessions, req, res, m.clientType, session);
+    const profile = await this.prisma.profile.findUnique({ where: { id: profileId }, select: { email: true } });
+    if (profile?.email) {
+      await this.email?.sendSecurityNotice(
+        profile.email,
+        'GRS: your authenticator was replaced',
+        'A recovery code was used to set up a new authenticator on your GRS account. If this was not you, contact your administrator now.',
+      );
+    }
     return { ...deliverSession(session, m.clientType, res), recoveryCodes };
   }
 

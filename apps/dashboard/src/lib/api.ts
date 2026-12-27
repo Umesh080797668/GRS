@@ -713,6 +713,34 @@ export class ApiClient {
     return data;
   }
 
+  async mfaReplaceStart(
+    mfaToken: string,
+    recoveryCode: string,
+  ): Promise<{ secret: string; otpauthUri: string; replaceToken: string }> {
+    return this.request('/v1/auth/mfa/replace/start', {
+      method: 'POST',
+      body: JSON.stringify({ mfaToken, recoveryCode }),
+    }, false);
+  }
+
+  async mfaReplaceConfirm(
+    replaceToken: string,
+    code: string,
+  ): Promise<SessionTokens & { recoveryCodes: string[] }> {
+    const data = await this.request<SessionTokens & { recoveryCodes: string[] }>(
+      '/v1/auth/mfa/replace/confirm',
+      { method: 'POST', body: JSON.stringify({ replaceToken, code }) },
+      false,
+    );
+    this.saveSession(data);
+    return data;
+  }
+
+  /** Super admin: removes an account's authenticator so it can be set up again. */
+  async resetMfa(accountId: string): Promise<void> {
+    await this.request(`/v1/security-admin/accounts/${accountId}/reset-mfa`, { method: 'POST' });
+  }
+
   // --- Signed-in devices ---
 
   async listSessions(): Promise<{

@@ -42,3 +42,23 @@ export class MfaCodeDto {
   @Matches(/^\d{6}$/)
   code!: string;
 }
+
+export class MfaReplaceStartDto extends MfaSetupStartDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(32)
+  recoveryCode!: string;
+}
+
+export class MfaReplaceConfirmDto {
+  @IsString()
+  @IsNotEmpty()
+  replaceToken!: string;
+
+  @Matches(/^\d{6}$/)
+  code!: string;
+
+  @IsOptional()
+  @IsString()
+  deviceId?: string;
+}

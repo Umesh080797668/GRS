@@ -1563,6 +1563,22 @@ export const ROLE_ENDPOINT_POLICIES: EndpointPolicy[] = [
     description: 'Confirm mandatory MFA enrolment (mfaToken)',
   },
   {
+    method: 'POST',
+    path: '/auth/mfa/replace/start',
+    category: 'auth',
+    allowedRoles: ['anon', 'team_member', 'cdc_secretary', 'sda', 'dc', 'cg', 'admin', 'super_admin'],
+    scopeEnforcement: 'none',
+    description: 'Replace a lost authenticator (mfaToken + recovery code)',
+  },
+  {
+    method: 'POST',
+    path: '/auth/mfa/replace/confirm',
+    category: 'auth',
+    allowedRoles: ['anon', 'team_member', 'cdc_secretary', 'sda', 'dc', 'cg', 'admin', 'super_admin'],
+    scopeEnforcement: 'none',
+    description: 'Confirm the replacement authenticator (replaceToken)',
+  },
+  {
     method: 'GET',
     path: '/auth/mfa/status',
     category: 'auth',

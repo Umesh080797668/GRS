@@ -20,7 +20,7 @@ import {
   Loader2,
   X,
   Edit2,
-  Trash2,
+  Trash2, ShieldOff
 } from 'lucide-react';
 import PageHeader from '../../components/PageHeader';
 
@@ -110,6 +110,24 @@ export default function UsersPage() {
   const [deletingAccount, setDeletingAccount] = useState<any>(null);
   const [modalError, setModalError] = useState<string | null>(null);
   const isSuperAdmin = user?.role === 'super_admin' || user?.role === 'admin';
+  const canResetMfa = user?.role === 'super_admin';
+  const [mfaTarget, setMfaTarget] = useState<{ id: string; userCode: string; fullName: string } | null>(null);
+  const [resettingMfa, setResettingMfa] = useState(false);
+
+  const handleResetMfa = async () => {
+    if (!mfaTarget) return;
+    setResettingMfa(true);
+    setError(null);
+    try {
+      await api.resetMfa(mfaTarget.id);
+      setSuccessMessage(`${t('users.reset_mfa_done')} (${mfaTarget.userCode})`);
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setResettingMfa(false);
+      setMfaTarget(null);
+    }
+  };
 
   const allowedSingleRoles = (user?.role && CREATABLE_ROLES[user.role])
     ? CREATABLE_ROLES[user.role]
@@ -711,6 +729,19 @@ export default function UsersPage() {
                             </button>
                           )}
 
+                          {canResetMfa && acc.id !== user?.id && (
+                            <button
+                              type="button"
+                              onClick={() => setMfaTarget(acc)}
+                              title={t('users.reset_mfa')}
+                              aria-label={t('users.reset_mfa')}
+                              className="btn-secondary"
+                              style={{ padding: '5px 8px', fontSize: '11px' }}
+                            >
+                              <ShieldOff size={13} />
+                            </button>
+                          )}
+
                           <button
                             type="button"
                             onClick={() => {
@@ -1256,6 +1287,28 @@ export default function UsersPage() {
       )}
 
       {/* Delete Account Confirmation Modal */}
+      {mfaTarget && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="reset-mfa-title">
+          <div className="modal-content" style={{ maxWidth: '440px' }}>
+            <div className="modal-header">
+              <h2 id="reset-mfa-title" style={{ fontSize: 16 }}>{t('users.reset_mfa')}</h2>
+            </div>
+            <div className="modal-body">
+              <p><strong>{mfaTarget.fullName}</strong> ({mfaTarget.userCode})</p>
+              <p style={{ marginTop: 8 }}>{t('users.reset_mfa_confirm')}</p>
+            </div>
+            <div className="modal-footer">
+              <button type="button" className="btn-secondary" onClick={() => setMfaTarget(null)} disabled={resettingMfa}>
+                {t('users.reset_mfa_cancel')}
+              </button>
+              <button type="button" className="btn-danger" onClick={() => void handleResetMfa()} disabled={resettingMfa}>
+                {t('users.reset_mfa')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {deletingAccount && (
         <div className="modal-backdrop" role="dialog" aria-modal="true">
           <div className="modal-content" style={{ maxWidth: '440px' }}>

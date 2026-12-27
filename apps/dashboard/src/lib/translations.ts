@@ -2825,6 +2825,29 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
 /**
  * Translates a standard API error message_key based on active dashboard language.
  */
+// Lost-authenticator strings
+Object.assign(TRANSLATIONS.en, {
+  'auth.mfa.replace_intro': 'Your recovery code was accepted. Scan this QR code with your authenticator app, then enter the new 6-digit code.',
+  'users.reset_mfa': 'Reset two-step verification',
+  'users.reset_mfa_confirm': 'Check this person’s identity first. Their authenticator and recovery codes will be removed and they will be signed out.',
+  'users.reset_mfa_done': 'Two-step verification was reset.',
+  'users.reset_mfa_cancel': 'Cancel',
+});
+Object.assign(TRANSLATIONS.si, {
+  'auth.mfa.replace_intro': 'ඔබේ ප්‍රතිසාධන කේතය පිළිගන්නා ලදී. ඔබේ Authenticator යෙදුමෙන් මෙම QR කේතය ස්කෑන් කර, නව ඉලක්කම් 6 කේතය ඇතුළත් කරන්න.',
+  'users.reset_mfa': 'ද්වි-පියවර සත්‍යාපනය යළි පිහිටුවන්න',
+  'users.reset_mfa_confirm': 'පළමුව මෙම පුද්ගලයාගේ අනන්‍යතාව තහවුරු කරන්න. ඔවුන්ගේ Authenticator සහ ප්‍රතිසාධන කේත ඉවත් කර, ඔවුන් ඉවත් කරනු ලැබේ.',
+  'users.reset_mfa_done': 'ද්වි-පියවර සත්‍යාපනය යළි පිහිටුවන ලදී.',
+  'users.reset_mfa_cancel': 'අවලංගු කරන්න',
+});
+Object.assign(TRANSLATIONS.ta, {
+  'auth.mfa.replace_intro': 'உங்கள் மீட்புக் குறியீடு ஏற்கப்பட்டது. உங்கள் Authenticator செயலியில் இந்த QR குறியீட்டை ஸ்கேன் செய்து, புதிய 6 இலக்கக் குறியீட்டை உள்ளிடவும்.',
+  'users.reset_mfa': 'இருபடிச் சரிபார்ப்பை மீட்டமை',
+  'users.reset_mfa_confirm': 'முதலில் இவரின் அடையாளத்தைச் சரிபார்க்கவும். இவரது Authenticator, மீட்புக் குறியீடுகள் நீக்கப்பட்டு, வெளியேற்றப்படுவார்.',
+  'users.reset_mfa_done': 'இருபடிச் சரிபார்ப்பு மீட்டமைக்கப்பட்டது.',
+  'users.reset_mfa_cancel': 'ரத்துசெய்',
+});
+
 // SDA (Level 3) module strings live in sda-translations.ts
 Object.assign(TRANSLATIONS.en, SDA_TRANSLATIONS.en);
 Object.assign(TRANSLATIONS.si, SDA_TRANSLATIONS.si);

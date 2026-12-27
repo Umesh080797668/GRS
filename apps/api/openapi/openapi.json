@@ -51,6 +51,24 @@
         "properties": {},
         "type": "object"
       },
+      "CreateAnnouncementDto": {
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "gnId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "body"
+        ],
+        "type": "object"
+      },
       "CreateBulkAccountsDto": {
         "properties": {},
         "type": "object"
@@ -227,6 +245,14 @@
         "type": "object"
       },
       "MfaCodeDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "MfaReplaceConfirmDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "MfaReplaceStartDto": {
         "properties": {},
         "type": "object"
       },
@@ -582,24 +608,6 @@
       "VerifyEmailDto": {
         "properties": {},
         "type": "object"
-      },
-      "CreateAnnouncementDto": {
-        "type": "object",
-        "properties": {
-          "gnId": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "body": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "title",
-          "body"
-        ]
       }
     },
     "securitySchemes": {
@@ -1101,6 +1109,127 @@
         },
         "tags": [
           "Account"
+        ]
+      }
+    },
+    "/v1/announcements": {
+      "get": {
+        "operationId": "AnnouncementController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "announcements"
+        ]
+      },
+      "post": {
+        "operationId": "AnnouncementController_create",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAnnouncementDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "announcements"
+        ]
+      }
+    },
+    "/v1/announcements/suggestions": {
+      "get": {
+        "operationId": "AnnouncementController_suggestions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "announcements"
+        ]
+      }
+    },
+    "/v1/announcements/{id}": {
+      "delete": {
+        "operationId": "AnnouncementController_remove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "announcements"
+        ]
+      }
+    },
+    "/v1/announcements/{id}/read": {
+      "post": {
+        "operationId": "AnnouncementController_markRead",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "announcements"
         ]
       }
     },
@@ -1768,6 +1897,56 @@
           }
         ],
         "summary": "Replace recovery codes (needs a current TOTP code)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/mfa/replace/confirm": {
+      "post": {
+        "operationId": "MfaController_replaceConfirm",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaReplaceConfirmDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Confirm the new authenticator, receive recovery codes and the session",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/mfa/replace/start": {
+      "post": {
+        "operationId": "MfaController_replaceStart",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaReplaceStartDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lost authenticator: spend a recovery code to get a new secret",
         "tags": [
           "auth"
         ]
@@ -4336,23 +4515,42 @@
         ]
       }
     },
-    "/v1/stats/skills-demand": {
+    "/v1/stats/map": {
       "get": {
-        "operationId": "StatsController_getSkillsDemand",
+        "operationId": "StatsController_getMap",
         "parameters": [
           {
-            "name": "level",
-            "required": true,
             "in": "query",
+            "name": "districtId",
+            "required": false,
             "schema": {
-              "enum": [
-                "district",
-                "ds"
-              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dsId",
+            "required": false,
+            "schema": {
               "type": "string"
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Registered people per area",
+        "tags": [
+          "Stats"
+        ]
+      }
+    },
+    "/v1/stats/progress": {
+      "get": {
+        "operationId": "StatsController_getProgress",
+        "parameters": [],
         "responses": {
           "200": {
             "description": ""
@@ -4363,10 +4561,23 @@
         ]
       }
     },
-    "/v1/stats/progress": {
+    "/v1/stats/skills-demand": {
       "get": {
-        "operationId": "StatsController_getProgress",
-        "parameters": [],
+        "operationId": "StatsController_getSkillsDemand",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "level",
+            "required": true,
+            "schema": {
+              "enum": [
+                "district",
+                "ds"
+              ],
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -4713,159 +4924,6 @@
         "tags": [
           "visits"
         ]
-      }
-    },
-    "/v1/announcements": {
-      "get": {
-        "operationId": "AnnouncementController_list",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "announcements"
-        ]
-      },
-      "post": {
-        "operationId": "AnnouncementController_create",
-        "parameters": [],
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "announcements"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateAnnouncementDto"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/announcements/suggestions": {
-      "get": {
-        "operationId": "AnnouncementController_suggestions",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "announcements"
-        ]
-      }
-    },
-    "/v1/announcements/{id}": {
-      "delete": {
-        "operationId": "AnnouncementController_remove",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "announcements"
-        ]
-      }
-    },
-    "/v1/announcements/{id}/read": {
-      "post": {
-        "operationId": "AnnouncementController_markRead",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "announcements"
-        ]
-      }
-    },
-    "/v1/stats/map": {
-      "get": {
-        "operationId": "StatsController_getMap",
-        "parameters": [
-          {
-            "name": "districtId",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "dsId",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "Stats"
-        ],
-        "summary": "Registered people per area"
       }
     }
   },

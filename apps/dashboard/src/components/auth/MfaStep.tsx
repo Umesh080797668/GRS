@@ -25,11 +25,22 @@ export default function MfaStep({ challenge, notice, onBack }: Props) {
   const [loading, setLoading] = useState(false);
 
   // enrolment state
-  const [setup, setSetup] = useState<{ secret: string; otpauthUri: string } | null>(null);
+  const [setup, setSetup] = useState<{ secret: string; otpauthUri: string; replaceToken?: string } | null>(null);
   const [qr, setQr] = useState<string | null>(null);
   const [pending, setPending] = useState<{ session: SessionTokens; codes: string[] } | null>(null);
 
   const needsSetup = 'mfaSetupRequired' in challenge;
+  const replacing = !!setup?.replaceToken;
+  const enrolling = needsSetup || replacing;
+
+  const showQr = async (uri: string) => {
+    try {
+      const QRCode = (await import('qrcode')).default;
+      setQr(await QRCode.toDataURL(uri, { margin: 1, width: 192 }));
+    } catch {
+      // The manual key below still works.
+    }
+  };
 
   const fail = (err: unknown) => {
     if (err instanceof ApiError && err.messageKey) setError(t(err.messageKey));
@@ -44,13 +55,7 @@ export default function MfaStep({ challenge, notice, onBack }: Props) {
       .then(async (s) => {
         if (cancelled) return;
         setSetup(s);
-        try {
-          const QRCode = (await import('qrcode')).default;
-          const url = await QRCode.toDataURL(s.otpauthUri, { margin: 1, width: 192 });
-          if (!cancelled) setQr(url);
-        } catch {
-          // The manual key below still works.
-        }
+        await showQr(s.otpauthUri);
       })
       .catch(fail);
     return () => {
@@ -65,15 +70,20 @@ export default function MfaStep({ challenge, notice, onBack }: Props) {
     setError(null);
     setLoading(true);
     try {
-      if (needsSetup) {
-        const res = await api.mfaSetupConfirm(challenge.mfaToken, code.trim());
+      if (enrolling) {
+        const res = setup?.replaceToken
+          ? await api.mfaReplaceConfirm(setup.replaceToken, code.trim())
+          : await api.mfaSetupConfirm(challenge.mfaToken, code.trim());
         setPending({ session: res, codes: res.recoveryCodes });
+      } else if (useRecovery) {
+        // A recovery code means the authenticator is gone: set up a new one before signing in.
+        const next = await api.mfaReplaceStart(challenge.mfaToken, code.trim());
+        setSetup(next);
+        setUseRecovery(false);
+        setCode('');
+        await showQr(next.otpauthUri);
       } else {
-        const session = await api.mfaVerify(
-          challenge.mfaToken,
-          useRecovery ? { recoveryCode: code.trim() } : { code: code.trim() },
-        );
-        await completeSession(session);
+        await completeSession(await api.mfaVerify(challenge.mfaToken, { code: code.trim() }));
       }
     } catch (err) {
       fail(err);
@@ -118,16 +128,16 @@ export default function MfaStep({ challenge, notice, onBack }: Props) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
         <ShieldCheck size={20} />
         <h2 style={{ fontSize: 18, margin: 0 }}>
-          {needsSetup ? t('auth.mfa.setup_title') : t('auth.mfa.title')}
+          {enrolling ? t('auth.mfa.setup_title') : t('auth.mfa.title')}
         </h2>
       </div>
 
       {notice && <p style={{ fontSize: 13, color: 'var(--green-700, #15803d)' }}>{notice}</p>}
       <p style={{ fontSize: 13, color: 'var(--slate-500)' }}>
-        {needsSetup ? t('auth.mfa.setup_intro') : t('auth.mfa.enter_code')}
+        {replacing ? t('auth.mfa.replace_intro') : needsSetup ? t('auth.mfa.setup_intro') : t('auth.mfa.enter_code')}
       </p>
 
-      {needsSetup && setup && (
+      {enrolling && setup && (
         <div style={{ textAlign: 'center', margin: '12px 0' }}>
           {qr && (
             // eslint-disable-next-line @next/next/no-img-element
@@ -162,13 +172,13 @@ export default function MfaStep({ challenge, notice, onBack }: Props) {
       <button
         type="submit"
         className="btn-primary"
-        disabled={loading || (needsSetup && !setup)}
+        disabled={loading || (enrolling && !setup)}
         style={{ width: '100%', marginTop: 12 }}
       >
-        {loading ? <Loader2 size={16} className="animate-spin" /> : needsSetup ? t('auth.mfa.confirm') : t('auth.mfa.verify')}
+        {loading ? <Loader2 size={16} className="animate-spin" /> : enrolling ? t('auth.mfa.confirm') : t('auth.mfa.verify')}
       </button>
 
-      {!needsSetup && (
+      {!enrolling && (
         <button
           type="button"
           onClick={() => {

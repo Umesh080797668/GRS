@@ -19,6 +19,7 @@ export type MfaChallenge =
   | { mfaSetupRequired: true; mfaToken: string };
 
 const MFA_TOKEN_TTL = '5m';
+const MFA_REPLACE_TTL = '10m';
 const RECOVERY_CODE_COUNT = 8;
 
 /**
@@ -74,17 +75,19 @@ export class MfaService {
     );
   }
 
+  /** Claims of a correctly signed, unexpired token, or null. */
+  private verifyClaims<T extends object>(token: string): T | null {
+    if (this.keys) return this.keys.verifyToken<T>(token);
+    try {
+      return this.jwtService.verify<T>(token);
+    } catch {
+      return null;
+    }
+  }
+
   /** Subject of a valid, unexpired mfa-scope token. */
   async resolveToken(mfaToken: string): Promise<{ id: string; userCode: string; role: string; tokenVersion: number }> {
-    const claims = this.keys
-      ? this.keys.verifyToken<{ sub: string; scope: string; tokenVersion: number }>(mfaToken)
-      : (() => {
-        try {
-          return this.jwtService.verify(mfaToken);
-        } catch {
-          return null;
-        }
-      })();
+    const claims = this.verifyClaims<{ sub: string; scope: string; tokenVersion: number }>(mfaToken);
     if (!claims || claims.scope !== 'mfa') {
       throw new UnauthorizedException({ code: 'MFA_TOKEN_INVALID', message_key: 'errors.auth.mfa_token_invalid' });
     }
@@ -231,6 +234,64 @@ export class MfaService {
   async regenerateRecoveryCodes(profileId: string, code: string, ctx?: { ip?: string; userAgent?: string }): Promise<{ recoveryCodes: string[] }> {
     await this.verifyLogin(profileId, { code }, ctx);
     return { recoveryCodes: await this.issueRecoveryCodes(profileId) };
+  }
+
+  /**
+   * Lost authenticator: spends one recovery code and returns a new secret. The old factor stays
+   * in force until confirmReplacement() receives a code generated from the new secret.
+   */
+  async startReplacement(
+    profile: { id: string; userCode: string; tokenVersion: number },
+    recoveryCode: string,
+    ctx?: { ip?: string; userAgent?: string },
+  ): Promise<{ secret: string; otpauthUri: string; replaceToken: string }> {
+    await this.verifyLogin(profile.id, { recoveryCode }, ctx);
+    const factor = await this.prisma.mfaFactor.findUniqueOrThrow({ where: { profileId: profile.id } });
+    const secret = generateSecret();
+    const replaceToken = this.jwtService.sign(
+      {
+        sub: profile.id,
+        scope: 'mfa_replace',
+        tokenVersion: profile.tokenVersion,
+        next: this.crypto.encrypt(secret),
+        previous: factor.secretEnc,
+      },
+      { expiresIn: MFA_REPLACE_TTL } as JwtSignOptions,
+    );
+    return { secret, otpauthUri: otpauthUri(secret, profile.userCode, process.env.MFA_ISSUER || 'GRS'), replaceToken };
+  }
+
+  /** Swaps in the new authenticator and issues fresh recovery codes. Each token works once. */
+  async confirmReplacement(
+    replaceToken: string,
+    code: string,
+    ctx?: { ip?: string; userAgent?: string },
+  ): Promise<{ profileId: string; recoveryCodes: string[] }> {
+    const invalid = () =>
+      new UnauthorizedException({ code: 'MFA_TOKEN_INVALID', message_key: 'errors.auth.mfa_token_invalid' });
+    const claims = this.verifyClaims<{ sub: string; scope: string; tokenVersion: number; next: string; previous: string }>(replaceToken);
+    if (!claims || claims.scope !== 'mfa_replace') throw invalid();
+    const profile = await this.prisma.profile.findUnique({
+      where: { id: claims.sub },
+      select: { isActive: true, tokenVersion: true },
+    });
+    if (!profile || !profile.isActive || profile.tokenVersion !== claims.tokenVersion) throw invalid();
+
+    await this.throttle(claims.sub);
+    const step = verifyTotp(this.crypto.decrypt(claims.next), String(code || '').trim());
+    if (step === null) {
+      await this.events.record({ type: 'mfa_failed', profileId: claims.sub, ip: ctx?.ip, userAgent: ctx?.userAgent, meta: { phase: 'replace' } });
+      throw new UnauthorizedException({ code: 'MFA_INVALID_CODE', message_key: 'errors.auth.mfa_invalid_code' });
+    }
+    // Matching on the previous secret makes the swap atomic, and void after an admin reset.
+    const swapped = await this.prisma.mfaFactor.updateMany({
+      where: { profileId: claims.sub, secretEnc: claims.previous },
+      data: { secretEnc: claims.next, confirmedAt: new Date(), lastUsedStep: BigInt(step) },
+    });
+    if (swapped.count !== 1) throw invalid();
+    const recoveryCodes = await this.issueRecoveryCodes(claims.sub);
+    await this.events.record({ type: 'mfa_enrolled', profileId: claims.sub, ip: ctx?.ip, userAgent: ctx?.userAgent, meta: { replaced: true } });
+    return { profileId: claims.sub, recoveryCodes };
   }
 
   /** Administrative reset (lost device and recovery codes). */

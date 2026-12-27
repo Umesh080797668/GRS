@@ -103,7 +103,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     const payload: JwtPayload = maybePayload || (reqOrPayload as JwtPayload);
 
     // A second-factor challenge token is only valid at /v1/auth/mfa/*, never as a bearer token.
-    if (payload.scope === 'mfa') {
+    if (payload.scope === 'mfa' || payload.scope === 'mfa_replace') {
       throw new UnauthorizedException({
         code: 'SCOPE_RESTRICTED',
         message_key: 'errors.auth.mfa_token_invalid',
