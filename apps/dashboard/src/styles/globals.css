@@ -2755,6 +2755,49 @@ fieldset {
   background: var(--slate-100)
 }
 
+.sl-people {
+  pointer-events: none;
+  animation: sl-in .35s .45s ease both;
+}
+
+.sl-pop {
+  animation: sl-pop .4s .55s cubic-bezier(.34, 1.56, .64, 1) both;
+}
+
+.sl-pop-box {
+  fill: #fff;
+  stroke: #dc2626;
+  stroke-width: 1.25px;
+  filter: drop-shadow(0 3px 3px rgb(127 29 29 / .3));
+}
+
+.sl-pop-text {
+  fill: #991b1b;
+  font-weight: 700;
+  text-anchor: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes sl-pop {
+  from {
+    opacity: 0;
+    transform: scale(.4);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .sl-people,
+  .sl-pop {
+    animation: none;
+  }
+}
+
 @keyframes sl-in {
   from {
     opacity: 0

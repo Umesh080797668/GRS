@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { api, type MapArea, type MapData } from '../lib/api';
+import MapPeople from './MapPeople';
 import { type Boundary, districtFile, normalise, uniqueBy } from '../lib/gn-map';
 
 type Point = [number, number];
@@ -11,12 +12,12 @@ type Outline = { name: string; c: Point; r: Point[][] };
 type District = Outline & { ds: Outline[] };
 type Box = [number, number, number, number];
 type Parent = { districtId?: string; dsId?: string };
-type Shape = { key: string; row?: MapArea; label: string; d: string; at: Point; box: Box };
+type Shape = { key: string; row?: MapArea; label: string; d: string; at: Point; box: Box; rings: Point[][] };
 
 const TEXT = {
-  en: { title: 'People surveyed', all: 'Sri Lanka', total: 'Total', hint: 'Select an area to open it.', error: 'The map could not be loaded.', loading: 'Loading map…' },
-  si: { title: 'සමීක්ෂණය කළ ජනගහනය', all: 'ශ්‍රී ලංකාව', total: 'එකතුව', hint: 'විවෘත කිරීමට ප්‍රදේශයක් තෝරන්න.', error: 'සිතියම පූරණය කළ නොහැකි විය.', loading: 'සිතියම පූරණය වෙමින්…' },
-  ta: { title: 'கணக்கெடுக்கப்பட்ட மக்கள்', all: 'இலங்கை', total: 'மொத்தம்', hint: 'திறக்க ஒரு பகுதியைத் தேர்ந்தெடுக்கவும்.', error: 'வரைபடத்தை ஏற்ற முடியவில்லை.', loading: 'வரைபடம் ஏற்றப்படுகிறது…' },
+  en: { title: 'People surveyed', all: 'Sri Lanka', total: 'Total', hint: 'Select an area to open it.', error: 'The map could not be loaded.', loading: 'Loading map…', figures: 'Figures are illustrative: more figures mean more people surveyed, not exact locations.' },
+  si: { title: 'සමීක්ෂණය කළ ජනගහනය', all: 'ශ්‍රී ලංකාව', total: 'එකතුව', hint: 'විවෘත කිරීමට ප්‍රදේශයක් තෝරන්න.', error: 'සිතියම පූරණය කළ නොහැකි විය.', loading: 'සිතියම පූරණය වෙමින්…', figures: 'රූප නිදර්ශන පමණි: රූප වැඩි වීමෙන් සමීක්ෂණය කළ පිරිස වැඩි බව පෙන්වයි. ඒවා නිශ්චිත ස්ථාන නොවේ.' },
+  ta: { title: 'கணக்கெடுக்கப்பட்ட மக்கள்', all: 'இலங்கை', total: 'மொத்தம்', hint: 'திறக்க ஒரு பகுதியைத் தேர்ந்தெடுக்கவும்.', error: 'வரைபடத்தை ஏற்ற முடியவில்லை.', loading: 'வரைபடம் ஏற்றப்படுகிறது…', figures: 'உருவங்கள் விளக்கத்திற்கு மட்டுமே: அதிக உருவங்கள் அதிகம் பேர் கணக்கெடுக்கப்பட்டதைக் காட்டும்; அவை சரியான இடங்கள் அல்ல.' },
 };
 
 // Longitude degrees are slightly shorter than latitude degrees this far north.
@@ -39,6 +40,7 @@ function shape(id: string, rings: Point[][], row: MapArea | undefined, label: st
     d: projected.map((ring) => `M${ring.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join('L')}Z`).join(''),
     at: centre ? project(centre) : [(x1 + x2) / 2, (y1 + y2) / 2],
     box: [x1, y1, x2 - x1, y2 - y1],
+    rings: projected,
   };
 }
 
@@ -176,6 +178,11 @@ export default function SriLankaExplorer() {
   const max = Math.max(1, ...(ready?.areas.map((r) => r.count) ?? []));
   const total = ready?.areas.reduce((sum, r) => sum + r.count, 0) ?? 0;
 
+  const people = useMemo(
+    () => layer.shapes.map((s) => ({ key: s.row?.id ?? s.key, rings: s.rings, at: s.at, box: s.box, count: s.row?.count ?? null })),
+    [layer.shapes],
+  );
+
   const go = (parent: Parent) => show(parent);
 
   const childOf = (row: MapArea): Parent => (district ? { dsId: row.id } : { districtId: row.id });
@@ -263,11 +270,11 @@ export default function SriLankaExplorer() {
                     </path>
                   ))}
                 </g>
+                <MapPeople key={`people-${layer.id}`} areas={people} max={max} size={font} showAll={!district} hover={hover} />
                 <g key={`names-${layer.id}`} className="sl-names">
                   {layer.shapes.map((s) => (!district || s.box[2] > font * 3 || s.row?.id === hover) && (
                     <text key={s.key} x={s.at[0]} y={s.at[1]} fontSize={font} className="sl-label">
                       {s.label}
-                      <tspan x={s.at[0]} dy="1.1em">{s.row ? s.row.count.toLocaleString() : '–'}</tspan>
                     </text>
                   ))}
                 </g>
@@ -291,6 +298,7 @@ export default function SriLankaExplorer() {
         </div>
       )}
       {!ds && <p className="page-intro">{text.hint}</p>}
+      <small>{text.figures}</small>
       <small>OCHA COD-AB, Survey Department of Sri Lanka (CC BY 3.0 IGO)</small>
     </section>
   );
