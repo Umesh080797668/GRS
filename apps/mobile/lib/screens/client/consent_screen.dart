@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:grs_core/grs_core.dart';
 import 'package:grs_ui/grs_ui.dart';
 import '../../l10n/l10n.dart';
+import '../../widgets/l10n_text.dart';
 
 /// Consent screen — v2.
 ///
@@ -173,7 +174,7 @@ class _ConsentScreenState extends State<ConsentScreen> {
 
                   // Proceed button
                   GrsButton(
-                    label: l10n.get('proceedToBeneficiaryForm'),
+                    labelWidget: const L10nText('proceedToBeneficiaryForm'),
                     icon: Icons.arrow_forward_rounded,
                     isFullWidth: true,
                     size: GrsButtonSize.large,
@@ -189,7 +190,7 @@ class _ConsentScreenState extends State<ConsentScreen> {
 
                   // Cancel
                   GrsButton(
-                    label: l10n.get('cancel'),
+                    labelWidget: const L10nText('cancel'),
                     variant: GrsButtonVariant.text,
                     isFullWidth: true,
                     onPressed: () => context.pop(),

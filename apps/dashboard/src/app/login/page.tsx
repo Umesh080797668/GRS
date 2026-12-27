@@ -7,6 +7,7 @@ import LanguageSwitch from '../../components/LanguageSwitch';
 import { api, ApiError, MfaChallenge } from '../../lib/api';
 import MfaStep from '../../components/auth/MfaStep';
 import { ShieldCheck, Lock, User, AlertCircle, CheckCircle, Loader2, Mail, ArrowLeft } from 'lucide-react';
+import { T } from '../../components/T';
 
 export default function LoginPage() {
   const [identifier, setIdentifier] = useState('');
@@ -194,7 +195,7 @@ export default function LoginPage() {
               margin: 0,
             }}
           >
-            {t('app.title')}
+            {<T k="app.title" />}
           </h2>
           <p style={{ fontSize: '12.5px', color: 'var(--slate-500)', marginTop: '4px' }}>
             {t('app.subtitle')}
@@ -256,7 +257,7 @@ export default function LoginPage() {
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.125rem' }}>
             <div>
               <label className="form-label">
-                {t('auth.identifier')}
+                {<T k="auth.identifier" />}
               </label>
               <div style={{ position: 'relative' }}>
                 <User
@@ -279,7 +280,7 @@ export default function LoginPage() {
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
                 <label className="form-label" style={{ marginBottom: 0 }}>
-                  {t('auth.password')}
+                  {<T k="auth.password" />}
                 </label>
                 <button
                   type="button"
@@ -298,7 +299,7 @@ export default function LoginPage() {
                     padding: 0,
                   }}
                 >
-                  {t('auth.forgot_password')}
+                  {<T k="auth.forgot_password" />}
                 </button>
               </div>
               <div style={{ position: 'relative' }}>
@@ -331,7 +332,7 @@ export default function LoginPage() {
                   <span>Verifying...</span>
                 </>
               ) : (
-                <span>{t('auth.login')}</span>
+                <span>{<T k="auth.login" />}</span>
               )}
             </button>
           </form>
@@ -377,7 +378,7 @@ export default function LoginPage() {
             <div className="modal-header">
               <div>
                 <h3 style={{ fontSize: '15px', fontWeight: 700, margin: 0, color: 'var(--slate-900)' }}>
-                  {t('auth.forgot_password_title')}
+                  {<T k="auth.forgot_password_title" />}
                 </h3>
                 <p style={{ fontSize: '12px', color: 'var(--slate-500)', margin: '3px 0 0 0' }}>
                   {t('auth.forgot_password_desc')}
@@ -421,7 +422,7 @@ export default function LoginPage() {
                     Cancel
                   </button>
                   <button type="submit" disabled={forgotLoading} className="btn-primary">
-                    {forgotLoading ? <Loader2 size={16} className="animate-spin" /> : t('auth.send_code')}
+                    {forgotLoading ? <Loader2 size={16} className="animate-spin" /> : <T k="auth.send_code" />}
                   </button>
                 </div>
               </form>
@@ -429,7 +430,7 @@ export default function LoginPage() {
               <form onSubmit={handleConfirmReset} style={{ padding: '1.25rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 <div>
                   <label className="form-label">
-                    {t('auth.otp_code')} *
+                    {<T k="auth.otp_code" />} *
                   </label>
                   <input
                     type="text"
@@ -443,7 +444,7 @@ export default function LoginPage() {
                 </div>
                 <div>
                   <label className="form-label">
-                    {t('auth.new_password')} *
+                    {<T k="auth.new_password" />} *
                   </label>
                   <input
                     type="password"
@@ -456,7 +457,7 @@ export default function LoginPage() {
                 </div>
                 <div>
                   <label className="form-label">
-                    {t('auth.confirm_password')} *
+                    {<T k="auth.confirm_password" />} *
                   </label>
                   <input
                     type="password"
@@ -473,7 +474,7 @@ export default function LoginPage() {
                     <span>Back</span>
                   </button>
                   <button type="submit" disabled={forgotLoading} className="btn-primary">
-                    {forgotLoading ? <Loader2 size={16} className="animate-spin" /> : t('auth.reset_password_btn')}
+                    {forgotLoading ? <Loader2 size={16} className="animate-spin" /> : <T k="auth.reset_password_btn" />}
                   </button>
                 </div>
               </form>

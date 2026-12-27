@@ -26,6 +26,7 @@ import {
   Home,
   ClipboardCheck,
 } from 'lucide-react';
+import { T } from './T';
 
 export interface RecordsPanelProps {
   districtId?: string;
@@ -400,7 +401,7 @@ export default function RecordsPanel({
                 margin: 0,
               }}
             >
-              {t('records.title')}
+              {<T k="records.title" />}
             </h1>
             <p style={{ fontSize: '13px', color: 'var(--slate-500)', marginTop: '4px' }}>
               Inspect enumerator survey submissions and execute supervisor audit corrections with mandatory reason logging.
@@ -433,7 +434,7 @@ export default function RecordsPanel({
                 margin: 0,
               }}
             >
-              {t('records.title')}
+              {<T k="records.title" />}
             </h2>
             {householdFilter && (
               <span className="badge badge-info" style={{ fontSize: '11px' }}>
@@ -488,7 +489,7 @@ export default function RecordsPanel({
               }}
             >
               <X size={12} />
-              <span>{t('records.all_in_gn')}</span>
+              <span>{<T k="records.all_in_gn" />}</span>
             </button>
           )}
         </div>
@@ -660,13 +661,13 @@ export default function RecordsPanel({
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>{t('records.col_house')}</th>
-                  <th>{t('records.col_individual')}</th>
-                  <th>{t('records.col_demographics')}</th>
-                  <th>{t('records.col_contact')}</th>
-                  <th>{t('records.col_welfare')}</th>
-                  <th>{t('records.col_collector')}</th>
-                  <th style={{ textAlign: 'right' }}>{t('records.col_actions')}</th>
+                  <th>{<T k="records.col_house" />}</th>
+                  <th>{<T k="records.col_individual" />}</th>
+                  <th>{<T k="records.col_demographics" />}</th>
+                  <th>{<T k="records.col_contact" />}</th>
+                  <th>{<T k="records.col_welfare" />}</th>
+                  <th>{<T k="records.col_collector" />}</th>
+                  <th style={{ textAlign: 'right' }}>{<T k="records.col_actions" />}</th>
                 </tr>
               </thead>
               <tbody>
@@ -791,7 +792,7 @@ export default function RecordsPanel({
               style={{ padding: '4px 10px', fontSize: '12px' }}
             >
               <ChevronLeft size={14} />
-              <span>{t('common.previous')}</span>
+              <span>{<T k="common.previous" />}</span>
             </button>
             <button
               type="button"
@@ -800,7 +801,7 @@ export default function RecordsPanel({
               className="btn-secondary"
               style={{ padding: '4px 10px', fontSize: '12px' }}
             >
-              <span>{t('common.next')}</span>
+              <span>{<T k="common.next" />}</span>
               <ChevronRight size={14} />
             </button>
           </div>
@@ -924,7 +925,7 @@ export default function RecordsPanel({
                 style={{ fontSize: '12.5px' }}
               >
                 <Edit3 size={13} />
-                <span>{t('records.supervisor_correction')}</span>
+                <span>{<T k="records.supervisor_correction" />}</span>
               </button>
               <button
                 type="button"
@@ -947,7 +948,7 @@ export default function RecordsPanel({
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <ShieldAlert size={18} style={{ color: 'var(--warning)' }} />
                 <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: 'var(--slate-900)' }}>
-                  {t('records.edit_record')}
+                  {<T k="records.edit_record" />}
                 </h3>
               </div>
               <button
@@ -969,7 +970,7 @@ export default function RecordsPanel({
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div style={{ gridColumn: 'span 2' }}>
-                  <label className="form-label">{t('records.full_name')} *</label>
+                  <label className="form-label">{<T k="records.full_name" />} *</label>
                   <input
                     type="text"
                     className="input-field"
@@ -1002,7 +1003,7 @@ export default function RecordsPanel({
                   </select>
                 </div>
                 <div style={{ gridColumn: 'span 2' }}>
-                  <label className="form-label">{t('records.registered_address')}</label>
+                  <label className="form-label">{<T k="records.registered_address" />}</label>
                   <input
                     type="text"
                     className="input-field"
@@ -1011,7 +1012,7 @@ export default function RecordsPanel({
                   />
                 </div>
                 <div>
-                  <label className="form-label">{t('records.phone_number')}</label>
+                  <label className="form-label">{<T k="records.phone_number" />}</label>
                   <input
                     type="text"
                     className="input-field"
@@ -1021,7 +1022,7 @@ export default function RecordsPanel({
                   />
                 </div>
                 <div>
-                  <label className="form-label">{t('records.whatsapp_number')}</label>
+                  <label className="form-label">{<T k="records.whatsapp_number" />}</label>
                   <input
                     type="text"
                     className="input-field"
@@ -1263,7 +1264,7 @@ export default function RecordsPanel({
                         checked={editIsEpf}
                         onChange={(e) => setEditIsEpf(e.target.checked)}
                       />
-                      <span>{t('records.epf_contributor')}</span>
+                      <span>{<T k="records.epf_contributor" />}</span>
                     </label>
                     <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
                       <input
@@ -1271,7 +1272,7 @@ export default function RecordsPanel({
                         checked={editIsEtf}
                         onChange={(e) => setEditIsEtf(e.target.checked)}
                       />
-                      <span>{t('records.etf_contributor')}</span>
+                      <span>{<T k="records.etf_contributor" />}</span>
                     </label>
                     <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
                       <input
@@ -1279,7 +1280,7 @@ export default function RecordsPanel({
                         checked={editIsAswesuma}
                         onChange={(e) => setEditIsAswesuma(e.target.checked)}
                       />
-                      <span>{t('records.aswesuma_beneficiary')}</span>
+                      <span>{<T k="records.aswesuma_beneficiary" />}</span>
                     </label>
                     <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
                       <input
@@ -1287,7 +1288,7 @@ export default function RecordsPanel({
                         checked={editIsSamurdhi}
                         onChange={(e) => setEditIsSamurdhi(e.target.checked)}
                       />
-                      <span>{t('records.samurdhi_beneficiary')}</span>
+                      <span>{<T k="records.samurdhi_beneficiary" />}</span>
                     </label>
                     <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
                       <input
@@ -1295,14 +1296,14 @@ export default function RecordsPanel({
                         checked={editHasSpecialNeeds}
                         onChange={(e) => setEditHasSpecialNeeds(e.target.checked)}
                       />
-                      <span>{t('records.has_special_needs')}</span>
+                      <span>{<T k="records.has_special_needs" />}</span>
                     </label>
                   </div>
                 </div>
 
                 {/* Info Source */}
                 <div style={{ gridColumn: 'span 2', paddingTop: '0.5rem', borderTop: '1px solid var(--slate-100)' }}>
-                  <label className="form-label">{t('records.info_provided_by_label')}</label>
+                  <label className="form-label">{<T k="records.info_provided_by_label" />}</label>
                   <select
                     className="select-field"
                     value={editInfoProvidedBy}
@@ -1317,7 +1318,7 @@ export default function RecordsPanel({
                 </div>
                 {editInfoProvidedBy === 'other' && (
                   <div style={{ gridColumn: 'span 2' }}>
-                    <label className="form-label">{t('records.other_specify')}</label>
+                    <label className="form-label">{<T k="records.other_specify" />}</label>
                     <input
                       type="text"
                       className="input-field"
@@ -1336,7 +1337,7 @@ export default function RecordsPanel({
                 <div style={{ gridColumn: 'span 2', paddingTop: '0.75rem', borderTop: '1px solid var(--slate-100)' }}>
                   <label className="form-label" style={{ color: 'var(--warning-text)', display: 'flex', alignItems: 'center', gap: '4px' }}>
                     <ShieldAlert size={14} />
-                    <span>{t('records.audit_reason')} *</span>
+                    <span>{<T k="records.audit_reason" />} *</span>
                   </label>
                   <textarea
                     rows={3}
@@ -1370,12 +1371,12 @@ export default function RecordsPanel({
                 {savingAudit ? (
                   <>
                     <Loader2 size={15} className="animate-spin" />
-                    <span>{t('common.saving')}</span>
+                    <span>{<T k="common.saving" />}</span>
                   </>
                 ) : (
                   <>
                     <CheckCircle size={15} />
-                    <span>{t('records.save_audit')}</span>
+                    <span>{<T k="records.save_audit" />}</span>
                   </>
                 )}
               </button>
@@ -1391,7 +1392,7 @@ export default function RecordsPanel({
             <div className="modal-header">
               <div>
                 <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: 'var(--danger-text)' }}>
-                  {t('records.delete_record')}
+                  {<T k="records.delete_record" />}
                 </h3>
                 <p style={{ fontSize: '12px', color: 'var(--slate-500)', margin: '2px 0 0 0' }}>
                   {deletingRecord.name || 'Record'} (#{deletingRecord.id.slice(0, 8)})
@@ -1428,7 +1429,7 @@ export default function RecordsPanel({
                 Are you sure you want to soft-delete the survey record for <strong>{deletingRecord.name || deletingRecord.id.slice(0, 8)}</strong>? This action logs an immutable audit entry and automatically dismisses open duplicate candidates referencing this record.
               </p>
               <div>
-                <label className="form-label">{t('records.deletion_reason')}</label>
+                <label className="form-label">{<T k="records.deletion_reason" />}</label>
                 <textarea
                   rows={2}
                   className="input-field"
@@ -1459,7 +1460,7 @@ export default function RecordsPanel({
                   fontWeight: 600,
                 }}
               >
-                {deleting ? <Loader2 size={15} className="animate-spin" /> : t('common.delete')}
+                {deleting ? <Loader2 size={15} className="animate-spin" /> : <T k="common.delete" />}
               </button>
             </div>
           </div>

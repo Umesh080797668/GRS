@@ -17,6 +17,7 @@ import {
   todayValue,
   validatePlace,
 } from '../../lib/sda';
+import { T } from '../T';
 
 type Mode = 'activities' | 'upcoming';
 
@@ -244,11 +245,11 @@ export default function ProgrammeEntryManager({ mode, context, programmes, group
         style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 12, padding: '0.75rem 1rem' }}
       >
         <div>
-          <label className="form-label" htmlFor="sda-month">{t('sda.month')}</label>
+          <label className="form-label" htmlFor="sda-month">{<T k="sda.month" />}</label>
           <input id="sda-month" type="month" className="input-field" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
         </div>
         <button type="button" className="btn-primary" onClick={openCreate}>
-          <Plus size={16} /> {isUpcoming ? t('sda.up.add') : t('sda.act.add')}
+          <Plus size={16} /> {isUpcoming ? <T k="sda.up.add" /> : <T k="sda.act.add" />}
         </button>
       </div>
 
@@ -262,15 +263,15 @@ export default function ProgrammeEntryManager({ mode, context, programmes, group
         <table className="data-table">
           <thead>
             <tr>
-              <th>{t('sda.serial_no')}</th>
-              <th>{t('sda.date')}</th>
-              <th>{t('sda.entry.programme')}</th>
-              {isUpcoming && <th>{t('sda.entry.plan_ref')}</th>}
+              <th>{<T k="sda.serial_no" />}</th>
+              <th>{<T k="sda.date" />}</th>
+              <th>{<T k="sda.entry.programme" />}</th>
+              {isUpcoming && <th>{<T k="sda.entry.plan_ref" />}</th>}
               <th>{countLabel}</th>
               <th>{placeLabel}</th>
-              {isUpcoming && <th>{t('sda.up.status')}</th>}
-              <th>{t('sda.entry.remarks')}</th>
-              <th>{t('sda.actions')}</th>
+              {isUpcoming && <th>{<T k="sda.up.status" />}</th>}
+              <th>{<T k="sda.entry.remarks" />}</th>
+              <th>{<T k="sda.actions" />}</th>
             </tr>
           </thead>
           <tbody>
@@ -353,13 +354,13 @@ export default function ProgrammeEntryManager({ mode, context, programmes, group
             <div className="modal-body" style={{ display: 'grid', gap: 12 }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 12 }}>
                 <div>
-                  <label className="form-label">{t('sda.date')} *</label>
+                  <label className="form-label">{<T k="sda.date" />} *</label>
                   <input type="date" className="input-field" value={form.entryDate} max={isUpcoming ? undefined : todayValue()} onChange={(e) => set('entryDate', e.target.value)} required />
                 </div>
               </div>
 
               <div>
-                <label className="form-label">{t('sda.entry.programme')} *</label>
+                <label className="form-label">{<T k="sda.entry.programme" />} *</label>
                 <select className="select-field" value={form.programmeCode} onChange={(e) => onProgrammeChange(e.target.value)} required>
                   <option value="">{t('sda.select')}</option>
                   {groups.map((g) => (
@@ -377,7 +378,7 @@ export default function ProgrammeEntryManager({ mode, context, programmes, group
 
               {programme?.requiresText && (
                 <div>
-                  <label className="form-label">{t('sda.entry.activity_text')} *</label>
+                  <label className="form-label">{<T k="sda.entry.activity_text" />} *</label>
                   <input type="text" className="input-field" maxLength={255} value={form.activityText} onChange={(e) => set('activityText', e.target.value)} required />
                 </div>
               )}
@@ -406,14 +407,14 @@ export default function ProgrammeEntryManager({ mode, context, programmes, group
               )}
               {programme?.placeType === 'free_text' && (
                 <div>
-                  <label className="form-label">{t('sda.entry.free_place')}</label>
+                  <label className="form-label">{<T k="sda.entry.free_place" />}</label>
                   <input type="text" className="input-field" maxLength={255} value={form.placeText} onChange={(e) => set('placeText', e.target.value)} />
                 </div>
               )}
               {programme?.placeType === 'none' && <div className="form-hint">{t('sda.entry.no_place')}</div>}
               {needsGn && (
                 <div>
-                  <label className="form-label">{t('sda.entry.gn_division')} {programme?.placeType === 'gn' ? '*' : ''}</label>
+                  <label className="form-label">{<T k="sda.entry.gn_division" />} {programme?.placeType === 'gn' ? '*' : ''}</label>
                   <select className="select-field" value={form.gnId} onChange={(e) => set('gnId', e.target.value)}>
                     <option value="">{t('sda.select')}</option>
                     {context.gnDivisions.map((g) => (
@@ -424,7 +425,7 @@ export default function ProgrammeEntryManager({ mode, context, programmes, group
               )}
               {needsSchool && (
                 <div>
-                  <label className="form-label">{t('sda.entry.school')} {programme?.placeType === 'school' ? '*' : ''}</label>
+                  <label className="form-label">{<T k="sda.entry.school" />} {programme?.placeType === 'school' ? '*' : ''}</label>
                   <select className="select-field" value={form.schoolId} onChange={(e) => set('schoolId', e.target.value)}>
                     <option value="">{t('sda.select')}</option>
                     {context.schools.map((s) => (
@@ -437,13 +438,13 @@ export default function ProgrammeEntryManager({ mode, context, programmes, group
               {programme?.placeType === 'school_gn' && <div className="form-hint">{t('sda.entry.school_or_gn_hint')}</div>}
               {programme && needsExactPlace(programme.placeType) && (
                 <div>
-                  <label className="form-label">{t('sda.entry.exact_place')} *</label>
+                  <label className="form-label">{<T k="sda.entry.exact_place" />} *</label>
                   <input type="text" className="input-field" maxLength={255} value={form.placeText} onChange={(e) => set('placeText', e.target.value)} />
                 </div>
               )}
 
               <div>
-                <label className="form-label">{t('sda.entry.remarks')}</label>
+                <label className="form-label">{<T k="sda.entry.remarks" />}</label>
                 <textarea className="input-field" rows={2} maxLength={2000} value={form.remarks} onChange={(e) => set('remarks', e.target.value)} />
               </div>
 
@@ -454,8 +455,8 @@ export default function ProgrammeEntryManager({ mode, context, programmes, group
               )}
             </div>
             <div className="modal-footer">
-              <button type="button" className="btn-secondary" onClick={() => setFormOpen(false)}>{t('sda.cancel')}</button>
-              <button type="submit" className="btn-primary" disabled={saving}>{saving ? t('sda.saving') : t('sda.save')}</button>
+              <button type="button" className="btn-secondary" onClick={() => setFormOpen(false)}>{<T k="sda.cancel" />}</button>
+              <button type="submit" className="btn-primary" disabled={saving}>{saving ? <T k="sda.saving" /> : <T k="sda.save" />}</button>
             </div>
           </form>
         </div>
@@ -473,13 +474,13 @@ export default function ProgrammeEntryManager({ mode, context, programmes, group
               <div style={{ fontSize: 13 }}>
                 {byCode[cancelTarget.programmeCode] ? programmeLabel(byCode[cancelTarget.programmeCode], L) : cancelTarget.programmeCode} — {cancelTarget.entryDate}
               </div>
-              <label className="form-label" htmlFor="sda-cancel-reason">{t('sda.up.cancel_reason')} *</label>
+              <label className="form-label" htmlFor="sda-cancel-reason">{<T k="sda.up.cancel_reason" />} *</label>
               <textarea id="sda-cancel-reason" className="input-field" rows={3} maxLength={2000} value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} autoFocus />
               {cancelError && <div role="alert" className="form-error">{cancelError}</div>}
             </div>
             <div className="modal-footer">
-              <button type="button" className="btn-secondary" onClick={() => setCancelTarget(null)}>{t('sda.close')}</button>
-              <button type="button" className="btn-danger" onClick={confirmCancel}>{t('sda.up.cancel_programme')}</button>
+              <button type="button" className="btn-secondary" onClick={() => setCancelTarget(null)}>{<T k="sda.close" />}</button>
+              <button type="button" className="btn-danger" onClick={confirmCancel}>{<T k="sda.up.cancel_programme" />}</button>
             </div>
           </div>
         </div>

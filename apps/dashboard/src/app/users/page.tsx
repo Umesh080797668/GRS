@@ -22,6 +22,7 @@ import {
   Edit2,
   Trash2,
 } from 'lucide-react';
+import { T } from '../../components/T';
 
 const ROLE_RANK: Record<string, number> = {
   super_admin: 100,
@@ -498,7 +499,7 @@ export default function UsersPage() {
               margin: 0,
             }}
           >
-            {t('users.title')}
+            {<T k="users.title" />}
           </h1>
           <p style={{ fontSize: '13px', color: 'var(--slate-500)', marginTop: '4px' }}>
             Administrative account lifecycle management, printable credential slips, and role provisioning.
@@ -508,17 +509,17 @@ export default function UsersPage() {
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           <button type="button" onClick={() => setShowReissueModal(true)} className="btn-secondary">
             <KeyRound size={15} />
-            <span>{t('users.reissue_batch')}</span>
+            <span>{<T k="users.reissue_batch" />}</span>
           </button>
 
           <button type="button" onClick={handleOpenSingleModal} className="btn-secondary">
             <UserPlus size={15} />
-            <span>{t('users.create_single')}</span>
+            <span>{<T k="users.create_single" />}</span>
           </button>
 
           <button type="button" onClick={handleOpenBulkModal} className="btn-primary">
             <Layers size={15} />
-            <span>{t('users.create_bulk')}</span>
+            <span>{<T k="users.create_bulk" />}</span>
           </button>
         </div>
       </div>
@@ -645,13 +646,13 @@ export default function UsersPage() {
         <table className="data-table">
           <thead>
             <tr>
-              <th>{t('users.user_code')}</th>
-              <th>{t('users.name')}</th>
-              <th>{t('users.role')}</th>
-              <th>{t('users.phone')}</th>
-              <th>{t('users.status')}</th>
-              <th>{t('users.created_date')}</th>
-              <th style={{ textAlign: 'right' }}>{t('users.actions')}</th>
+              <th>{<T k="users.user_code" />}</th>
+              <th>{<T k="users.name" />}</th>
+              <th>{<T k="users.role" />}</th>
+              <th>{<T k="users.phone" />}</th>
+              <th>{<T k="users.status" />}</th>
+              <th>{<T k="users.created_date" />}</th>
+              <th style={{ textAlign: 'right' }}>{<T k="users.actions" />}</th>
             </tr>
           </thead>
           <tbody>
@@ -787,7 +788,7 @@ export default function UsersPage() {
           <div className="modal-content" style={{ maxWidth: '480px' }}>
             <div className="modal-header">
               <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: 'var(--slate-900)' }}>
-                {t('users.create_single')}
+                {<T k="users.create_single" />}
               </h3>
               <button
                 type="button"
@@ -801,7 +802,7 @@ export default function UsersPage() {
               <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 <div>
                   <label className="form-label">
-                    {t('users.name')} *
+                    {<T k="users.name" />} *
                   </label>
                   <input
                     type="text"
@@ -815,7 +816,7 @@ export default function UsersPage() {
 
                 <div>
                   <label className="form-label">
-                    {t('users.role')} *
+                    {<T k="users.role" />} *
                   </label>
                   <select
                     value={formData.role}
@@ -941,7 +942,7 @@ export default function UsersPage() {
 
                 <div>
                   <label className="form-label">
-                    {t('users.phone')}
+                    {<T k="users.phone" />}
                   </label>
                   <input
                     type="text"
@@ -973,7 +974,7 @@ export default function UsersPage() {
             <div className="modal-header">
               <div>
                 <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: 'var(--slate-900)' }}>
-                  {t('users.create_bulk')}
+                  {<T k="users.create_bulk" />}
                 </h3>
                 <p style={{ fontSize: '12px', color: 'var(--slate-500)', margin: '3px 0 0 0' }}>
                   Requests above 100 are automatically chunked in-browser into safe batches.
@@ -1185,7 +1186,7 @@ export default function UsersPage() {
             <div className="modal-header">
               <div>
                 <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: 'var(--slate-900)' }}>
-                  {t('users.edit')}
+                  {<T k="users.edit" />}
                 </h3>
                 <p style={{ fontSize: '12px', color: 'var(--slate-500)', margin: '2px 0 0 0' }}>
                   {editingAccount.userCode || editingAccount.user_code} ({editingAccount.role})
@@ -1220,7 +1221,7 @@ export default function UsersPage() {
                   </div>
                 )}
                 <div>
-                  <label className="form-label">{t('users.name')} *</label>
+                  <label className="form-label">{<T k="users.name" />} *</label>
                   <input
                     type="text"
                     className="input-field"
@@ -1240,7 +1241,7 @@ export default function UsersPage() {
                   />
                 </div>
                 <div>
-                  <label className="form-label">{t('users.preferred_language')}</label>
+                  <label className="form-label">{<T k="users.preferred_language" />}</label>
                   <select
                     className="input-field"
                     value={editForm.preferredLanguage}
@@ -1253,7 +1254,7 @@ export default function UsersPage() {
                 </div>
                 {editingAccount.role === 'team_member' && teams.length > 0 && (
                   <div>
-                    <label className="form-label">{t('users.assigned_field_team')}</label>
+                    <label className="form-label">{<T k="users.assigned_field_team" />}</label>
                     <select
                       className="input-field"
                       value={editForm.teamId}
@@ -1274,7 +1275,7 @@ export default function UsersPage() {
                   Cancel
                 </button>
                 <button type="submit" disabled={actionLoading} className="btn-primary">
-                  {actionLoading ? <Loader2 size={16} className="animate-spin" /> : t('common.save_changes')}
+                  {actionLoading ? <Loader2 size={16} className="animate-spin" /> : <T k="common.save_changes" />}
                 </button>
               </div>
             </form>
@@ -1289,7 +1290,7 @@ export default function UsersPage() {
             <div className="modal-header">
               <div>
                 <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: 'var(--danger-text)' }}>
-                  {t('users.delete')}
+                  {<T k="users.delete" />}
                 </h3>
                 <p style={{ fontSize: '12px', color: 'var(--slate-500)', margin: '2px 0 0 0' }}>
                   {deletingAccount.userCode || deletingAccount.user_code} — {deletingAccount.fullName || deletingAccount.full_name}
@@ -1342,7 +1343,7 @@ export default function UsersPage() {
                   fontWeight: 600,
                 }}
               >
-                {actionLoading ? <Loader2 size={16} className="animate-spin" /> : t('common.delete')}
+                {actionLoading ? <Loader2 size={16} className="animate-spin" /> : <T k="common.delete" />}
               </button>
             </div>
           </div>

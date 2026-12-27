@@ -6,6 +6,7 @@ import 'package:grs_ui/grs_ui.dart';
 import '../../l10n/l10n.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/updater_provider.dart';
+import '../../widgets/l10n_text.dart';
 
 /// Version gate screen — v2.
 ///
@@ -190,7 +191,7 @@ class _VersionGateScreenState extends ConsumerState<VersionGateScreen> {
                     ],
                   ] else if (_downloadedFile != null) ...[
                     GrsButton(
-                      label: l10n.get('installUpdate'),
+                      labelWidget: const L10nText('installUpdate'),
                       icon: Icons.install_mobile_rounded,
                       isFullWidth: true,
                       onPressed: () async {
@@ -210,7 +211,7 @@ class _VersionGateScreenState extends ConsumerState<VersionGateScreen> {
                     ),
                   ] else ...[
                     GrsButton(
-                      label: l10n.get('downloadUpdateButton'),
+                      labelWidget: const L10nText('downloadUpdateButton'),
                       icon: Icons.download_rounded,
                       isFullWidth: true,
                       onPressed: _startUpdate,

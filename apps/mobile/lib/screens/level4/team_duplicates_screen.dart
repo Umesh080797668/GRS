@@ -5,6 +5,7 @@ import '../../l10n/l10n.dart';
 import '../../providers/api_client_provider.dart';
 import '../../providers/connectivity_provider.dart';
 import '../../providers/duplicates_provider.dart';
+import '../../widgets/l10n_text.dart';
 
 /// Level 4 (CDC Secretary) duplicate review queue screen (M6.4).
 ///
@@ -391,7 +392,7 @@ class _TeamDuplicatesScreenState extends ConsumerState<TeamDuplicatesScreen> {
                           const SizedBox(height: GrsSpacing.md),
                           ElevatedButton(
                             onPressed: _loadQueue,
-                            child: Text(l10n.get('retry')),
+                            child: L10nText('retry'),
                           ),
                         ],
                       ),
@@ -543,9 +544,7 @@ class _TeamDuplicatesScreenState extends ConsumerState<TeamDuplicatesScreen> {
                                         onPressed: isActing
                                             ? null
                                             : () => _dismissPair(item),
-                                        child: Text(
-                                          l10n.get('dismissDuplicateAction'),
-                                        ),
+                                        child: L10nText('dismissDuplicateAction'),
                                       ),
                                       ElevatedButton(
                                         onPressed: isActing

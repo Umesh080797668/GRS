@@ -6,6 +6,7 @@ import '../../providers/api_client_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/connectivity_provider.dart';
 import '../../widgets/voice_input.dart';
+import '../../widgets/l10n_text.dart';
 
 /// Screen for Level 4 (CDC Secretary) to set up and manage GN division details (M4.4).
 ///
@@ -233,7 +234,7 @@ class _GnSetupScreenState extends ConsumerState<GnSetupScreen> {
                       ),
                       const SizedBox(height: GrsSpacing.md),
                       GrsButton(
-                        label: l10n.get('retry'),
+                        labelWidget: const L10nText('retry'),
                         onPressed: _loadGnDetails,
                       ),
                     ],

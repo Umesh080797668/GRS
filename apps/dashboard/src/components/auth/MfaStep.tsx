@@ -5,6 +5,7 @@ import { Loader2, ShieldCheck } from 'lucide-react';
 import { api, ApiError, MfaChallenge, SessionTokens } from '../../lib/api';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
+import { T } from '../T';
 
 interface Props {
   challenge: MfaChallenge;
@@ -86,7 +87,7 @@ export default function MfaStep({ challenge, notice, onBack }: Props) {
     const text = pending.codes.join('\n');
     return (
       <div>
-        <h2 style={{ fontSize: 18, marginBottom: 8 }}>{t('auth.mfa.recovery_title')}</h2>
+        <h2 style={{ fontSize: 18, marginBottom: 8 }}>{<T k="auth.mfa.recovery_title" />}</h2>
         <p style={{ fontSize: 13, color: 'var(--slate-500)' }}>{t('auth.mfa.recovery_intro')}</p>
         <pre
           style={{
@@ -107,7 +108,7 @@ export default function MfaStep({ challenge, notice, onBack }: Props) {
           style={{ width: '100%', marginTop: 8 }}
           onClick={() => void completeSession(pending.session)}
         >
-          {t('auth.mfa.continue')}
+          {<T k="auth.mfa.continue" />}
         </button>
       </div>
     );
@@ -118,7 +119,7 @@ export default function MfaStep({ challenge, notice, onBack }: Props) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
         <ShieldCheck size={20} />
         <h2 style={{ fontSize: 18, margin: 0 }}>
-          {needsSetup ? t('auth.mfa.setup_title') : t('auth.mfa.title')}
+          {needsSetup ? <T k="auth.mfa.setup_title" /> : <T k="auth.mfa.title" />}
         </h2>
       </div>
 
@@ -139,7 +140,7 @@ export default function MfaStep({ challenge, notice, onBack }: Props) {
       )}
 
       <label className="form-label" htmlFor="mfa-code">
-        {useRecovery ? t('auth.mfa.recovery_label') : t('auth.mfa.code_label')}
+        {useRecovery ? <T k="auth.mfa.recovery_label" /> : <T k="auth.mfa.code_label" />}
       </label>
       <input
         id="mfa-code"
@@ -165,7 +166,7 @@ export default function MfaStep({ challenge, notice, onBack }: Props) {
         disabled={loading || (needsSetup && !setup)}
         style={{ width: '100%', marginTop: 12 }}
       >
-        {loading ? <Loader2 size={16} className="animate-spin" /> : needsSetup ? t('auth.mfa.confirm') : t('auth.mfa.verify')}
+        {loading ? <Loader2 size={16} className="animate-spin" /> : needsSetup ? <T k="auth.mfa.confirm" /> : <T k="auth.mfa.verify" />}
       </button>
 
       {!needsSetup && (
@@ -178,7 +179,7 @@ export default function MfaStep({ challenge, notice, onBack }: Props) {
           }}
           style={{ background: 'none', border: 0, color: 'var(--blue-600, #2563eb)', cursor: 'pointer', marginTop: 12, fontSize: 13 }}
         >
-          {useRecovery ? t('auth.mfa.use_app') : t('auth.mfa.use_recovery')}
+          {useRecovery ? <T k="auth.mfa.use_app" /> : <T k="auth.mfa.use_recovery" />}
         </button>
       )}
       <div>
@@ -187,7 +188,7 @@ export default function MfaStep({ challenge, notice, onBack }: Props) {
           onClick={onBack}
           style={{ background: 'none', border: 0, color: 'var(--slate-500)', cursor: 'pointer', marginTop: 8, fontSize: 13 }}
         >
-          {t('auth.mfa.back')}
+          {<T k="auth.mfa.back" />}
         </button>
       </div>
     </form>

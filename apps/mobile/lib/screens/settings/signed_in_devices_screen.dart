@@ -5,6 +5,7 @@ import 'package:grs_ui/grs_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../../providers/api_client_provider.dart';
+import '../../widgets/l10n_text.dart';
 
 /// Lists every device where this account is signed in, with device details,
 /// and lets the user sign out any of them.
@@ -50,7 +51,7 @@ class _SignedInDevicesScreenState extends ConsumerState<SignedInDevicesScreen> {
   }
 
   Future<bool> _confirm(String message) async {
-    final l10n = GrsL10n.of(context);
+    final _ = GrsL10n.of(context);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -58,11 +59,11 @@ class _SignedInDevicesScreenState extends ConsumerState<SignedInDevicesScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.get('cancel')),
+            child: L10nText('cancel'),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(l10n.get('signOutDevice')),
+            child: L10nText('signOutDevice'),
           ),
         ],
       ),
@@ -135,7 +136,7 @@ class _SignedInDevicesScreenState extends ConsumerState<SignedInDevicesScreen> {
                 child: TextButton.icon(
                   onPressed: _busy ? null : _signOutOthers,
                   icon: const Icon(Icons.logout_rounded, size: 18),
-                  label: Text(l10n.get('signOutOtherDevices')),
+                  label: L10nText('signOutOtherDevices'),
                 ),
               ),
             if (_loading)
@@ -152,16 +153,13 @@ class _SignedInDevicesScreenState extends ConsumerState<SignedInDevicesScreen> {
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 12),
-                  OutlinedButton(
-                    onPressed: _load,
-                    child: Text(l10n.get('retry')),
-                  ),
+                  OutlinedButton(onPressed: _load, child: L10nText('retry')),
                 ],
               )
             else if (_devices.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 32),
-                child: Center(child: Text(l10n.get('noDevicesFound'))),
+                child: Center(child: L10nText('noDevicesFound')),
               )
             else
               for (final d in _devices) ...[
@@ -269,10 +267,7 @@ class _DeviceCard extends StatelessWidget {
             ),
           ),
           if (!device.current)
-            TextButton(
-              onPressed: onSignOut,
-              child: Text(l10n.get('signOutDevice')),
-            ),
+            TextButton(onPressed: onSignOut, child: L10nText('signOutDevice')),
         ],
       ),
     );

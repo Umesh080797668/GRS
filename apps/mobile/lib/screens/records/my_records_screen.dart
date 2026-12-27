@@ -6,6 +6,7 @@ import 'package:grs_ui/grs_ui.dart';
 import '../../l10n/l10n.dart';
 import '../../providers/database_provider.dart';
 import '../../providers/sync_provider.dart';
+import '../../widgets/l10n_text.dart';
 
 class MyRecordsScreen extends ConsumerStatefulWidget {
   const MyRecordsScreen({super.key});
@@ -30,10 +31,10 @@ class _MyRecordsScreenState extends ConsumerState<MyRecordsScreen> {
         : GrsColors.textSecondaryLight;
 
     return Scaffold(
-      appBar: AppBar(title: GrsRiseIn(child: Text(l10n.get('myRecords')))),
+      appBar: AppBar(title: GrsRiseIn(child: L10nText('myRecords'))),
       body: dbAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text(l10n.get('genericErrorNotice'))),
+        error: (err, _) => Center(child: L10nText('genericErrorNotice')),
         data: (db) {
           SyncStatus? filterStatus;
           if (_selectedFilter != 'all') {
@@ -342,7 +343,7 @@ class _MyRecordsScreenState extends ConsumerState<MyRecordsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(l10n.get('cancel')),
+            child: L10nText('cancel'),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -350,7 +351,7 @@ class _MyRecordsScreenState extends ConsumerState<MyRecordsScreen> {
               await context.push('/houses/$houseId/client/$clientId');
               ref.read(recordsRevisionProvider.notifier).increment();
             },
-            child: Text(l10n.get('fixAndResubmit')),
+            child: L10nText('fixAndResubmit'),
           ),
         ],
       ),

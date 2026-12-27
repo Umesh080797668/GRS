@@ -9,6 +9,7 @@ import '../../providers/api_client_provider.dart';
 import '../../providers/device_security_provider.dart';
 import '../../services/diagnostics_service.dart';
 import '../../widgets/voice_input.dart';
+import '../../widgets/l10n_text.dart';
 
 /// Lets a field agent send a diagnostic report to support through the system share sheet.
 ///
@@ -145,7 +146,7 @@ class _ReportProblemScreenState extends ConsumerState<ReportProblemScreen> {
                   child: FilledButton.icon(
                     onPressed: _share,
                     icon: const Icon(Icons.ios_share_rounded),
-                    label: Text(l10n.get('reportProblemShare')),
+                    label: L10nText('reportProblemShare'),
                   ),
                 ),
               ],

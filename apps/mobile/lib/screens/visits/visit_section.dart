@@ -10,6 +10,7 @@ import '../../providers/api_client_provider.dart';
 import '../../providers/database_provider.dart';
 import '../../providers/sync_provider.dart';
 import '../../services/visit_service.dart';
+import '../../widgets/l10n_text.dart';
 
 String formatVisitTime(BuildContext context, String iso) {
   final at = DateTime.parse(iso).toLocal();
@@ -41,7 +42,7 @@ class VisitSection extends ConsumerWidget {
           children: [
             OutlinedButton.icon(
               icon: const Icon(Icons.door_front_door_outlined),
-              label: Text(l10n.get('visitRecord')),
+              label: L10nText('visitRecord'),
               onPressed: () async {
                 final visit = await showModalBottomSheet<Map<String, Object?>>(
                   context: context,
@@ -143,7 +144,7 @@ class _VisitSheetState extends State<_VisitSheet> {
             const SizedBox(height: 16),
             Row(
               children: [
-                Expanded(child: Text(l10n.get('visitMissedCount'))),
+                Expanded(child: L10nText('visitMissedCount')),
                 IconButton(
                   tooltip: l10n.get('visitMissedFewer'),
                   icon: const Icon(Icons.remove),
@@ -197,7 +198,7 @@ class _VisitSheetState extends State<_VisitSheet> {
                         ? nextVisitTime(_slot, now).toUtc().toIso8601String()
                         : null,
                   }),
-            child: Text(l10n.get('visitSave')),
+            child: L10nText('visitSave'),
           ),
         ],
       ),

@@ -9,6 +9,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { api } from '../../lib/api';
 import { currentMonthValue, entryPlaceText } from '../../lib/sda';
 import type { SdaProgramme } from '../../lib/sda';
+import { T } from '../../components/T';
 
 type Tab = 'pethikada' | 'plan' | 'activities' | 'upcoming';
 const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -107,9 +108,9 @@ export default function SdaRecordsPage() {
       <table className="data-table">
         <thead>
           <tr>
-            <th>{t('sda.serial_no')}</th><th>{t('sda.date')}</th><th>{t('sda.entry.programme')}</th>
-            <th>{upcoming ? t('sda.entry.target_beneficiaries') : t('sda.entry.beneficiaries')}</th><th>{t('sda.entry.place')}</th>
-            {upcoming && <th>{t('sda.up.status')}</th>}<th>{t('sda.entry.remarks')}</th>
+            <th>{<T k="sda.serial_no" />}</th><th>{<T k="sda.date" />}</th><th>{<T k="sda.entry.programme" />}</th>
+            <th>{upcoming ? <T k="sda.entry.target_beneficiaries" /> : <T k="sda.entry.beneficiaries" />}</th><th>{<T k="sda.entry.place" />}</th>
+            {upcoming && <th>{<T k="sda.up.status" />}</th>}<th>{<T k="sda.entry.remarks" />}</th>
           </tr>
         </thead>
         <tbody>
@@ -144,7 +145,7 @@ export default function SdaRecordsPage() {
     <Shell activePath="/sda-records">
       <div className="page">
         <header>
-          <h1 className="page-title">{t('sda.adm.title')}</h1>
+          <h1 className="page-title">{<T k="sda.adm.title" />}</h1>
           <p className="page-intro">{t('sda.adm.subtitle')}</p>
         </header>
 
@@ -158,14 +159,14 @@ export default function SdaRecordsPage() {
           <>
             <div className="section-card row row-end" style={{ flexDirection: 'row' }}>
               <div>
-                <label className="form-label" htmlFor="adm-district">{t('sda.district')}</label>
+                <label className="form-label" htmlFor="adm-district">{<T k="sda.district" />}</label>
                 <select id="adm-district" className="select-field" value={districtId} onChange={(e) => setDistrictId(e.target.value)}>
                   <option value="">{t('sda.adm.all_districts')}</option>
                   {districts.map((d: any) => <option key={d.id} value={d.id}>{name(d, lang)}</option>)}
                 </select>
               </div>
               <div>
-                <label className="form-label" htmlFor="adm-year">{t('sda.year')}</label>
+                <label className="form-label" htmlFor="adm-year">{<T k="sda.year" />}</label>
                 <input id="adm-year" type="number" min={2020} max={2100} className="input-field" style={{ width: 100 }} value={year} onChange={(e) => { const y = Number(e.target.value); if (y >= 2020 && y <= 2100) setYear(y); }} />
               </div>
             </div>
@@ -176,8 +177,8 @@ export default function SdaRecordsPage() {
                 <table className="data-table">
                   <thead>
                     <tr>
-                      <th>{t('sda.district')}</th><th>{t('sda.ds_division')}</th><th>{t('sda.adm.officers')}</th><th>{t('sda.adm.pethikada_status')}</th>
-                      <th>{t('sda.adm.schools')}</th><th>{t('sda.adm.institutes')}</th><th>{t('sda.adm.plan_cells')}</th><th>{t('sda.adm.activities')}</th><th>{t('sda.adm.upcoming')}</th><th>{t('sda.actions')}</th>
+                      <th>{<T k="sda.district" />}</th><th>{<T k="sda.ds_division" />}</th><th>{<T k="sda.adm.officers" />}</th><th>{<T k="sda.adm.pethikada_status" />}</th>
+                      <th>{<T k="sda.adm.schools" />}</th><th>{<T k="sda.adm.institutes" />}</th><th>{<T k="sda.adm.plan_cells" />}</th><th>{<T k="sda.adm.activities" />}</th><th>{<T k="sda.adm.upcoming" />}</th><th>{<T k="sda.actions" />}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -189,7 +190,7 @@ export default function SdaRecordsPage() {
                         <td>{row.hasPethikadaProfile ? `${t('sda.adm.updated')}: ${row.pethikadaUpdatedOn ?? '—'}` : <span className="text-muted">{t('sda.adm.not_entered')}</span>}</td>
                         <td className="numeric">{row.schools}</td><td className="numeric">{row.institutes}</td><td className="numeric">{row.planCells}</td>
                         <td className="numeric">{row.activities}</td><td className="numeric">{row.upcoming}</td>
-                        <td><button type="button" className="btn-secondary" onClick={() => { setSelected(row); setTab('pethikada'); setData(null); }}>{t('sda.adm.view')}</button></td>
+                        <td><button type="button" className="btn-secondary" onClick={() => { setSelected(row); setTab('pethikada'); setData(null); }}>{<T k="sda.adm.view" />}</button></td>
                       </tr>
                     ))}
                   </tbody>
@@ -202,7 +203,7 @@ export default function SdaRecordsPage() {
         {selected && (
           <>
             <div className="section-card row" style={{ flexDirection: 'row' }}>
-              <button type="button" className="btn-secondary" onClick={() => { setSelected(null); setData(null); }}><ArrowLeft size={14} /> {t('sda.adm.back')}</button>
+              <button type="button" className="btn-secondary" onClick={() => { setSelected(null); setData(null); }}><ArrowLeft size={14} /> {<T k="sda.adm.back" />}</button>
               <strong>{name(selected, lang, 'dsName')}</strong>
               <span className="text-muted">{name(selected, lang, 'districtName')}</span>
               <span className="text-muted">{selected.officers.join(', ')}</span>
@@ -237,7 +238,7 @@ export default function SdaRecordsPage() {
                     </div>
                     <div className="table-container">
                       <table className="data-table">
-                        <thead><tr><th>{t('sda.pk.school_name')}</th><th>{t('sda.pk.school_type')}</th><th>{t('sda.pk.medium')}</th><th>{t('sda.pk.up_to_ol')}</th><th>{t('sda.pk.up_to_al')}</th><th>{t('sda.pk.al_streams')}</th>{[9, 10, 11, 12, 13].map((g) => <th key={g}>{t('sda.pk.grade')} {g}</th>)}</tr></thead>
+                        <thead><tr><th>{<T k="sda.pk.school_name" />}</th><th>{<T k="sda.pk.school_type" />}</th><th>{<T k="sda.pk.medium" />}</th><th>{<T k="sda.pk.up_to_ol" />}</th><th>{<T k="sda.pk.up_to_al" />}</th><th>{<T k="sda.pk.al_streams" />}</th>{[9, 10, 11, 12, 13].map((g) => <th key={g}>{<T k="sda.pk.grade" />} {g}</th>)}</tr></thead>
                         <tbody>
                           {(data.schools ?? []).length === 0 && <tr><td colSpan={11} className="text-muted" style={{ textAlign: 'center', padding: '1rem' }}>{t('sda.pk.empty_schools')}</td></tr>}
                           {(data.schools ?? []).map((s: any) => (
@@ -252,7 +253,7 @@ export default function SdaRecordsPage() {
                     </div>
                     <div className="table-container">
                       <table className="data-table">
-                        <thead><tr><th>{t('sda.pk.institute_name')}</th><th>{t('sda.pk.school_type')}</th><th>{t('sda.pk.tvec_reg_no')}</th><th>{t('sda.pk.medium')}</th><th>{t('sda.pk.courses')}</th><th>{t('sda.pk.dropouts')}</th></tr></thead>
+                        <thead><tr><th>{<T k="sda.pk.institute_name" />}</th><th>{<T k="sda.pk.school_type" />}</th><th>{<T k="sda.pk.tvec_reg_no" />}</th><th>{<T k="sda.pk.medium" />}</th><th>{<T k="sda.pk.courses" />}</th><th>{<T k="sda.pk.dropouts" />}</th></tr></thead>
                         <tbody>
                           {(data.institutes ?? []).length === 0 && <tr><td colSpan={6} className="text-muted" style={{ textAlign: 'center', padding: '1rem' }}>{t('sda.pk.empty_institutes')}</td></tr>}
                           {(data.institutes ?? []).map((i: any) => (
@@ -275,12 +276,12 @@ export default function SdaRecordsPage() {
                 <table className="data-table" style={{ minWidth: 1300 }}>
                   <thead>
                     <tr>
-                      <th rowSpan={2}>{t('sda.plan.programme')}</th>
-                      {MONTHS.map((m) => <th key={m} colSpan={2} style={{ textAlign: 'center' }}>{t(`sda.m.${m}`)}</th>)}
-                      <th colSpan={2} style={{ textAlign: 'center' }}>{t('sda.total')}</th>
+                      <th rowSpan={2}>{<T k="sda.plan.programme" />}</th>
+                      {MONTHS.map((m) => <th key={m} colSpan={2} style={{ textAlign: 'center' }}>{<T k={`sda.m.${m}`} />}</th>)}
+                      <th colSpan={2} style={{ textAlign: 'center' }}>{<T k="sda.total" />}</th>
                     </tr>
                     <tr>
-                      {[...MONTHS, 13].map((m) => (<React.Fragment key={m}><th style={{ fontSize: 11 }}>{t('sda.plan.programmes')}</th><th style={{ fontSize: 11 }}>{t('sda.plan.beneficiaries')}</th></React.Fragment>))}
+                      {[...MONTHS, 13].map((m) => (<React.Fragment key={m}><th style={{ fontSize: 11 }}>{<T k="sda.plan.programmes" />}</th><th style={{ fontSize: 11 }}>{<T k="sda.plan.beneficiaries" />}</th></React.Fragment>))}
                     </tr>
                   </thead>
                   <tbody>

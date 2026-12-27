@@ -5,6 +5,7 @@ import { Shell } from '../../components/Shell';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { api, ApiError, type BackCheckItem, type BackCheckOutcome, type ReviewQueueItem, type BackCheckReport, RETURN_REASONS, type ReturnReason, type ReturnReasonReport } from '../../lib/api';
+import { T } from '../../components/T';
 
 const OUTCOMES: BackCheckOutcome[] = ['confirmed', 'needs_correction', 'not_reached'];
 
@@ -65,7 +66,7 @@ export default function BackChecksPage() {
     <Shell activePath="/back-checks">
       <div className="page">
         <header>
-          <h1 className="page-title">{t('back_checks.title')}</h1>
+          <h1 className="page-title">{<T k="back_checks.title" />}</h1>
           <p className="page-intro">{t('back_checks.intro')}</p>
         </header>
 
@@ -81,7 +82,7 @@ export default function BackChecksPage() {
               })
             }
           >
-            {t('back_checks.select')}
+            {<T k="back_checks.select" />}
           </button>
           {(['risk', 'open', 'done'] as const).map((s) => (
             <button
@@ -91,7 +92,7 @@ export default function BackChecksPage() {
               aria-pressed={status === s}
               onClick={() => setStatus(s)}
             >
-              {t(`back_checks.${s}`)}
+              {<T k={`back_checks.${s}`} />}
             </button>
           ))}
         </div>
@@ -117,7 +118,7 @@ export default function BackChecksPage() {
                   <tr>
                     {['period', 'records', 'estimate', 'range', 'random_checks', 'not_reached', 'removed', 'risk_found'].map(
                       (key) => (
-                        <th key={key}>{t(`back_checks.${key}`)}</th>
+                        <th key={key}>{<T k={`back_checks.${key}`} />}</th>
                       ),
                     )}
                   </tr>
@@ -163,7 +164,7 @@ export default function BackChecksPage() {
                   <thead>
                     <tr>
                       {['return_reason', 'return_count', 'return_share', 'return_previous', 'return_fix'].map((key) => (
-                        <th key={key}>{t(`back_checks.${key}`)}</th>
+                        <th key={key}>{<T k={`back_checks.${key}`} />}</th>
                       ))}
                     </tr>
                   </thead>
@@ -223,7 +224,7 @@ export default function BackChecksPage() {
                         })
                       }
                     >
-                      {t(`back_checks.${action}`)}
+                      {<T k={`back_checks.${action}`} />}
                     </button>
                   ))}
                 </div>
@@ -272,7 +273,7 @@ export default function BackChecksPage() {
                         checked={draft.outcome === o}
                         onChange={() => update({ outcome: o })}
                       />{' '}
-                      {t(`back_checks.${o}`)}
+                      {<T k={`back_checks.${o}`} />}
                     </label>
                   ))}
                   {draft.outcome === 'needs_correction' && (
@@ -314,7 +315,7 @@ export default function BackChecksPage() {
                       })
                     }
                   >
-                    {t('back_checks.save')}
+                    {<T k="back_checks.save" />}
                   </button>
                 </div>
               )}

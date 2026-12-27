@@ -7,6 +7,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import LanguageSwitch from '../../components/LanguageSwitch';
 import { api, isMfaChallenge } from '../../lib/api';
 import { KeyRound, Mail, AlertCircle, CheckCircle, Loader2 } from 'lucide-react';
+import { T } from '../../components/T';
 
 export default function FirstSignInPage() {
   const [step, setStep] = useState<'password' | 'email_input' | 'email_verify'>('password');
@@ -179,7 +180,7 @@ export default function FirstSignInPage() {
             {step === 'password' ? <KeyRound size={24} /> : <Mail size={24} />}
           </div>
           <h2 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--slate-900)', margin: 0, letterSpacing: '-0.01em' }}>
-            {step === 'password' ? t('auth.first_sign_in_title') : t('auth.add_recovery_email')}
+            {step === 'password' ? <T k="auth.first_sign_in_title" /> : <T k="auth.add_recovery_email" />}
           </h2>
           <p style={{ fontSize: '12.5px', color: 'var(--slate-500)', marginTop: '4px', lineHeight: 1.45 }}>
             {step === 'password' ? t('auth.first_sign_in_desc') : t('auth.add_recovery_desc')}
@@ -230,7 +231,7 @@ export default function FirstSignInPage() {
           <form onSubmit={handlePasswordSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.125rem' }}>
             <div>
               <label className="form-label">
-                {t('auth.current_password')} *
+                {<T k="auth.current_password" />} *
               </label>
               <input
                 type="password"
@@ -244,7 +245,7 @@ export default function FirstSignInPage() {
 
             <div>
               <label className="form-label">
-                {t('auth.new_password')} *
+                {<T k="auth.new_password" />} *
               </label>
               <input
                 type="password"
@@ -261,7 +262,7 @@ export default function FirstSignInPage() {
 
             <div>
               <label className="form-label">
-                {t('auth.confirm_password')} *
+                {<T k="auth.confirm_password" />} *
               </label>
               <input
                 type="password"
@@ -282,10 +283,10 @@ export default function FirstSignInPage() {
               {loading ? (
                 <>
                   <Loader2 size={16} className="animate-spin" />
-                  <span>{t('auth.updating_password')}</span>
+                  <span>{<T k="auth.updating_password" />}</span>
                 </>
               ) : (
-                <span>{t('auth.change_password')}</span>
+                <span>{<T k="auth.change_password" />}</span>
               )}
             </button>
           </form>
@@ -314,7 +315,7 @@ export default function FirstSignInPage() {
                 className="btn-secondary"
                 style={{ flex: 1, padding: '0.65rem' }}
               >
-                {t('auth.skip_for_now')}
+                {<T k="auth.skip_for_now" />}
               </button>
               <button
                 type="submit"
@@ -322,7 +323,7 @@ export default function FirstSignInPage() {
                 className="btn-primary"
                 style={{ flex: 1, padding: '0.65rem' }}
               >
-                {loading ? <Loader2 size={16} className="animate-spin" /> : t('auth.send_code')}
+                {loading ? <Loader2 size={16} className="animate-spin" /> : <T k="auth.send_code" />}
               </button>
             </div>
           </form>
@@ -336,7 +337,7 @@ export default function FirstSignInPage() {
 
             <div>
               <label className="form-label">
-                {t('auth.otp_code')} *
+                {<T k="auth.otp_code" />} *
               </label>
               <input
                 type="text"
@@ -364,7 +365,7 @@ export default function FirstSignInPage() {
                   padding: 0,
                 }}
               >
-                {t('auth.change_email')}
+                {<T k="auth.change_email" />}
               </button>
               <button
                 type="button"
@@ -380,7 +381,7 @@ export default function FirstSignInPage() {
                   padding: 0,
                 }}
               >
-                {cooldown > 0 ? `${t('auth.resend_code')} (${cooldown}s)` : t('auth.resend_code')}
+                {cooldown > 0 ? `${t('auth.resend_code')} (${cooldown}s)` : <T k="auth.resend_code" />}
               </button>
             </div>
 
@@ -391,7 +392,7 @@ export default function FirstSignInPage() {
                 className="btn-secondary"
                 style={{ flex: 1, padding: '0.65rem' }}
               >
-                {t('auth.skip_for_now')}
+                {<T k="auth.skip_for_now" />}
               </button>
               <button
                 type="submit"
@@ -399,7 +400,7 @@ export default function FirstSignInPage() {
                 className="btn-primary"
                 style={{ flex: 1, padding: '0.65rem' }}
               >
-                {loading ? <Loader2 size={16} className="animate-spin" /> : t('auth.verify_email_btn')}
+                {loading ? <Loader2 size={16} className="animate-spin" /> : <T k="auth.verify_email_btn" />}
               </button>
             </div>
           </form>

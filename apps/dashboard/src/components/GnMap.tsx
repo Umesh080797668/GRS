@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import type { RedeploymentPlan } from '../lib/api';
 import { type Boundary, districtFile, matchAreas, normalise } from '../lib/gn-map';
+import { T } from './T';
 
 type Area = RedeploymentPlan['areas'][number];
 
@@ -62,7 +63,7 @@ export function GnMap({ areas, colours }: { areas: Area[]; colours: Record<Area[
     <div style={{ marginBottom: '1rem' }}>
       {districts.length > 1 && (
         <label>
-          {t('redeploy.district')}{' '}
+          {<T k="redeploy.district" />}{' '}
           <select value={district} onChange={(e) => setChosen(e.target.value)}>
             {districts.map((d) => <option key={d}>{d}</option>)}
           </select>

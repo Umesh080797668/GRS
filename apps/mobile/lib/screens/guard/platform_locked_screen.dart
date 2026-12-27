@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grs_ui/grs_ui.dart';
 import '../../l10n/l10n.dart';
 import '../../providers/auth_provider.dart';
+import '../../widgets/l10n_text.dart';
 
 /// Full-screen lock shown when the platform (or user's area) is locked by an administrator.
 /// Users can still sign out to allow a super_admin to sign in.
@@ -74,7 +75,7 @@ class PlatformLockedScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 40),
                   GrsButton(
-                    label: l10n.get('logout'),
+                    labelWidget: const L10nText('logout'),
                     icon: Icons.logout_rounded,
                     variant: GrsButtonVariant.outline,
                     isFullWidth: true,

@@ -15,6 +15,7 @@ import '../../services/location_service.dart';
 import 'pilot_questions.dart';
 import '../../providers/sync_provider.dart';
 import '../../widgets/voice_input.dart';
+import '../../widgets/l10n_text.dart';
 
 class ClientFormScreen extends ConsumerStatefulWidget {
   final String houseId;
@@ -1011,7 +1012,7 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
                       GrsFadeSlideItem(
                         index: 17,
                         child: GrsButton(
-                          label: l10n.get('saveAndNextButton'),
+                          labelWidget: const L10nText('saveAndNextButton'),
                           icon: Icons.arrow_forward_rounded,
                           isFullWidth: true,
                           size: GrsButtonSize.large,
@@ -1032,7 +1033,7 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
                       GrsFadeSlideItem(
                         index: 18,
                         child: GrsButton(
-                          label: l10n.get('saveAndFinishButton'),
+                          labelWidget: const L10nText('saveAndFinishButton'),
                           icon: Icons.check_circle_outline_rounded,
                           variant: GrsButtonVariant.secondary,
                           isFullWidth: true,
@@ -1051,7 +1052,7 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
                         GrsFadeSlideItem(
                           index: 19,
                           child: GrsButton(
-                            label: l10n.get('saveDraftButton'),
+                            labelWidget: const L10nText('saveDraftButton'),
                             icon: Icons.save_outlined,
                             variant: GrsButtonVariant.outline,
                             isFullWidth: true,
@@ -1074,7 +1075,7 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
                         GrsFadeSlideItem(
                           index: 20,
                           child: GrsButton(
-                            label: l10n.get('delete'),
+                            labelWidget: const L10nText('delete'),
                             icon: Icons.delete_outline_rounded,
                             variant: GrsButtonVariant.danger,
                             isFullWidth: true,
@@ -1265,7 +1266,7 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
                   setState(() => _dismissedWarning = true);
                 },
                 style: TextButton.styleFrom(foregroundColor: titleColor),
-                child: Text(l10n.get('continueAnyway')),
+                child: L10nText('continueAnyway'),
               ),
               OutlinedButton(
                 onPressed: () {
@@ -1288,7 +1289,7 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
                   foregroundColor: titleColor,
                   side: BorderSide(color: bannerBorder),
                 ),
-                child: Text(l10n.get('openExistingRecord')),
+                child: L10nText('openExistingRecord'),
               ),
             ],
           ),

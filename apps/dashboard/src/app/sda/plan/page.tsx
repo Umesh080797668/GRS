@@ -8,6 +8,7 @@ import { api, extraBody, type FormAnswers, type SavedExtra } from '../../../lib/
 import { ExtraQuestions } from '../../../components/ExtraQuestions';
 import { formText } from '../../../lib/formText';
 import { SdaPlanCell, SdaProgramme, SdaProgrammeGroup, programmeLabel } from '../../../lib/sda';
+import { T } from '../../../components/T';
 
 const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
@@ -126,7 +127,7 @@ function PlanEditor({ allProgrammes, allGroups }: { allProgrammes: SdaProgramme[
     <>
       <div className="panel" style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 12, padding: '0.75rem 1rem' }}>
         <div>
-          <label className="form-label" htmlFor="sda-plan-year">{t('sda.year')}</label>
+          <label className="form-label" htmlFor="sda-plan-year">{<T k="sda.year" />}</label>
           <input
             id="sda-plan-year"
             type="number"
@@ -149,7 +150,7 @@ function PlanEditor({ allProgrammes, allGroups }: { allProgrammes: SdaProgramme[
             </span>
           )}
           <button type="button" className="btn-primary" onClick={save} disabled={saving || loading || !dirty}>
-            <Save size={16} /> {saving ? t('sda.saving') : t('sda.plan.save')}
+            <Save size={16} /> {saving ? <T k="sda.saving" /> : <T k="sda.plan.save" />}
           </button>
         </div>
       </div>
@@ -165,18 +166,18 @@ function PlanEditor({ allProgrammes, allGroups }: { allProgrammes: SdaProgramme[
           <thead>
             <tr>
               <th rowSpan={2} style={{ minWidth: 320, position: 'sticky', left: 0, background: 'var(--slate-50)', zIndex: 1 }}>
-                {t('sda.plan.programme')}
+                {<T k="sda.plan.programme" />}
               </th>
               {MONTHS.map((m) => (
-                <th key={m} colSpan={2} style={{ textAlign: 'center' }}>{t(`sda.m.${m}`)}</th>
+                <th key={m} colSpan={2} style={{ textAlign: 'center' }}>{<T k={`sda.m.${m}`} />}</th>
               ))}
-              <th colSpan={2} style={{ textAlign: 'center' }}>{t('sda.total')}</th>
+              <th colSpan={2} style={{ textAlign: 'center' }}>{<T k="sda.total" />}</th>
             </tr>
             <tr>
               {[...MONTHS, 13].map((m) => (
                 <React.Fragment key={m}>
-                  <th style={{ fontSize: 11, textAlign: 'center' }}>{t('sda.plan.programmes')}</th>
-                  <th style={{ fontSize: 11, textAlign: 'center' }}>{t('sda.plan.beneficiaries')}</th>
+                  <th style={{ fontSize: 11, textAlign: 'center' }}>{<T k="sda.plan.programmes" />}</th>
+                  <th style={{ fontSize: 11, textAlign: 'center' }}>{<T k="sda.plan.beneficiaries" />}</th>
                 </React.Fragment>
               ))}
             </tr>

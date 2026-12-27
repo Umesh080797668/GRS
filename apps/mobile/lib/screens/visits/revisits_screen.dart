@@ -6,6 +6,7 @@ import '../../l10n/l10n.dart';
 import '../../providers/database_provider.dart';
 import '../../providers/sync_provider.dart';
 import 'visit_section.dart';
+import '../../widgets/l10n_text.dart';
 
 /// Houses still to reach, earliest planned revisit first.
 class RevisitsScreen extends ConsumerWidget {
@@ -30,7 +31,7 @@ class RevisitsScreen extends ConsumerWidget {
                   return const Center(child: CircularProgressIndicator());
                 }
                 if (rows.isEmpty) {
-                  return Center(child: Text(l10n.get('revisitsEmpty')));
+                  return Center(child: L10nText('revisitsEmpty'));
                 }
                 return ListView.builder(
                   itemCount: rows.length,

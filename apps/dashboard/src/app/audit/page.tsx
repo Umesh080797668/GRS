@@ -14,6 +14,7 @@ import {
   AuditFeedItem,
   AuditSource,
 } from '../../lib/api';
+import { T } from '../../components/T';
 
 const ALL_SOURCES: AuditSource[] = ['action', 'read', 'account', 'client', 'security', 'session'];
 const PAGE_SIZE = 50;
@@ -222,7 +223,7 @@ export default function AuditPage() {
       <div className="page">
         <header>
           <h1 className="page-title">
-            <ScrollText size={22} /> {t('audit.title')}
+            <ScrollText size={22} /> {<T k="audit.title" />}
           </h1>
           <p className="page-intro">{t('audit.intro')}</p>
         </header>
@@ -230,7 +231,7 @@ export default function AuditPage() {
         <div className="section-card">
           <div className="row row-end">
             <label className="field" style={{ minWidth: 260, position: 'relative' }}>
-              <span>{t('audit.user')}</span>
+              <span>{<T k="audit.user" />}</span>
               {actor ? (
                 <div className="input-field" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <span>
@@ -280,15 +281,15 @@ export default function AuditPage() {
             </label>
 
             <label className="field">
-              <span>{t('audit.from')}</span>
+              <span>{<T k="audit.from" />}</span>
               <input className="input-field" type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} />
             </label>
             <label className="field">
-              <span>{t('audit.to')}</span>
+              <span>{<T k="audit.to" />}</span>
               <input className="input-field" type="datetime-local" value={to} onChange={(e) => setTo(e.target.value)} />
             </label>
             <label className="field">
-              <span>{t('audit.outcome')}</span>
+              <span>{<T k="audit.outcome" />}</span>
               <select className="select-field" value={outcome} onChange={(e) => setOutcome(e.target.value as typeof outcome)}>
                 <option value="">{t('audit.outcome_all')}</option>
                 <option value="success">{t('audit.outcome_success')}</option>
@@ -297,7 +298,7 @@ export default function AuditPage() {
             </label>
             <label className="field grow">
               <span>
-                <Search size={12} /> {t('audit.search')}
+                <Search size={12} /> {<T k="audit.search" />}
               </span>
               <input className="input-field" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} maxLength={80} />
             </label>
@@ -308,18 +309,18 @@ export default function AuditPage() {
             {ALL_SOURCES.map((s) => (
               <label key={s} className="check chip">
                 <input type="checkbox" checked={sources.includes(s)} onChange={() => toggleSource(s)} />
-                {t(`audit.src.${s}`)}
+                {<T k={`audit.src.${s}`} />}
               </label>
             ))}
             <span style={{ flex: 1 }} />
             <button className="btn-ghost" type="button" onClick={clearFilters}>
-              {t('audit.clear')}
+              {<T k="audit.clear" />}
             </button>
             <button className="btn-secondary" type="button" onClick={() => void load()} disabled={loading}>
-              <RefreshCw size={14} /> {t('audit.refresh')}
+              <RefreshCw size={14} /> {<T k="audit.refresh" />}
             </button>
             <button className="btn-secondary" type="button" onClick={exportCsv} disabled={items.length === 0}>
-              <Download size={14} /> {t('audit.export')}
+              <Download size={14} /> {<T k="audit.export" />}
             </button>
           </div>
         </div>
@@ -375,13 +376,13 @@ export default function AuditPage() {
           <table className="data-table">
             <thead>
               <tr>
-                <th>{t('audit.col.time')}</th>
-                <th>{t('audit.col.user')}</th>
-                <th>{t('audit.col.type')}</th>
-                <th>{t('audit.col.action')}</th>
-                <th>{t('audit.col.record')}</th>
-                <th>{t('audit.col.outcome')}</th>
-                <th>{t('audit.col.ip')}</th>
+                <th>{<T k="audit.col.time" />}</th>
+                <th>{<T k="audit.col.user" />}</th>
+                <th>{<T k="audit.col.type" />}</th>
+                <th>{<T k="audit.col.action" />}</th>
+                <th>{<T k="audit.col.record" />}</th>
+                <th>{<T k="audit.col.outcome" />}</th>
+                <th>{<T k="audit.col.ip" />}</th>
               </tr>
             </thead>
             <tbody>
@@ -414,7 +415,7 @@ export default function AuditPage() {
         {cursor && !loading && (
           <div style={{ textAlign: 'center', margin: '16px 0' }}>
             <button className="btn-secondary" type="button" onClick={() => void loadMore()} disabled={loadingMore}>
-              {loadingMore ? t('audit.loading') : t('audit.load_more')}
+              {loadingMore ? <T k="audit.loading" /> : <T k="audit.load_more" />}
             </button>
           </div>
         )}

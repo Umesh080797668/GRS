@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grs_ui/grs_ui.dart';
 import '../../l10n/l10n.dart';
 import '../../providers/auth_provider.dart';
+import '../../widgets/l10n_text.dart';
 
 /// Second step of sign-in: enter an authenticator code, or (for roles that must
 /// enrol) add the account to an authenticator and save the recovery codes.
@@ -83,7 +84,7 @@ class _MfaPanelState extends ConsumerState<MfaPanel> {
           ),
           const SizedBox(height: 16),
           GrsButton(
-            label: l10n.get('mfaContinue'),
+            labelWidget: const L10nText('mfaContinue'),
             isFullWidth: true,
             onPressed: () =>
                 ref.read(authProvider.notifier).acknowledgeRecoveryCodes(),
@@ -200,7 +201,7 @@ class _MfaPanelState extends ConsumerState<MfaPanel> {
             ),
           TextButton(
             onPressed: () => ref.read(authProvider.notifier).cancelMfa(),
-            child: Text(l10n.get('mfaBack')),
+            child: L10nText('mfaBack'),
           ),
         ],
       );
