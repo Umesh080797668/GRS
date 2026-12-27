@@ -52,9 +52,14 @@ Future<void> flushFormAnswers(AppDatabase db, GrsApiClient api) async {
         },
     ]);
     for (final result in results) {
-      if (result['status'] == 'ok') {
-        await db.markFormAnswerSent(result['subjectId'] as String);
-      }
+      final status = result['status'];
+      if (status != 'ok' && status != 'rejected') continue;
+      final row = rows.firstWhere((r) => r['client_id'] == result['subjectId']);
+      await db.markFormAnswerSent(
+        row['client_id'] as String,
+        row['answers'] as String,
+        refused: status == 'rejected',
+      );
     }
   } catch (_) {
     // Offline or server unavailable.

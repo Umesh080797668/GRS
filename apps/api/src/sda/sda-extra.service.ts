@@ -40,6 +40,11 @@ export class SdaExtraService {
     };
   }
 
+  /** Drops the answers of a deleted record, so results and exports stop counting them. */
+  async remove(target: SdaTarget, subject: string) {
+    await this.prisma.sdaFormAnswer.deleteMany({ where: { target, subject } });
+  }
+
   /** Adds `extra` (latest saved answers with their version) to each row that has one. */
   async attach<T>(target: SdaTarget, rows: T[], subjectOf: (row: T) => string) {
     if (!rows.length) return rows;

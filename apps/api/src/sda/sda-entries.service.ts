@@ -261,6 +261,7 @@ export class SdaEntriesService {
       throw new NotFoundException({ code: 'ENTRY_NOT_FOUND', message: 'Entry not found' });
     }
     await this.prisma.sdaProgrammeEntry.delete({ where: { id } });
+    await this.extra.remove(kind === 'activity' ? 'sda_activity' : 'sda_upcoming', id);
     return { success: true, id };
   }
 }

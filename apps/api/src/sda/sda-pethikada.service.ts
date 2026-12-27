@@ -192,6 +192,7 @@ export class SdaPethikadaService {
     }
     // Programme entries keep their history (school_id is set null by the FK)
     await this.prisma.sdaSchool.delete({ where: { id } });
+    await this.extra.remove('sda_school', id);
     return { success: true, id };
   }
 
@@ -289,6 +290,7 @@ export class SdaPethikadaService {
       throw new NotFoundException({ code: 'INSTITUTE_NOT_FOUND', message: 'Institute not found' });
     }
     await this.prisma.sdaVocationalInstitute.delete({ where: { id } });
+    await this.extra.remove('sda_institute', id);
     return { success: true, id };
   }
 }

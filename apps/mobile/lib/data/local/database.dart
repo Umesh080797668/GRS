@@ -488,10 +488,16 @@ class AppDatabase {
     [],
   );
 
-  Future<void> markFormAnswerSent(String clientId) async {
+  /// Matching on the answers keeps an edit made while the upload was running.
+  /// A refused row (synced = 2) stays on the phone but is not sent again.
+  Future<void> markFormAnswerSent(
+    String clientId,
+    String answers, {
+    bool refused = false,
+  }) async {
     await _executor.runCustom(
-      'UPDATE form_answers SET synced = 1 WHERE client_id = ?;',
-      [clientId],
+      'UPDATE form_answers SET synced = ? WHERE client_id = ? AND answers = ?;',
+      [refused ? 2 : 1, clientId, answers],
     );
   }
 
