@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { api, type MapArea, type MapData } from '../lib/api';
@@ -62,7 +62,10 @@ export default function SriLankaExplorer() {
   const [ready, setReady] = useState<(MapData & { gn: Boundary[] }) | null>(null);
   const [failed, setFailed] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
-  const [zoom, setZoom] = useState<Box | null>(null);
+  const [box, setBox] = useState<Box | null>(null);
+  const boxRef = useRef<Box | null>(null);
+  // The level on screen, plus the one it replaced, which fades out underneath.
+  const [layer, setLayer] = useState<{ id: string; shapes: Shape[]; old: Shape[]; oldId: string }>({ id: '', shapes: [], old: [], oldId: '' });
   const timer = useRef(0);
   const turn = useRef(0);
   const hoverTimer = useRef(0);
@@ -94,20 +97,35 @@ export default function SriLankaExplorer() {
     return data;
   }, []);
 
-  /** Switches level when both the data and the zoom (if any) have finished. A later click wins. */
-  const show = useCallback((parent: Parent, zoomed: Promise<void> = Promise.resolve()) => {
+  /** Glides the camera from wherever it is now, so a new target never makes it jump. */
+  const tween = useCallback((to: Box) => {
+    cancelAnimationFrame(timer.current);
+    const from = boxRef.current;
+    const still = !from || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const start = performance.now();
+    const step = (now: number) => {
+      const p = still ? 1 : Math.max(0, Math.min(1, (now - start) / 700));
+      const eased = p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2;
+      const next = (from ? from.map((v, i) => v + (to[i] - v) * eased) : to) as Box;
+      boxRef.current = next;
+      setBox(next);
+      if (p < 1) timer.current = requestAnimationFrame(step);
+    };
+    timer.current = requestAnimationFrame(step);
+  }, []);
+
+  /** Switches level as soon as its data is ready. A later click wins. */
+  const show = useCallback((parent: Parent) => {
     const mine = ++turn.current;
-    Promise.all([load(parent), zoomed])
-      .then(([data]) => {
+    load(parent)
+      .then((data) => {
         if (mine !== turn.current) return;
         setFailed(false);
-        setZoom(null);
         setHover(null);
         setReady(data);
       })
       .catch(() => {
         if (mine !== turn.current) return;
-        setZoom(null);
         setFailed(true);
       });
   }, [load]);
@@ -144,15 +162,19 @@ export default function SriLankaExplorer() {
   }, [ready, country, district, ds, lang, user?.role]);
 
   const view = useMemo(() => (shapes.length ? frame(shapes) : null), [shapes]);
-  const box = zoom ?? view;
+  const id = `${district?.id ?? ''}/${ds?.id ?? ''}`;
+
+  useLayoutEffect(() => {
+    // A level without outlines still replaces the old map, so it can't be clicked by mistake.
+    setLayer((prev) => (prev.id === id
+      ? { ...prev, shapes }
+      : { id, shapes, old: prev.shapes, oldId: prev.id }));
+    if (view) tween(view);
+  }, [id, shapes, view, tween]);
   const max = Math.max(1, ...(ready?.areas.map((r) => r.count) ?? []));
   const total = ready?.areas.reduce((sum, r) => sum + r.count, 0) ?? 0;
 
-  const go = (parent: Parent) => {
-    cancelAnimationFrame(timer.current);
-    setZoom(null);
-    show(parent);
-  };
+  const go = (parent: Parent) => show(parent);
 
   const childOf = (row: MapArea): Parent => (district ? { dsId: row.id } : { districtId: row.id });
 
@@ -168,29 +190,35 @@ export default function SriLankaExplorer() {
     clearTimeout(hoverTimer.current);
   };
 
-  /** Zooms into the chosen area while its divisions load. */
+  /** Starts zooming at once, while the divisions load. */
   const open = (row: MapArea | undefined) => {
     if (!row || ds) return;
-    cancelAnimationFrame(timer.current);
-    const target = shapes.find((s) => s.row?.id === row.id);
-    if (!target || !view || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return go(childOf(row));
-    const from = zoom ?? view;
-    const end = frame([target]);
-    const zoomed = new Promise<void>((done) => {
-      const start = performance.now();
-      const step = (now: number) => {
-        const p = Math.max(0, Math.min(1, (now - start) / 550));
-        const eased = 1 - (1 - p) ** 3;
-        setZoom(from.map((v, i) => v + (end[i] - v) * eased) as Box);
-        if (p < 1) timer.current = requestAnimationFrame(step);
-        else done();
-      };
-      timer.current = requestAnimationFrame(step);
-    });
-    show(childOf(row), zoomed);
+    const target = layer.shapes.find((s) => s.row?.id === row.id);
+    if (target) tween(frame([target]));
+    show(childOf(row));
   };
 
-  const font = view ? Math.max(view[2], view[3]) * 0.018 : 0;
+  /** One level up, if this role has one. */
+  const up = ds && (national || user?.role === 'dc')
+    ? () => go(national && district ? { districtId: district.id } : {})
+    : district && !ds && national ? () => go({}) : null;
+
+  /** Magnifies around the centre. Zooming out past the whole level goes up a level. */
+  const magnify = (factor: number) => {
+    const now = boxRef.current;
+    if (!now || !view) return;
+    const width = now[2] * factor;
+    if (width >= view[2] * 1.01) {
+      if (now[2] < view[2] * 0.99) tween(view);
+      else up?.();
+      return;
+    }
+    const k = Math.max(width, view[2] / 16) / now[2];
+    tween([now[0] + (now[2] * (1 - k)) / 2, now[1] + (now[3] * (1 - k)) / 2, now[2] * k, now[3] * k]);
+  };
+
+  // Follows the camera, so labels keep the same size on screen while it moves.
+  const font = box ? Math.max(box[2], box[3]) * 0.018 : 0;
 
   return (
     <section className="section-card sl-map">
@@ -210,28 +238,43 @@ export default function SriLankaExplorer() {
       {ready && country && (
         <div className="sl-body">
           {box && (
-            <svg key={`${district?.id}/${ds?.id}`} viewBox={box.join(' ')} className="sl-svg" aria-label={text.title}>
-              {shapes.map((s, i) => (
-                <path
-                  key={s.key}
-                  d={s.d}
-                  className={`sl-area${s.row && s.row.id === hover ? ' is-hover' : ''}${ds ? '' : ' is-link'}`}
-                  style={{ fillOpacity: 0.15 + 0.75 * Math.sqrt((s.row?.count ?? 0) / max), animationDelay: `${Math.min(i * 6, 150)}ms` }}
-                  vectorEffect="non-scaling-stroke"
-                  onClick={() => open(s.row)}
-                  onPointerEnter={() => enter(s.row)}
-                  onPointerLeave={leave}
-                >
-                  <title>{`${s.label}: ${s.row ? s.row.count.toLocaleString() : '–'}`}</title>
-                </path>
-              ))}
-              {!zoom && shapes.map((s) => (!district || s.box[2] > font * 3 || s.row?.id === hover) && (
-                <text key={s.key} x={s.at[0]} y={s.at[1]} fontSize={font} className="sl-label">
-                  {s.label}
-                  <tspan x={s.at[0]} dy="1.1em">{s.row ? s.row.count.toLocaleString() : '–'}</tspan>
-                </text>
-              ))}
-            </svg>
+            <div className="sl-stage">
+              <svg viewBox={box.join(' ')} className="sl-svg" aria-label={text.title}>
+                {layer.old.length > 0 && (
+                  <g key={`old-${layer.oldId}`} className="sl-old">
+                    {layer.old.map((s) => <path key={s.key} d={s.d} className="sl-area" style={{ fillOpacity: 0.2 }} vectorEffect="non-scaling-stroke" />)}
+                  </g>
+                )}
+                <g key={`now-${layer.id}`} className="sl-now">
+                  {layer.shapes.map((s) => (
+                    <path
+                      key={s.key}
+                      d={s.d}
+                      className={`sl-area${s.row && s.row.id === hover ? ' is-hover' : ''}${ds ? '' : ' is-link'}`}
+                      style={{ fillOpacity: 0.15 + 0.75 * Math.sqrt((s.row?.count ?? 0) / max) }}
+                      vectorEffect="non-scaling-stroke"
+                      onClick={() => open(s.row)}
+                      onPointerEnter={() => enter(s.row)}
+                      onPointerLeave={leave}
+                    >
+                      <title>{`${s.label}: ${s.row ? s.row.count.toLocaleString() : '–'}`}</title>
+                    </path>
+                  ))}
+                </g>
+                <g key={`names-${layer.id}`} className="sl-names">
+                  {layer.shapes.map((s) => (!district || s.box[2] > font * 3 || s.row?.id === hover) && (
+                    <text key={s.key} x={s.at[0]} y={s.at[1]} fontSize={font} className="sl-label">
+                      {s.label}
+                      <tspan x={s.at[0]} dy="1.1em">{s.row ? s.row.count.toLocaleString() : '–'}</tspan>
+                    </text>
+                  ))}
+                </g>
+              </svg>
+              <div className="sl-zoom">
+                <button type="button" aria-label="Zoom in" onClick={() => magnify(0.65)}>+</button>
+                <button type="button" aria-label="Zoom out" onClick={() => magnify(1 / 0.65)}>−</button>
+              </div>
+            </div>
           )}
           <ul className="sl-list">
             {[...ready.areas].sort((a, b) => b.count - a.count).map((row) => (

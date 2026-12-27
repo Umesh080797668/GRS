@@ -1670,7 +1670,6 @@ fieldset {
   fill: var(--primary);
   stroke: var(--primary);
   stroke-width: 1;
-  animation: sl-in .3s ease both;
   transition: filter .15s
 }
 
@@ -1692,7 +1691,6 @@ fieldset {
   paint-order: stroke;
   stroke: #fff;
   stroke-width: .25em;
-  animation: sl-in .3s .1s ease both
 }
 
 .sl-list {
@@ -1721,7 +1719,7 @@ fieldset {
 
 @keyframes sl-in {
   from {
-    opacity: .25
+    opacity: 0
   }
 
   to {
@@ -1729,10 +1727,62 @@ fieldset {
   }
 }
 
+.sl-now {
+  animation: sl-in .5s ease both
+}
+
+.sl-names {
+  animation: sl-in .35s .45s ease both
+}
+
+.sl-old {
+  pointer-events: none;
+  animation: sl-out .5s .15s ease both
+}
+
+.sl-stage {
+  position: relative;
+  min-width: 0
+}
+
+.sl-zoom {
+  position: absolute;
+  right: .5rem;
+  bottom: .5rem;
+  display: grid;
+  gap: .25rem
+}
+
+.sl-zoom button {
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm)
+}
+
+@keyframes sl-out {
+  from {
+    opacity: 1
+  }
+
+  to {
+    opacity: 0
+  }
+}
+
 @media(prefers-reduced-motion:reduce) {
 
-  .sl-area,
-  .sl-label {
+  .sl-now,
+  .sl-names,
+  .sl-old {
     animation: none
+  }
+
+  .sl-old {
+    display: none
   }
 }
