@@ -268,160 +268,154 @@ export default function ImportPage() {
         </button>
       </PageHeader>
 
-      <div className="lay lay-two">
-        <div className="lay-main">
-          {/* Target Location Card */}
-          <div className="panel" style={{ padding: '1.25rem', marginBottom: '1.5rem' }}>
-            <h2 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--slate-700)', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <MapPin size={15} style={{ color: 'var(--primary)' }} />
-              <span>Target GN Division Assignment</span>
-            </h2>
+      {/* Target Location Card */}
+      <div className="panel" style={{ padding: '1.25rem', marginBottom: '1.5rem' }}>
+        <h2 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--slate-700)', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <MapPin size={15} style={{ color: 'var(--primary)' }} />
+          <span>Target GN Division Assignment</span>
+        </h2>
 
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                gap: '1rem',
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+            gap: '1rem',
+          }}
+        >
+          <div>
+            <label className="form-label">District</label>
+            <select
+              className="select-field"
+              value={selectedDistrict}
+              onChange={(e) => {
+                discardPreviewForTargetChange();
+                setSelectedDistrict(e.target.value);
+                // Clear the dependent selections right away so a file cannot be uploaded
+                // against the previous district's GN while the new lists are still loading.
+                setSelectedDs('');
+                setSelectedGn('');
+                setGnDivisions([]);
+                loadDs(e.target.value);
               }}
+              disabled={areaLocks.isDistrictLocked}
             >
-              <div>
-                <label className="form-label">District</label>
-                <select
-                  className="select-field"
-                  value={selectedDistrict}
-                  onChange={(e) => {
-                    discardPreviewForTargetChange();
-                    setSelectedDistrict(e.target.value);
-                    // Clear the dependent selections right away so a file cannot be uploaded
-                    // against the previous district's GN while the new lists are still loading.
-                    setSelectedDs('');
-                    setSelectedGn('');
-                    setGnDivisions([]);
-                    loadDs(e.target.value);
-                  }}
-                  disabled={areaLocks.isDistrictLocked}
-                >
-                  {districts.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.nameEn}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="form-label">DS Division</label>
-                <select
-                  className="select-field"
-                  value={selectedDs}
-                  onChange={(e) => {
-                    discardPreviewForTargetChange();
-                    setSelectedDs(e.target.value);
-                    setSelectedGn('');
-                    setGnDivisions([]);
-                    loadGns(e.target.value);
-                  }}
-                  disabled={dsDivisions.length === 0 || areaLocks.isDsLocked}
-                >
-                  {dsDivisions.map((ds) => (
-                    <option key={ds.id} value={ds.id}>
-                      {ds.nameEn}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="form-label">GN Division</label>
-                <select
-                  className="select-field"
-                  value={selectedGn}
-                  onChange={(e) => {
-                    discardPreviewForTargetChange();
-                    setSelectedGn(e.target.value);
-                  }}
-                  disabled={gnDivisions.length === 0 || areaLocks.isGnLocked}
-                >
-                  {gnDivisions.map((gn) => (
-                    <option key={gn.id} value={gn.id}>
-                      {gn.gnNumber} — {gn.gnName}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
+              {districts.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.nameEn}
+                </option>
+              ))}
+            </select>
           </div>
 
+          <div>
+            <label className="form-label">DS Division</label>
+            <select
+              className="select-field"
+              value={selectedDs}
+              onChange={(e) => {
+                discardPreviewForTargetChange();
+                setSelectedDs(e.target.value);
+                setSelectedGn('');
+                setGnDivisions([]);
+                loadGns(e.target.value);
+              }}
+              disabled={dsDivisions.length === 0 || areaLocks.isDsLocked}
+            >
+              {dsDivisions.map((ds) => (
+                <option key={ds.id} value={ds.id}>
+                  {ds.nameEn}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="form-label">GN Division</label>
+            <select
+              className="select-field"
+              value={selectedGn}
+              onChange={(e) => {
+                discardPreviewForTargetChange();
+                setSelectedGn(e.target.value);
+              }}
+              disabled={gnDivisions.length === 0 || areaLocks.isGnLocked}
+            >
+              {gnDivisions.map((gn) => (
+                <option key={gn.id} value={gn.id}>
+                  {gn.gnNumber} — {gn.gnName}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
-        <div className="lay-main">
-          {/* File Drag and Drop Zone */}
+      </div>
+
+      {/* File Drag and Drop Zone */}
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setIsDragging(true);
+        }}
+        onDragLeave={() => setIsDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setIsDragging(false);
+          if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+            handleFileSelected(e.dataTransfer.files[0]);
+          }
+        }}
+        onClick={() => fileInputRef.current?.click()}
+        style={{
+          border: `2px dashed ${isDragging ? 'var(--primary)' : 'var(--slate-300)'}`,
+          background: isDragging ? 'var(--primary-subtle)' : '#ffffff',
+          borderRadius: 'var(--radius-lg)',
+          padding: '2.5rem 1.5rem',
+          textAlign: 'center',
+          cursor: 'pointer',
+          transition: 'all 0.15s ease',
+          marginBottom: '1.5rem',
+          boxShadow: 'var(--shadow-xs)',
+        }}
+      >
+        <input
+          type="file"
+          ref={fileInputRef}
+          style={{ display: 'none' }}
+          accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"
+          onChange={(e) => {
+            if (e.target.files && e.target.files[0]) {
+              handleFileSelected(e.target.files[0]);
+            }
+          }}
+        />
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
           <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              setIsDragging(true);
-            }}
-            onDragLeave={() => setIsDragging(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setIsDragging(false);
-              if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-                handleFileSelected(e.dataTransfer.files[0]);
-              }
-            }}
-            onClick={() => fileInputRef.current?.click()}
             style={{
-              border: `2px dashed ${isDragging ? 'var(--primary)' : 'var(--slate-300)'}`,
-              background: isDragging ? 'var(--primary-subtle)' : '#ffffff',
-              borderRadius: 'var(--radius-lg)',
-              padding: '2.5rem 1.5rem',
-              textAlign: 'center',
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-              marginBottom: '1.5rem',
-              boxShadow: 'var(--shadow-xs)',
+              width: '52px',
+              height: '52px',
+              borderRadius: 'var(--radius-md)',
+              background: 'var(--primary-subtle)',
+              color: 'var(--primary)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
           >
-            <input
-              type="file"
-              ref={fileInputRef}
-              style={{ display: 'none' }}
-              accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"
-              onChange={(e) => {
-                if (e.target.files && e.target.files[0]) {
-                  handleFileSelected(e.target.files[0]);
-                }
-              }}
-            />
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
-              <div
-                style={{
-                  width: '52px',
-                  height: '52px',
-                  borderRadius: 'var(--radius-md)',
-                  background: 'var(--primary-subtle)',
-                  color: 'var(--primary)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <UploadCloud size={26} />
-              </div>
-              <div>
-                <p style={{ fontSize: '15px', fontWeight: 600, color: 'var(--slate-900)' }}>
-                  {file ? file.name : t('import.drop_hint')}
-                </p>
-                <p style={{ fontSize: '12px', color: 'var(--slate-500)', marginTop: '4px' }}>
-                  Supported formats: XLSX, XLS, CSV. Enforcing 4.5 MB upload limit with server-side staging.
-                </p>
-              </div>
-              {file && (
-                <span className="badge badge-info" style={{ marginTop: '4px' }}>
-                  {(file.size / 1024).toFixed(1)} KB
-                </span>
-              )}
-            </div>
+            <UploadCloud size={26} />
           </div>
+          <div>
+            <p style={{ fontSize: '15px', fontWeight: 600, color: 'var(--slate-900)' }}>
+              {file ? file.name : t('import.drop_hint')}
+            </p>
+            <p style={{ fontSize: '12px', color: 'var(--slate-500)', marginTop: '4px' }}>
+              Supported formats: XLSX, XLS, CSV. Enforcing 4.5 MB upload limit with server-side staging.
+            </p>
+          </div>
+          {file && (
+            <span className="badge badge-info" style={{ marginTop: '4px' }}>
+              {(file.size / 1024).toFixed(1)} KB
+            </span>
+          )}
         </div>
       </div>
 

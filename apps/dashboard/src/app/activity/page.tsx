@@ -353,644 +353,638 @@ export default function UserActivityPage() {
         </div>
       )}
 
-      <div className="lay lay-side">
-        <div className="lay-rail">
-          {/* Summary KPI Grid */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-              gap: '1rem',
-              marginBottom: '1.5rem',
-            }}
-          >
-            <KPICard
-              title={t('activity.logged_in_now')}
-              value={summary ? summary.onlineNow : '-'}
-              subtitle={
-                summary
-                  ? t('activity.web_mobile_split')
-                    .replace('{web}', String(summary.onlineWeb))
-                    .replace('{mobile}', String(summary.onlineMobile))
-                  : undefined
-              }
-              icon={<Radio size={18} />}
-              colorScheme="emerald"
-            />
-            <KPICard
-              title={t('activity.offline_active')}
-              value={summary ? summary.offlinePreviouslyActive : '-'}
-              subtitle={
-                summary
-                  ? `${t('activity.never_signed_in')}: ${summary.neverSignedIn}`
-                  : undefined
-              }
-              icon={<UserX size={18} />}
-              colorScheme="amber"
-            />
-            <KPICard
-              title={t('activity.active_today')}
-              value={summary ? summary.activeToday : '-'}
-              progressPercent={
-                summary && summary.totalAccounts > 0
-                  ? Math.round((summary.activeToday / summary.totalAccounts) * 100)
-                  : 0
-              }
-              icon={<Clock size={18} />}
-              colorScheme="blue"
-            />
-            <KPICard
-              title={t('activity.total_accounts')}
-              value={summary ? summary.totalAccounts : '-'}
-              subtitle={t('activity.idle_rule_note')}
-              icon={<Users size={18} />}
-              colorScheme="purple"
-            />
-          </div>
+      {/* Summary KPI Grid */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+          gap: '1rem',
+          marginBottom: '1.5rem',
+        }}
+      >
+        <KPICard
+          title={t('activity.logged_in_now')}
+          value={summary ? summary.onlineNow : '-'}
+          subtitle={
+            summary
+              ? t('activity.web_mobile_split')
+                .replace('{web}', String(summary.onlineWeb))
+                .replace('{mobile}', String(summary.onlineMobile))
+              : undefined
+          }
+          icon={<Radio size={18} />}
+          colorScheme="emerald"
+        />
+        <KPICard
+          title={t('activity.offline_active')}
+          value={summary ? summary.offlinePreviouslyActive : '-'}
+          subtitle={
+            summary
+              ? `${t('activity.never_signed_in')}: ${summary.neverSignedIn}`
+              : undefined
+          }
+          icon={<UserX size={18} />}
+          colorScheme="amber"
+        />
+        <KPICard
+          title={t('activity.active_today')}
+          value={summary ? summary.activeToday : '-'}
+          progressPercent={
+            summary && summary.totalAccounts > 0
+              ? Math.round((summary.activeToday / summary.totalAccounts) * 100)
+              : 0
+          }
+          icon={<Clock size={18} />}
+          colorScheme="blue"
+        />
+        <KPICard
+          title={t('activity.total_accounts')}
+          value={summary ? summary.totalAccounts : '-'}
+          subtitle={t('activity.idle_rule_note')}
+          icon={<Users size={18} />}
+          colorScheme="purple"
+        />
+      </div>
 
-          {/* Filters & Status Tabs Toolbar */}
-          <div
-            className="panel"
-            style={{
-              padding: '1rem 1.25rem',
-              marginBottom: '1.5rem',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '12px',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                gap: '8px',
-              }}
-            >
-              {(
-                [
-                  {
-                    key: 'all' as const,
-                    label: t('activity.filter_all'),
-                    count: summary?.totalAccounts,
-                  },
-                  {
-                    key: 'online' as const,
-                    label: t('activity.filter_online'),
-                    count: summary?.onlineNow,
-                  },
-                  {
-                    key: 'offline' as const,
-                    label: t('activity.filter_offline'),
-                    count: summary?.offlinePreviouslyActive,
-                  },
-                  {
-                    key: 'never' as const,
-                    label: t('activity.filter_never'),
-                    count: summary?.neverSignedIn,
-                  },
-                ]
-              ).map((tab) => {
-                const active = statusFilter === tab.key;
-                return (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    onClick={() => {
-                      setStatusFilter(tab.key);
-                      setPage(1);
-                    }}
+      {/* Filters & Status Tabs Toolbar */}
+      <div
+        className="panel"
+        style={{
+          padding: '1rem 1.25rem',
+          marginBottom: '1.5rem',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '12px',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: '8px',
+          }}
+        >
+          {(
+            [
+              {
+                key: 'all' as const,
+                label: t('activity.filter_all'),
+                count: summary?.totalAccounts,
+              },
+              {
+                key: 'online' as const,
+                label: t('activity.filter_online'),
+                count: summary?.onlineNow,
+              },
+              {
+                key: 'offline' as const,
+                label: t('activity.filter_offline'),
+                count: summary?.offlinePreviouslyActive,
+              },
+              {
+                key: 'never' as const,
+                label: t('activity.filter_never'),
+                count: summary?.neverSignedIn,
+              },
+            ]
+          ).map((tab) => {
+            const active = statusFilter === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => {
+                  setStatusFilter(tab.key);
+                  setPage(1);
+                }}
+                style={{
+                  padding: '0.42rem 0.85rem',
+                  borderRadius: '9999px',
+                  fontSize: '12.5px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  border: active
+                    ? '1px solid var(--primary)'
+                    : '1px solid var(--border-subtle)',
+                  background: active ? 'var(--primary)' : '#ffffff',
+                  color: active ? '#ffffff' : 'var(--slate-700)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  transition: 'all 0.15s ease',
+                }}
+              >
+                <span>{tab.label}</span>
+                {tab.count !== undefined && (
+                  <span
+                    className="tabular-nums"
                     style={{
-                      padding: '0.42rem 0.85rem',
+                      fontSize: '11px',
+                      padding: '1px 7px',
                       borderRadius: '9999px',
-                      fontSize: '12.5px',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      border: active
-                        ? '1px solid var(--primary)'
-                        : '1px solid var(--border-subtle)',
-                      background: active ? 'var(--primary)' : '#ffffff',
-                      color: active ? '#ffffff' : 'var(--slate-700)',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      transition: 'all 0.15s ease',
+                      background: active
+                        ? 'rgba(255,255,255,0.22)'
+                        : 'var(--slate-100)',
+                      color: active ? '#ffffff' : 'var(--slate-800)',
                     }}
                   >
-                    <span>{tab.label}</span>
-                    {tab.count !== undefined && (
-                      <span
-                        className="tabular-nums"
-                        style={{
-                          fontSize: '11px',
-                          padding: '1px 7px',
-                          borderRadius: '9999px',
-                          background: active
-                            ? 'rgba(255,255,255,0.22)'
-                            : 'var(--slate-100)',
-                          color: active ? '#ffffff' : 'var(--slate-800)',
-                        }}
-                      >
-                        {tab.count}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+                    {tab.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
 
-            <div
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: '12px',
+          }}
+        >
+          <div style={{ position: 'relative', flex: '1 1 260px' }}>
+            <Search
+              size={15}
+              color="var(--slate-400)"
               style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                gap: '12px',
+                position: 'absolute',
+                left: '11px',
+                top: '50%',
+                transform: 'translateY(-50%)',
               }}
-            >
-              <div style={{ position: 'relative', flex: '1 1 260px' }}>
-                <Search
-                  size={15}
-                  color="var(--slate-400)"
-                  style={{
-                    position: 'absolute',
-                    left: '11px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                  }}
-                />
-                <input
-                  type="text"
-                  className="input-field"
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder={t('activity.search_placeholder')}
-                  style={{ paddingLeft: '34px' }}
-                />
-              </div>
-
-              <select
-                className="select-field"
-                value={roleFilter}
-                onChange={(e) => {
-                  setRoleFilter(e.target.value);
-                  setPage(1);
-                }}
-                style={{ width: '210px', flex: '0 0 auto' }}
-              >
-                <option value="">{t('activity.role_all')}</option>
-                {ROLE_OPTIONS.map((roleKey) => (
-                  <option key={roleKey} value={roleKey}>
-                    {ROLE_LABELS[roleKey] || roleKey}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                className="select-field"
-                value={clientFilter}
-                onChange={(e) => {
-                  setClientFilter(e.target.value as 'all' | 'web' | 'mobile');
-                  setPage(1);
-                }}
-                style={{ width: '165px', flex: '0 0 auto' }}
-              >
-                <option value="all">{t('activity.platform_all')}</option>
-                <option value="web">{t('activity.platform_web')}</option>
-                <option value="mobile">{t('activity.platform_mobile')}</option>
-              </select>
-            </div>
+            />
+            <input
+              type="text"
+              className="input-field"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder={t('activity.search_placeholder')}
+              style={{ paddingLeft: '34px' }}
+            />
           </div>
 
+          <select
+            className="select-field"
+            value={roleFilter}
+            onChange={(e) => {
+              setRoleFilter(e.target.value);
+              setPage(1);
+            }}
+            style={{ width: '210px', flex: '0 0 auto' }}
+          >
+            <option value="">{t('activity.role_all')}</option>
+            {ROLE_OPTIONS.map((roleKey) => (
+              <option key={roleKey} value={roleKey}>
+                {ROLE_LABELS[roleKey] || roleKey}
+              </option>
+            ))}
+          </select>
+
+          <select
+            className="select-field"
+            value={clientFilter}
+            onChange={(e) => {
+              setClientFilter(e.target.value as 'all' | 'web' | 'mobile');
+              setPage(1);
+            }}
+            style={{ width: '165px', flex: '0 0 auto' }}
+          >
+            <option value="all">{t('activity.platform_all')}</option>
+            <option value="web">{t('activity.platform_web')}</option>
+            <option value="mobile">{t('activity.platform_mobile')}</option>
+          </select>
         </div>
-        <div className="lay-main">
-          {/* Activity Table */}
-          <div className="table-container">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>{t('activity.col_user')}</th>
-                  <th>{t('activity.col_role_area')}</th>
-                  <th>{t('activity.col_status')}</th>
-                  <th>{t('activity.col_last_active')}</th>
-                  <th>{t('activity.col_active_duration')}</th>
-                  <th>{t('activity.col_today_total')}</th>
-                  <th style={{ textAlign: 'right' }}>{t('activity.col_actions')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loading && !data ? (
-                  <tr>
-                    <td
-                      colSpan={7}
-                      style={{
-                        textAlign: 'center',
-                        padding: '2.5rem 1rem',
-                        color: 'var(--slate-400)',
-                      }}
-                    >
-                      Loading user activity...
+      </div>
+
+      {/* Activity Table */}
+      <div className="table-container">
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th>{t('activity.col_user')}</th>
+              <th>{t('activity.col_role_area')}</th>
+              <th>{t('activity.col_status')}</th>
+              <th>{t('activity.col_last_active')}</th>
+              <th>{t('activity.col_active_duration')}</th>
+              <th>{t('activity.col_today_total')}</th>
+              <th style={{ textAlign: 'right' }}>{t('activity.col_actions')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading && !data ? (
+              <tr>
+                <td
+                  colSpan={7}
+                  style={{
+                    textAlign: 'center',
+                    padding: '2.5rem 1rem',
+                    color: 'var(--slate-400)',
+                  }}
+                >
+                  Loading user activity...
+                </td>
+              </tr>
+            ) : !data || data.items.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={7}
+                  style={{
+                    textAlign: 'center',
+                    padding: '2.5rem 1rem',
+                    color: 'var(--slate-400)',
+                  }}
+                >
+                  {t('activity.empty')}
+                </td>
+              </tr>
+            ) : (
+              data.items.map((item) => {
+                const areaParts = [
+                  item.districtName,
+                  item.dsName,
+                  item.gnName,
+                  item.teamName,
+                ].filter(Boolean);
+
+                const isOnline = item.status === 'online';
+                const liveSessionSecs =
+                  isOnline && item.currentSessionDurationSeconds !== null
+                    ? item.currentSessionDurationSeconds + liveDeltaSeconds
+                    : null;
+                const liveTodaySecs =
+                  isOnline && item.todayActiveSeconds > 0
+                    ? item.todayActiveSeconds + liveDeltaSeconds
+                    : item.todayActiveSeconds;
+
+                return (
+                  <tr key={item.id}>
+                    {/* User */}
+                    <td>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '3px',
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            flexWrap: 'wrap',
+                          }}
+                        >
+                          <span
+                            style={{
+                              fontWeight: 600,
+                              color: 'var(--slate-900)',
+                            }}
+                          >
+                            {item.fullName}
+                          </span>
+                          {!item.isActive && (
+                            <span className="badge badge-danger">
+                              {t('activity.deactivated_badge')}
+                            </span>
+                          )}
+                        </div>
+                        <span
+                          style={{
+                            fontSize: '12px',
+                            color: 'var(--slate-500)',
+                            fontFamily: 'monospace',
+                          }}
+                        >
+                          {item.userCode}
+                          {item.email ? ` · ${item.email}` : ''}
+                        </span>
+                      </div>
                     </td>
-                  </tr>
-                ) : !data || data.items.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={7}
-                      style={{
-                        textAlign: 'center',
-                        padding: '2.5rem 1rem',
-                        color: 'var(--slate-400)',
-                      }}
-                    >
-                      {t('activity.empty')}
+
+                    {/* Role & Area */}
+                    <td>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '4px',
+                        }}
+                      >
+                        <span
+                          className="badge badge-neutral"
+                          style={{ alignSelf: 'flex-start' }}
+                        >
+                          {ROLE_LABELS[item.role] || item.role}
+                        </span>
+                        <span
+                          style={{ fontSize: '12px', color: 'var(--slate-500)' }}
+                        >
+                          {areaParts.length > 0
+                            ? areaParts.join(' › ')
+                            : 'National'}
+                        </span>
+                      </div>
                     </td>
-                  </tr>
-                ) : (
-                  data.items.map((item) => {
-                    const areaParts = [
-                      item.districtName,
-                      item.dsName,
-                      item.gnName,
-                      item.teamName,
-                    ].filter(Boolean);
 
-                    const isOnline = item.status === 'online';
-                    const liveSessionSecs =
-                      isOnline && item.currentSessionDurationSeconds !== null
-                        ? item.currentSessionDurationSeconds + liveDeltaSeconds
-                        : null;
-                    const liveTodaySecs =
-                      isOnline && item.todayActiveSeconds > 0
-                        ? item.todayActiveSeconds + liveDeltaSeconds
-                        : item.todayActiveSeconds;
-
-                    return (
-                      <tr key={item.id}>
-                        {/* User */}
-                        <td>
-                          <div
-                            style={{
-                              display: 'flex',
-                              flexDirection: 'column',
-                              gap: '3px',
-                            }}
+                    {/* Status */}
+                    <td>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '5px',
+                        }}
+                      >
+                        {item.status === 'online' ? (
+                          <span
+                            className="badge badge-success"
+                            style={{ alignSelf: 'flex-start', gap: '6px' }}
                           >
-                            <div
-                              style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '8px',
-                                flexWrap: 'wrap',
-                              }}
-                            >
-                              <span
-                                style={{
-                                  fontWeight: 600,
-                                  color: 'var(--slate-900)',
-                                }}
-                              >
-                                {item.fullName}
-                              </span>
-                              {!item.isActive && (
-                                <span className="badge badge-danger">
-                                  {t('activity.deactivated_badge')}
-                                </span>
-                              )}
-                            </div>
                             <span
                               style={{
-                                fontSize: '12px',
-                                color: 'var(--slate-500)',
-                                fontFamily: 'monospace',
+                                width: '7px',
+                                height: '7px',
+                                borderRadius: '9999px',
+                                background: '#16a34a',
+                                display: 'inline-block',
                               }}
-                            >
-                              {item.userCode}
-                              {item.email ? ` · ${item.email}` : ''}
-                            </span>
-                          </div>
-                        </td>
-
-                        {/* Role & Area */}
-                        <td>
-                          <div
+                            />
+                            {t('activity.status_online')}
+                          </span>
+                        ) : item.status === 'offline' ? (
+                          <span
+                            className="badge badge-neutral"
+                            style={{ alignSelf: 'flex-start' }}
+                          >
+                            {t('activity.status_offline')}
+                          </span>
+                        ) : (
+                          <span
+                            className="badge badge-neutral"
                             style={{
-                              display: 'flex',
-                              flexDirection: 'column',
-                              gap: '4px',
+                              alignSelf: 'flex-start',
+                              opacity: 0.72,
                             }}
                           >
-                            <span
-                              className="badge badge-neutral"
-                              style={{ alignSelf: 'flex-start' }}
-                            >
-                              {ROLE_LABELS[item.role] || item.role}
-                            </span>
-                            <span
-                              style={{ fontSize: '12px', color: 'var(--slate-500)' }}
-                            >
-                              {areaParts.length > 0
-                                ? areaParts.join(' › ')
-                                : 'National'}
-                            </span>
-                          </div>
-                        </td>
+                            {t('activity.status_never')}
+                          </span>
+                        )}
 
-                        {/* Status */}
-                        <td>
-                          <div
-                            style={{
-                              display: 'flex',
-                              flexDirection: 'column',
-                              gap: '5px',
-                            }}
-                          >
-                            {item.status === 'online' ? (
-                              <span
-                                className="badge badge-success"
-                                style={{ alignSelf: 'flex-start', gap: '6px' }}
-                              >
-                                <span
-                                  style={{
-                                    width: '7px',
-                                    height: '7px',
-                                    borderRadius: '9999px',
-                                    background: '#16a34a',
-                                    display: 'inline-block',
-                                  }}
-                                />
-                                {t('activity.status_online')}
-                              </span>
-                            ) : item.status === 'offline' ? (
-                              <span
-                                className="badge badge-neutral"
-                                style={{ alignSelf: 'flex-start' }}
-                              >
-                                {t('activity.status_offline')}
-                              </span>
-                            ) : (
-                              <span
-                                className="badge badge-neutral"
-                                style={{
-                                  alignSelf: 'flex-start',
-                                  opacity: 0.72,
-                                }}
-                              >
-                                {t('activity.status_never')}
-                              </span>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            flexWrap: 'wrap',
+                          }}
+                        >
+                          {item.status === 'online'
+                            ? item.activeClients.map((c) => (
+                              <ClientBadge key={c} clientType={c} />
+                            ))
+                            : item.lastClientType && (
+                              <ClientBadge clientType={item.lastClientType} />
                             )}
+                        </div>
+                      </div>
+                    </td>
 
-                            <div
-                              style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '4px',
-                                flexWrap: 'wrap',
-                              }}
-                            >
-                              {item.status === 'online'
-                                ? item.activeClients.map((c) => (
-                                  <ClientBadge key={c} clientType={c} />
-                                ))
-                                : item.lastClientType && (
-                                  <ClientBadge clientType={item.lastClientType} />
-                                )}
-                            </div>
-                          </div>
-                        </td>
+                    {/* Last Active */}
+                    <td>
+                      {item.status === 'online' ? (
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '2px',
+                          }}
+                        >
+                          <span
+                            style={{
+                              fontSize: '13px',
+                              fontWeight: 600,
+                              color: 'var(--success-text)',
+                            }}
+                          >
+                            {t('activity.rel_just_now')}
+                          </span>
+                          <span
+                            className="tabular-nums"
+                            style={{ fontSize: '12px', color: 'var(--slate-500)' }}
+                          >
+                            {formatDate(item.lastActiveAt ?? undefined)}
+                          </span>
+                        </div>
+                      ) : item.lastActiveAt ? (
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '2px',
+                          }}
+                        >
+                          <span
+                            style={{
+                              fontSize: '13px',
+                              fontWeight: 600,
+                              color: 'var(--slate-900)',
+                            }}
+                          >
+                            {formatRelativeTime(
+                              item.lastActiveAt,
+                              nowMs,
+                              relativeLabels,
+                            )}
+                          </span>
+                          <span
+                            className="tabular-nums"
+                            style={{ fontSize: '12px', color: 'var(--slate-500)' }}
+                          >
+                            {formatDate(item.lastActiveAt)}
+                          </span>
+                        </div>
+                      ) : (
+                        <span
+                          style={{ fontSize: '12px', color: 'var(--slate-400)' }}
+                        >
+                          -
+                        </span>
+                      )}
+                    </td>
 
-                        {/* Last Active */}
-                        <td>
-                          {item.status === 'online' ? (
-                            <div
-                              style={{
-                                display: 'flex',
-                                flexDirection: 'column',
-                                gap: '2px',
-                              }}
-                            >
-                              <span
-                                style={{
-                                  fontSize: '13px',
-                                  fontWeight: 600,
-                                  color: 'var(--success-text)',
-                                }}
-                              >
-                                {t('activity.rel_just_now')}
-                              </span>
-                              <span
-                                className="tabular-nums"
-                                style={{ fontSize: '12px', color: 'var(--slate-500)' }}
-                              >
-                                {formatDate(item.lastActiveAt ?? undefined)}
-                              </span>
-                            </div>
-                          ) : item.lastActiveAt ? (
-                            <div
-                              style={{
-                                display: 'flex',
-                                flexDirection: 'column',
-                                gap: '2px',
-                              }}
-                            >
-                              <span
-                                style={{
-                                  fontSize: '13px',
-                                  fontWeight: 600,
-                                  color: 'var(--slate-900)',
-                                }}
-                              >
-                                {formatRelativeTime(
-                                  item.lastActiveAt,
-                                  nowMs,
-                                  relativeLabels,
-                                )}
-                              </span>
-                              <span
-                                className="tabular-nums"
-                                style={{ fontSize: '12px', color: 'var(--slate-500)' }}
-                              >
-                                {formatDate(item.lastActiveAt)}
-                              </span>
-                            </div>
-                          ) : (
-                            <span
-                              style={{ fontSize: '12px', color: 'var(--slate-400)' }}
-                            >
-                              -
-                            </span>
-                          )}
-                        </td>
-
-                        {/* Active Duration */}
-                        <td>
-                          {isOnline && liveSessionSecs !== null ? (
-                            <div
-                              style={{
-                                display: 'flex',
-                                flexDirection: 'column',
-                                gap: '2px',
-                              }}
-                            >
-                              <span
-                                className="tabular-nums"
-                                style={{
-                                  fontSize: '13px',
-                                  fontWeight: 600,
-                                  color: 'var(--success-text)',
-                                }}
-                              >
-                                {t('activity.current_session_prefix')}{' '}
-                                {formatActiveDuration(liveSessionSecs, durationLabels)}
-                              </span>
-                              {item.currentSessionStartedAt && (
-                                <span
-                                  className="tabular-nums"
-                                  style={{
-                                    fontSize: '12px',
-                                    color: 'var(--slate-500)',
-                                  }}
-                                >
-                                  {t('activity.started_at')}:{' '}
-                                  {formatDate(item.currentSessionStartedAt)}
-                                </span>
-                              )}
-                            </div>
-                          ) : item.lastSessionDurationSeconds !== null ? (
-                            <div
-                              style={{
-                                display: 'flex',
-                                flexDirection: 'column',
-                                gap: '2px',
-                              }}
-                            >
-                              <span
-                                className="tabular-nums"
-                                style={{
-                                  fontSize: '13px',
-                                  fontWeight: 600,
-                                  color: 'var(--slate-800)',
-                                }}
-                              >
-                                {t('activity.last_session_prefix')}{' '}
-                                {formatActiveDuration(
-                                  item.lastSessionDurationSeconds,
-                                  durationLabels,
-                                )}
-                              </span>
-                              {item.lastSessionEndedAt && (
-                                <span
-                                  className="tabular-nums"
-                                  style={{
-                                    fontSize: '12px',
-                                    color: 'var(--slate-500)',
-                                  }}
-                                >
-                                  {t('activity.ended_at')}:{' '}
-                                  {formatDate(item.lastSessionEndedAt)}
-                                </span>
-                              )}
-                            </div>
-                          ) : (
-                            <span
-                              style={{ fontSize: '12px', color: 'var(--slate-400)' }}
-                            >
-                              {t('activity.no_sessions_yet')}
-                            </span>
-                          )}
-                        </td>
-
-                        {/* Active Today Total */}
-                        <td>
+                    {/* Active Duration */}
+                    <td>
+                      {isOnline && liveSessionSecs !== null ? (
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '2px',
+                          }}
+                        >
                           <span
                             className="tabular-nums"
                             style={{
                               fontSize: '13px',
                               fontWeight: 600,
-                              color:
-                                liveTodaySecs > 0
-                                  ? 'var(--primary)'
-                                  : 'var(--slate-400)',
+                              color: 'var(--success-text)',
                             }}
                           >
-                            {liveTodaySecs > 0
-                              ? formatActiveDuration(liveTodaySecs, durationLabels)
-                              : '-'}
+                            {t('activity.current_session_prefix')}{' '}
+                            {formatActiveDuration(liveSessionSecs, durationLabels)}
                           </span>
-                        </td>
-
-                        {/* Session History Action */}
-                        <td style={{ textAlign: 'right' }}>
-                          <button
-                            type="button"
-                            className="btn-secondary"
-                            onClick={() => void handleOpenHistory(item)}
-                            style={{ padding: '5px 10px', fontSize: '12px' }}
+                          {item.currentSessionStartedAt && (
+                            <span
+                              className="tabular-nums"
+                              style={{
+                                fontSize: '12px',
+                                color: 'var(--slate-500)',
+                              }}
+                            >
+                              {t('activity.started_at')}:{' '}
+                              {formatDate(item.currentSessionStartedAt)}
+                            </span>
+                          )}
+                        </div>
+                      ) : item.lastSessionDurationSeconds !== null ? (
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '2px',
+                          }}
+                        >
+                          <span
+                            className="tabular-nums"
+                            style={{
+                              fontSize: '13px',
+                              fontWeight: 600,
+                              color: 'var(--slate-800)',
+                            }}
                           >
-                            <History size={13} />
-                            <span>{t('activity.view_history')}</span>
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
+                            {t('activity.last_session_prefix')}{' '}
+                            {formatActiveDuration(
+                              item.lastSessionDurationSeconds,
+                              durationLabels,
+                            )}
+                          </span>
+                          {item.lastSessionEndedAt && (
+                            <span
+                              className="tabular-nums"
+                              style={{
+                                fontSize: '12px',
+                                color: 'var(--slate-500)',
+                              }}
+                            >
+                              {t('activity.ended_at')}:{' '}
+                              {formatDate(item.lastSessionEndedAt)}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span
+                          style={{ fontSize: '12px', color: 'var(--slate-400)' }}
+                        >
+                          {t('activity.no_sessions_yet')}
+                        </span>
+                      )}
+                    </td>
 
-            {/* Pagination Footer */}
-            {data && data.total > 0 && (
-              <div
+                    {/* Active Today Total */}
+                    <td>
+                      <span
+                        className="tabular-nums"
+                        style={{
+                          fontSize: '13px',
+                          fontWeight: 600,
+                          color:
+                            liveTodaySecs > 0
+                              ? 'var(--primary)'
+                              : 'var(--slate-400)',
+                        }}
+                      >
+                        {liveTodaySecs > 0
+                          ? formatActiveDuration(liveTodaySecs, durationLabels)
+                          : '-'}
+                      </span>
+                    </td>
+
+                    {/* Session History Action */}
+                    <td style={{ textAlign: 'right' }}>
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() => void handleOpenHistory(item)}
+                        style={{ padding: '5px 10px', fontSize: '12px' }}
+                      >
+                        <History size={13} />
+                        <span>{t('activity.view_history')}</span>
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+
+        {/* Pagination Footer */}
+        {data && data.total > 0 && (
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+              padding: '0.75rem 1rem',
+              borderTop: '1px solid var(--border-subtle)',
+              background: 'var(--slate-50)',
+            }}
+          >
+            <span
+              className="tabular-nums"
+              style={{ fontSize: '12px', color: 'var(--slate-500)' }}
+            >
+              Showing {(data.page - 1) * data.limit + 1}–
+              {Math.min(data.page * data.limit, data.total)} of {data.total} users
+            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <button
+                type="button"
+                className="btn-secondary"
+                disabled={page <= 1 || loading}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                style={{ padding: '0.35rem 0.75rem', fontSize: '12px' }}
+              >
+                Previous
+              </button>
+              <span
+                className="tabular-nums"
                 style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '12px',
-                  padding: '0.75rem 1rem',
-                  borderTop: '1px solid var(--border-subtle)',
-                  background: 'var(--slate-50)',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  color: 'var(--slate-700)',
                 }}
               >
-                <span
-                  className="tabular-nums"
-                  style={{ fontSize: '12px', color: 'var(--slate-500)' }}
-                >
-                  Showing {(data.page - 1) * data.limit + 1}–
-                  {Math.min(data.page * data.limit, data.total)} of {data.total} users
-                </span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    disabled={page <= 1 || loading}
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    style={{ padding: '0.35rem 0.75rem', fontSize: '12px' }}
-                  >
-                    Previous
-                  </button>
-                  <span
-                    className="tabular-nums"
-                    style={{
-                      fontSize: '12px',
-                      fontWeight: 600,
-                      color: 'var(--slate-700)',
-                    }}
-                  >
-                    Page {page} / {totalPages}
-                  </span>
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    disabled={page >= totalPages || loading}
-                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                    style={{ padding: '0.35rem 0.75rem', fontSize: '12px' }}
-                  >
-                    Next
-                  </button>
-                </div>
-              </div>
-            )}
+                Page {page} / {totalPages}
+              </span>
+              <button
+                type="button"
+                className="btn-secondary"
+                disabled={page >= totalPages || loading}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                style={{ padding: '0.35rem 0.75rem', fontSize: '12px' }}
+              >
+                Next
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Session History Modal */}

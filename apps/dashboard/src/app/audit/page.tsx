@@ -223,203 +223,197 @@ export default function AuditPage() {
       <div className="page">
         <PageHeader title={t('audit.title')} description={t('audit.intro')} />
 
-        <div className="lay lay-side">
-          <div className="lay-rail">
-            <div className="section-card">
-              <div className="row row-end">
-                <label className="field" style={{ minWidth: 260, position: 'relative' }}>
-                  <span>{t('audit.user')}</span>
-                  {actor ? (
-                    <div className="input-field" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <span>
-                        {actor.userCode} · {actor.fullName}
-                      </span>
-                      <button
-                        type="button"
-                        className="btn-ghost"
-                        aria-label={t('audit.clear_user')}
-                        onClick={() => {
-                          setActor(null);
-                          setActorInput('');
-                        }}
-                      >
-                        <X size={14} />
-                      </button>
-                    </div>
-                  ) : (
-                    <input
-                      className="input-field"
-                      value={actorInput}
-                      placeholder={`${t('audit.all_users')} · ${t('audit.search_user')}`}
-                      onChange={(e) => setActorInput(e.target.value)}
-                    />
-                  )}
-                  {visibleOptions.length > 0 && (
-                    <div
-                      className="card"
-                      style={{ position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 20, maxHeight: 260, overflow: 'auto', padding: 4 }}
-                    >
-                      {visibleOptions.map((o) => (
-                        <button
-                          key={o.id}
-                          type="button"
-                          className="btn-ghost"
-                          style={{ display: 'block', width: '100%', textAlign: 'left' }}
-                          onClick={() => {
-                            setActor(o);
-                            setActorOptions([]);
-                          }}
-                        >
-                          <strong>{o.userCode}</strong> · {o.fullName} <span style={{ color: 'var(--slate-500)' }}>({o.role})</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </label>
-
-                <label className="field">
-                  <span>{t('audit.from')}</span>
-                  <input className="input-field" type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} />
-                </label>
-                <label className="field">
-                  <span>{t('audit.to')}</span>
-                  <input className="input-field" type="datetime-local" value={to} onChange={(e) => setTo(e.target.value)} />
-                </label>
-                <label className="field">
-                  <span>{t('audit.outcome')}</span>
-                  <select className="select-field" value={outcome} onChange={(e) => setOutcome(e.target.value as typeof outcome)}>
-                    <option value="">{t('audit.outcome_all')}</option>
-                    <option value="success">{t('audit.outcome_success')}</option>
-                    <option value="failure">{t('audit.outcome_failure')}</option>
-                  </select>
-                </label>
-                <label className="field grow">
+        <div className="section-card">
+          <div className="row row-end">
+            <label className="field" style={{ minWidth: 260, position: 'relative' }}>
+              <span>{t('audit.user')}</span>
+              {actor ? (
+                <div className="input-field" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <span>
-                    <Search size={12} /> {t('audit.search')}
+                    {actor.userCode} · {actor.fullName}
                   </span>
-                  <input className="input-field" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} maxLength={80} />
-                </label>
-              </div>
-
-              <div className="row">
-                <span>{t('audit.sources')}:</span>
-                {ALL_SOURCES.map((s) => (
-                  <label key={s} className="check chip">
-                    <input type="checkbox" checked={sources.includes(s)} onChange={() => toggleSource(s)} />
-                    {t(`audit.src.${s}`)}
-                  </label>
-                ))}
-                <span style={{ flex: 1 }} />
-                <button className="btn-ghost" type="button" onClick={clearFilters}>
-                  {t('audit.clear')}
-                </button>
-                <button className="btn-secondary" type="button" onClick={() => void load()} disabled={loading}>
-                  <RefreshCw size={14} /> {t('audit.refresh')}
-                </button>
-                <button className="btn-secondary" type="button" onClick={exportCsv} disabled={items.length === 0}>
-                  <Download size={14} /> {t('audit.export')}
-                </button>
-              </div>
-            </div>
-
-          </div>
-          <div className="lay-main">
-            {visibleSummary && (
-              <div className="section-card">
-                <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'baseline' }}>
-                  <strong>
-                    {visibleSummary.profile.userCode} · {visibleSummary.profile.fullName}
-                  </strong>
-                  <span style={{ color: 'var(--slate-500)', fontSize: 13 }}>
-                    {visibleSummary.profile.role} · {t('audit.summary')}
-                  </span>
-                  {visibleSummary.lastActionAt && (
-                    <span style={{ fontSize: 13 }}>
-                      {t('audit.last_action')}: {new Date(visibleSummary.lastActionAt).toLocaleString()}
-                    </span>
-                  )}
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    aria-label={t('audit.clear_user')}
+                    onClick={() => {
+                      setActor(null);
+                      setActorInput('');
+                    }}
+                  >
+                    <X size={14} />
+                  </button>
                 </div>
-                <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', }}>
-                  {ALL_SOURCES.map((s) => (
-                    <div key={s}>
-                      <div style={{ fontSize: 22, fontWeight: 700, color: sourceColor(s) }}>{visibleSummary.counts[s]}</div>
-                      <div style={{ fontSize: 12, color: 'var(--slate-500)' }}>{t(`audit.src.${s}`)}</div>
-                    </div>
+              ) : (
+                <input
+                  className="input-field"
+                  value={actorInput}
+                  placeholder={`${t('audit.all_users')} · ${t('audit.search_user')}`}
+                  onChange={(e) => setActorInput(e.target.value)}
+                />
+              )}
+              {visibleOptions.length > 0 && (
+                <div
+                  className="card"
+                  style={{ position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 20, maxHeight: 260, overflow: 'auto', padding: 4 }}
+                >
+                  {visibleOptions.map((o) => (
+                    <button
+                      key={o.id}
+                      type="button"
+                      className="btn-ghost"
+                      style={{ display: 'block', width: '100%', textAlign: 'left' }}
+                      onClick={() => {
+                        setActor(o);
+                        setActorOptions([]);
+                      }}
+                    >
+                      <strong>{o.userCode}</strong> · {o.fullName} <span style={{ color: 'var(--slate-500)' }}>({o.role})</span>
+                    </button>
                   ))}
                 </div>
-                {visibleSummary.topRoutes.length > 0 && (
-                  <details>
-                    <summary style={{ cursor: 'pointer', fontSize: 13 }}>{t('audit.top_routes')}</summary>
-                    <ul style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: 13 }}>
-                      {visibleSummary.topRoutes.map((r) => (
-                        <li key={`${r.method} ${r.route}`}>
-                          <code>
-                            {r.method} {r.route}
-                          </code>{' '}
-                          × {r.count}
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                )}
-              </div>
-            )}
+              )}
+            </label>
 
-            {error && (
-              <div role="alert" className="notice notice-error">
-                <AlertCircle size={16} /> {error}
-              </div>
-            )}
+            <label className="field">
+              <span>{t('audit.from')}</span>
+              <input className="input-field" type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} />
+            </label>
+            <label className="field">
+              <span>{t('audit.to')}</span>
+              <input className="input-field" type="datetime-local" value={to} onChange={(e) => setTo(e.target.value)} />
+            </label>
+            <label className="field">
+              <span>{t('audit.outcome')}</span>
+              <select className="select-field" value={outcome} onChange={(e) => setOutcome(e.target.value as typeof outcome)}>
+                <option value="">{t('audit.outcome_all')}</option>
+                <option value="success">{t('audit.outcome_success')}</option>
+                <option value="failure">{t('audit.outcome_failure')}</option>
+              </select>
+            </label>
+            <label className="field grow">
+              <span>
+                <Search size={12} /> {t('audit.search')}
+              </span>
+              <input className="input-field" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} maxLength={80} />
+            </label>
+          </div>
 
-            <div className="table-container">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>{t('audit.col.time')}</th>
-                    <th>{t('audit.col.user')}</th>
-                    <th>{t('audit.col.type')}</th>
-                    <th>{t('audit.col.action')}</th>
-                    <th>{t('audit.col.record')}</th>
-                    <th>{t('audit.col.outcome')}</th>
-                    <th>{t('audit.col.ip')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {loading && (
-                    <tr>
-                      <td colSpan={7}>{t('audit.loading')}</td>
-                    </tr>
-                  )}
-                  {!loading && items.length === 0 && !error && (
-                    <tr>
-                      <td colSpan={7}>{t('audit.empty')}</td>
-                    </tr>
-                  )}
-                  {!loading &&
-                    items.map((i) => (
-                      <FeedRow
-                        key={`${i.source}:${i.id}`}
-                        item={i}
-                        open={expanded === `${i.source}:${i.id}`}
-                        onToggle={() => setExpanded(expanded === `${i.source}:${i.id}` ? null : `${i.source}:${i.id}`)}
-                        systemLabel={t('audit.system')}
-                        sourceLabel={t(`audit.src.${i.source}`)}
-                        detailsLabel={t('audit.details')}
-                      />
-                    ))}
-                </tbody>
-              </table>
-            </div>
-
-            {cursor && !loading && (
-              <div style={{ textAlign: 'center', margin: '16px 0' }}>
-                <button className="btn-secondary" type="button" onClick={() => void loadMore()} disabled={loadingMore}>
-                  {loadingMore ? t('audit.loading') : t('audit.load_more')}
-                </button>
-              </div>
-            )}
+          <div className="row">
+            <span>{t('audit.sources')}:</span>
+            {ALL_SOURCES.map((s) => (
+              <label key={s} className="check chip">
+                <input type="checkbox" checked={sources.includes(s)} onChange={() => toggleSource(s)} />
+                {t(`audit.src.${s}`)}
+              </label>
+            ))}
+            <span style={{ flex: 1 }} />
+            <button className="btn-ghost" type="button" onClick={clearFilters}>
+              {t('audit.clear')}
+            </button>
+            <button className="btn-secondary" type="button" onClick={() => void load()} disabled={loading}>
+              <RefreshCw size={14} /> {t('audit.refresh')}
+            </button>
+            <button className="btn-secondary" type="button" onClick={exportCsv} disabled={items.length === 0}>
+              <Download size={14} /> {t('audit.export')}
+            </button>
           </div>
         </div>
+
+        {visibleSummary && (
+          <div className="section-card">
+            <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'baseline' }}>
+              <strong>
+                {visibleSummary.profile.userCode} · {visibleSummary.profile.fullName}
+              </strong>
+              <span style={{ color: 'var(--slate-500)', fontSize: 13 }}>
+                {visibleSummary.profile.role} · {t('audit.summary')}
+              </span>
+              {visibleSummary.lastActionAt && (
+                <span style={{ fontSize: 13 }}>
+                  {t('audit.last_action')}: {new Date(visibleSummary.lastActionAt).toLocaleString()}
+                </span>
+              )}
+            </div>
+            <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', }}>
+              {ALL_SOURCES.map((s) => (
+                <div key={s}>
+                  <div style={{ fontSize: 22, fontWeight: 700, color: sourceColor(s) }}>{visibleSummary.counts[s]}</div>
+                  <div style={{ fontSize: 12, color: 'var(--slate-500)' }}>{t(`audit.src.${s}`)}</div>
+                </div>
+              ))}
+            </div>
+            {visibleSummary.topRoutes.length > 0 && (
+              <details>
+                <summary style={{ cursor: 'pointer', fontSize: 13 }}>{t('audit.top_routes')}</summary>
+                <ul style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: 13 }}>
+                  {visibleSummary.topRoutes.map((r) => (
+                    <li key={`${r.method} ${r.route}`}>
+                      <code>
+                        {r.method} {r.route}
+                      </code>{' '}
+                      × {r.count}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </div>
+        )}
+
+        {error && (
+          <div role="alert" className="notice notice-error">
+            <AlertCircle size={16} /> {error}
+          </div>
+        )}
+
+        <div className="table-container">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>{t('audit.col.time')}</th>
+                <th>{t('audit.col.user')}</th>
+                <th>{t('audit.col.type')}</th>
+                <th>{t('audit.col.action')}</th>
+                <th>{t('audit.col.record')}</th>
+                <th>{t('audit.col.outcome')}</th>
+                <th>{t('audit.col.ip')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading && (
+                <tr>
+                  <td colSpan={7}>{t('audit.loading')}</td>
+                </tr>
+              )}
+              {!loading && items.length === 0 && !error && (
+                <tr>
+                  <td colSpan={7}>{t('audit.empty')}</td>
+                </tr>
+              )}
+              {!loading &&
+                items.map((i) => (
+                  <FeedRow
+                    key={`${i.source}:${i.id}`}
+                    item={i}
+                    open={expanded === `${i.source}:${i.id}`}
+                    onToggle={() => setExpanded(expanded === `${i.source}:${i.id}` ? null : `${i.source}:${i.id}`)}
+                    systemLabel={t('audit.system')}
+                    sourceLabel={t(`audit.src.${i.source}`)}
+                    detailsLabel={t('audit.details')}
+                  />
+                ))}
+            </tbody>
+          </table>
+        </div>
+
+        {cursor && !loading && (
+          <div style={{ textAlign: 'center', margin: '16px 0' }}>
+            <button className="btn-secondary" type="button" onClick={() => void loadMore()} disabled={loadingMore}>
+              {loadingMore ? t('audit.loading') : t('audit.load_more')}
+            </button>
+          </div>
+        )}
       </div>
     </Shell>
   );

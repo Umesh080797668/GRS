@@ -852,7 +852,6 @@ export default function AreasPage() {
 
       {/* 4-Column Geographic Hierarchy View (M5.3) */}
       <div
-        className="lay-columns"
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',

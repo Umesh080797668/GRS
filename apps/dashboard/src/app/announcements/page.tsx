@@ -60,54 +60,48 @@ export default function AnnouncementsPage() {
       <div className="page page-narrow">
         <PageHeader title={t('ann.title')} />
         {failed && <p role="alert" className="notice notice-error">{t('ann.error')}</p>}
-        <div className="lay lay-side">
-          <div className="lay-rail">
-            {sender && hints && (
-              <>
-                <section>
-                  <h2>{t('ann.repeated')}</h2>
-                  {hints.repeated.length === 0 && <p>{t('ann.none')}</p>}
-                  {hints.repeated.map((r) => (
-                    <button key={`${r.gnId}|${r.reason}`} type="button" className="btn-secondary"
-                      onClick={() => { setGnId(r.gnId); setTitle(r.reason.replace(/_/g, ' ')); }}>
-                      {areaName(r.gnId)}: {r.reason.replace(/_/g, ' ')} ({r.count} {t('ann.times')})
-                    </button>
-                  ))}
-                </section>
-                <form onSubmit={send}>
-                  <select className="select-field" aria-label={t('ann.area')} value={gnId}
-                    required={user?.role !== 'sda'} onChange={(e) => setGnId(e.target.value)}>
-                    <option value="">{user?.role === 'sda' ? t('ann.whole') : t('ann.area')}</option>
-                    {hints.areas.map((a) => <option key={a.id} value={a.id}>{a.gnNumber} {a.gnName}</option>)}
-                  </select>
-                  <input className="input-field" required maxLength={120} placeholder={t('ann.subject')}
-                    aria-label={t('ann.subject')} value={title} onChange={(e) => setTitle(e.target.value)} />
-                  <textarea className="input-field" required maxLength={1000} rows={4} placeholder={t('ann.message')}
-                    aria-label={t('ann.message')} value={body} onChange={(e) => setBody(e.target.value)} />
-                  <button type="submit" className="btn-primary form-submit" disabled={busy}>{t('ann.send')}</button>
-                </form>
-              </>
+        {sender && hints && (
+          <>
+            <section>
+              <h2>{t('ann.repeated')}</h2>
+              {hints.repeated.length === 0 && <p>{t('ann.none')}</p>}
+              {hints.repeated.map((r) => (
+                <button key={`${r.gnId}|${r.reason}`} type="button" className="btn-secondary"
+                  onClick={() => { setGnId(r.gnId); setTitle(r.reason.replace(/_/g, ' ')); }}>
+                  {areaName(r.gnId)}: {r.reason.replace(/_/g, ' ')} ({r.count} {t('ann.times')})
+                </button>
+              ))}
+            </section>
+            <form onSubmit={send}>
+              <select className="select-field" aria-label={t('ann.area')} value={gnId}
+                required={user?.role !== 'sda'} onChange={(e) => setGnId(e.target.value)}>
+                <option value="">{user?.role === 'sda' ? t('ann.whole') : t('ann.area')}</option>
+                {hints.areas.map((a) => <option key={a.id} value={a.id}>{a.gnNumber} {a.gnName}</option>)}
+              </select>
+              <input className="input-field" required maxLength={120} placeholder={t('ann.subject')}
+                aria-label={t('ann.subject')} value={title} onChange={(e) => setTitle(e.target.value)} />
+              <textarea className="input-field" required maxLength={1000} rows={4} placeholder={t('ann.message')}
+                aria-label={t('ann.message')} value={body} onChange={(e) => setBody(e.target.value)} />
+              <button type="submit" className="btn-primary form-submit" disabled={busy}>{t('ann.send')}</button>
+            </form>
+          </>
+        )}
+        {list.map((a) => (
+          <article key={a.id}>
+            <h3>{a.title}</h3>
+            <p style={{ whiteSpace: 'pre-wrap' }}>{a.body}</p>
+            <small>{new Date(a.createdAt).toLocaleString('en-GB', { timeZone: 'Asia/Colombo' })}</small>
+            {sender && <small> · {t('ann.readBy')}: {a.readCount ?? 0}</small>}
+            {!sender && !a.read && (
+              <button type="button" className="btn-secondary" disabled={busy}
+                onClick={() => void run(() => api.markAnnouncementRead(a.id))}>{t('ann.markRead')}</button>
             )}
-          </div>
-          <div className="lay-main">
-            {list.map((a) => (
-              <article key={a.id}>
-                <h3>{a.title}</h3>
-                <p style={{ whiteSpace: 'pre-wrap' }}>{a.body}</p>
-                <small>{new Date(a.createdAt).toLocaleString('en-GB', { timeZone: 'Asia/Colombo' })}</small>
-                {sender && <small> · {t('ann.readBy')}: {a.readCount ?? 0}</small>}
-                {!sender && !a.read && (
-                  <button type="button" className="btn-secondary" disabled={busy}
-                    onClick={() => void run(() => api.markAnnouncementRead(a.id))}>{t('ann.markRead')}</button>
-                )}
-                {sender && (
-                  <button type="button" className="btn-secondary" disabled={busy}
-                    onClick={() => void run(() => api.removeAnnouncement(a.id))}>{t('ann.remove')}</button>
-                )}
-              </article>
-            ))}
-          </div>
-        </div>
+            {sender && (
+              <button type="button" className="btn-secondary" disabled={busy}
+                onClick={() => void run(() => api.removeAnnouncement(a.id))}>{t('ann.remove')}</button>
+            )}
+          </article>
+        ))}
       </div>
     </Shell>
   );

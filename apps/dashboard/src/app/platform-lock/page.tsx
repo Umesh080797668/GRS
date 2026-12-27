@@ -138,8 +138,8 @@ export default function PlatformLockPage() {
       {/* Header */}
       <PageHeader title={<>
         Platform Lock
-      </>} description={<>
-        Control system-wide and area-level access restrictions. Super Admin only.
+          </>} description={<>
+          Control system-wide and area-level access restrictions. Super Admin only.
       </>}>
         <button
           type="button"
@@ -194,196 +194,190 @@ export default function PlatformLockPage() {
         </div>
       )}
 
-      <div className="lay lay-two">
-        <div className="lay-main">
-          {/* System Lock Panel */}
-          <div
-            className="panel"
-            style={{
-              padding: '1.5rem',
-              marginBottom: '1.5rem',
-              borderLeft: platformLocked ? '4px solid var(--danger-border, #fca5a5)' : '4px solid var(--success-border, #86efac)',
-            }}
-          >
+      {/* System Lock Panel */}
+      <div
+        className="panel"
+        style={{
+          padding: '1.5rem',
+          marginBottom: '1.5rem',
+          borderLeft: platformLocked ? '4px solid var(--danger-border, #fca5a5)' : '4px solid var(--success-border, #86efac)',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '1rem',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div
               style={{
+                width: 44,
+                height: 44,
+                borderRadius: 12,
+                background: platformLocked ? 'rgba(239,68,68,0.1)' : 'rgba(34,197,94,0.1)',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: '1rem',
+                justifyContent: 'center',
+                flexShrink: 0,
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div
-                  style={{
-                    width: 44,
-                    height: 44,
-                    borderRadius: 12,
-                    background: platformLocked ? 'rgba(239,68,68,0.1)' : 'rgba(34,197,94,0.1)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  {platformLocked ? (
-                    <Lock size={22} color="#ef4444" />
-                  ) : (
-                    <Unlock size={22} color="#22c55e" />
-                  )}
-                </div>
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: '15px', color: 'var(--slate-900)' }}>
-                    System Lock
-                  </div>
-                  <div style={{ fontSize: '13px', color: 'var(--slate-500)', marginTop: '2px' }}>
-                    {platformLocked
-                      ? 'Platform is LOCKED — all users except super_admin are blocked.'
-                      : 'Platform is OPEN — all users have normal access.'}
-                  </div>
-                </div>
+              {platformLocked ? (
+                <Lock size={22} color="#ef4444" />
+              ) : (
+                <Unlock size={22} color="#22c55e" />
+              )}
+            </div>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: '15px', color: 'var(--slate-900)' }}>
+                System Lock
               </div>
-              <button
-                type="button"
-                onClick={handleSystemLockToggle}
-                className={platformLocked ? 'btn-secondary' : 'btn-danger'}
-                disabled={actionLoading || loading}
-                style={{ minWidth: '130px' }}
-              >
-                {platformLocked ? (
-                  <>
-                    <Unlock size={15} />
-                    <span>Unlock Platform</span>
-                  </>
-                ) : (
-                  <>
-                    <Lock size={15} />
-                    <span>Lock Platform</span>
-                  </>
-                )}
-              </button>
+              <div style={{ fontSize: '13px', color: 'var(--slate-500)', marginTop: '2px' }}>
+                {platformLocked
+                  ? 'Platform is LOCKED — all users except super_admin are blocked.'
+                  : 'Platform is OPEN — all users have normal access.'}
+              </div>
             </div>
           </div>
-
-        </div>
-        <div className="lay-main">
-          {/* Area Locks Panel */}
-          <div className="panel" style={{ padding: '1.5rem', marginBottom: '1.5rem' }}>
-            <h2 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--slate-900)', marginBottom: '1rem', marginTop: 0 }}>
-              Area Locks
-            </h2>
-
-            {/* Add new area lock form */}
-            <form
-              onSubmit={handleAddAreaLock}
-              style={{
-                display: 'flex',
-                gap: '10px',
-                flexWrap: 'wrap',
-                alignItems: 'flex-end',
-                marginBottom: '1.25rem',
-                padding: '1rem',
-                background: 'var(--slate-50, #f8fafc)',
-                borderRadius: 'var(--radius-sm)',
-                border: '1px solid var(--border-subtle)',
-              }}
-            >
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--slate-600)' }}>
-                  Lock Type
-                </label>
-                <select
-                  value={newLockType}
-                  onChange={(e) => setNewLockType(e.target.value as 'gn' | 'ds' | 'district')}
-                  className="select-field"
-                  style={{ width: '140px' }}
-                >
-                  <option value="gn">GN Division</option>
-                  <option value="ds">DS Division</option>
-                  <option value="district">District</option>
-                </select>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1, minWidth: '180px' }}>
-                <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--slate-600)' }}>
-                  Area ID
-                </label>
-                <input
-                  type="text"
-                  className="input-field"
-                  placeholder="e.g. area-uuid or code"
-                  value={newLockId}
-                  onChange={(e) => setNewLockId(e.target.value)}
-                />
-              </div>
-              <button
-                type="submit"
-                className="btn-danger"
-                disabled={actionLoading || !newLockId.trim()}
-              >
-                <Lock size={14} />
-                <span>Apply Lock</span>
-              </button>
-            </form>
-
-            {/* Active area locks list */}
-            {loading ? (
-              <p style={{ color: 'var(--slate-400)', fontSize: '13px', textAlign: 'center', padding: '1rem 0' }}>
-                Loading area locks…
-              </p>
-            ) : areaLocks.length === 0 ? (
-              <p style={{ color: 'var(--slate-400)', fontSize: '13px', textAlign: 'center', padding: '1rem 0' }}>
-                No area locks currently active.
-              </p>
+          <button
+            type="button"
+            onClick={handleSystemLockToggle}
+            className={platformLocked ? 'btn-secondary' : 'btn-danger'}
+            disabled={actionLoading || loading}
+            style={{ minWidth: '130px' }}
+          >
+            {platformLocked ? (
+              <>
+                <Unlock size={15} />
+                <span>Unlock Platform</span>
+              </>
             ) : (
-              <div className="table-container">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Type</th>
-                      <th>Area ID</th>
-                      <th>Status</th>
-                      <th style={{ textAlign: 'right' }}>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {areaLocks.map((lock) => (
-                      <tr key={lock.key}>
-                        <td>
-                          <span className="badge badge-neutral" style={{ textTransform: 'uppercase' }}>
-                            {getLockTypeLabel(lock.key)}
-                          </span>
-                        </td>
-                        <td style={{ fontFamily: 'monospace', fontWeight: 600, color: 'var(--primary)' }}>
-                          {getLockId(lock.key)}
-                        </td>
-                        <td>
-                          {lock.locked ? (
-                            <span className="badge badge-danger">Locked</span>
-                          ) : (
-                            <span className="badge badge-success">Unlocked</span>
-                          )}
-                        </td>
-                        <td style={{ textAlign: 'right' }}>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveAreaLock(lock)}
-                            className="btn-secondary"
-                            title="Remove lock"
-                            disabled={actionLoading}
-                            style={{ padding: '5px 8px', fontSize: '11px', color: 'var(--danger-text)', borderColor: 'var(--danger-border)' }}
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <>
+                <Lock size={15} />
+                <span>Lock Platform</span>
+              </>
             )}
-          </div>
+          </button>
         </div>
+      </div>
+
+      {/* Area Locks Panel */}
+      <div className="panel" style={{ padding: '1.5rem', marginBottom: '1.5rem' }}>
+        <h2 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--slate-900)', marginBottom: '1rem', marginTop: 0 }}>
+          Area Locks
+        </h2>
+
+        {/* Add new area lock form */}
+        <form
+          onSubmit={handleAddAreaLock}
+          style={{
+            display: 'flex',
+            gap: '10px',
+            flexWrap: 'wrap',
+            alignItems: 'flex-end',
+            marginBottom: '1.25rem',
+            padding: '1rem',
+            background: 'var(--slate-50, #f8fafc)',
+            borderRadius: 'var(--radius-sm)',
+            border: '1px solid var(--border-subtle)',
+          }}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--slate-600)' }}>
+              Lock Type
+            </label>
+            <select
+              value={newLockType}
+              onChange={(e) => setNewLockType(e.target.value as 'gn' | 'ds' | 'district')}
+              className="select-field"
+              style={{ width: '140px' }}
+            >
+              <option value="gn">GN Division</option>
+              <option value="ds">DS Division</option>
+              <option value="district">District</option>
+            </select>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1, minWidth: '180px' }}>
+            <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--slate-600)' }}>
+              Area ID
+            </label>
+            <input
+              type="text"
+              className="input-field"
+              placeholder="e.g. area-uuid or code"
+              value={newLockId}
+              onChange={(e) => setNewLockId(e.target.value)}
+            />
+          </div>
+          <button
+            type="submit"
+            className="btn-danger"
+            disabled={actionLoading || !newLockId.trim()}
+          >
+            <Lock size={14} />
+            <span>Apply Lock</span>
+          </button>
+        </form>
+
+        {/* Active area locks list */}
+        {loading ? (
+          <p style={{ color: 'var(--slate-400)', fontSize: '13px', textAlign: 'center', padding: '1rem 0' }}>
+            Loading area locks…
+          </p>
+        ) : areaLocks.length === 0 ? (
+          <p style={{ color: 'var(--slate-400)', fontSize: '13px', textAlign: 'center', padding: '1rem 0' }}>
+            No area locks currently active.
+          </p>
+        ) : (
+          <div className="table-container">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Type</th>
+                  <th>Area ID</th>
+                  <th>Status</th>
+                  <th style={{ textAlign: 'right' }}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {areaLocks.map((lock) => (
+                  <tr key={lock.key}>
+                    <td>
+                      <span className="badge badge-neutral" style={{ textTransform: 'uppercase' }}>
+                        {getLockTypeLabel(lock.key)}
+                      </span>
+                    </td>
+                    <td style={{ fontFamily: 'monospace', fontWeight: 600, color: 'var(--primary)' }}>
+                      {getLockId(lock.key)}
+                    </td>
+                    <td>
+                      {lock.locked ? (
+                        <span className="badge badge-danger">Locked</span>
+                      ) : (
+                        <span className="badge badge-success">Unlocked</span>
+                      )}
+                    </td>
+                    <td style={{ textAlign: 'right' }}>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveAreaLock(lock)}
+                        className="btn-secondary"
+                        title="Remove lock"
+                        disabled={actionLoading}
+                        style={{ padding: '5px 8px', fontSize: '11px', color: 'var(--danger-text)', borderColor: 'var(--danger-border)' }}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* Info callout */}

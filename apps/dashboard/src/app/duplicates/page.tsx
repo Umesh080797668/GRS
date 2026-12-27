@@ -538,260 +538,254 @@ export default function DuplicatesPage() {
         </div>
       )}
 
-      <div className="lay lay-side">
-        <div className="lay-rail">
-          {/* Filter Bar */}
-          <div className="panel" style={{ padding: '1rem 1.25rem', marginBottom: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
-              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                {(['open', 'confirmed', 'dismissed', 'all'] as const).map((st) => {
-                  const active = statusFilter === st;
-                  return (
-                    <button
-                      key={st}
-                      type="button"
-                      onClick={() => setStatusFilter(st)}
-                      className={active ? 'btn-primary' : 'btn-secondary'}
-                      style={{ padding: '6px 12px', fontSize: '12.5px' }}
-                    >
-                      {t(`duplicates.status_${st}`)}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div style={{ marginLeft: 'auto', minWidth: '170px' }}>
-                <select
-                  className="select-field"
-                  value={classificationFilter}
-                  onChange={(e) => setClassificationFilter(e.target.value as any)}
+      {/* Filter Bar */}
+      <div className="panel" style={{ padding: '1rem 1.25rem', marginBottom: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+            {(['open', 'confirmed', 'dismissed', 'all'] as const).map((st) => {
+              const active = statusFilter === st;
+              return (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setStatusFilter(st)}
+                  className={active ? 'btn-primary' : 'btn-secondary'}
+                  style={{ padding: '6px 12px', fontSize: '12.5px' }}
                 >
-                  <option value="all">{t('duplicates.classification_all')}</option>
-                  <option value="probable">{t('duplicates.classification_probable')} (≥85)</option>
-                  <option value="possible">{t('duplicates.classification_possible')} (70–84)</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Geo Filters */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                gap: '10px',
-                paddingTop: '0.75rem',
-                borderTop: '1px solid var(--slate-100)',
-              }}
-            >
-              <select
-                className="select-field"
-                value={selectedDistrict}
-                onChange={(e) => handleDistrictChange(e.target.value)}
-                disabled={areaLocks.isDistrictLocked}
-              >
-                <option value="">{areaLocks.isDistrictLocked ? 'Assigned District' : 'All Districts'}</option>
-                {districts.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.nameEn || d.name}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                className="select-field"
-                value={selectedDs}
-                onChange={(e) => handleDsChange(e.target.value)}
-                disabled={!selectedDistrict || dsDivisions.length === 0 || areaLocks.isDsLocked}
-              >
-                <option value="">{areaLocks.isDsLocked ? 'Assigned DS Division' : 'All DS Divisions'}</option>
-                {dsDivisions.map((ds) => (
-                  <option key={ds.id} value={ds.id}>
-                    {ds.nameEn || ds.name}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                className="select-field"
-                value={selectedGn}
-                onChange={(e) => setSelectedGn(e.target.value)}
-                disabled={!selectedDs || gnDivisions.length === 0 || areaLocks.isGnLocked}
-              >
-                <option value="">{areaLocks.isGnLocked ? 'Assigned GN Division' : 'All GN Divisions'}</option>
-                {gnDivisions.map((gn) => (
-                  <option key={gn.id} value={gn.id}>
-                    {gn.gnNumber || gn.gnCode} — {gn.gnName || gn.nameEn || gn.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+                  {t(`duplicates.status_${st}`)}
+                </button>
+              );
+            })}
           </div>
 
+          <div style={{ marginLeft: 'auto', minWidth: '170px' }}>
+            <select
+              className="select-field"
+              value={classificationFilter}
+              onChange={(e) => setClassificationFilter(e.target.value as any)}
+            >
+              <option value="all">{t('duplicates.classification_all')}</option>
+              <option value="probable">{t('duplicates.classification_probable')} (≥85)</option>
+              <option value="possible">{t('duplicates.classification_possible')} (70–84)</option>
+            </select>
+          </div>
         </div>
-        <div className="lay-main">
-          {/* Candidate List */}
-          {loading ? (
-            <div className="panel" style={{ padding: '3rem', textAlign: 'center', color: 'var(--slate-500)' }}>
-              <Loader2 size={24} className="animate-spin" style={{ margin: '0 auto 8px auto' }} />
-              <div style={{ fontSize: '13.5px' }}>Loading duplicate candidates...</div>
-            </div>
-          ) : items.length === 0 ? (
-            <div className="panel" style={{ padding: '3rem', textAlign: 'center', color: 'var(--slate-500)' }}>
-              <CopyCheck size={28} style={{ margin: '0 auto 10px auto', color: 'var(--slate-400)' }} />
-              <div style={{ fontSize: '14px', fontWeight: 500 }}>{t('duplicates.empty')}</div>
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              {items.map((item) => {
-                const isProbable = item.classification === 'probable';
-                const factors = Array.isArray(item.reasons?.factors) ? item.reasons.factors : [];
-                const isOpen = item.status === 'open';
-                const isActing = actingId === item.id;
 
-                return (
-                  <div key={item.id} className="panel" style={{ padding: '1.15rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                    {/* Pair Header */}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                        <span
-                          className="badge"
-                          style={{
-                            background: isProbable ? '#fee2e2' : '#fef3c7',
-                            color: isProbable ? '#991b1b' : '#92400e',
-                            border: isProbable ? '1px solid #fca5a5' : '1px solid #fcd34d',
-                            fontWeight: 700,
-                          }}
-                        >
-                          {t(`duplicates.classification_${item.classification}`)} • {t('duplicates.score')} {item.score}
-                        </span>
+        {/* Geo Filters */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+            gap: '10px',
+            paddingTop: '0.75rem',
+            borderTop: '1px solid var(--slate-100)',
+          }}
+        >
+          <select
+            className="select-field"
+            value={selectedDistrict}
+            onChange={(e) => handleDistrictChange(e.target.value)}
+            disabled={areaLocks.isDistrictLocked}
+          >
+            <option value="">{areaLocks.isDistrictLocked ? 'Assigned District' : 'All Districts'}</option>
+            {districts.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.nameEn || d.name}
+              </option>
+            ))}
+          </select>
 
-                        <span
-                          className="badge badge-neutral"
-                          style={{ textTransform: 'capitalize' }}
-                        >
-                          {t(`duplicates.status_${item.status}`)}
-                        </span>
-                      </div>
+          <select
+            className="select-field"
+            value={selectedDs}
+            onChange={(e) => handleDsChange(e.target.value)}
+            disabled={!selectedDistrict || dsDivisions.length === 0 || areaLocks.isDsLocked}
+          >
+            <option value="">{areaLocks.isDsLocked ? 'Assigned DS Division' : 'All DS Divisions'}</option>
+            {dsDivisions.map((ds) => (
+              <option key={ds.id} value={ds.id}>
+                {ds.nameEn || ds.name}
+              </option>
+            ))}
+          </select>
 
-                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                        {factors.map((f, idx) => {
-                          const label = formatFactor(f);
-                          if (!label) return null;
-                          return (
-                            <span
-                              key={`${extractFactorKey(f)}-${idx}`}
-                              style={{
-                                fontSize: '11px',
-                                background: 'var(--slate-100)',
-                                color: 'var(--slate-700)',
-                                padding: '2px 8px',
-                                borderRadius: '9999px',
-                                border: '1px solid var(--slate-200)',
-                              }}
-                            >
-                              {label}
-                            </span>
-                          );
-                        })}
-                      </div>
-                    </div>
+          <select
+            className="select-field"
+            value={selectedGn}
+            onChange={(e) => setSelectedGn(e.target.value)}
+            disabled={!selectedDs || gnDivisions.length === 0 || areaLocks.isGnLocked}
+          >
+            <option value="">{areaLocks.isGnLocked ? 'Assigned GN Division' : 'All GN Divisions'}</option>
+            {gnDivisions.map((gn) => (
+              <option key={gn.id} value={gn.id}>
+                {gn.gnNumber || gn.gnCode} — {gn.gnName || gn.nameEn || gn.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
 
-                    {/* Side-by-side records */}
-                    <div
+      {/* Candidate List */}
+      {loading ? (
+        <div className="panel" style={{ padding: '3rem', textAlign: 'center', color: 'var(--slate-500)' }}>
+          <Loader2 size={24} className="animate-spin" style={{ margin: '0 auto 8px auto' }} />
+          <div style={{ fontSize: '13.5px' }}>Loading duplicate candidates...</div>
+        </div>
+      ) : items.length === 0 ? (
+        <div className="panel" style={{ padding: '3rem', textAlign: 'center', color: 'var(--slate-500)' }}>
+          <CopyCheck size={28} style={{ margin: '0 auto 10px auto', color: 'var(--slate-400)' }} />
+          <div style={{ fontSize: '14px', fontWeight: 500 }}>{t('duplicates.empty')}</div>
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          {items.map((item) => {
+            const isProbable = item.classification === 'probable';
+            const factors = Array.isArray(item.reasons?.factors) ? item.reasons.factors : [];
+            const isOpen = item.status === 'open';
+            const isActing = actingId === item.id;
+
+            return (
+              <div key={item.id} className="panel" style={{ padding: '1.15rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                {/* Pair Header */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <span
+                      className="badge"
                       style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-                        gap: '1rem',
+                        background: isProbable ? '#fee2e2' : '#fef3c7',
+                        color: isProbable ? '#991b1b' : '#92400e',
+                        border: isProbable ? '1px solid #fca5a5' : '1px solid #fcd34d',
+                        fontWeight: 700,
                       }}
                     >
-                      {renderClientCard(item, item.clientARecord, item.clientA, 'Record A')}
-                      {renderClientCard(item, item.clientBRecord, item.clientB, 'Record B')}
-                    </div>
+                      {t(`duplicates.classification_${item.classification}`)} • {t('duplicates.score')} {item.score}
+                    </span>
 
-                    {/* Review Actions */}
-                    {isOpen && canAct && (
-                      <div
-                        style={{
-                          display: 'flex',
-                          gap: '10px',
-                          flexWrap: 'wrap',
-                          alignItems: 'center',
-                          paddingTop: '0.75rem',
-                          borderTop: '1px solid var(--slate-100)',
-                        }}
-                      >
-                        <input
-                          type="text"
-                          className="input-field"
-                          placeholder={t('duplicates.reason_placeholder')}
-                          value={reasonNotes[item.id] || ''}
-                          onChange={(e) =>
-                            setReasonNotes((prev) => ({ ...prev, [item.id]: e.target.value }))
-                          }
-                          style={{ flex: 1, minWidth: '220px' }}
-                        />
-
-                        <button
-                          type="button"
-                          className="btn-secondary"
-                          disabled={isActing}
-                          onClick={() => handleDismiss(item)}
-                          style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
-                        >
-                          <XCircle size={15} />
-                          <span>{t('duplicates.dismiss')}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          className="btn-primary"
-                          disabled={isActing}
-                          onClick={() => handleConfirm(item)}
-                          style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
-                        >
-                          {isActing ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle size={15} />}
-                          <span>{t('duplicates.confirm')}</span>
-                        </button>
-                      </div>
-                    )}
+                    <span
+                      className="badge badge-neutral"
+                      style={{ textTransform: 'capitalize' }}
+                    >
+                      {t(`duplicates.status_${item.status}`)}
+                    </span>
                   </div>
-                );
-              })}
-            </div>
-          )}
 
-          {/* Keyset Pagination */}
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'flex-end',
-              alignItems: 'center',
-              gap: '8px',
-              marginTop: '1.25rem',
-            }}
-          >
-            <button
-              type="button"
-              onClick={handlePrevPage}
-              disabled={cursorHistory.length === 0 || loading}
-              className="btn-secondary"
-              style={{ padding: '5px 12px', fontSize: '12.5px', display: 'flex', alignItems: 'center', gap: '4px' }}
-            >
-              <ChevronLeft size={14} />
-              <span>{t('duplicates.previous')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleNextPage}
-              disabled={!nextCursor || loading}
-              className="btn-secondary"
-              style={{ padding: '5px 12px', fontSize: '12.5px', display: 'flex', alignItems: 'center', gap: '4px' }}
-            >
-              <span>{t('duplicates.next')}</span>
-              <ChevronRight size={14} />
-            </button>
-          </div>
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                    {factors.map((f, idx) => {
+                      const label = formatFactor(f);
+                      if (!label) return null;
+                      return (
+                        <span
+                          key={`${extractFactorKey(f)}-${idx}`}
+                          style={{
+                            fontSize: '11px',
+                            background: 'var(--slate-100)',
+                            color: 'var(--slate-700)',
+                            padding: '2px 8px',
+                            borderRadius: '9999px',
+                            border: '1px solid var(--slate-200)',
+                          }}
+                        >
+                          {label}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Side-by-side records */}
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+                    gap: '1rem',
+                  }}
+                >
+                  {renderClientCard(item, item.clientARecord, item.clientA, 'Record A')}
+                  {renderClientCard(item, item.clientBRecord, item.clientB, 'Record B')}
+                </div>
+
+                {/* Review Actions */}
+                {isOpen && canAct && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      gap: '10px',
+                      flexWrap: 'wrap',
+                      alignItems: 'center',
+                      paddingTop: '0.75rem',
+                      borderTop: '1px solid var(--slate-100)',
+                    }}
+                  >
+                    <input
+                      type="text"
+                      className="input-field"
+                      placeholder={t('duplicates.reason_placeholder')}
+                      value={reasonNotes[item.id] || ''}
+                      onChange={(e) =>
+                        setReasonNotes((prev) => ({ ...prev, [item.id]: e.target.value }))
+                      }
+                      style={{ flex: 1, minWidth: '220px' }}
+                    />
+
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      disabled={isActing}
+                      onClick={() => handleDismiss(item)}
+                      style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+                    >
+                      <XCircle size={15} />
+                      <span>{t('duplicates.dismiss')}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      disabled={isActing}
+                      onClick={() => handleConfirm(item)}
+                      style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+                    >
+                      {isActing ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle size={15} />}
+                      <span>{t('duplicates.confirm')}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
+      )}
+
+      {/* Keyset Pagination */}
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'flex-end',
+          alignItems: 'center',
+          gap: '8px',
+          marginTop: '1.25rem',
+        }}
+      >
+        <button
+          type="button"
+          onClick={handlePrevPage}
+          disabled={cursorHistory.length === 0 || loading}
+          className="btn-secondary"
+          style={{ padding: '5px 12px', fontSize: '12.5px', display: 'flex', alignItems: 'center', gap: '4px' }}
+        >
+          <ChevronLeft size={14} />
+          <span>{t('duplicates.previous')}</span>
+        </button>
+        <button
+          type="button"
+          onClick={handleNextPage}
+          disabled={!nextCursor || loading}
+          className="btn-secondary"
+          style={{ padding: '5px 12px', fontSize: '12.5px', display: 'flex', alignItems: 'center', gap: '4px' }}
+        >
+          <span>{t('duplicates.next')}</span>
+          <ChevronRight size={14} />
+        </button>
       </div>
     </Shell>
   );
