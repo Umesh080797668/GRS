@@ -50,6 +50,11 @@ export default function AnnouncementsPage() {
     });
   };
 
+  const reasonText = (reason: string) => {
+    const text = t(`back_checks.${reason}`);
+    return text === `back_checks.${reason}` ? reason.replace(/_/g, ' ') : text;
+  };
+
   const areaName = (id: string) => {
     const a = hints?.areas.find((x) => x.id === id);
     return a ? `${a.gnNumber} ${a.gnName}` : id;
@@ -88,8 +93,8 @@ export default function AnnouncementsPage() {
               <ul className="dash-list">
                 {hints.repeated.map((r) => (
                   <li key={`${r.gnId}|${r.reason}`}>
-                    <span className="dash-main">{areaName(r.gnId)}<span className="dash-sub">{r.reason.replace(/_/g, ' ')}</span></span>
-                    <button type="button" className="btn-secondary" onClick={() => { setGnId(r.gnId); setTitle(r.reason.replace(/_/g, ' ')); }}>
+                    <span className="dash-main">{areaName(r.gnId)}<span className="dash-sub">{reasonText(r.reason)}</span></span>
+                    <button type="button" className="btn-secondary" onClick={() => { setGnId(r.gnId); setTitle(reasonText(r.reason)); }}>
                       {r.count} {t('ann.times')}
                     </button>
                   </li>

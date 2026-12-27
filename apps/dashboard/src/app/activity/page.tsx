@@ -30,16 +30,6 @@ import {
 } from '../../lib/utils';
 import PageHeader from '../../components/PageHeader';
 
-const ROLE_LABELS: Record<string, string> = {
-  super_admin: 'Super Admin',
-  admin: 'Admin',
-  cg: 'Commissioner General',
-  dc: 'District Coordinator (DC)',
-  sda: 'SDA Officer (Level 3)',
-  cdc_secretary: 'CDC Secretary',
-  team_member: 'Team Member',
-};
-
 const ROLE_OPTIONS = [
   'super_admin',
   'admin',
@@ -51,11 +41,12 @@ const ROLE_OPTIONS = [
 ];
 
 function ClientBadge({ clientType }: { clientType: ActivityClientType | string }) {
+  const { t } = useLanguage();
   if (clientType === 'web') {
     return (
       <span className="dash-pill warn" style={{ gap: '4px' }}>
         <Globe size={11} />
-        Web
+        {t('act.web')}
       </span>
     );
   }
@@ -63,7 +54,7 @@ function ClientBadge({ clientType }: { clientType: ActivityClientType | string }
     return (
       <span className="dash-pill ok" style={{ gap: '4px' }}>
         <Smartphone size={11} />
-        Mobile
+        {t('act.mobile')}
       </span>
     );
   }
@@ -140,7 +131,7 @@ export default function UserActivityPage() {
         const msg =
           err instanceof ApiError
             ? err.message
-            : 'Failed to load user activity metrics.';
+            : t('act.load_failed');
         setError(msg);
       } finally {
         setLoading(false);
@@ -180,7 +171,7 @@ export default function UserActivityPage() {
       setDetailError(
         err instanceof ApiError
           ? err.message
-          : 'Failed to load user session history.',
+          : t('act.history_failed'),
       );
     } finally {
       setDetailLoading(false);
@@ -239,7 +230,7 @@ export default function UserActivityPage() {
             fontSize: '14px',
           }}
         >
-          Loading activity monitor...
+          {t('act.loading')}
         </div>
       </Shell>
     );
@@ -260,7 +251,7 @@ export default function UserActivityPage() {
             size={32}
             style={{ marginBottom: '0.75rem', color: 'var(--danger)' }}
           />
-          <p>Super Admin access is required to view user activity monitoring.</p>
+          <p>{t('act.super_only')}</p>
         </div>
       </Shell>
     );
@@ -350,12 +341,12 @@ export default function UserActivityPage() {
             <select value={roleFilter} onChange={(e) => { setRoleFilter(e.target.value); setPage(1); }}>
               <option value="">{t('activity.role_all')}</option>
               {ROLE_OPTIONS.map((roleKey) => (
-                <option key={roleKey} value={roleKey}>{ROLE_LABELS[roleKey] || roleKey}</option>
+                <option key={roleKey} value={roleKey}>{t(`role.roleKey`)}</option>
               ))}
             </select>
           </label>
           <label className="dash-field">
-            Platform
+            {t('act.platform')}
             <select value={clientFilter} onChange={(e) => { setClientFilter(e.target.value as 'all' | 'web' | 'mobile'); setPage(1); }}>
               <option value="all">{t('activity.platform_all')}</option>
               <option value="web">{t('activity.platform_web')}</option>
@@ -389,7 +380,7 @@ export default function UserActivityPage() {
                       color: 'var(--slate-400)',
                     }}
                   >
-                    Loading user activity...
+                    {t('act.loading_users')}
                   </td>
                 </tr>
               ) : !data || data.items.length === 0 ? (
@@ -483,14 +474,14 @@ export default function UserActivityPage() {
                             className="dash-pill"
                             style={{ alignSelf: 'flex-start' }}
                           >
-                            {ROLE_LABELS[item.role] || item.role}
+                            {t(`role.item.role`)}
                           </span>
                           <span
                             style={{ fontSize: '12px', color: 'var(--slate-500)' }}
                           >
                             {areaParts.length > 0
                               ? areaParts.join(' › ')
-                              : 'National'}
+                              : t('act.national')}
                           </span>
                         </div>
                       </td>
@@ -783,7 +774,7 @@ export default function UserActivityPage() {
                     }}
                   >
                     {selectedUser.userCode} ·{' '}
-                    {ROLE_LABELS[selectedUser.role] || selectedUser.role}
+                    {t(`role.selectedUser.role`)}
                   </p>
                 </div>
                 <button
@@ -809,7 +800,7 @@ export default function UserActivityPage() {
                       fontSize: '14px',
                     }}
                   >
-                    Loading session history...
+                    {t('act.loading_history')}
                   </div>
                 ) : detailError ? (
                   <div
@@ -889,7 +880,7 @@ export default function UserActivityPage() {
                               detail.account.todayActiveSeconds,
                               durationLabels,
                             )
-                            : '0 mins'}
+                            : `0 ${t('activity.dur_mins')}`}
                         </div>
                       </div>
                     </div>
@@ -910,7 +901,7 @@ export default function UserActivityPage() {
                         <table className="dash-table">
                           <thead>
                             <tr>
-                              <th>Platform</th>
+                              <th>{t('act.platform')}</th>
                               <th>{t('activity.started_at')}</th>
                               <th>{t('activity.ended_at')}</th>
                               <th>{t('activity.col_active_duration')}</th>
@@ -960,7 +951,7 @@ export default function UserActivityPage() {
                                 <td>
                                   {sess.isOnline ? (
                                     <span className="dash-pill ok">
-                                      <UserCheck size={11} /> Active
+                                      <UserCheck size={11} /> {t('act.active')}
                                     </span>
                                   ) : (
                                     <span className="dash-pill">

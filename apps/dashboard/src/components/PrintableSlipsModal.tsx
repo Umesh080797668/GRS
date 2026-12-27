@@ -214,9 +214,9 @@ export default function PrintableSlipsModal({
                   </div>
                   <div class="slip-body">
                     <div class="meta-col">
-                      <div class="full-name">${c.fullName || 'Official Field Operative'}</div>
+                      <div class="full-name">${c.fullName || t('slip.officer')}</div>
                       <div class="code-row">${t('slips.user_code')} <span class="code-val">${c.userCode || 'N/A'}</span></div>
-                      <div class="role-row">${t('slips.role')} <strong>${c.role}</strong></div>
+                      <div class="role-row">${t('slips.role')} <strong>${t(`role.${c.role}`)}</strong></div>
                     </div>
                     <div class="pwd-box">
                       <div class="pwd-title">${t('slips.initial_password')}</div>
@@ -276,7 +276,7 @@ export default function PrintableSlipsModal({
                 {t('users.print_credentials')}
               </h3>
               <p style={{ fontSize: '12px', color: 'var(--slate-500)', margin: '2px 0 0 0' }}>
-                {credentials.length} account credential slip(s) generated.
+                {credentials.length} {t('slip.generated')}
               </p>
             </div>
           </div>
@@ -290,13 +290,13 @@ export default function PrintableSlipsModal({
                 style={{ fontSize: '11px', padding: '5px 10px', height: 'auto', display: 'flex', alignItems: 'center', gap: '5px' }}
               >
                 {allRevealed ? <EyeOff size={13} /> : <Eye size={13} />}
-                <span>{allRevealed ? 'Hide All' : 'Reveal All'}</span>
+                <span>{allRevealed ? t('slip.hide_all') : t('slip.reveal_all')}</span>
               </button>
             )}
 
             <button
               onClick={onClose}
-              aria-label="Close dialog"
+              aria-label={t('slip.close')}
               style={{
                 background: 'transparent',
                 border: 'none',
@@ -369,22 +369,22 @@ export default function PrintableSlipsModal({
                   }}
                 >
                   <div style={{ fontSize: '13pt', fontWeight: 'bold', color: '#0f172a' }}>
-                    GOV.LK — GRS Door-to-Door Skills Campaign 2026
+                    {t('slips.gov_campaign')}
                   </div>
                   <div style={{ fontSize: '9pt', color: '#64748b' }}>
-                    Official Account Credential & Temporary Access Slip
+                    {t('slips.official_slip')}
                   </div>
                 </div>
 
                 {/* Account Details */}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: '11px', color: 'var(--slate-500)', textTransform: 'uppercase', fontWeight: 600 }}>
-                    {c.fullName || 'Official Field Operative'}
+                    {c.fullName || t('slip.officer')}
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px', flexWrap: 'wrap' }}>
                     <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--slate-900)' }}>
-                      User Code:{' '}
+                      {t('slips.user_code')}{' '}
                       <span style={{ fontFamily: 'monospace', color: 'var(--primary)', letterSpacing: '0.04em' }}>
                         {c.userCode || 'N/A'}
                       </span>
@@ -394,7 +394,7 @@ export default function PrintableSlipsModal({
                       <button
                         type="button"
                         onClick={() => handleCopy(c.userCode, `code-${i}`)}
-                        title="Copy User ID / Code"
+                        title={t('slip.copy_code')}
                         className="no-print"
                         style={{
                           background: copiedField === `code-${i}` ? 'var(--success-bg)' : '#ffffff',
@@ -412,13 +412,13 @@ export default function PrintableSlipsModal({
                         }}
                       >
                         {copiedField === `code-${i}` ? <Check size={12} /> : <Copy size={12} />}
-                        <span>{copiedField === `code-${i}` ? 'ID Copied' : 'Copy ID'}</span>
+                        <span>{copiedField === `code-${i}` ? t('slip.id_copied') : t('slip.copy_id')}</span>
                       </button>
                     )}
                   </div>
 
                   <div style={{ fontSize: '11.5px', color: 'var(--slate-500)', marginTop: '4px' }}>
-                    Role:{' '}
+                    {t('slips.role')}{' '}
                     <span style={{ textTransform: 'uppercase', fontWeight: 600, color: 'var(--slate-700)' }}>
                       {c.role}
                     </span>
@@ -438,7 +438,7 @@ export default function PrintableSlipsModal({
                   }}
                 >
                   <div style={{ fontSize: '10px', color: 'var(--slate-500)', textTransform: 'uppercase', fontWeight: 700 }}>
-                    Initial Password
+                    {t('slips.initial_password')}
                   </div>
 
                   <div style={{ marginTop: '2px' }}>
@@ -457,7 +457,7 @@ export default function PrintableSlipsModal({
                         ? visiblePasswords[i]
                           ? c.initialPassword
                           : '••••••••'
-                        : 'Not set'}
+                        : t('slip.not_set')}
                     </span>
 
                     {/* Print password display (always raw plaintext) */}
@@ -490,7 +490,7 @@ export default function PrintableSlipsModal({
                       <button
                         type="button"
                         onClick={() => togglePasswordVisibility(i)}
-                        title={visiblePasswords[i] ? 'Hide Password' : 'Show Password'}
+                        title={visiblePasswords[i] ? t('slip.hide_password') : t('slip.show_password')}
                         style={{
                           background: '#ffffff',
                           border: '1px solid var(--border-subtle)',
@@ -506,7 +506,7 @@ export default function PrintableSlipsModal({
                         }}
                       >
                         {visiblePasswords[i] ? <EyeOff size={12} /> : <Eye size={12} />}
-                        <span>{visiblePasswords[i] ? 'Hide' : 'View'}</span>
+                        <span>{visiblePasswords[i] ? t('slip.hide') : t('slip.view')}</span>
                       </button>
                     )}
 
@@ -514,7 +514,7 @@ export default function PrintableSlipsModal({
                       <button
                         type="button"
                         onClick={() => handleCopy(c.initialPassword || '', `pwd-${i}`)}
-                        title="Copy Initial Password"
+                        title={t('slip.copy_password')}
                         style={{
                           background: copiedField === `pwd-${i}` ? 'var(--success-bg)' : '#ffffff',
                           border: '1px solid var(--border-subtle)',
@@ -531,7 +531,7 @@ export default function PrintableSlipsModal({
                         }}
                       >
                         {copiedField === `pwd-${i}` ? <Check size={12} /> : <Key size={12} />}
-                        <span>{copiedField === `pwd-${i}` ? 'Copied' : 'Copy'}</span>
+                        <span>{copiedField === `pwd-${i}` ? t('slip.copied') : t('slip.copy')}</span>
                       </button>
                     )}
                   </div>
@@ -550,7 +550,7 @@ export default function PrintableSlipsModal({
                     width: '100%',
                   }}
                 >
-                  Important: This temporary password must be changed immediately upon first sign-in at the mobile app or web portal.
+                  {t('slip.important')}
                 </div>
               </div>
             ))}

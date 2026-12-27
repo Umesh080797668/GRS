@@ -1,3 +1,4 @@
+import { ADMIN_TRANSLATIONS } from './admin-translations.ts';
 import { SDA_TRANSLATIONS } from './sda-translations.ts';
 
 export type Language = 'en' | 'si' | 'ta';
@@ -2938,6 +2939,10 @@ Object.assign(TRANSLATIONS.ta, {
   'dash.on_page': 'இந்தப் பக்கத்தில்',
   'dash.forecast': 'முன்னறிவிப்பும் மீள்பணியமர்த்தலும்',
 });
+
+Object.assign(TRANSLATIONS.en, ADMIN_TRANSLATIONS.en);
+Object.assign(TRANSLATIONS.si, ADMIN_TRANSLATIONS.si);
+Object.assign(TRANSLATIONS.ta, ADMIN_TRANSLATIONS.ta);
 
 // SDA (Level 3) module strings live in sda-translations.ts
 Object.assign(TRANSLATIONS.en, SDA_TRANSLATIONS.en);

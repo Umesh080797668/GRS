@@ -172,7 +172,7 @@ export default function DeviceSecurityPage() {
               {hits.map((a) => (
                 <li key={a.id}>
                   <span className="dash-main">
-                    <strong>{a.userCode}</strong> · {a.fullName} · {a.role}
+                    <strong>{a.userCode}</strong> · {a.fullName} · {t(`role.${a.role}`)}
                   </span>
                   <button className="btn-secondary" onClick={() => choose(a)}>
                     {t('devsec.select')}
@@ -265,7 +265,7 @@ export default function DeviceSecurityPage() {
               <ul className="dash-list">
                 {history.map((h) => (
                   <li key={h.id}>
-                    <strong>{h.command}</strong> · {h.device_id ? `#${shortId(h.device_id)}` : t('devsec.all_devices')} ·{' '}
+                    <strong>{t(`devsec.${h.command}_short`)}</strong> · {h.device_id ? `#${shortId(h.device_id)}` : t('devsec.all_devices')} ·{' '}
                     {statusLabel(h.status)} · {when(h.issued_at)}
                     {h.reason ? ` · ${h.reason}` : ''}
                   </li>

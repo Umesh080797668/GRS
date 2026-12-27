@@ -35,30 +35,30 @@ const ROLE_RANK: Record<string, number> = {
 };
 
 // Role creation hierarchy aligned strictly with backend CREATION_MATRIX (§6.1)
-const CREATABLE_ROLES: Record<string, { value: string; label: string }[]> = {
+const CREATABLE_ROLES: Record<string, string[]> = {
   super_admin: [
-    { value: 'admin', label: 'Administrator' },
-    { value: 'cg', label: 'CG (Level 1 Central)' },
-    { value: 'dc', label: 'DC (Level 2 District)' },
-    { value: 'sda', label: 'SDA Officer (Level 3)' },
-    { value: 'cdc_secretary', label: 'CDC Secretary (Level 4)' },
-    { value: 'team_member', label: 'Team Member (Enumerator)' },
+    'admin',
+    'cg',
+    'dc',
+    'sda',
+    'cdc_secretary',
+    'team_member',
   ],
   admin: [],
   cg: [
-    { value: 'dc', label: 'DC (Level 2 District)' },
-    { value: 'team_member', label: 'Team Member (Enumerator)' },
+    'dc',
+    'team_member',
   ],
   dc: [
-    { value: 'sda', label: 'SDA Officer (Level 3)' },
-    { value: 'team_member', label: 'Team Member (Enumerator)' },
+    'sda',
+    'team_member',
   ],
   sda: [
-    { value: 'cdc_secretary', label: 'CDC Secretary (Level 4)' },
-    { value: 'team_member', label: 'Team Member (Enumerator)' },
+    'cdc_secretary',
+    'team_member',
   ],
   cdc_secretary: [
-    { value: 'team_member', label: 'Team Member (Enumerator)' },
+    'team_member',
   ],
 };
 
@@ -131,13 +131,13 @@ export default function UsersPage() {
 
   const allowedSingleRoles = (user?.role && CREATABLE_ROLES[user.role])
     ? CREATABLE_ROLES[user.role]
-    : [{ value: 'team_member', label: 'Team Member (Enumerator)' }];
+    : ['team_member'];
 
   const allowedBulkRoles = ((user?.role && CREATABLE_ROLES[user.role]) || [])
-    .filter((r) => ['team_member', 'cdc_secretary'].includes(r.value));
+    .filter((r) => ['team_member', 'cdc_secretary'].includes(r));
 
   const handleOpenSingleModal = () => {
-    const initialRole = allowedSingleRoles[0]?.value || 'team_member';
+    const initialRole = allowedSingleRoles[0] || 'team_member';
     setFormData({
       fullName: '',
       role: initialRole,
@@ -149,7 +149,7 @@ export default function UsersPage() {
   };
 
   const handleOpenBulkModal = () => {
-    const initialRole = allowedBulkRoles[0]?.value || 'team_member';
+    const initialRole = allowedBulkRoles[0] || 'team_member';
     setBulkData({
       role: initialRole,
       count: initialRole === 'cdc_secretary' ? 1 : 10,
@@ -175,8 +175,8 @@ export default function UsersPage() {
     const gnName = gn ? (gn.gnName || gn.gn_name || '') : '';
     const gnPart = gn ? ` — ${gn.gnNumber}${gnName ? ` ${gnName}` : ''}` : '';
     const dsPart = ds && user?.role !== 'sda' ? ` (${ds.nameEn || ds.name_en})` : '';
-    const leaderPart = showLeaderFlag && (team.leaderId || team.leader_id) ? ' - Has Leader' : '';
-    return `Team ${team.teamNo}${gnPart}${dsPart} (Max: ${team.maxMembers})${leaderPart}`;
+    const leaderPart = showLeaderFlag && (team.leaderId || team.leader_id) ? ` - ${t('acc.has_leader')}` : '';
+    return `${t('acc.team_option').replace('{no}', String(team.teamNo))}${gnPart}${dsPart} (${t('acc.max').replace('{n}', String(team.maxMembers))})${leaderPart}`;
   };
 
   const fetchAccounts = async (cursor?: string, isReset = false) => {
@@ -195,7 +195,7 @@ export default function UsersPage() {
       setHasMore(!!(res.nextCursor || res.next_cursor));
       setError(null);
     } catch (err: any) {
-      setError(err.message || 'Failed to fetch user accounts.');
+      setError(err.message || t('acc.fetch_failed'));
     } finally {
       setLoading(false);
     }
@@ -214,15 +214,15 @@ export default function UsersPage() {
     setSuccessMessage(null);
     try {
       if (formData.role === 'sda' && !formData.dsId && !isSuperAdmin) {
-        setError('DS division assignment is required for SDA Officer.');
+        setError(t('acc.ds_required'));
         setActionLoading(false);
         return;
       }
       if (['cdc_secretary', 'team_member'].includes(formData.role) && !formData.teamId && !isSuperAdmin) {
         setError(
           formData.role === 'cdc_secretary'
-            ? 'Team assignment is required for CDC secretary (team leader).'
-            : 'Field team assignment is required for team members.',
+            ? t('acc.leader_team_required')
+            : t('acc.member_team_required'),
         );
         setActionLoading(false);
         return;
@@ -256,9 +256,9 @@ export default function UsersPage() {
       setFormData({ fullName: '', role: 'team_member', phone: '', dsId: '', teamId: '' });
       fetchAccounts(undefined, true);
       api.getTeams().then(setTeams).catch(() => { });
-      setSuccessMessage(`Account ${userCode || 'User'} created successfully.`);
+      setSuccessMessage(t('acc.created').replace('{code}', userCode));
     } catch (err: any) {
-      setError(`Error creating account: ${err.message}`);
+      setError(`${t('acc.create_error')} ${err.message}`);
     } finally {
       setActionLoading(false);
     }
@@ -272,13 +272,13 @@ export default function UsersPage() {
 
     const targetTeamId = user?.role === 'cdc_secretary' ? user.teamId : (bulkData.teamId || undefined);
     if (!targetTeamId && !isSuperAdmin) {
-      setError('Team assignment is required.');
+      setError(t('acc.team_required'));
       setActionLoading(false);
       return;
     }
 
     if (bulkData.role === 'cdc_secretary' && targetTeamId && Number(bulkData.count) !== 1) {
-      setError('A team can only have 1 CDC Secretary (team leader). Count must be 1.');
+      setError(t('acc.one_leader_count'));
       setActionLoading(false);
       return;
     }
@@ -291,7 +291,7 @@ export default function UsersPage() {
         const availableSlots = Math.max(0, targetTeam.maxMembers - activeInTeam);
         if (Number(bulkData.count) > availableSlots) {
           setError(
-            `Team member limit exceeded. Team ${targetTeam.teamNo} allows a maximum of ${targetTeam.maxMembers} members (${activeInTeam} currently active). Only ${availableSlots} slot(s) remain, but ${bulkData.count} were requested.`
+            t('acc.limit').replace('{team}', String(targetTeam.teamNo)).replace('{max}', String(targetTeam.maxMembers)).replace('{active}', String(activeInTeam)).replace('{free}', String(availableSlots)).replace('{asked}', String(bulkData.count))
           );
           setActionLoading(false);
           return;
@@ -332,7 +332,7 @@ export default function UsersPage() {
       setLatestCredentials(allCreds);
       fetchAccounts(undefined, true);
       api.getTeams().then(setTeams).catch(() => { });
-      setSuccessMessage(`Successfully generated ${allCreds.length} account(s) in batch ${createdBatchIds.join(', ')}.`);
+      setSuccessMessage(t('acc.bulk_done').replace('{n}', String(allCreds.length)).replace('{batch}', createdBatchIds.join(', ')));
     } catch (err: any) {
       if (allCreds.length > 0) {
         setShowBulkModal(false);
@@ -340,10 +340,10 @@ export default function UsersPage() {
         fetchAccounts(undefined, true);
         api.getTeams().then(setTeams).catch(() => { });
         setError(
-          `Bulk creation partially completed: ${allCreds.length} accounts were generated. Subsequent chunk failed: ${err.message}.`
+          `${t('acc.bulk_partial').replace('{n}', String(allCreds.length))} ${err.message}`
         );
       } else {
-        setError(`Error in bulk creation: ${err.message}`);
+        setError(`${t('acc.bulk_error')} ${err.message}`);
       }
     } finally {
       setActionLoading(false);
@@ -367,10 +367,10 @@ export default function UsersPage() {
       }));
       setLatestCredentials(slips);
       setSuccessMessage(
-        `Successfully reissued credentials for ${res.totalReissued} accounts in batch ${res.batchId}.`
+        t('acc.reissued').replace('{n}', String(res.totalReissued)).replace('{batch}', String(res.batchId))
       );
     } catch (err: any) {
-      setError(`Failed to reissue batch credentials: ${err.message}`);
+      setError(`${t('acc.reissue_failed')} ${err.message}`);
     } finally {
       setActionLoading(false);
     }
@@ -383,9 +383,9 @@ export default function UsersPage() {
     try {
       await api.deactivateAccount(id);
       fetchAccounts(undefined, true);
-      setSuccessMessage('Account deactivated successfully.');
+      setSuccessMessage(t('acc.deactivated'));
     } catch (err: any) {
-      setError(`Failed to deactivate: ${err.message}`);
+      setError(`${t('acc.deactivate_failed')} ${err.message}`);
     }
   };
 
@@ -395,9 +395,9 @@ export default function UsersPage() {
     try {
       await api.reactivateAccount(id);
       fetchAccounts(undefined, true);
-      setSuccessMessage('Account reactivated successfully.');
+      setSuccessMessage(t('acc.reactivated'));
     } catch (err: any) {
-      setError(`Failed to reactivate: ${err.message}`);
+      setError(`${t('acc.reactivate_failed')} ${err.message}`);
     }
   };
 
@@ -422,9 +422,9 @@ export default function UsersPage() {
           initialPassword,
         },
       ]);
-      setSuccessMessage(`Temporary password generated for ${userCode}.`);
+      setSuccessMessage(t('acc.temp_password').replace('{code}', userCode));
     } catch (err: any) {
-      setError(`Failed to reset password: ${err.message}`);
+      setError(`${t('acc.password_failed')} ${err.message}`);
     }
   };
 
@@ -465,10 +465,10 @@ export default function UsersPage() {
       await api.updateAccount(editingAccount.id, payload);
       const code = editingAccount.userCode || editingAccount.user_code || '';
       setEditingAccount(null);
-      setSuccessMessage(`Account ${code || 'user'} updated successfully.`);
+      setSuccessMessage(t('acc.updated').replace('{code}', code));
       fetchAccounts(undefined, true);
     } catch (err: any) {
-      setModalError(err.message || 'Failed to update account.');
+      setModalError(err.message || t('acc.update_failed'));
     } finally {
       setActionLoading(false);
     }
@@ -484,11 +484,11 @@ export default function UsersPage() {
       await api.deleteAccount(deletingAccount.id);
       const code = deletingAccount.userCode || deletingAccount.user_code || '';
       setDeletingAccount(null);
-      setSuccessMessage(`Account ${code || 'user'} permanently deleted.`);
+      setSuccessMessage(t('acc.deleted').replace('{code}', code));
       fetchAccounts(undefined, true);
       api.getTeams().then(setTeams).catch(() => { });
     } catch (err: any) {
-      setModalError(err.message || 'Failed to delete account.');
+      setModalError(err.message || t('acc.delete_failed'));
     } finally {
       setActionLoading(false);
     }
@@ -499,7 +499,7 @@ export default function UsersPage() {
       <div className="page dash">
         {/* Title & Action Bar */}
         <PageHeader title={t('users.title')} description={<>
-          Administrative account lifecycle management, printable credential slips, and role provisioning.
+          {t('acc.intro')}
         </>}>
           <button type="button" onClick={() => setShowReissueModal(true)} className="btn-secondary">
             <KeyRound size={15} />
@@ -528,36 +528,36 @@ export default function UsersPage() {
                 ) : user?.role === 'sda' ? (
                   <>
                     <option value="">{t('users.all_roles')}</option>
-                    <option value="team_member">Team Member</option>
-                    <option value="cdc_secretary">CDC Secretary</option>
-                    <option value="sda">SDA Officer (Level 3)</option>
+                    <option value="team_member">{t('role.team_member')}</option>
+                    <option value="cdc_secretary">{t('role.cdc_secretary')}</option>
+                    <option value="sda">{t('role.sda')}</option>
                   </>
                 ) : user?.role === 'dc' ? (
                   <>
                     <option value="">{t('users.all_roles')}</option>
-                    <option value="team_member">Team Member</option>
-                    <option value="cdc_secretary">CDC Secretary</option>
-                    <option value="sda">SDA Officer (Level 3)</option>
-                    <option value="dc">DC (District)</option>
+                    <option value="team_member">{t('role.team_member')}</option>
+                    <option value="cdc_secretary">{t('role.cdc_secretary')}</option>
+                    <option value="sda">{t('role.sda')}</option>
+                    <option value="dc">{t('role.dc')}</option>
                   </>
                 ) : (
                   <>
                     <option value="">{t('users.all_roles')}</option>
-                    <option value="team_member">Team Member</option>
-                    <option value="cdc_secretary">CDC Secretary</option>
-                    <option value="sda">SDA Officer (Level 3)</option>
-                    <option value="dc">DC (District)</option>
-                    <option value="cg">CG (Central)</option>
-                    <option value="admin">Administrator</option>
+                    <option value="team_member">{t('role.team_member')}</option>
+                    <option value="cdc_secretary">{t('role.cdc_secretary')}</option>
+                    <option value="sda">{t('role.sda')}</option>
+                    <option value="dc">{t('role.dc')}</option>
+                    <option value="cg">{t('role.cg')}</option>
+                    <option value="admin">{t('role.admin')}</option>
                   </>
                 )}
               </select>
               <label className="dash-search">
                 <Search size={14} aria-hidden="true" />
-                <input type="search" placeholder={t('dash.search')} aria-label="Search by User Code, Name, or Phone" title="Search by User Code, Name, or Phone"
+                <input type="search" placeholder={t('dash.search')} aria-label={t('acc.search_by')} title={t('acc.search_by')}
                   value={search} onChange={(e) => setSearch(e.target.value)} />
               </label>
-              <button type="button" onClick={() => fetchAccounts(undefined, true)} className="btn-secondary" title="Refresh users" aria-label="Refresh users">
+              <button type="button" onClick={() => fetchAccounts(undefined, true)} className="btn-secondary" title={t('acc.refresh')} aria-label={t('acc.refresh')}>
                 <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
               </button>
             </div>
@@ -581,7 +581,7 @@ export default function UsersPage() {
                 {accounts.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="dash-empty">
-                      {loading ? 'Loading user accounts...' : 'No accounts matching criteria.'}
+                      {loading ? t('acc.loading') : t('acc.none')}
                     </td>
                   </tr>
                 ) : (
@@ -597,7 +597,7 @@ export default function UsersPage() {
                         </strong></td>
                         <td>
                           <span className="dash-pill">
-                            {acc.role.replace(/_/g, ' ')}
+                            {t(`role.${acc.role}`)}
                           </span>
                         </td>
                         <td>{acc.phoneE164 || acc.phone_e164 || acc.phone || '—'}</td>
@@ -707,7 +707,7 @@ export default function UsersPage() {
           {hasMore && (
             <div className="dash-pager">
               <button type="button" onClick={() => fetchAccounts(nextCursor || undefined)} disabled={loading} className="btn-secondary">
-                {loading ? 'Loading more...' : 'Load more accounts'}
+                {loading ? t('acc.loading_more') : t('acc.load_more')}
               </button>
             </div>
           )}
@@ -739,7 +739,7 @@ export default function UsersPage() {
                   <input
                     type="text"
                     className="input-field"
-                    placeholder="Kamal Perera"
+                    placeholder={t('acc.example_name')}
                     value={formData.fullName}
                     onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
                     required
@@ -765,8 +765,8 @@ export default function UsersPage() {
                     className="select-field"
                   >
                     {allowedSingleRoles.map((r) => (
-                      <option key={r.value} value={r.value}>
-                        {r.label}
+                      <option key={r} value={r}>
+                        {t(`role.${r}`)}
                       </option>
                     ))}
                   </select>
@@ -775,12 +775,12 @@ export default function UsersPage() {
                 {formData.role === 'sda' && (
                   dsDivisions.length === 0 && !isSuperAdmin ? (
                     <div style={{ background: '#fef2f2', border: '1px solid #fecaca', padding: '10px 14px', borderRadius: 'var(--radius-sm)', fontSize: '12.5px', color: '#991b1b' }}>
-                      <span>No DS divisions are available in your district yet. Ask an Administrator to configure DS divisions first.</span>
+                      <span>{t('acc.no_ds')}</span>
                     </div>
                   ) : (
                     <div>
                       <label className="form-label">
-                        Assign to DS Division {isSuperAdmin ? '(Optional for Super Admin)' : '*'}
+                        {t('acc.assign_ds')} {isSuperAdmin ? t('acc.optional') : '*'}
                       </label>
                       <select
                         value={formData.dsId}
@@ -789,7 +789,7 @@ export default function UsersPage() {
                         required={!isSuperAdmin}
                       >
                         <option value="">
-                          {isSuperAdmin ? 'No DS assignment (assign later)' : 'Select a DS division...'}
+                          {isSuperAdmin ? t('acc.no_ds_later') : t('acc.select_ds')}
                         </option>
                         {dsDivisions.map((ds) => (
                           <option key={ds.id} value={ds.id}>
@@ -803,32 +803,32 @@ export default function UsersPage() {
 
                 {user?.role === 'cdc_secretary' ? (
                   <div style={{ background: 'var(--slate-50)', border: '1px solid var(--border-subtle)', padding: '10px 14px', borderRadius: 'var(--radius-sm)', fontSize: '12.5px', color: 'var(--slate-600)' }}>
-                    <span>Assigned Field Team: <strong>Your Field Team (Pre-assigned)</strong></span>
+                    <span>{t('acc.field_team')} <strong>{t('acc.your_team')}</strong></span>
                   </div>
                 ) : (
                   ['team_member', 'cdc_secretary'].includes(formData.role) && (
                     teams.length === 0 ? (
                       isSuperAdmin ? (
                         <div style={{ background: 'var(--slate-50)', border: '1px solid var(--border-subtle)', padding: '10px 14px', borderRadius: 'var(--radius-sm)', fontSize: '12.5px', color: 'var(--slate-600)' }}>
-                          <span>Assign to Team: <em>No field teams exist yet in the database. As Super Admin, this account will be created without team pre-assignment. You can assign them to a team later in Areas management.</em></span>
+                          <span>{t('acc.assign_team_label')} <em>{t('acc.no_teams_single')}</em></span>
                         </div>
                       ) : (
                         <div style={{ background: '#fef2f2', border: '1px solid #fecaca', padding: '10px 14px', borderRadius: 'var(--radius-sm)', fontSize: '12.5px', color: '#991b1b' }}>
                           {user?.role === 'dc' ? (
                             <span>
-                              No field teams available in your district yet. Ask an SDA Officer (Level 3) or Admin to create a team in{' '}
+                              {t('acc.no_district_teams')}{' '}
                               <a href="/areas" style={{ fontWeight: 600, textDecoration: 'underline', color: 'inherit' }}>
-                                Areas &amp; Teams
+                                {t('acc.areas_teams')}
                               </a>{' '}
-                              before creating team members.
+                              {t('acc.before_members')}
                             </span>
                           ) : (
                             <span>
-                              No field teams available{user?.role === 'sda' ? ' in your DS division yet' : ''}. Create a team first in{' '}
+                              {t('acc.no_teams')}{user?.role === 'sda' ? t('acc.in_your_ds') : ''}{t('acc.create_team_first')}{' '}
                               <a href="/areas" style={{ fontWeight: 600, textDecoration: 'underline', color: 'inherit' }}>
-                                Areas &amp; Teams
+                                {t('acc.areas_teams')}
                               </a>{' '}
-                              before creating accounts.
+                              {t('acc.before_creating')}
                             </span>
                           )}
                         </div>
@@ -836,7 +836,7 @@ export default function UsersPage() {
                     ) : (
                       <div>
                         <label className="form-label">
-                          Assign to Team {isSuperAdmin ? '(Optional for Super Admin)' : '*'}
+                          {t('acc.assign_team')} {isSuperAdmin ? t('acc.optional') : '*'}
                         </label>
                         <select
                           value={formData.teamId}
@@ -846,10 +846,10 @@ export default function UsersPage() {
                         >
                           <option value="">
                             {isSuperAdmin
-                              ? 'No team assignment (assign later)'
+                              ? t('acc.no_team_later')
                               : formData.role === 'cdc_secretary'
-                                ? 'Select a team without leader...'
-                                : 'Select a field team...'}
+                                ? t('acc.select_leaderless')
+                                : t('acc.select_field_team')}
                           </option>
                           {(formData.role === 'cdc_secretary'
                             ? teams.filter((t) => !t.leaderId && !t.leader_id)
@@ -863,8 +863,8 @@ export default function UsersPage() {
                         {formData.role === 'cdc_secretary' && teams.filter((t) => !t.leaderId && !t.leader_id).length === 0 && (
                           <p style={{ fontSize: '11px', color: isSuperAdmin ? 'var(--amber-600)' : 'var(--danger, #ef4444)', margin: '4px 0 0 0' }}>
                             {isSuperAdmin
-                              ? 'All existing teams already have active leaders. Account will be created without a team assignment.'
-                              : 'All existing teams already have active leaders. Create a new team first in Areas management.'}
+                              ? t('acc.all_led_one')
+                              : t('acc.all_led_new')}
                           </p>
                         )}
                       </div>
@@ -888,10 +888,10 @@ export default function UsersPage() {
 
               <div className="modal-footer">
                 <button type="button" onClick={() => setShowSingleModal(false)} className="btn-secondary">
-                  Cancel
+                  {t('acc.cancel')}
                 </button>
                 <button type="submit" disabled={actionLoading} className="btn-primary">
-                  {actionLoading ? <Loader2 size={16} className="animate-spin" /> : 'Generate Account'}
+                  {actionLoading ? <Loader2 size={16} className="animate-spin" /> : t('acc.generate_one')}
                 </button>
               </div>
             </form>
@@ -909,7 +909,7 @@ export default function UsersPage() {
                   {t('users.create_bulk')}
                 </h3>
                 <p style={{ fontSize: '12px', color: 'var(--slate-500)', margin: '3px 0 0 0' }}>
-                  Requests above 100 are automatically chunked in-browser into safe batches.
+                  {t('acc.chunked')}
                 </p>
               </div>
               <button
@@ -924,7 +924,7 @@ export default function UsersPage() {
               <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 <div>
                   <label className="form-label">
-                    Role for Generated Batch *
+                    {t('acc.batch_role')}
                   </label>
                   <select
                     value={bulkData.role}
@@ -942,8 +942,8 @@ export default function UsersPage() {
                     className="select-field"
                   >
                     {allowedBulkRoles.map((r) => (
-                      <option key={r.value} value={r.value}>
-                        {r.label}
+                      <option key={r} value={r}>
+                        {t(`role.${r}`)}
                       </option>
                     ))}
                   </select>
@@ -951,32 +951,32 @@ export default function UsersPage() {
 
                 {user?.role === 'cdc_secretary' ? (
                   <div style={{ background: 'var(--slate-50)', border: '1px solid var(--border-subtle)', padding: '10px 14px', borderRadius: 'var(--radius-sm)', fontSize: '12.5px', color: 'var(--slate-600)' }}>
-                    <span>Assigned Field Team: <strong>Your Field Team (Pre-assigned)</strong></span>
+                    <span>{t('acc.field_team')} <strong>{t('acc.your_team')}</strong></span>
                   </div>
                 ) : (
                   ['team_member', 'cdc_secretary'].includes(bulkData.role) && (
                     teams.length === 0 ? (
                       isSuperAdmin ? (
                         <div style={{ background: 'var(--slate-50)', border: '1px solid var(--border-subtle)', padding: '10px 14px', borderRadius: 'var(--radius-sm)', fontSize: '12.5px', color: 'var(--slate-600)' }}>
-                          <span>Assign to Team: <em>No field teams exist yet in the database. As Super Admin, accounts will be generated without a team pre-assignment.</em></span>
+                          <span>{t('acc.assign_team_label')} <em>{t('acc.no_teams_bulk')}</em></span>
                         </div>
                       ) : (
                         <div style={{ background: '#fef2f2', border: '1px solid #fecaca', padding: '10px 14px', borderRadius: 'var(--radius-sm)', fontSize: '12.5px', color: '#991b1b' }}>
                           {user?.role === 'dc' ? (
                             <span>
-                              No field teams available in your district yet. Ask an SDA Officer (Level 3) or Admin to create a team in{' '}
+                              {t('acc.no_district_teams')}{' '}
                               <a href="/areas" style={{ fontWeight: 600, textDecoration: 'underline', color: 'inherit' }}>
-                                Areas &amp; Teams
+                                {t('acc.areas_teams')}
                               </a>{' '}
-                              before generating accounts.
+                              {t('acc.before_generating')}
                             </span>
                           ) : (
                             <span>
-                              No field teams available{user?.role === 'sda' ? ' in your DS division yet' : ''}. Create a team first in{' '}
+                              {t('acc.no_teams')}{user?.role === 'sda' ? t('acc.in_your_ds') : ''}{t('acc.create_team_first')}{' '}
                               <a href="/areas" style={{ fontWeight: 600, textDecoration: 'underline', color: 'inherit' }}>
-                                Areas &amp; Teams
+                                {t('acc.areas_teams')}
                               </a>{' '}
-                              before generating accounts.
+                              {t('acc.before_generating')}
                             </span>
                           )}
                         </div>
@@ -984,7 +984,7 @@ export default function UsersPage() {
                     ) : (
                       <div>
                         <label className="form-label">
-                          Assign to Team {isSuperAdmin ? '(Optional for Super Admin)' : '*'}
+                          {t('acc.assign_team')} {isSuperAdmin ? t('acc.optional') : '*'}
                         </label>
                         <select
                           value={bulkData.teamId}
@@ -1001,8 +1001,8 @@ export default function UsersPage() {
                         >
                           <option value="">
                             {isSuperAdmin
-                              ? 'No team assignment (unassigned)'
-                              : 'Select a team...'}
+                              ? t('acc.no_team')
+                              : t('acc.select_team')}
                           </option>
                           {(bulkData.role === 'cdc_secretary'
                             ? teams.filter((t) => !t.leaderId && !t.leader_id)
@@ -1016,8 +1016,8 @@ export default function UsersPage() {
                         {bulkData.role === 'cdc_secretary' && teams.filter((t) => !t.leaderId && !t.leader_id).length === 0 && (
                           <p style={{ fontSize: '11px', color: isSuperAdmin ? 'var(--amber-600)' : 'var(--danger, #ef4444)', margin: '4px 0 0 0' }}>
                             {isSuperAdmin
-                              ? 'All existing teams already have active leaders. Accounts will be generated without a team assignment.'
-                              : 'All existing teams already have active leaders. Create a new team first in Areas management.'}
+                              ? t('acc.all_led_many')
+                              : t('acc.all_led_new')}
                           </p>
                         )}
                       </div>
@@ -1027,7 +1027,7 @@ export default function UsersPage() {
 
                 <div>
                   <label className="form-label">
-                    Total Number of Accounts to Generate {bulkData.role === 'cdc_secretary' && bulkData.teamId ? '(Locked to 1 for Team Leader)' : '(Max 100 per request)'} *
+                    {t('acc.total')} {bulkData.role === 'cdc_secretary' && bulkData.teamId ? t('acc.locked_one') : t('acc.max_100')} *
                   </label>
                   <input
                     type="number"
@@ -1041,7 +1041,7 @@ export default function UsersPage() {
                   />
                   {bulkData.role === 'cdc_secretary' && bulkData.teamId && (
                     <p style={{ fontSize: '11.5px', color: 'var(--slate-500)', margin: '4px 0 0 0' }}>
-                      Each field team can have exactly one CDC Secretary (team leader).
+                      {t('acc.one_leader')}
                     </p>
                   )}
                 </div>
@@ -1049,10 +1049,10 @@ export default function UsersPage() {
 
               <div className="modal-footer">
                 <button type="button" onClick={() => setShowBulkModal(false)} className="btn-secondary">
-                  Cancel
+                  {t('acc.cancel')}
                 </button>
                 <button type="submit" disabled={actionLoading} className="btn-primary">
-                  {actionLoading ? <Loader2 size={16} className="animate-spin" /> : 'Generate Batch & Slips'}
+                  {actionLoading ? <Loader2 size={16} className="animate-spin" /> : t('acc.generate_batch')}
                 </button>
               </div>
             </form>
@@ -1067,10 +1067,10 @@ export default function UsersPage() {
             <div className="modal-header">
               <div>
                 <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: 'var(--slate-900)' }}>
-                  Reissue Batch Credentials
+                  {t('acc.reissue_title')}
                 </h3>
                 <p style={{ fontSize: '12px', color: 'var(--slate-500)', margin: '3px 0 0 0' }}>
-                  Regenerate temporary credentials for users in a creation batch who have not yet changed passwords.
+                  {t('acc.reissue_help')}
                 </p>
               </div>
               <button
@@ -1085,7 +1085,7 @@ export default function UsersPage() {
               <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 <div>
                   <label className="form-label">
-                    Batch UUID *
+                    {t('acc.batch_id')}
                   </label>
                   <input
                     type="text"
@@ -1100,10 +1100,10 @@ export default function UsersPage() {
 
               <div className="modal-footer">
                 <button type="button" onClick={() => setShowReissueModal(false)} className="btn-secondary">
-                  Cancel
+                  {t('acc.cancel')}
                 </button>
                 <button type="submit" disabled={actionLoading || !reissueBatchId.trim()} className="btn-primary">
-                  {actionLoading ? <Loader2 size={16} className="animate-spin" /> : 'Reissue Passwords & Slips'}
+                  {actionLoading ? <Loader2 size={16} className="animate-spin" /> : t('acc.reissue_go')}
                 </button>
               </div>
             </form>
@@ -1163,11 +1163,11 @@ export default function UsersPage() {
                   />
                 </div>
                 <div>
-                  <label className="form-label">Phone Number (e.g. +94771234567)</label>
+                  <label className="form-label">{t('acc.phone_label')}</label>
                   <input
                     type="text"
                     className="input-field"
-                    placeholder="+94771234567 (leave blank to clear)"
+                    placeholder={t('acc.phone_clear')}
                     value={editForm.phoneE164}
                     onChange={(e) => setEditForm({ ...editForm, phoneE164: e.target.value })}
                   />
@@ -1179,9 +1179,9 @@ export default function UsersPage() {
                     value={editForm.preferredLanguage}
                     onChange={(e) => setEditForm({ ...editForm, preferredLanguage: e.target.value as 'si' | 'ta' | 'en' })}
                   >
-                    <option value="en">English (en)</option>
-                    <option value="si">Sinhala (si)</option>
-                    <option value="ta">Tamil (ta)</option>
+                    <option value="en">English</option>
+                    <option value="si">සිංහල</option>
+                    <option value="ta">தமிழ்</option>
                   </select>
                 </div>
                 {editingAccount.role === 'team_member' && teams.length > 0 && (
@@ -1204,7 +1204,7 @@ export default function UsersPage() {
               </div>
               <div className="modal-footer">
                 <button type="button" onClick={() => { setEditingAccount(null); setModalError(null); }} className="btn-secondary">
-                  Cancel
+                  {t('acc.cancel')}
                 </button>
                 <button type="submit" disabled={actionLoading} className="btn-primary">
                   {actionLoading ? <Loader2 size={16} className="animate-spin" /> : t('common.save_changes')}
@@ -1278,12 +1278,12 @@ export default function UsersPage() {
                 </div>
               )}
               <p style={{ fontSize: '13.5px', color: 'var(--slate-700)', margin: 0, lineHeight: 1.5 }}>
-                Are you sure you want to permanently delete <strong>{deletingAccount.userCode || deletingAccount.user_code}</strong>? Accounts with recorded survey data, households, exports, or audit history cannot be deleted — deactivate them instead.
+                {t('acc.delete_confirm')} <strong>{deletingAccount.userCode || deletingAccount.user_code}</strong>{t('acc.delete_warn')}
               </p>
             </div>
             <div className="modal-footer">
               <button type="button" onClick={() => { setDeletingAccount(null); setModalError(null); }} className="btn-secondary">
-                Cancel
+                {t('acc.cancel')}
               </button>
               <button
                 type="button"

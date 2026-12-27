@@ -33,11 +33,11 @@ export function FormResults() {
   };
 
   return (
-    <section className="table-container">
+    <section className="dash-card dash-stack dash-scroll">
       <h2>{formText('answersTitle', lang)}</h2>
-      {error && <p role="alert" className="notice notice-error">{error}</p>}
-      <button onClick={download}>{formText('download', lang)}</button>
-      <table className="data-table">
+      {error && <p role="alert" className="dash-alert bad">{error}</p>}
+      <button type="button" className="btn-secondary" onClick={download}>{formText('download', lang)}</button>
+      <table className="dash-table">
         <thead><tr>{(['form', 'question', 'version', 'answer', 'count'] as const).map((k) => <th key={k}>{formText(k, lang)}</th>)}</tr></thead>
         <tbody>{rows.map((r) => (
           <tr key={`${r.target}-${r.version}-${r.key}-${r.value}`}>

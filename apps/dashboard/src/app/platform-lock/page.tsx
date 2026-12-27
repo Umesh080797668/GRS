@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Shell from '../../components/Shell';
+import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../lib/api';
 import { Lock, Unlock, AlertCircle, CheckCircle, Trash2, Plus, RefreshCw } from 'lucide-react';
@@ -17,6 +18,7 @@ interface AreaLock {
 export default function PlatformLockPage() {
   const { user, isLoading: authLoading } = useAuth();
   const router = useRouter();
+  const { t } = useLanguage();
 
   const [platformLocked, setPlatformLocked] = useState(false);
   const [areaLocks, setAreaLocks] = useState<AreaLock[]>([]);
@@ -50,7 +52,7 @@ export default function PlatformLockPage() {
       setPlatformLocked(cfg?.platformLocked ?? false);
       setAreaLocks(Array.isArray(locks) ? locks : []);
     } catch (err: any) {
-      setError(err.message || 'Failed to load platform lock status.');
+      setError(err.message || t('lock.load_failed'));
     } finally {
       setLoading(false);
     }
@@ -65,11 +67,11 @@ export default function PlatformLockPage() {
       setPlatformLocked((prev) => !prev);
       setSuccess(
         !platformLocked
-          ? 'Platform locked. All non-super_admin users are now blocked.'
-          : 'Platform unlocked. Normal access restored.',
+          ? t('lock.done_locked')
+          : t('lock.done_unlocked'),
       );
     } catch (err: any) {
-      setError(err.message || 'Failed to toggle system lock.');
+      setError(err.message || t('lock.toggle_failed'));
     } finally {
       setActionLoading(false);
     }
@@ -78,7 +80,7 @@ export default function PlatformLockPage() {
   const handleAddAreaLock = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newLockId.trim()) {
-      setError('Area ID is required.');
+      setError(t('lock.id_required'));
       return;
     }
     setActionLoading(true);
@@ -86,11 +88,11 @@ export default function PlatformLockPage() {
     setSuccess(null);
     try {
       await api.setAreaLock(newLockType, newLockId.trim(), true);
-      setSuccess(`${newLockType.toUpperCase()} lock set for ID: ${newLockId.trim()}`);
+      setSuccess(t('lock.set_done').replace('{type}', newLockType.toUpperCase()).replace('{id}', newLockId.trim()));
       setNewLockId('');
       await loadData();
     } catch (err: any) {
-      setError(err.message || 'Failed to set area lock.');
+      setError(err.message || t('lock.set_failed'));
     } finally {
       setActionLoading(false);
     }
@@ -109,19 +111,19 @@ export default function PlatformLockPage() {
     setSuccess(null);
     try {
       await api.setAreaLock(type, id, false);
-      setSuccess(`Area lock removed for ${type.toUpperCase()}: ${id}`);
+      setSuccess(t('lock.removed_done').replace('{type}', type.toUpperCase()).replace('{id}', id));
       await loadData();
     } catch (err: any) {
-      setError(err.message || 'Failed to remove area lock.');
+      setError(err.message || t('lock.remove_failed'));
     } finally {
       setActionLoading(false);
     }
   };
 
   const getLockTypeLabel = (key: string) => {
-    if (key.startsWith('gn_lock:')) return 'GN Division';
-    if (key.startsWith('ds_lock:')) return 'DS Division';
-    if (key.startsWith('district_lock:')) return 'District';
+    if (key.startsWith('gn_lock:')) return t('lock.gn');
+    if (key.startsWith('ds_lock:')) return t('pilot.ds');
+    if (key.startsWith('district_lock:')) return t('lock.district');
     return key;
   };
 
@@ -135,12 +137,12 @@ export default function PlatformLockPage() {
   }
 
   const columns: Column<AreaLock>[] = [
-    { key: 'type', label: 'Type', value: (l) => getLockTypeLabel(l.key), render: (l) => <span className="dash-pill">{getLockTypeLabel(l.key)}</span> },
-    { key: 'id', label: 'Area ID', value: (l) => getLockId(l.key), render: (l) => <code>{getLockId(l.key)}</code> },
-    { key: 'status', label: 'Status', value: (l) => (l.locked ? 'Locked' : 'Unlocked'), render: (l) => <span className={`dash-pill ${l.locked ? 'bad' : 'ok'}`}>{l.locked ? 'Locked' : 'Unlocked'}</span> },
+    { key: 'type', label: t('pilot.type'), value: (l) => getLockTypeLabel(l.key), render: (l) => <span className="dash-pill">{getLockTypeLabel(l.key)}</span> },
+    { key: 'id', label: t('lock.area_id'), value: (l) => getLockId(l.key), render: (l) => <code>{getLockId(l.key)}</code> },
+    { key: 'status', label: t('pilot.status'), value: (l) => (l.locked ? t('lock.locked') : t('lock.unlocked')), render: (l) => <span className={`dash-pill ${l.locked ? 'bad' : 'ok'}`}>{l.locked ? t('lock.locked') : t('lock.unlocked')}</span> },
     {
-      key: 'actions', label: 'Actions', value: () => '', render: (l) => (
-        <button type="button" onClick={() => handleRemoveAreaLock(l)} className="btn-secondary" title="Remove lock" aria-label="Remove lock" disabled={actionLoading}>
+      key: 'actions', label: t('pilot.actions'), value: () => '', render: (l) => (
+        <button type="button" onClick={() => handleRemoveAreaLock(l)} className="btn-secondary" title={t('lock.remove')} aria-label={t('lock.remove')} disabled={actionLoading}>
           <Trash2 size={13} />
         </button>
       ),
@@ -150,8 +152,8 @@ export default function PlatformLockPage() {
   return (
     <Shell>
       <div className="page dash">
-        <PageHeader title="Platform Lock" description="Control system-wide and area-level access restrictions. Super Admin only.">
-          <button type="button" onClick={loadData} className="btn-secondary" title="Refresh" aria-label="Refresh" disabled={loading}>
+        <PageHeader title={t('lock.title')} description={t('lock.intro')}>
+          <button type="button" onClick={loadData} className="btn-secondary" title={t('lock.refresh')} aria-label={t('lock.refresh')} disabled={loading}>
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           </button>
         </PageHeader>
@@ -162,46 +164,44 @@ export default function PlatformLockPage() {
         <div className="dash-card dash-toolbar">
           <div className="dash-main">
             <h2>
-              System Lock <span className={`dash-pill ${platformLocked ? 'bad' : 'ok'}`}>{platformLocked ? 'Locked' : 'Open'}</span>
+              {t('lock.system')} <span className={`dash-pill ${platformLocked ? 'bad' : 'ok'}`}>{platformLocked ? t('lock.locked') : t('lock.open')}</span>
             </h2>
             <p className="dash-note">
-              {platformLocked ? 'All users except super_admin are blocked.' : 'All users have normal access.'}
+              {platformLocked ? t('lock.all_blocked') : t('lock.all_normal')}
             </p>
           </div>
           <button type="button" onClick={handleSystemLockToggle} className={platformLocked ? 'btn-secondary' : 'btn-danger'} disabled={actionLoading || loading}>
-            {platformLocked ? <><Unlock size={15} /> Unlock Platform</> : <><Lock size={15} /> Lock Platform</>}
+            {platformLocked ? <><Unlock size={15} /> {t('lock.unlock_platform')}</> : <><Lock size={15} /> {t('lock.lock_platform')}</>}
           </button>
         </div>
 
         <form onSubmit={handleAddAreaLock} className="dash-card dash-stack">
-          <h2>Add area lock</h2>
+          <h2>{t('lock.add')}</h2>
           <div className="dash-form">
-            <label className="dash-field">Lock Type
+            <label className="dash-field">{t('lock.lock_type')}
               <select value={newLockType} onChange={(e) => setNewLockType(e.target.value as 'gn' | 'ds' | 'district')}>
-                <option value="gn">GN Division</option>
-                <option value="ds">DS Division</option>
-                <option value="district">District</option>
+                <option value="gn">{t('lock.gn')}</option>
+                <option value="ds">{t('pilot.ds')}</option>
+                <option value="district">{t('lock.district')}</option>
               </select>
             </label>
-            <label className="dash-field">Area ID
-              <input type="text" className="input-field" placeholder="e.g. area-uuid or code" value={newLockId} onChange={(e) => setNewLockId(e.target.value)} />
+            <label className="dash-field">{t('lock.area_id')}
+              <input type="text" className="input-field" placeholder={t('lock.area_id_hint')} value={newLockId} onChange={(e) => setNewLockId(e.target.value)} />
             </label>
           </div>
           <button type="submit" className="btn-danger" disabled={actionLoading || !newLockId.trim()}>
-            <Lock size={14} /> Apply Lock
+            <Lock size={14} /> {t('lock.apply')}
           </button>
         </form>
 
         {loading ? (
-          <div className="dash-card dash-skeleton" style={{ height: 200 }} aria-label="Loading area locks" />
+          <div className="dash-card dash-skeleton" style={{ height: 200 }} aria-label={t('lock.loading')} />
         ) : (
-          <DataTable title="Area Locks" rows={areaLocks} columns={columns} rowKey={(l) => l.key} empty="No area locks currently active." />
+          <DataTable title={t('lock.areas')} rows={areaLocks} columns={columns} rowKey={(l) => l.key} empty={t('lock.none')} />
         )}
 
         <p className="dash-card dash-note">
-          <strong>How it works:</strong> The System Lock blocks all users except Super Admin. Area locks target users
-          belonging to a specific GN, DS, or District. Locked users see a full-screen access suspended message and
-          cannot navigate the dashboard.
+          <strong>{t('lock.how')}</strong> {t('lock.how_text')}
         </p>
       </div>
     </Shell>

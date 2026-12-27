@@ -268,7 +268,7 @@ export default function AuditPage() {
                         setActorOptions([]);
                       }}
                     >
-                      <strong>{o.userCode}</strong> · {o.fullName} <span style={{ color: 'var(--slate-500)' }}>({o.role})</span>
+                      <strong>{o.userCode}</strong> · {o.fullName} <span style={{ color: 'var(--slate-500)' }}>({t(`role.${o.role}`)})</span>
                     </button>
                   ))}
                 </div>
@@ -327,7 +327,7 @@ export default function AuditPage() {
                 {visibleSummary.profile.userCode} · {visibleSummary.profile.fullName}
               </strong>
               <span style={{ color: 'var(--slate-500)', fontSize: 13 }}>
-                {visibleSummary.profile.role} · {t('audit.summary')}
+                {t(`role.${visibleSummary.profile.role}`)} · {t('audit.summary')}
               </span>
               {visibleSummary.lastActionAt && (
                 <span style={{ fontSize: 13 }}>
@@ -428,6 +428,7 @@ function FeedRow(props: {
   detailsLabel: string;
 }) {
   const { item: i, open, onToggle } = props;
+  const { t } = useLanguage();
   return (
     <>
       <tr onClick={onToggle} style={{ cursor: 'pointer' }} aria-expanded={open}>
@@ -437,7 +438,7 @@ function FeedRow(props: {
             <>
               <strong>{i.actor.userCode ?? i.actor.id.slice(0, 8)}</strong>
               <div style={{ fontSize: 12, color: 'var(--slate-500)' }}>
-                {i.actor.fullName} {i.actor.role ? `· ${i.actor.role}` : ''}
+                {i.actor.fullName} {i.actor.role ? `· ${t(`role.${i.actor.role}`)}` : ''}
               </div>
             </>
           ) : (
@@ -454,7 +455,7 @@ function FeedRow(props: {
           {i.entity ?? ''}
           {i.entityId ? <div style={{ color: 'var(--slate-500)' }}>{i.entityId.slice(0, 8)}…</div> : null}
         </td>
-        <td><span className={`dash-pill ${i.outcome === 'failure' ? 'bad' : 'ok'}`}>{i.outcome}</span></td>
+        <td><span className={`dash-pill ${i.outcome === 'failure' ? 'bad' : 'ok'}`}>{t(`audit.outcome_${i.outcome}`)}</span></td>
         <td style={{ fontSize: 12 }}>{i.ip ?? ''}</td>
       </tr>
       {open && (
