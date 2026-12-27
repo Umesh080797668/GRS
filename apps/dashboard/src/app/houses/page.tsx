@@ -552,9 +552,9 @@ export default function HousesPage() {
       {/* Title & Top Action Bar */}
       <PageHeader title={t('houses.title')} description={isReadOnlyHouses
         ? 'View households and team assignment progress within your assigned scope (View-Only Mode).'
-        : isSdo
-          ? 'Manage households, team assignments, survey completion marking, and GN office contact setup within your assigned DS division (SDA Officer — Level 3).'
-          : 'Field household assignment, unassignment, survey completion marking, and GN office contact setup.'}>
+          : isSdo
+            ? 'Manage households, team assignments, survey completion marking, and GN office contact setup within your assigned DS division (SDA Officer — Level 3).'
+            : 'Field household assignment, unassignment, survey completion marking, and GN office contact setup.'}>
         {!isReadOnlyHouses && (
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             <button
@@ -565,7 +565,7 @@ export default function HousesPage() {
               <Settings size={15} style={{ color: 'var(--warning)' }} />
               <span>{t('houses.gn_setup')}</span>
             </button>
-
+        
             <button
               type="button"
               onClick={() => setShowAddModal(true)}

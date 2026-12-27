@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertCircle, Download, RefreshCw, ScrollText, Search, X } from 'lucide-react';
+import { AlertCircle, Download, RefreshCw, Search, X } from 'lucide-react';
 import Shell from '../../components/Shell';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -222,7 +222,7 @@ export default function AuditPage() {
       <div className="page">
         <header>
           <h1 className="page-title">
-            <ScrollText size={22} /> {t('audit.title')}
+            {t('audit.title')}
           </h1>
           <p className="page-intro">{t('audit.intro')}</p>
         </header>

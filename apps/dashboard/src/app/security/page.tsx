@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Laptop, LogOut, ShieldCheck, Smartphone, Tablet } from 'lucide-react';
+import { Laptop, LogOut, Smartphone, Tablet } from 'lucide-react';
 import Shell from '../../components/Shell';
 import { useLanguage } from '../../context/LanguageContext';
 import { api } from '../../lib/api';
@@ -52,7 +52,7 @@ export default function SecurityPage() {
       <div className="page page-narrow">
         <header>
           <h1 className="page-title">
-            <ShieldCheck size={22} /> {t('security.title')}
+            {t('security.title')}
           </h1>
           <p className="page-intro">{t('security.intro')}</p>
         </header>

@@ -186,8 +186,8 @@ export default function ProgressPage() {
         :
         {' '}
         <strong style={{ color: 'var(--slate-700)', fontWeight: 600 }}>
-          {formatDate(refreshedAt)}
-        </strong>
+                      {formatDate(refreshedAt)}
+                    </strong>
       </>}>
         <button
           onClick={handleManualRefresh}

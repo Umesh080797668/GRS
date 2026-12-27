@@ -780,9 +780,9 @@ export default function AreasPage() {
       {/* Title & Actions Bar */}
       <PageHeader title={t('areas.title')} description={isSdo
         ? 'Manage GN metadata and Field Teams within your assigned DS division (SDA Officer — Level 3).'
-        : isDc
-          ? 'Monitor DS divisions, GN divisions, and Field Teams within your assigned district (DC Officer — Level 2, Read-Only).'
-          : 'Administrative boundaries, team allocations, capacity limits, and system releases (Level 00).'}>
+          : isDc
+            ? 'Monitor DS divisions, GN divisions, and Field Teams within your assigned district (DC Officer — Level 2, Read-Only).'
+            : 'Administrative boundaries, team allocations, capacity limits, and system releases (Level 00).'}>
         {(isSuperAdmin || canManageAreas) && (
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             {isSuperAdmin && (
@@ -791,7 +791,7 @@ export default function AreasPage() {
                 <span>{t('areas.system_config')}</span>
               </button>
             )}
-
+        
             {canManageAreas && (
               <button
                 type="button"
@@ -854,7 +854,7 @@ export default function AreasPage() {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
           gap: '1.125rem',
           marginBottom: '2rem',
         }}

@@ -84,7 +84,7 @@ export default function PilotFormsPage() {
               <li key={i}>{x.key} ({x.type}) {x.label.en}{' '}
                 <button onClick={() => setQuestions(questions.filter((_, n) => n !== i))}>Remove</button></li>
             ))}</ul>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <div className="question-builder">
               <input placeholder="key_name" value={q.key} onChange={(e) => setQ({ ...q, key: e.target.value })} />
               <select value={q.type} onChange={(e) => setQ({ ...q, type: e.target.value })}>
                 {['yesno', 'single', 'multi', 'number', 'text'].map((t) => <option key={t}>{t}</option>)}
@@ -93,9 +93,9 @@ export default function PilotFormsPage() {
               <input placeholder="Sinhala" value={q.si} onChange={(e) => setQ({ ...q, si: e.target.value })} />
               <input placeholder="Tamil" value={q.ta} onChange={(e) => setQ({ ...q, ta: e.target.value })} />
               {(q.type === 'single' || q.type === 'multi') && (
-                <input placeholder="bus=Bus|බස්|பேருந்து, bike=…" style={{ minWidth: 320 }} value={q.options} onChange={(e) => setQ({ ...q, options: e.target.value })} />
+                <input placeholder="bus=Bus|බස්|பேருந்து, bike=…" className="wide" value={q.options} onChange={(e) => setQ({ ...q, options: e.target.value })} />
               )}
-              <label><input type="checkbox" checked={q.required} onChange={(e) => setQ({ ...q, required: e.target.checked })} /> Required</label>
+              <label className="check"><input type="checkbox" checked={q.required} onChange={(e) => setQ({ ...q, required: e.target.checked })} /> Required</label>
               <button onClick={addQuestion} disabled={!q.key || !q.en.trim() || !q.si.trim() || !q.ta.trim()
                 || ((q.type === 'single' || q.type === 'multi') && parseOptions(q.options).some((o) => !o.label.en || !o.label.si || !o.label.ta))}>Add question</button>
             </div>

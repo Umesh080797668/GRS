@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  Activity, BarChart3, CalendarClock, CalendarDays, ClipboardCheck, ClipboardList, Compass, CopyCheck,
+  BarChart3, CalendarClock, CalendarDays, ClipboardCheck, ClipboardList, Compass, CopyCheck,
   Database, FilePenLine, FileSpreadsheet, Home, Lock, Map, MapPin, MapPinCheck, Megaphone, Package,
   Radio, ScrollText, ShieldAlert, ShieldCheck, Sparkles, TextCursorInput, Users, FileBarChart,
 } from 'lucide-react';
@@ -27,7 +27,6 @@ export const NAV_GROUPS: NavGroup[] = [
       { key: 'nav.progress', href: '/progress', icon: icon(BarChart3), roles: ALL },
       { key: 'nav.reports', href: '/reports', icon: icon(FileBarChart), roles: ALL },
       { key: 'nav.skills', href: '/skills', icon: icon(Compass), roles: ['super_admin', 'admin', 'cg', 'dc', 'sda'] },
-      { key: 'nav.sync_health', href: '/progress#sync-health', icon: icon(Activity), roles: ALL },
     ],
   },
   {
@@ -101,7 +100,6 @@ export function canSee(item: NavItem, role?: string): boolean {
 
 /** Which menu entry is the current one, given the path and URL hash. */
 export function activeHref(path: string, hash: string, role?: string): string {
-  if (path === '/progress' && hash === '#sync-health') return '/progress#sync-health';
   if (path === '/houses' && hash === '#records' && role !== 'cg') return '/records';
   return path;
 }

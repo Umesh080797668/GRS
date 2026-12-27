@@ -71,7 +71,7 @@ export default function AnnouncementsPage() {
                 </button>
               ))}
             </section>
-            <form onSubmit={send} style={{ display: 'grid', gap: 8 }}>
+            <form onSubmit={send}>
               <select className="select-field" aria-label={t('ann.area')} value={gnId}
                 required={user?.role !== 'sda'} onChange={(e) => setGnId(e.target.value)}>
                 <option value="">{user?.role === 'sda' ? t('ann.whole') : t('ann.area')}</option>
@@ -81,7 +81,7 @@ export default function AnnouncementsPage() {
                 aria-label={t('ann.subject')} value={title} onChange={(e) => setTitle(e.target.value)} />
               <textarea className="input-field" required maxLength={1000} rows={4} placeholder={t('ann.message')}
                 aria-label={t('ann.message')} value={body} onChange={(e) => setBody(e.target.value)} />
-              <button type="submit" className="btn-primary" disabled={busy}>{t('ann.send')}</button>
+              <button type="submit" className="btn-primary form-submit" disabled={busy}>{t('ann.send')}</button>
             </form>
           </>
         )}

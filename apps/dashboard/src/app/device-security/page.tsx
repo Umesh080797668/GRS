@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Bug, RefreshCw, Search, ShieldAlert, Smartphone } from 'lucide-react';
+import { Bug, RefreshCw, Search, Smartphone } from 'lucide-react';
 import Shell from '../../components/Shell';
 import { useLanguage } from '../../context/LanguageContext';
 import { api } from '../../lib/api';
@@ -141,7 +141,7 @@ export default function DeviceSecurityPage() {
       <div className="page page-narrow">
         <header>
           <h1 className="page-title">
-            <ShieldAlert size={22} /> {t('devsec.title')}
+            {t('devsec.title')}
           </h1>
           <p className="page-intro">{t('devsec.intro')}</p>
         </header>

@@ -138,8 +138,8 @@ export default function PlatformLockPage() {
       {/* Header */}
       <PageHeader title={<>
         Platform Lock
-      </>} description={<>
-        Control system-wide and area-level access restrictions. Super Admin only.
+          </>} description={<>
+          Control system-wide and area-level access restrictions. Super Admin only.
       </>}>
         <button
           type="button"
