@@ -2147,6 +2147,125 @@ textarea {
   }
 }
 
+/* Operations pages: houses, data entry, assignments, areas, import */
+.shell-content .dash>* {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+.dash-tiles>div>span {
+  font-size: .8rem;
+  color: var(--text-muted);
+}
+
+.dash-tiles>div>strong {
+  font-size: 1.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.shell-content .dash .dash-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--bg-surface);
+}
+
+.dash-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dash-path {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+.dash-path span+span::before {
+  content: "›";
+  margin-right: .4rem;
+  color: var(--text-muted);
+}
+
+.dash-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.dash-steps li {
+  flex: 1 1 200px;
+  counter-increment: step;
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .75rem 1rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+.dash-steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--bg-canvas);
+}
+
+.dash-steps li.done {
+  border-color: var(--primary);
+}
+
+.dash-steps li.done::before {
+  content: "✓";
+  background: var(--primary);
+  color: #fff;
+}
+
+.de-jump {
+  position: sticky;
+  top: var(--header-height);
+  z-index: 5;
+  background: var(--bg-canvas);
+}
+
+.de-jump a {
+  padding: .65rem .9rem;
+  font-weight: 600;
+  font-size: .875rem;
+  text-decoration: none;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.de-jump a:hover {
+  color: var(--primary);
+}
+
+.de-anchor {
+  scroll-margin-top: calc(var(--header-height) + 56px);
+}
+
+.de-actionbar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  box-shadow: 0 -4px 14px rgb(0 0 0 / .08);
+  background: var(--bg-surface);
+}
+
 /* ==========================================================================
    Print Stylesheet for Credential Slips (Preserved Invariant M5.2)
    ========================================================================== */

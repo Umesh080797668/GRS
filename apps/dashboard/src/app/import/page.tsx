@@ -254,489 +254,501 @@ export default function ImportPage() {
 
   return (
     <Shell activePath="/import">
-      {/* Title & Actions */}
-      <PageHeader title={t('import.title')} description={<>
-        Server-side preview and atomic confirmation for GN household rosters with 4.5 MB hosting cap.
-      </>}>
-        <button
-          type="button"
-          onClick={handleDownloadTemplate}
-          className="btn-secondary"
-        >
-          <Download size={15} style={{ color: 'var(--primary)' }} />
-          <span>{t('import.download_template')}</span>
-        </button>
-      </PageHeader>
-
-      {/* Target Location Card */}
-      <div className="panel" style={{ padding: '1.25rem', marginBottom: '1.5rem' }}>
-        <h2 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--slate-700)', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <MapPin size={15} style={{ color: 'var(--primary)' }} />
-          <span>Target GN Division Assignment</span>
-        </h2>
-
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-            gap: '1rem',
-          }}
-        >
-          <div>
-            <label className="form-label">District</label>
-            <select
-              className="select-field"
-              value={selectedDistrict}
-              onChange={(e) => {
-                discardPreviewForTargetChange();
-                setSelectedDistrict(e.target.value);
-                // Clear the dependent selections right away so a file cannot be uploaded
-                // against the previous district's GN while the new lists are still loading.
-                setSelectedDs('');
-                setSelectedGn('');
-                setGnDivisions([]);
-                loadDs(e.target.value);
-              }}
-              disabled={areaLocks.isDistrictLocked}
-            >
-              {districts.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.nameEn}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="form-label">DS Division</label>
-            <select
-              className="select-field"
-              value={selectedDs}
-              onChange={(e) => {
-                discardPreviewForTargetChange();
-                setSelectedDs(e.target.value);
-                setSelectedGn('');
-                setGnDivisions([]);
-                loadGns(e.target.value);
-              }}
-              disabled={dsDivisions.length === 0 || areaLocks.isDsLocked}
-            >
-              {dsDivisions.map((ds) => (
-                <option key={ds.id} value={ds.id}>
-                  {ds.nameEn}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="form-label">GN Division</label>
-            <select
-              className="select-field"
-              value={selectedGn}
-              onChange={(e) => {
-                discardPreviewForTargetChange();
-                setSelectedGn(e.target.value);
-              }}
-              disabled={gnDivisions.length === 0 || areaLocks.isGnLocked}
-            >
-              {gnDivisions.map((gn) => (
-                <option key={gn.id} value={gn.id}>
-                  {gn.gnNumber} — {gn.gnName}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      </div>
-
-      {/* File Drag and Drop Zone */}
-      <div
-        onDragOver={(e) => {
-          e.preventDefault();
-          setIsDragging(true);
-        }}
-        onDragLeave={() => setIsDragging(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setIsDragging(false);
-          if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-            handleFileSelected(e.dataTransfer.files[0]);
-          }
-        }}
-        onClick={() => fileInputRef.current?.click()}
-        style={{
-          border: `2px dashed ${isDragging ? 'var(--primary)' : 'var(--slate-300)'}`,
-          background: isDragging ? 'var(--primary-subtle)' : '#ffffff',
-          borderRadius: 'var(--radius-lg)',
-          padding: '2.5rem 1.5rem',
-          textAlign: 'center',
-          cursor: 'pointer',
-          transition: 'all 0.15s ease',
-          marginBottom: '1.5rem',
-          boxShadow: 'var(--shadow-xs)',
-        }}
-      >
-        <input
-          type="file"
-          ref={fileInputRef}
-          style={{ display: 'none' }}
-          accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"
-          onChange={(e) => {
-            if (e.target.files && e.target.files[0]) {
-              handleFileSelected(e.target.files[0]);
-            }
-          }}
-        />
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
-          <div
-            style={{
-              width: '52px',
-              height: '52px',
-              borderRadius: 'var(--radius-md)',
-              background: 'var(--primary-subtle)',
-              color: 'var(--primary)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
+      <div className="dash">
+        {/* Title & Actions */}
+        <PageHeader title={t('import.title')} description={<>
+          Server-side preview and atomic confirmation for GN household rosters with 4.5 MB hosting cap.
+        </>}>
+          <button
+            type="button"
+            onClick={handleDownloadTemplate}
+            className="btn-secondary"
           >
-            <UploadCloud size={26} />
-          </div>
-          <div>
-            <p style={{ fontSize: '15px', fontWeight: 600, color: 'var(--slate-900)' }}>
-              {file ? file.name : t('import.drop_hint')}
-            </p>
-            <p style={{ fontSize: '12px', color: 'var(--slate-500)', marginTop: '4px' }}>
-              Supported formats: XLSX, XLS, CSV. Enforcing 4.5 MB upload limit with server-side staging.
-            </p>
-          </div>
-          {file && (
-            <span className="badge badge-info" style={{ marginTop: '4px' }}>
-              {(file.size / 1024).toFixed(1)} KB
-            </span>
-          )}
-        </div>
-      </div>
+            <Download size={15} style={{ color: 'var(--primary)' }} />
+            <span>{t('import.download_template')}</span>
+          </button>
+        </PageHeader>
 
-      {/* Notifications */}
-      {fileError && (
-        <div
-          style={{
-            background: 'var(--danger-bg)',
-            border: '1px solid var(--danger-border)',
-            borderRadius: 'var(--radius-sm)',
-            padding: '12px 16px',
-            color: 'var(--danger-text)',
-            marginBottom: '1.5rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '10px',
-            fontSize: '13.5px',
-          }}
-        >
-          <AlertTriangle size={18} style={{ flexShrink: 0 }} />
-          <span>{fileError}</span>
-        </div>
-      )}
+        <ol className="dash-steps">
+          {([
+            ['dash.step_area', !!selectedGn],
+            ['dash.step_file', rows.length > 0],
+            ['dash.step_commit', !!commitSuccess],
+          ] as const).map(([key, done]) => (
+            <li key={key} className={done ? 'done' : undefined}>{t(key)}</li>
+          ))}
+        </ol>
 
-      {commitError && (
-        <div
-          style={{
-            background: 'var(--danger-bg)',
-            border: '1px solid var(--danger-border)',
-            borderRadius: 'var(--radius-sm)',
-            padding: '12px 16px',
-            color: 'var(--danger-text)',
-            marginBottom: '1.5rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '10px',
-            fontSize: '13.5px',
-          }}
-        >
-          <AlertTriangle size={18} style={{ flexShrink: 0 }} />
-          <span>{commitError}</span>
-        </div>
-      )}
+        {/* Target Location Card */}
+        <div className="dash-card">
+          <h2 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--slate-700)', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <MapPin size={15} style={{ color: 'var(--primary)' }} />
+            <span>Target GN Division Assignment</span>
+          </h2>
 
-      {commitSuccess && (
-        <div
-          style={{
-            background: 'var(--success-bg)',
-            border: '1px solid var(--success-border)',
-            borderRadius: 'var(--radius-sm)',
-            padding: '12px 16px',
-            color: 'var(--success-text)',
-            marginBottom: '1.5rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '10px',
-            fontSize: '13.5px',
-          }}
-        >
-          <CheckCircle size={18} style={{ flexShrink: 0 }} />
-          <span>{commitSuccess}</span>
-        </div>
-      )}
-
-      {/* Uploading Indicator */}
-      {uploading && (
-        <div
-          className="panel"
-          style={{
-            padding: '1.75rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '10px',
-            color: 'var(--slate-600)',
-            marginBottom: '1.5rem',
-          }}
-        >
-          <Loader2 size={18} className="animate-spin" style={{ color: 'var(--primary)' }} />
-          <span style={{ fontSize: '13.5px', fontWeight: 500 }}>Uploading to server staging and validating rows...</span>
-        </div>
-      )}
-
-      {/* Parsed Rows Summary & Action Bar */}
-      {rows.length > 0 && !uploading && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-          {/* Summary Metric Tabs */}
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
               gap: '1rem',
             }}
           >
-            <div
-              onClick={() => setActiveTab('all')}
-              className="panel"
-              style={{
-                padding: '1rem 1.25rem',
-                cursor: 'pointer',
-                borderColor: activeTab === 'all' ? 'var(--primary)' : 'var(--border-subtle)',
-                background: activeTab === 'all' ? 'var(--primary-subtle)' : '#ffffff',
-                transition: 'all 0.12s ease',
-              }}
-            >
-              <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--slate-500)', textTransform: 'uppercase' }}>
-                {t('import.total_rows')}
-              </div>
-              <div className="tabular-nums" style={{ fontSize: '24px', fontWeight: 700, color: 'var(--slate-900)', marginTop: '4px' }}>
-                {rows.length}
-              </div>
+            <div>
+              <label className="form-label">District</label>
+              <select
+                className="select-field"
+                value={selectedDistrict}
+                onChange={(e) => {
+                  discardPreviewForTargetChange();
+                  setSelectedDistrict(e.target.value);
+                  // Clear the dependent selections right away so a file cannot be uploaded
+                  // against the previous district's GN while the new lists are still loading.
+                  setSelectedDs('');
+                  setSelectedGn('');
+                  setGnDivisions([]);
+                  loadDs(e.target.value);
+                }}
+                disabled={areaLocks.isDistrictLocked}
+              >
+                {districts.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.nameEn}
+                  </option>
+                ))}
+              </select>
             </div>
 
-            <div
-              onClick={() => setActiveTab('valid')}
-              className="panel"
-              style={{
-                padding: '1rem 1.25rem',
-                cursor: 'pointer',
-                borderColor: activeTab === 'valid' ? 'var(--success)' : 'var(--border-subtle)',
-                background: activeTab === 'valid' ? 'var(--success-bg)' : '#ffffff',
-                transition: 'all 0.12s ease',
-              }}
-            >
-              <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--success)', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <CheckCircle size={14} />
-                <span>{t('import.valid_rows')}</span>
-              </div>
-              <div className="tabular-nums" style={{ fontSize: '24px', fontWeight: 700, color: 'var(--success-text)', marginTop: '4px' }}>
-                {validRowsCount}
-              </div>
+            <div>
+              <label className="form-label">DS Division</label>
+              <select
+                className="select-field"
+                value={selectedDs}
+                onChange={(e) => {
+                  discardPreviewForTargetChange();
+                  setSelectedDs(e.target.value);
+                  setSelectedGn('');
+                  setGnDivisions([]);
+                  loadGns(e.target.value);
+                }}
+                disabled={dsDivisions.length === 0 || areaLocks.isDsLocked}
+              >
+                {dsDivisions.map((ds) => (
+                  <option key={ds.id} value={ds.id}>
+                    {ds.nameEn}
+                  </option>
+                ))}
+              </select>
             </div>
 
-            <div
-              onClick={() => setActiveTab('errors')}
-              className="panel"
-              style={{
-                padding: '1rem 1.25rem',
-                cursor: 'pointer',
-                borderColor: activeTab === 'errors' ? 'var(--danger)' : 'var(--border-subtle)',
-                background: activeTab === 'errors' ? 'var(--danger-bg)' : '#ffffff',
-                transition: 'all 0.12s ease',
-              }}
-            >
-              <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--danger-text)', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <XCircle size={14} />
-                <span>{t('import.invalid_rows')}</span>
-              </div>
-              <div className="tabular-nums" style={{ fontSize: '24px', fontWeight: 700, color: 'var(--danger-text)', marginTop: '4px' }}>
-                {errorRowsCount}
-              </div>
+            <div>
+              <label className="form-label">GN Division</label>
+              <select
+                className="select-field"
+                value={selectedGn}
+                onChange={(e) => {
+                  discardPreviewForTargetChange();
+                  setSelectedGn(e.target.value);
+                }}
+                disabled={gnDivisions.length === 0 || areaLocks.isGnLocked}
+              >
+                {gnDivisions.map((gn) => (
+                  <option key={gn.id} value={gn.id}>
+                    {gn.gnNumber} — {gn.gnName}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
+        </div>
 
-          {/* Action Bar */}
-          <div
-            className="panel"
-            style={{
-              padding: '1rem 1.25rem',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: '12px',
-              background: 'var(--slate-50)',
+        {/* File Drag and Drop Zone */}
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setIsDragging(true);
+          }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setIsDragging(false);
+            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+              handleFileSelected(e.dataTransfer.files[0]);
+            }
+          }}
+          onClick={() => fileInputRef.current?.click()}
+          style={{
+            border: `2px dashed ${isDragging ? 'var(--primary)' : 'var(--slate-300)'}`,
+            background: isDragging ? 'var(--primary-subtle)' : '#ffffff',
+            borderRadius: 'var(--radius-lg)',
+            padding: '2.5rem 1.5rem',
+            textAlign: 'center',
+            cursor: 'pointer',
+            transition: 'all 0.15s ease',
+            marginBottom: '1.5rem',
+            boxShadow: 'var(--shadow-xs)',
+          }}
+        >
+          <input
+            type="file"
+            ref={fileInputRef}
+            style={{ display: 'none' }}
+            accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"
+            onChange={(e) => {
+              if (e.target.files && e.target.files[0]) {
+                handleFileSelected(e.target.files[0]);
+              }
             }}
-          >
-            <div style={{ fontSize: '13.5px', color: 'var(--slate-700)' }}>
-              {isCommitted ? (
-                <span style={{ color: 'var(--success-text)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <CheckCircle size={16} /> Batch committed to database.
-                </span>
-              ) : (
-                <span>
-                  Ready to commit <strong style={{ color: 'var(--success-text)', fontWeight: 700 }}>{validRowsCount}</strong> valid households via atomic preview/confirm.
-                </span>
-              )}
+          />
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
+            <div
+              style={{
+                width: '52px',
+                height: '52px',
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--primary-subtle)',
+                color: 'var(--primary)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <UploadCloud size={26} />
             </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              {errorRowsCount > 0 && (
-                <button
-                  type="button"
-                  onClick={handleDownloadErrorReport}
-                  className="btn-secondary"
-                  style={{ fontSize: '12.5px', color: 'var(--danger-text)' }}
-                >
-                  <Download size={14} />
-                  <span>{t('import.download_errors')}</span>
-                </button>
-              )}
-
-              {!isCommitted && (
-                <button
-                  type="button"
-                  onClick={handleCommitValidRows}
-                  disabled={validRowsCount === 0 || committing}
-                  className="btn-primary"
-                  style={{ fontSize: '13px' }}
-                >
-                  {committing ? (
-                    <>
-                      <Loader2 size={15} className="animate-spin" />
-                      <span>Committing atomic batch...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles size={15} />
-                      <span>Confirm Import ({validRowsCount} Rows)</span>
-                    </>
-                  )}
-                </button>
-              )}
+            <div>
+              <p style={{ fontSize: '15px', fontWeight: 600, color: 'var(--slate-900)' }}>
+                {file ? file.name : t('import.drop_hint')}
+              </p>
+              <p style={{ fontSize: '12px', color: 'var(--slate-500)', marginTop: '4px' }}>
+                Supported formats: XLSX, XLS, CSV. Enforcing 4.5 MB upload limit with server-side staging.
+              </p>
             </div>
-          </div>
-
-          {/* Staging Rows Table */}
-          <div className="panel" style={{ overflow: 'hidden' }}>
-            <div className="table-container" style={{ border: 'none', borderRadius: 0 }}>
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th style={{ width: '45px' }}>#</th>
-                    <th>House No</th>
-                    <th>Head of Household</th>
-                    <th>Address / Village</th>
-                    <th>Welfare</th>
-                    <th>Targets / Age</th>
-                    <th>Languages</th>
-                    <th>Status</th>
-                    <th>Validation Note</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredRows.slice(0, 100).map((r) => {
-                    const d = r.data;
-                    return (
-                      <tr
-                        key={r.rowNo}
-                        style={{
-                          background: !r.isValid ? '#fff5f5' : 'transparent',
-                        }}
-                      >
-                        <td style={{ color: 'var(--slate-400)', fontFamily: 'monospace' }}>{r.rowNo}</td>
-                        <td style={{ fontWeight: 600, color: 'var(--slate-900)', fontFamily: 'monospace' }}>
-                          {d.houseNo || '—'}
-                          {d.houseNoNorm && d.houseNoNorm !== d.houseNo && (
-                            <span style={{ fontSize: '10px', color: 'var(--slate-400)', display: 'block' }}>
-                              Norm: {d.houseNoNorm}
-                            </span>
-                          )}
-                        </td>
-                        <td style={{ fontWeight: 600, color: 'var(--slate-900)' }}>{d.headName || '—'}</td>
-                        <td style={{ fontSize: '12.5px', color: 'var(--slate-500)' }}>
-                          {d.address} {d.villageName ? `(${d.villageName})` : ''}
-                        </td>
-                        <td>
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '3px' }}>
-                            {d.isEpf && <span className="badge badge-info" style={{ fontSize: '9px', padding: '1px 4px' }}>EPF</span>}
-                            {d.isEtf && <span className="badge badge-info" style={{ fontSize: '9px', padding: '1px 4px' }}>ETF</span>}
-                            {d.isSamurdhi && <span className="badge badge-info" style={{ fontSize: '9px', padding: '1px 4px' }}>Samurdhi</span>}
-                            {d.isAswesuma && <span className="badge badge-info" style={{ fontSize: '9px', padding: '1px 4px' }}>Aswesuma</span>}
-                            {d.hasSpecialNeeds && <span className="badge badge-warning" style={{ fontSize: '9px', padding: '1px 4px' }}>Special</span>}
-                            {!d.isEpf && !d.isEtf && !d.isSamurdhi && !d.isAswesuma && !d.hasSpecialNeeds && (
-                              <span style={{ color: 'var(--slate-400)' }}>—</span>
-                            )}
-                          </div>
-                        </td>
-                        <td style={{ fontSize: '12px', color: 'var(--slate-600)' }}>
-                          <span>F:{d.targetFemale || 0} / M:{d.targetMale || 0}</span>
-                          {(d.ageGroupMin || d.ageGroupMax) && (
-                            <span style={{ fontSize: '10.5px', color: 'var(--slate-400)', display: 'block' }}>
-                              Age: {d.ageGroupMin ?? '?'}-{d.ageGroupMax ?? '?'}
-                            </span>
-                          )}
-                        </td>
-                        <td>
-                          <div style={{ display: 'flex', gap: '4px', fontSize: '11px', fontWeight: 600 }}>
-                            {d.langSinhala && <span style={{ color: 'var(--primary)' }}>SI</span>}
-                            {d.langTamil && <span style={{ color: 'var(--warning)' }}>TA</span>}
-                            {d.langEnglish && <span style={{ color: '#0284c7' }}>EN</span>}
-                            {!d.langSinhala && !d.langTamil && !d.langEnglish && <span style={{ color: 'var(--slate-400)' }}>—</span>}
-                          </div>
-                        </td>
-                        <td>
-                          {r.isValid ? (
-                            <span className="badge badge-success">
-                              <CheckCircle size={12} />
-                              <span>Valid</span>
-                            </span>
-                          ) : (
-                            <span className="badge badge-danger">
-                              <XCircle size={12} />
-                              <span>Error</span>
-                            </span>
-                          )}
-                        </td>
-                        <td>
-                          {r.errors && r.errors.length > 0 ? (
-                            <span style={{ color: 'var(--danger-text)', fontWeight: 500, fontSize: '12px' }}>
-                              {r.errors.join('; ')}
-                            </span>
-                          ) : (
-                            <span style={{ color: 'var(--slate-400)', fontSize: '12px' }}>Ready to commit</span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-
-            {filteredRows.length > 100 && (
-              <div style={{ padding: '0.75rem', fontSize: '12px', textAlign: 'center', color: 'var(--slate-500)', borderTop: '1px solid var(--border-subtle)' }}>
-                Showing first 100 of {filteredRows.length} rows for optimal performance.
-              </div>
+            {file && (
+              <span className="badge badge-info" style={{ marginTop: '4px' }}>
+                {(file.size / 1024).toFixed(1)} KB
+              </span>
             )}
           </div>
         </div>
-      )}
+
+        {/* Notifications */}
+        {fileError && (
+          <div
+            style={{
+              background: 'var(--danger-bg)',
+              border: '1px solid var(--danger-border)',
+              borderRadius: 'var(--radius-sm)',
+              padding: '12px 16px',
+              color: 'var(--danger-text)',
+              marginBottom: '1.5rem',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+              fontSize: '13.5px',
+            }}
+          >
+            <AlertTriangle size={18} style={{ flexShrink: 0 }} />
+            <span>{fileError}</span>
+          </div>
+        )}
+
+        {commitError && (
+          <div
+            style={{
+              background: 'var(--danger-bg)',
+              border: '1px solid var(--danger-border)',
+              borderRadius: 'var(--radius-sm)',
+              padding: '12px 16px',
+              color: 'var(--danger-text)',
+              marginBottom: '1.5rem',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+              fontSize: '13.5px',
+            }}
+          >
+            <AlertTriangle size={18} style={{ flexShrink: 0 }} />
+            <span>{commitError}</span>
+          </div>
+        )}
+
+        {commitSuccess && (
+          <div
+            style={{
+              background: 'var(--success-bg)',
+              border: '1px solid var(--success-border)',
+              borderRadius: 'var(--radius-sm)',
+              padding: '12px 16px',
+              color: 'var(--success-text)',
+              marginBottom: '1.5rem',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+              fontSize: '13.5px',
+            }}
+          >
+            <CheckCircle size={18} style={{ flexShrink: 0 }} />
+            <span>{commitSuccess}</span>
+          </div>
+        )}
+
+        {/* Uploading Indicator */}
+        {uploading && (
+          <div
+            className="panel"
+            style={{
+              padding: '1.75rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '10px',
+              color: 'var(--slate-600)',
+              marginBottom: '1.5rem',
+            }}
+          >
+            <Loader2 size={18} className="animate-spin" style={{ color: 'var(--primary)' }} />
+            <span style={{ fontSize: '13.5px', fontWeight: 500 }}>Uploading to server staging and validating rows...</span>
+          </div>
+        )}
+
+        {/* Parsed Rows Summary & Action Bar */}
+        {rows.length > 0 && !uploading && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+            {/* Summary Metric Tabs */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+                gap: '1rem',
+              }}
+            >
+              <div
+                onClick={() => setActiveTab('all')}
+                className="panel"
+                style={{
+                  padding: '1rem 1.25rem',
+                  cursor: 'pointer',
+                  borderColor: activeTab === 'all' ? 'var(--primary)' : 'var(--border-subtle)',
+                  background: activeTab === 'all' ? 'var(--primary-subtle)' : '#ffffff',
+                  transition: 'all 0.12s ease',
+                }}
+              >
+                <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--slate-500)', textTransform: 'uppercase' }}>
+                  {t('import.total_rows')}
+                </div>
+                <div className="tabular-nums" style={{ fontSize: '24px', fontWeight: 700, color: 'var(--slate-900)', marginTop: '4px' }}>
+                  {rows.length}
+                </div>
+              </div>
+
+              <div
+                onClick={() => setActiveTab('valid')}
+                className="panel"
+                style={{
+                  padding: '1rem 1.25rem',
+                  cursor: 'pointer',
+                  borderColor: activeTab === 'valid' ? 'var(--success)' : 'var(--border-subtle)',
+                  background: activeTab === 'valid' ? 'var(--success-bg)' : '#ffffff',
+                  transition: 'all 0.12s ease',
+                }}
+              >
+                <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--success)', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <CheckCircle size={14} />
+                  <span>{t('import.valid_rows')}</span>
+                </div>
+                <div className="tabular-nums" style={{ fontSize: '24px', fontWeight: 700, color: 'var(--success-text)', marginTop: '4px' }}>
+                  {validRowsCount}
+                </div>
+              </div>
+
+              <div
+                onClick={() => setActiveTab('errors')}
+                className="panel"
+                style={{
+                  padding: '1rem 1.25rem',
+                  cursor: 'pointer',
+                  borderColor: activeTab === 'errors' ? 'var(--danger)' : 'var(--border-subtle)',
+                  background: activeTab === 'errors' ? 'var(--danger-bg)' : '#ffffff',
+                  transition: 'all 0.12s ease',
+                }}
+              >
+                <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--danger-text)', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <XCircle size={14} />
+                  <span>{t('import.invalid_rows')}</span>
+                </div>
+                <div className="tabular-nums" style={{ fontSize: '24px', fontWeight: 700, color: 'var(--danger-text)', marginTop: '4px' }}>
+                  {errorRowsCount}
+                </div>
+              </div>
+            </div>
+
+            {/* Action Bar */}
+            <div
+              className="panel"
+              style={{
+                padding: '1rem 1.25rem',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '12px',
+                background: 'var(--slate-50)',
+              }}
+            >
+              <div style={{ fontSize: '13.5px', color: 'var(--slate-700)' }}>
+                {isCommitted ? (
+                  <span style={{ color: 'var(--success-text)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <CheckCircle size={16} /> Batch committed to database.
+                  </span>
+                ) : (
+                  <span>
+                    Ready to commit <strong style={{ color: 'var(--success-text)', fontWeight: 700 }}>{validRowsCount}</strong> valid households via atomic preview/confirm.
+                  </span>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                {errorRowsCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleDownloadErrorReport}
+                    className="btn-secondary"
+                    style={{ fontSize: '12.5px', color: 'var(--danger-text)' }}
+                  >
+                    <Download size={14} />
+                    <span>{t('import.download_errors')}</span>
+                  </button>
+                )}
+
+                {!isCommitted && (
+                  <button
+                    type="button"
+                    onClick={handleCommitValidRows}
+                    disabled={validRowsCount === 0 || committing}
+                    className="btn-primary"
+                    style={{ fontSize: '13px' }}
+                  >
+                    {committing ? (
+                      <>
+                        <Loader2 size={15} className="animate-spin" />
+                        <span>Committing atomic batch...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles size={15} />
+                        <span>Confirm Import ({validRowsCount} Rows)</span>
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Staging Rows Table */}
+            <div className="panel" style={{ overflow: 'hidden' }}>
+              <div className="table-container" style={{ border: 'none', borderRadius: 0 }}>
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th style={{ width: '45px' }}>#</th>
+                      <th>House No</th>
+                      <th>Head of Household</th>
+                      <th>Address / Village</th>
+                      <th>Welfare</th>
+                      <th>Targets / Age</th>
+                      <th>Languages</th>
+                      <th>Status</th>
+                      <th>Validation Note</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredRows.slice(0, 100).map((r) => {
+                      const d = r.data;
+                      return (
+                        <tr
+                          key={r.rowNo}
+                          style={{
+                            background: !r.isValid ? '#fff5f5' : 'transparent',
+                          }}
+                        >
+                          <td style={{ color: 'var(--slate-400)', fontFamily: 'monospace' }}>{r.rowNo}</td>
+                          <td style={{ fontWeight: 600, color: 'var(--slate-900)', fontFamily: 'monospace' }}>
+                            {d.houseNo || '—'}
+                            {d.houseNoNorm && d.houseNoNorm !== d.houseNo && (
+                              <span style={{ fontSize: '10px', color: 'var(--slate-400)', display: 'block' }}>
+                                Norm: {d.houseNoNorm}
+                              </span>
+                            )}
+                          </td>
+                          <td style={{ fontWeight: 600, color: 'var(--slate-900)' }}>{d.headName || '—'}</td>
+                          <td style={{ fontSize: '12.5px', color: 'var(--slate-500)' }}>
+                            {d.address} {d.villageName ? `(${d.villageName})` : ''}
+                          </td>
+                          <td>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '3px' }}>
+                              {d.isEpf && <span className="badge badge-info" style={{ fontSize: '9px', padding: '1px 4px' }}>EPF</span>}
+                              {d.isEtf && <span className="badge badge-info" style={{ fontSize: '9px', padding: '1px 4px' }}>ETF</span>}
+                              {d.isSamurdhi && <span className="badge badge-info" style={{ fontSize: '9px', padding: '1px 4px' }}>Samurdhi</span>}
+                              {d.isAswesuma && <span className="badge badge-info" style={{ fontSize: '9px', padding: '1px 4px' }}>Aswesuma</span>}
+                              {d.hasSpecialNeeds && <span className="badge badge-warning" style={{ fontSize: '9px', padding: '1px 4px' }}>Special</span>}
+                              {!d.isEpf && !d.isEtf && !d.isSamurdhi && !d.isAswesuma && !d.hasSpecialNeeds && (
+                                <span style={{ color: 'var(--slate-400)' }}>—</span>
+                              )}
+                            </div>
+                          </td>
+                          <td style={{ fontSize: '12px', color: 'var(--slate-600)' }}>
+                            <span>F:{d.targetFemale || 0} / M:{d.targetMale || 0}</span>
+                            {(d.ageGroupMin || d.ageGroupMax) && (
+                              <span style={{ fontSize: '10.5px', color: 'var(--slate-400)', display: 'block' }}>
+                                Age: {d.ageGroupMin ?? '?'}-{d.ageGroupMax ?? '?'}
+                              </span>
+                            )}
+                          </td>
+                          <td>
+                            <div style={{ display: 'flex', gap: '4px', fontSize: '11px', fontWeight: 600 }}>
+                              {d.langSinhala && <span style={{ color: 'var(--primary)' }}>SI</span>}
+                              {d.langTamil && <span style={{ color: 'var(--warning)' }}>TA</span>}
+                              {d.langEnglish && <span style={{ color: '#0284c7' }}>EN</span>}
+                              {!d.langSinhala && !d.langTamil && !d.langEnglish && <span style={{ color: 'var(--slate-400)' }}>—</span>}
+                            </div>
+                          </td>
+                          <td>
+                            {r.isValid ? (
+                              <span className="badge badge-success">
+                                <CheckCircle size={12} />
+                                <span>Valid</span>
+                              </span>
+                            ) : (
+                              <span className="badge badge-danger">
+                                <XCircle size={12} />
+                                <span>Error</span>
+                              </span>
+                            )}
+                          </td>
+                          <td>
+                            {r.errors && r.errors.length > 0 ? (
+                              <span style={{ color: 'var(--danger-text)', fontWeight: 500, fontSize: '12px' }}>
+                                {r.errors.join('; ')}
+                              </span>
+                            ) : (
+                              <span style={{ color: 'var(--slate-400)', fontSize: '12px' }}>Ready to commit</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {filteredRows.length > 100 && (
+                <div style={{ padding: '0.75rem', fontSize: '12px', textAlign: 'center', color: 'var(--slate-500)', borderTop: '1px solid var(--border-subtle)' }}>
+                  Showing first 100 of {filteredRows.length} rows for optimal performance.
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
     </Shell>
   );
 }

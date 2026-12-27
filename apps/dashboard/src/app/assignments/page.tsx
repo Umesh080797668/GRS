@@ -1195,6 +1195,8 @@ function BulkAssignDialog({
 
 // ── Main page ─────────────────────────────────────────────────────────────────
 
+const PAGE_SIZE = 25;
+
 export default function AssignmentsPage() {
   const { t } = useLanguage();
   const { user, isLoading: authLoading } = useAuth();
@@ -1213,6 +1215,8 @@ export default function AssignmentsPage() {
   const [submitting, setSubmitting] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [roleFilter, setRoleFilter] = useState('');
+  const [page, setPage] = useState(0);
 
   // Dialogs
   const [assignTarget, setAssignTarget] = useState<Assignment['profile'] | null>(null);
@@ -1349,7 +1353,9 @@ export default function AssignmentsPage() {
     activeCountByProfile.set(a.profileId, (activeCountByProfile.get(a.profileId) ?? 0) + 1);
   }
 
+  const roles = [...new Set(assignments.map((a) => a.profile.role))];
   const filtered = assignments.filter((a) => {
+    if (roleFilter && a.profile.role !== roleFilter) return false;
     if (!searchQuery) return true;
     const q = searchQuery.toLowerCase();
     return (
@@ -1358,6 +1364,9 @@ export default function AssignmentsPage() {
       territoryLabel(a).toLowerCase().includes(q)
     );
   });
+
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount - 1);
 
   if (!isAdmin) {
     return (
@@ -1372,252 +1381,271 @@ export default function AssignmentsPage() {
 
   return (
     <Shell>
-      {/* Header */}
-      <PageHeader title={t('assignments.title')} description={t('assignments.subtitle')}>
-        <button
-          type="button"
-          onClick={() => { handleDsChange(''); setShowBulk(true); }}
-          className="btn-primary"
-        >
-          <Users size={14} />
-          <span>{t('assignments.bulk_assign')}</span>
-        </button>
-        <button type="button" onClick={() => fetchAssignments()} className="btn-secondary" title="Refresh">
-          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-        </button>
-      </PageHeader>
+      <div className="dash">
+        {/* Header */}
+        <PageHeader title={t('assignments.title')} description={t('assignments.subtitle')}>
+          <button
+            type="button"
+            onClick={() => { handleDsChange(''); setShowBulk(true); }}
+            className="btn-primary"
+          >
+            <Users size={14} />
+            <span>{t('assignments.bulk_assign')}</span>
+          </button>
+          <button type="button" onClick={() => fetchAssignments()} className="btn-secondary" title="Refresh">
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+          </button>
+        </PageHeader>
 
-      {/* Alerts */}
-      {error && (
-        <div style={{ background: 'var(--danger-bg)', border: '1px solid var(--danger-border)', borderRadius: 'var(--radius-sm)', padding: '12px 16px', color: 'var(--danger-text)', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13.5px' }}>
-          <AlertCircle size={18} style={{ flexShrink: 0 }} />
-          <span>{error}</span>
-        </div>
-      )}
-      {success && (
-        <div style={{ background: 'var(--success-bg)', border: '1px solid var(--success-border)', borderRadius: 'var(--radius-sm)', padding: '12px 16px', color: 'var(--success-text)', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13.5px' }}>
-          <CheckCircle size={18} style={{ flexShrink: 0 }} />
-          <span>{success}</span>
-        </div>
-      )}
-
-      {/* Toolbar */}
-      <div className="panel" style={{ padding: '0.875rem 1.25rem', marginBottom: '1.5rem', display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
-        <div style={{ position: 'relative', flex: 1, minWidth: '240px' }}>
-          <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--slate-400)' }} />
-          <input
-            type="text"
-            className="input-field"
-            placeholder={t('assignments.search_placeholder')}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            style={{ paddingLeft: '32px' }}
-          />
-        </div>
-        <div style={{ fontSize: '12px', color: 'var(--slate-400)', whiteSpace: 'nowrap' }}>
-          {filtered.length} active assignment{filtered.length !== 1 ? 's' : ''}
-        </div>
-      </div>
-
-      {/* Assign unassigned accounts shortcut */}
-      <div className="panel" style={{ padding: '0.875rem 1.25rem', marginBottom: '1.5rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
-          <div>
-            <p style={{ fontWeight: 600, fontSize: '13.5px', color: 'var(--slate-900)', margin: 0 }}>{t('assignments.assign_account')}</p>
-            <p style={{ fontSize: '12px', color: 'var(--slate-500)', margin: '3px 0 0 0' }}>
-              {t('assignments.assign_shortcut_desc')}
-            </p>
+        {/* Alerts */}
+        {error && (
+          <div style={{ background: 'var(--danger-bg)', border: '1px solid var(--danger-border)', borderRadius: 'var(--radius-sm)', padding: '12px 16px', color: 'var(--danger-text)', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13.5px' }}>
+            <AlertCircle size={18} style={{ flexShrink: 0 }} />
+            <span>{error}</span>
           </div>
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            <select
-              className="select-field"
-              style={{ minWidth: '280px' }}
-              onChange={(e) => {
-                const acc = accounts.find((a) => a.id === e.target.value);
-                if (acc) {
-                  setModalError(null);
-                  handleDsChange('');
-                  setAssignTarget({ id: acc.id, userCode: acc.userCode || acc.user_code, fullName: acc.fullName || acc.full_name, role: acc.role });
-                }
-                e.target.value = '';
-              }}
-              defaultValue=""
-            >
-              <option value="">{t('assignments.select_account')}</option>
-              {accounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.fullName || a.full_name} ({a.userCode || a.user_code}) · {roleLabel(a.role)}
-                </option>
-              ))}
-            </select>
+        )}
+        {success && (
+          <div style={{ background: 'var(--success-bg)', border: '1px solid var(--success-border)', borderRadius: 'var(--radius-sm)', padding: '12px 16px', color: 'var(--success-text)', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13.5px' }}>
+            <CheckCircle size={18} style={{ flexShrink: 0 }} />
+            <span>{success}</span>
+          </div>
+        )}
+
+        {/* Toolbar */}
+        <div className="dash-card dash-toolbar">
+          <div style={{ position: 'relative', flex: 1, minWidth: '240px' }}>
+            <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--slate-400)' }} />
+            <input
+              type="text"
+              className="input-field"
+              placeholder={t('assignments.search_placeholder')}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              style={{ paddingLeft: '32px' }}
+            />
+          </div>
+          <div style={{ fontSize: '12px', color: 'var(--slate-400)', whiteSpace: 'nowrap' }}>
+            {filtered.length} active assignment{filtered.length !== 1 ? 's' : ''}
           </div>
         </div>
-      </div>
 
-      {/* Assignments table */}
-      <div className="table-container">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>{t('assignments.col_account')}</th>
-              <th>{t('assignments.col_role')}</th>
-              <th>{t('assignments.col_territory')}</th>
-              <th>{t('assignments.col_team')}</th>
-              <th style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><Clock size={13} /> {t('assignments.col_since')}</th>
-              <th>{t('assignments.col_assigned_by')}</th>
-              <th style={{ textAlign: 'right' }}>{t('common.actions')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.length === 0 ? (
+        <div className="dash-tabs" role="group">
+          {['', ...roles].map((r) => (
+            <button key={r || 'all'} type="button" aria-pressed={roleFilter === r} onClick={() => { setRoleFilter(r); setPage(0); }}>
+              {r ? roleLabel(r) : t('dash.all')}
+              <span className="dash-count">{r ? assignments.filter((a) => a.profile.role === r).length : assignments.length}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Assign unassigned accounts shortcut */}
+        <div className="panel" style={{ padding: '0.875rem 1.25rem', marginBottom: '1.5rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
+            <div>
+              <p style={{ fontWeight: 600, fontSize: '13.5px', color: 'var(--slate-900)', margin: 0 }}>{t('assignments.assign_account')}</p>
+              <p style={{ fontSize: '12px', color: 'var(--slate-500)', margin: '3px 0 0 0' }}>
+                {t('assignments.assign_shortcut_desc')}
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <select
+                className="select-field"
+                style={{ minWidth: '280px' }}
+                onChange={(e) => {
+                  const acc = accounts.find((a) => a.id === e.target.value);
+                  if (acc) {
+                    setModalError(null);
+                    handleDsChange('');
+                    setAssignTarget({ id: acc.id, userCode: acc.userCode || acc.user_code, fullName: acc.fullName || acc.full_name, role: acc.role });
+                  }
+                  e.target.value = '';
+                }}
+                defaultValue=""
+              >
+                <option value="">{t('assignments.select_account')}</option>
+                {accounts.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.fullName || a.full_name} ({a.userCode || a.user_code}) · {roleLabel(a.role)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {/* Assignments table */}
+        <div className="dash-card dash-scroll">
+          <table className="data-table dash-table">
+            <thead>
               <tr>
-                <td colSpan={7} style={{ textAlign: 'center', color: 'var(--slate-400)', padding: '2.5rem' }}>
-                  {loading ? 'Loading assignments…' : 'No active assignments found.'}
-                </td>
+                <th>{t('assignments.col_account')}</th>
+                <th>{t('assignments.col_role')}</th>
+                <th>{t('assignments.col_territory')}</th>
+                <th>{t('assignments.col_team')}</th>
+                <th style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><Clock size={13} /> {t('assignments.col_since')}</th>
+                <th>{t('assignments.col_assigned_by')}</th>
+                <th style={{ textAlign: 'right' }}>{t('common.actions')}</th>
               </tr>
-            ) : (
-              filtered.map((a) => (
-                <tr key={a.id}>
-                  <td>
-                    <div style={{ fontWeight: 600, fontSize: '13px', color: 'var(--slate-900)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <span>{a.profile.fullName}</span>
-                      {(activeCountByProfile.get(a.profileId) ?? 0) > 1 && (
-                        <span className="badge badge-info" style={{ fontSize: '10px' }}>
-                          {activeCountByProfile.get(a.profileId)} active
-                        </span>
-                      )}
-                    </div>
-                    <div style={{ fontSize: '11px', fontFamily: 'monospace', color: 'var(--primary)' }}>{a.profile.userCode}</div>
-                  </td>
-                  <td>
-                    <span className="badge badge-neutral" style={{ textTransform: 'uppercase', fontSize: '10px' }}>
-                      {roleLabel(a.profile.role)}
-                    </span>
-                  </td>
-                  <td style={{ fontWeight: 500, fontSize: '13px', color: 'var(--slate-700)' }}>
-                    {territoryLabel(a)}
-                  </td>
-                  <td style={{ fontSize: '12.5px', color: 'var(--slate-500)' }}>
-                    {a.team ? `Team ${a.team.teamNo}` : '—'}
-                  </td>
-                  <td style={{ fontSize: '12px', color: 'var(--slate-500)' }}>{formatDate(a.validFrom)}</td>
-                  <td style={{ fontSize: '12px', color: 'var(--slate-500)' }}>{a.assignedByProfile.fullName}</td>
-                  <td>
-                    <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
-                      {/* History */}
-                      <button
-                        type="button"
-                        title="View assignment history"
-                        className="btn-secondary"
-                        style={{ padding: '5px 8px', fontSize: '11px' }}
-                        onClick={() => setHistoryFor({ id: a.profileId, name: a.profile.fullName })}
-                      >
-                        <Clock size={13} />
-                      </button>
-
-                      {/* Reassign / Add GN (opens assign dialog) */}
-                      <button
-                        type="button"
-                        title={a.profile.role === 'cdc_secretary' ? 'Add GN / assign territory' : 'Reassign territory'}
-                        className="btn-secondary"
-                        style={{ padding: '5px 8px', fontSize: '11px' }}
-                        onClick={() => { setModalError(null); handleDsChange(''); setAssignTarget(a.profile); }}
-                      >
-                        <MapPin size={13} />
-                      </button>
-
-                      {/* Transfer */}
-                      <button
-                        type="button"
-                        title="Transfer to another account"
-                        className="btn-secondary"
-                        style={{ padding: '5px 8px', fontSize: '11px' }}
-                        onClick={() => { setModalError(null); setTransferFrom(a); }}
-                      >
-                        <ArrowRightLeft size={13} />
-                      </button>
-
-                      {/* End assignment */}
-                      <button
-                        type="button"
-                        title="End assignment (removes territory access)"
-                        className="btn-danger"
-                        style={{ padding: '5px 8px', fontSize: '11px' }}
-                        onClick={() => handleEndAssignment(a)}
-                      >
-                        <XCircle size={13} />
-                      </button>
-                    </div>
+            </thead>
+            <tbody>
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={7} style={{ textAlign: 'center', color: 'var(--slate-400)', padding: '2.5rem' }}>
+                    {loading ? 'Loading assignments…' : 'No active assignments found.'}
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : (
+                filtered.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE).map((a) => (
+                  <tr key={a.id}>
+                    <td>
+                      <div style={{ fontWeight: 600, fontSize: '13px', color: 'var(--slate-900)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <span>{a.profile.fullName}</span>
+                        {(activeCountByProfile.get(a.profileId) ?? 0) > 1 && (
+                          <span className="badge badge-info" style={{ fontSize: '10px' }}>
+                            {activeCountByProfile.get(a.profileId)} active
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ fontSize: '11px', fontFamily: 'monospace', color: 'var(--primary)' }}>{a.profile.userCode}</div>
+                    </td>
+                    <td>
+                      <span className="badge badge-neutral" style={{ textTransform: 'uppercase', fontSize: '10px' }}>
+                        {roleLabel(a.profile.role)}
+                      </span>
+                    </td>
+                    <td style={{ fontWeight: 500, fontSize: '13px', color: 'var(--slate-700)' }}>
+                      {territoryLabel(a)}
+                    </td>
+                    <td style={{ fontSize: '12.5px', color: 'var(--slate-500)' }}>
+                      {a.team ? `Team ${a.team.teamNo}` : '—'}
+                    </td>
+                    <td style={{ fontSize: '12px', color: 'var(--slate-500)' }}>{formatDate(a.validFrom)}</td>
+                    <td style={{ fontSize: '12px', color: 'var(--slate-500)' }}>{a.assignedByProfile.fullName}</td>
+                    <td>
+                      <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
+                        {/* History */}
+                        <button
+                          type="button"
+                          title="View assignment history"
+                          className="btn-secondary"
+                          style={{ padding: '5px 8px', fontSize: '11px' }}
+                          onClick={() => setHistoryFor({ id: a.profileId, name: a.profile.fullName })}
+                        >
+                          <Clock size={13} />
+                        </button>
+
+                        {/* Reassign / Add GN (opens assign dialog) */}
+                        <button
+                          type="button"
+                          title={a.profile.role === 'cdc_secretary' ? 'Add GN / assign territory' : 'Reassign territory'}
+                          className="btn-secondary"
+                          style={{ padding: '5px 8px', fontSize: '11px' }}
+                          onClick={() => { setModalError(null); handleDsChange(''); setAssignTarget(a.profile); }}
+                        >
+                          <MapPin size={13} />
+                        </button>
+
+                        {/* Transfer */}
+                        <button
+                          type="button"
+                          title="Transfer to another account"
+                          className="btn-secondary"
+                          style={{ padding: '5px 8px', fontSize: '11px' }}
+                          onClick={() => { setModalError(null); setTransferFrom(a); }}
+                        >
+                          <ArrowRightLeft size={13} />
+                        </button>
+
+                        {/* End assignment */}
+                        <button
+                          type="button"
+                          title="End assignment (removes territory access)"
+                          className="btn-danger"
+                          style={{ padding: '5px 8px', fontSize: '11px' }}
+                          onClick={() => handleEndAssignment(a)}
+                        >
+                          <XCircle size={13} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {pageCount > 1 && (
+          <div className="dash-pager">
+            <span>{currentPage + 1} / {pageCount}</span>
+            <button type="button" className="btn-secondary" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>{t('dash.prev')}</button>
+            <button type="button" className="btn-secondary" disabled={currentPage >= pageCount - 1} onClick={() => setPage(currentPage + 1)}>{t('dash.next')}</button>
+          </div>
+        )}
+
+        {/* Modals */}
+        {assignTarget && (
+          <AssignDialog
+            profile={assignTarget}
+            districts={districts}
+            dsDivisions={dsDivisions}
+            gnDivisions={gnDivisions}
+            teams={teams}
+            callerRole={user?.role}
+            callerDsId={user?.dsId}
+            onClose={() => { setAssignTarget(null); setModalError(null); }}
+            onDsChange={handleDsChange}
+            onGnChange={handleGnChange}
+            onSubmit={handleAssign}
+            submitting={submitting}
+            error={modalError}
+          />
+        )}
+
+        {showBulk && (
+          <BulkAssignDialog
+            accounts={accounts}
+            assignments={assignments}
+            districts={districts}
+            dsDivisions={dsDivisions}
+            gnDivisions={gnDivisions}
+            teams={teams}
+            callerRole={user?.role}
+            callerDistrictId={user?.districtId}
+            callerDsId={user?.dsId}
+            onClose={() => setShowBulk(false)}
+            onDsChange={handleDsChange}
+            onGnChange={handleGnChange}
+            onFinished={({ ok, failed }) => {
+              flash(
+                failed > 0 ? `${ok} assigned, ${failed} failed.` : `${ok} assignment${ok !== 1 ? 's' : ''} completed.`,
+                failed > 0,
+              );
+              fetchAssignments();
+            }}
+          />
+        )}
+
+        {transferFrom && (
+          <TransferDialog
+            fromProfile={transferFrom.profile}
+            currentTerritory={territoryLabel(transferFrom)}
+            accounts={accounts}
+            onClose={() => { setTransferFrom(null); setModalError(null); }}
+            onSubmit={handleTransfer}
+            submitting={submitting}
+            error={modalError}
+          />
+        )}
+
+        {historyFor && (
+          <HistoryPanel
+            profileId={historyFor.id}
+            profileName={historyFor.name}
+            onClose={() => setHistoryFor(null)}
+          />
+        )}
       </div>
-
-      {/* Modals */}
-      {assignTarget && (
-        <AssignDialog
-          profile={assignTarget}
-          districts={districts}
-          dsDivisions={dsDivisions}
-          gnDivisions={gnDivisions}
-          teams={teams}
-          callerRole={user?.role}
-          callerDsId={user?.dsId}
-          onClose={() => { setAssignTarget(null); setModalError(null); }}
-          onDsChange={handleDsChange}
-          onGnChange={handleGnChange}
-          onSubmit={handleAssign}
-          submitting={submitting}
-          error={modalError}
-        />
-      )}
-
-      {showBulk && (
-        <BulkAssignDialog
-          accounts={accounts}
-          assignments={assignments}
-          districts={districts}
-          dsDivisions={dsDivisions}
-          gnDivisions={gnDivisions}
-          teams={teams}
-          callerRole={user?.role}
-          callerDistrictId={user?.districtId}
-          callerDsId={user?.dsId}
-          onClose={() => setShowBulk(false)}
-          onDsChange={handleDsChange}
-          onGnChange={handleGnChange}
-          onFinished={({ ok, failed }) => {
-            flash(
-              failed > 0 ? `${ok} assigned, ${failed} failed.` : `${ok} assignment${ok !== 1 ? 's' : ''} completed.`,
-              failed > 0,
-            );
-            fetchAssignments();
-          }}
-        />
-      )}
-
-      {transferFrom && (
-        <TransferDialog
-          fromProfile={transferFrom.profile}
-          currentTerritory={territoryLabel(transferFrom)}
-          accounts={accounts}
-          onClose={() => { setTransferFrom(null); setModalError(null); }}
-          onSubmit={handleTransfer}
-          submitting={submitting}
-          error={modalError}
-        />
-      )}
-
-      {historyFor && (
-        <HistoryPanel
-          profileId={historyFor.id}
-          profileName={historyFor.name}
-          onClose={() => setHistoryFor(null)}
-        />
-      )}
     </Shell>
   );
 }

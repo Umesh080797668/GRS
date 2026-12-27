@@ -2898,6 +2898,34 @@ Object.assign(TRANSLATIONS.ta, {
   'dash.approx': 'மொத்தத்தில் வெளியிடப்பட்ட குழுக்கள் மட்டுமே அடங்கும். சிறிய குழுக்கள் மறைக்கப்பட்டு, எண்ணிக்கைகள் முழுமையாக்கப்பட்டுள்ளன.',
 });
 
+Object.assign(TRANSLATIONS.en, {
+  'dash.step_area': 'Choose GN division',
+  'dash.step_file': 'Upload and check file',
+  'dash.step_commit': 'Import households',
+  'areas.districts': 'Districts',
+  'areas.ds': 'DS divisions',
+  'areas.gn': 'GN divisions',
+  'areas.teams': 'Field teams',
+});
+Object.assign(TRANSLATIONS.si, {
+  'dash.step_area': 'ග්‍රාම නිලධාරී වසම තෝරන්න',
+  'dash.step_file': 'ගොනුව උඩුගත කර පරීක්ෂා කරන්න',
+  'dash.step_commit': 'නිවාස ආයාත කරන්න',
+  'areas.districts': 'දිස්ත්‍රික්ක',
+  'areas.ds': 'ප්‍රාදේශීය ලේකම් කොට්ඨාස',
+  'areas.gn': 'ග්‍රාම නිලධාරී වසම්',
+  'areas.teams': 'ක්ෂේත්‍ර කණ්ඩායම්',
+});
+Object.assign(TRANSLATIONS.ta, {
+  'dash.step_area': 'கிராம அலுவலர் பிரிவைத் தேர்ந்தெடுக்கவும்',
+  'dash.step_file': 'கோப்பைப் பதிவேற்றிச் சரிபார்க்கவும்',
+  'dash.step_commit': 'வீடுகளை இறக்குமதி செய்யவும்',
+  'areas.districts': 'மாவட்டங்கள்',
+  'areas.ds': 'பிரதேச செயலகப் பிரிவுகள்',
+  'areas.gn': 'கிராம அலுவலர் பிரிவுகள்',
+  'areas.teams': 'களக் குழுக்கள்',
+});
+
 // SDA (Level 3) module strings live in sda-translations.ts
 Object.assign(TRANSLATIONS.en, SDA_TRANSLATIONS.en);
 Object.assign(TRANSLATIONS.si, SDA_TRANSLATIONS.si);

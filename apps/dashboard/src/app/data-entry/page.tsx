@@ -12,7 +12,6 @@ import { api } from '@/lib/api';
 import { getAreaScopeLocks, loadScopedAreaLists } from '@/lib/area-scope';
 import PageHeader from '../../components/PageHeader';
 import {
-  PenTool,
   ShieldAlert,
   CheckCircle,
   AlertCircle,
@@ -912,52 +911,52 @@ export default function DataEntryPage() {
           title={t('entry.title')}
           description="Manual paper census entry fallback for official enumerator forms DD/S/001 (Household) and DD/S/002 (Individual)."
         >
+          <button
+            type="button"
+            onClick={() => setShowDraftsModal(true)}
+            className="btn-secondary"
+            style={{ fontSize: '12.5px', padding: '0.5rem 0.85rem', display: 'flex', alignItems: 'center', gap: '6px' }}
+            title="View and manage locally drafted survey records"
+          >
+            <FileText size={15} />
+            <span>Drafts ({drafts.length})</span>
+          </button>
+          {drafts.length > 0 && (
             <button
               type="button"
-              onClick={() => setShowDraftsModal(true)}
-              className="btn-secondary"
+              onClick={handleSyncAllDrafts}
+              disabled={syncingDrafts}
+              className="btn-primary"
               style={{ fontSize: '12.5px', padding: '0.5rem 0.85rem', display: 'flex', alignItems: 'center', gap: '6px' }}
-              title="View and manage locally drafted survey records"
+              title="Sync all drafted records to the server"
             >
-              <FileText size={15} />
-              <span>Drafts ({drafts.length})</span>
+              {syncingDrafts ? <Loader2 size={15} className="animate-spin" /> : <UploadCloud size={15} />}
+              <span>Sync Drafts ({drafts.length})</span>
             </button>
-            {drafts.length > 0 && (
-              <button
-                type="button"
-                onClick={handleSyncAllDrafts}
-                disabled={syncingDrafts}
-                className="btn-primary"
-                style={{ fontSize: '12.5px', padding: '0.5rem 0.85rem', display: 'flex', alignItems: 'center', gap: '6px' }}
-                title="Sync all drafted records to the server"
-              >
-                {syncingDrafts ? <Loader2 size={15} className="animate-spin" /> : <UploadCloud size={15} />}
-                <span>Sync Drafts ({drafts.length})</span>
-              </button>
-            )}
-            {user?.role === 'super_admin' && (
-              <button
-                type="button"
-                onClick={toggleWebEntryRole}
-                disabled={togglingConfig}
-                className={webEntryEnabled ? 'de-btn-c19-lock' : 'btn-primary'}
-                style={{ fontSize: '12.5px', padding: '0.5rem 0.9rem' }}
-              >
-                {togglingConfig ? (
-                  <Loader2 size={14} className="animate-spin" />
-                ) : webEntryEnabled ? (
-                  <>
-                    <Lock size={14} />
-                    <span>{t('entry.enforce_c19')}</span>
-                  </>
-                ) : (
-                  <>
-                    <Unlock size={14} />
-                    <span>Override Decision C19 (Enable Entry)</span>
-                  </>
-                )}
-              </button>
-            )}
+          )}
+          {user?.role === 'super_admin' && (
+            <button
+              type="button"
+              onClick={toggleWebEntryRole}
+              disabled={togglingConfig}
+              className={webEntryEnabled ? 'de-btn-c19-lock' : 'btn-primary'}
+              style={{ fontSize: '12.5px', padding: '0.5rem 0.9rem' }}
+            >
+              {togglingConfig ? (
+                <Loader2 size={14} className="animate-spin" />
+              ) : webEntryEnabled ? (
+                <>
+                  <Lock size={14} />
+                  <span>{t('entry.enforce_c19')}</span>
+                </>
+              ) : (
+                <>
+                  <Unlock size={14} />
+                  <span>Override Decision C19 (Enable Entry)</span>
+                </>
+              )}
+            </button>
+          )}
         </PageHeader>
 
         {/* Loading authorization state */}
@@ -1071,8 +1070,13 @@ export default function DataEntryPage() {
               </div>
             )}
 
+            <nav className="dash-tabs de-jump">
+              <a href="#entry-household">{t('entry.section_household')}</a>
+              <a href="#entry-individual">{t('entry.section_individual')}</a>
+            </nav>
+
             {/* Section 1: Household Information (DD/S/001) */}
-            <div className="panel" style={{ overflow: 'hidden' }}>
+            <div id="entry-household" className="panel de-anchor" style={{ overflow: 'hidden' }}>
               <div className="de-section-header de-section-header-between">
                 <div className="de-section-title-group">
                   <div className="de-icon-badge">
@@ -1429,7 +1433,7 @@ export default function DataEntryPage() {
             </div>
 
             {/* Section 2: Individual Survey Details (DD/S/002) */}
-            <div className="panel" style={{ overflow: 'hidden' }}>
+            <div id="entry-individual" className="panel de-anchor" style={{ overflow: 'hidden' }}>
               <div className="de-section-header">
                 <div className="de-section-title-group">
                   <div className="de-icon-badge">
@@ -1730,7 +1734,7 @@ export default function DataEntryPage() {
               </div>
 
               {/* Form Submission Footer */}
-              <div className="de-form-footer">
+              <div className="de-actionbar de-form-footer">
                 <div style={{ fontSize: '12px', color: 'var(--slate-500)' }}>
                   All submissions are immutably signed with operator identity and territorial hierarchy.
                 </div>
