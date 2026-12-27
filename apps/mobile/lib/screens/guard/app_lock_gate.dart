@@ -5,7 +5,6 @@ import '../../l10n/l10n.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/database_provider.dart';
 import '../../services/app_lock_service.dart';
-import '../../widgets/l10n_text.dart';
 
 enum _Mode { open, checking, create, confirm, unlock }
 
@@ -299,7 +298,7 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
                 const SizedBox(height: 12),
                 TextButton(
                   onPressed: _signOut,
-                  child: L10nText('appLockForgot'),
+                  child: Text(l10n.get('appLockForgot')),
                 ),
               ],
             ),

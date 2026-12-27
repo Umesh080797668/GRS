@@ -6,7 +6,6 @@ import 'package:grs_ui/grs_ui.dart';
 import '../../l10n/l10n.dart';
 import '../../providers/updater_provider.dart';
 import '../../services/app_updater_service.dart';
-import '../../widgets/l10n_text.dart';
 
 /// App update check dialog — v2.
 class UpdateDialog extends ConsumerStatefulWidget {
@@ -218,7 +217,7 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
               ),
               const SizedBox(height: 16),
               GrsButton(
-                labelWidget: const L10nText('retry'),
+                label: l10n.get('retry'),
                 icon: Icons.refresh_rounded,
                 variant: GrsButtonVariant.outline,
                 isFullWidth: true,
@@ -320,7 +319,7 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
                 ),
               ] else if (_downloadedFile != null) ...[
                 GrsButton(
-                  labelWidget: const L10nText('installUpdate'),
+                  label: l10n.get('installUpdate'),
                   icon: Icons.install_mobile_rounded,
                   isFullWidth: true,
                   onPressed: () async {
@@ -340,7 +339,7 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
                 ),
               ] else ...[
                 GrsButton(
-                  labelWidget: const L10nText('downloadUpdateButton'),
+                  label: l10n.get('downloadUpdateButton'),
                   icon: Icons.download_rounded,
                   isFullWidth: true,
                   onPressed: _startDownload,

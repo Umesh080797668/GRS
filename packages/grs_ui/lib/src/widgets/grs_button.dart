@@ -19,7 +19,6 @@ class GrsButton extends StatelessWidget {
     super.key,
     this.label,
     this.text,
-    this.labelWidget,
     this.onPressed,
     this.variant = GrsButtonVariant.primary,
     this.size = GrsButtonSize.medium,
@@ -30,9 +29,6 @@ class GrsButton extends StatelessWidget {
   });
 
   final String? label;
-
-  /// Replaces the text label. It takes the button's text style.
-  final Widget? labelWidget;
   final String? text;
   final VoidCallback? onPressed;
   final GrsButtonVariant variant;
@@ -86,7 +82,8 @@ class GrsButton extends StatelessWidget {
                     const SizedBox(width: 8),
                   ],
                   Flexible(
-                    child: DefaultTextStyle.merge(
+                    child: Text(
+                      _label,
                       style: TextStyle(
                         fontSize: fontSize,
                         fontWeight: FontWeight.w600,
@@ -94,7 +91,6 @@ class GrsButton extends StatelessWidget {
                         letterSpacing: -0.2,
                       ),
                       overflow: TextOverflow.ellipsis,
-                      child: labelWidget ?? Text(_label),
                     ),
                   ),
                 ],

@@ -20,7 +20,6 @@ import {
   Sparkles,
   MapPin
 } from 'lucide-react';
-import { T } from '../../components/T';
 
 interface StagingRowView {
   rowNo: number;
@@ -275,7 +274,7 @@ export default function ImportPage() {
               margin: 0,
             }}
           >
-            {<T k="import.title" />}
+            {t('import.title')}
           </h1>
           <p style={{ fontSize: '13px', color: 'var(--slate-500)', marginTop: '4px' }}>
             Server-side preview and atomic confirmation for GN household rosters with 4.5 MB hosting cap.
@@ -288,7 +287,7 @@ export default function ImportPage() {
           className="btn-secondary"
         >
           <Download size={15} style={{ color: 'var(--primary)' }} />
-          <span>{<T k="import.download_template" />}</span>
+          <span>{t('import.download_template')}</span>
         </button>
       </div>
 
@@ -628,7 +627,7 @@ export default function ImportPage() {
                   style={{ fontSize: '12.5px', color: 'var(--danger-text)' }}
                 >
                   <Download size={14} />
-                  <span>{<T k="import.download_errors" />}</span>
+                  <span>{t('import.download_errors')}</span>
                 </button>
               )}
 

@@ -7,7 +7,6 @@ import '../../providers/api_client_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/connectivity_provider.dart';
 import '../../widgets/voice_input.dart';
-import '../../widgets/l10n_text.dart';
 
 class ChooseHousesScreen extends ConsumerStatefulWidget {
   const ChooseHousesScreen({super.key});
@@ -548,7 +547,7 @@ class _ChooseHousesScreenState extends ConsumerState<ChooseHousesScreen> {
                           Text(_errorMessage!, textAlign: TextAlign.center),
                           const SizedBox(height: 16),
                           GrsButton(
-                            labelWidget: const L10nText('retry'),
+                            label: l10n.get('retry'),
                             onPressed: _fetchHouses,
                           ),
                         ],
@@ -556,7 +555,7 @@ class _ChooseHousesScreenState extends ConsumerState<ChooseHousesScreen> {
                     ),
                   )
                 : filtered.isEmpty
-                ? Center(child: L10nText('noHousesFound'))
+                ? Center(child: Text(l10n.get('noHousesFound')))
                 : RefreshIndicator(
                     onRefresh: _fetchHouses,
                     child: ListView.separated(

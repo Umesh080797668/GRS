@@ -13,7 +13,6 @@ import {
   targetDeviceId,
   type AccountDevice,
 } from '../../lib/device-security';
-import { T } from '../../components/T';
 
 type CommandRow = Awaited<ReturnType<typeof api.listDeviceCommands>>['commands'][number];
 type EventRow = Awaited<ReturnType<typeof api.listDeviceEvents>>['events'][number];
@@ -142,7 +141,7 @@ export default function DeviceSecurityPage() {
       <div className="page page-narrow">
         <header>
           <h1 className="page-title">
-            <ShieldAlert size={22} /> {<T k="devsec.title" />}
+            <ShieldAlert size={22} /> {t('devsec.title')}
           </h1>
           <p className="page-intro">{t('devsec.intro')}</p>
         </header>
@@ -156,7 +155,7 @@ export default function DeviceSecurityPage() {
         {/* 1. Find an account ------------------------------------------------------------------------------ */}
         <section className="section-card" aria-labelledby="devsec-find">
           <h2 id="devsec-find" className="section-title">
-            {<T k="devsec.find_account" />}
+            {t('devsec.find_account')}
           </h2>
           <div className="row">
             <input
@@ -168,7 +167,7 @@ export default function DeviceSecurityPage() {
               aria-label={t('devsec.search_placeholder')}
             />
             <button className="btn-secondary" onClick={() => void search()}>
-              <Search size={14} /> {<T k="devsec.search" />}
+              <Search size={14} /> {t('devsec.search')}
             </button>
           </div>
           {hits && hits.length === 0 && <p style={{ fontSize: 13 }}>{t('devsec.no_results')}</p>}
@@ -180,7 +179,7 @@ export default function DeviceSecurityPage() {
                     <strong>{a.userCode}</strong> · {a.fullName} · {a.role}
                   </span>
                   <button className="btn-secondary" onClick={() => choose(a)}>
-                    {<T k="devsec.select" />}
+                    {t('devsec.select')}
                   </button>
                 </li>
               ))}
@@ -195,11 +194,11 @@ export default function DeviceSecurityPage() {
               {account.userCode} · {account.fullName}
             </h2>
 
-            <h3 className="section-sub">{<T k="devsec.devices" />}</h3>
+            <h3 className="section-sub">{t('devsec.devices')}</h3>
             <div role="radiogroup" aria-label={t('devsec.devices')} style={{ display: 'grid', gap: 6 }}>
               <label className="check">
                 <input type="radio" name="target" checked={target === 'all'} onChange={() => setTarget('all')} />
-                {<T k="devsec.all_devices" />}
+                {t('devsec.all_devices')}
               </label>
               {devices.map((d) => (
                 <label key={d.session_device_id} className="check">
@@ -212,41 +211,41 @@ export default function DeviceSecurityPage() {
                   />
                   <Smartphone size={16} />
                   <span>
-                    {d.install_id ? `#${shortId(d.install_id)}` : <T k="devsec.legacy_device" />} ·{' '}
-                    {<T k="devsec.last_active" />}: {when(d.last_active_at)}
-                    {d.active && <strong style={{ marginLeft: 6, color: '#047857' }}>{<T k="devsec.active_now" />}</strong>}
+                    {d.install_id ? `#${shortId(d.install_id)}` : t('devsec.legacy_device')} ·{' '}
+                    {t('devsec.last_active')}: {when(d.last_active_at)}
+                    {d.active && <strong style={{ marginLeft: 6, color: '#047857' }}>{t('devsec.active_now')}</strong>}
                   </span>
                 </label>
               ))}
             </div>
 
-            <h3 className="section-sub">{<T k="devsec.command" />}</h3>
+            <h3 className="section-sub">{t('devsec.command')}</h3>
             <div role="radiogroup" aria-label={t('devsec.command')} style={{ display: 'grid', gap: 6 }}>
               <label className="check">
                 <input type="radio" name="cmd" checked={command === 'lock'} onChange={() => setCommand('lock')} />
-                {<T k="devsec.cmd_lock" />}
+                {t('devsec.cmd_lock')}
               </label>
               <label className="check">
                 <input type="radio" name="cmd" checked={command === 'wipe'} onChange={() => setCommand('wipe')} />
-                {<T k="devsec.cmd_wipe" />}
+                {t('devsec.cmd_wipe')}
               </label>
             </div>
 
             <label className="field">
-              {<T k="devsec.reason" />}
+              {t('devsec.reason')}
               <input className="input-field" value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} />
             </label>
 
             <label className="check">
               <input type="checkbox" checked={revoke} onChange={(e) => setRevoke(e.target.checked)} />
-              {<T k="devsec.revoke_sessions" />}
+              {t('devsec.revoke_sessions')}
             </label>
 
             {command === 'wipe' && (
               <div role="alert" className="notice notice-error" style={{ display: 'block' }}>
                 {t('devsec.wipe_warning')}
                 <label className="field" style={{ marginTop: 8 }}>
-                  {<T k="devsec.confirm_wipe" />} (<strong>{account.userCode}</strong>)
+                  {t('devsec.confirm_wipe')} (<strong>{account.userCode}</strong>)
                   <input className="input-field" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
                 </label>
               </div>
@@ -258,12 +257,12 @@ export default function DeviceSecurityPage() {
                 disabled={!canSubmitCommand({ command, typedConfirmation: typed, userCode: account.userCode, busy })}
                 onClick={() => void submit()}
               >
-                {<T k="devsec.issue" />}
+                {t('devsec.issue')}
               </button>
               {notice && <span role="status" style={{ fontSize: 13, color: '#047857' }}>{notice}</span>}
             </div>
 
-            <h3 className="section-sub">{<T k="devsec.history" />}</h3>
+            <h3 className="section-sub">{t('devsec.history')}</h3>
             {history.length === 0 ? (
               <p style={{ fontSize: 13 }}>{t('devsec.empty')}</p>
             ) : (
@@ -284,10 +283,10 @@ export default function DeviceSecurityPage() {
         <section className="section-card" aria-labelledby="devsec-events">
           <div className="row row-between">
             <h2 id="devsec-events" className="section-title">
-              {<T k="devsec.events" />}
+              {t('devsec.events')}
             </h2>
             <button className="btn-secondary" onClick={() => void loadFeeds()}>
-              <RefreshCw size={14} /> {<T k="devsec.refresh" />}
+              <RefreshCw size={14} /> {t('devsec.refresh')}
             </button>
           </div>
           {events.length === 0 ? (
@@ -307,7 +306,7 @@ export default function DeviceSecurityPage() {
         {/* 4. App crash reports -------------------------------------------------------------------------------- */}
         <section className="section-card" aria-labelledby="devsec-diag">
           <h2 id="devsec-diag" className="section-title">
-            <Bug size={16} /> {<T k="devsec.diagnostics" />}
+            <Bug size={16} /> {t('devsec.diagnostics')}
           </h2>
           <p style={{ color: 'var(--slate-500)', fontSize: 13 }}>{t('devsec.diag_intro')}</p>
           {diags.length === 0 ? (

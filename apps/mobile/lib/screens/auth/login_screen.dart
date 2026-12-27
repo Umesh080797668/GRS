@@ -5,7 +5,6 @@ import 'package:grs_ui/grs_ui.dart';
 import '../../l10n/l10n.dart';
 import '../../providers/auth_provider.dart';
 import 'mfa_panel.dart';
-import '../../widgets/l10n_text.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -238,9 +237,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                   GrsRiseIn(
                                     delay: const Duration(milliseconds: 340),
                                     child: GrsButton(
-                                      labelWidget: const L10nText(
-                                        'signInButton',
-                                      ),
+                                      text: l10n.get('signInButton'),
                                       isLoading: isLoading,
                                       isFullWidth: true,
                                       size: GrsButtonSize.large,

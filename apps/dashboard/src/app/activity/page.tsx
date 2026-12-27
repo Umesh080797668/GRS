@@ -34,7 +34,6 @@ import {
   formatDate,
   formatRelativeTime,
 } from '../../lib/utils';
-import { T } from '../../components/T';
 
 const ROLE_LABELS: Record<string, string> = {
   super_admin: 'Super Admin',
@@ -302,7 +301,7 @@ export default function UserActivityPage() {
               margin: 0,
             }}
           >
-            {<T k="activity.title" />}
+            {t('activity.title')}
           </h1>
           <p
             style={{
@@ -357,7 +356,7 @@ export default function UserActivityPage() {
               onChange={(e) => setAutoRefresh(e.target.checked)}
               style={{ accentColor: 'var(--primary)' }}
             />
-            <span>{<T k="activity.auto_refresh" />}</span>
+            <span>{t('activity.auto_refresh')}</span>
           </label>
 
           <button
@@ -370,7 +369,7 @@ export default function UserActivityPage() {
               size={14}
               className={refreshing ? 'animate-spin' : undefined}
             />
-            <span>{<T k="activity.refresh_now" />}</span>
+            <span>{t('activity.refresh_now')}</span>
           </button>
         </div>
       </div>
@@ -607,13 +606,13 @@ export default function UserActivityPage() {
         <table className="data-table">
           <thead>
             <tr>
-              <th>{<T k="activity.col_user" />}</th>
-              <th>{<T k="activity.col_role_area" />}</th>
-              <th>{<T k="activity.col_status" />}</th>
-              <th>{<T k="activity.col_last_active" />}</th>
-              <th>{<T k="activity.col_active_duration" />}</th>
-              <th>{<T k="activity.col_today_total" />}</th>
-              <th style={{ textAlign: 'right' }}>{<T k="activity.col_actions" />}</th>
+              <th>{t('activity.col_user')}</th>
+              <th>{t('activity.col_role_area')}</th>
+              <th>{t('activity.col_status')}</th>
+              <th>{t('activity.col_last_active')}</th>
+              <th>{t('activity.col_active_duration')}</th>
+              <th>{t('activity.col_today_total')}</th>
+              <th style={{ textAlign: 'right' }}>{t('activity.col_actions')}</th>
             </tr>
           </thead>
           <tbody>
@@ -965,7 +964,7 @@ export default function UserActivityPage() {
                         style={{ padding: '5px 10px', fontSize: '12px' }}
                       >
                         <History size={13} />
-                        <span>{<T k="activity.view_history" />}</span>
+                        <span>{t('activity.view_history')}</span>
                       </button>
                     </td>
                   </tr>
@@ -1053,7 +1052,7 @@ export default function UserActivityPage() {
                     margin: 0,
                   }}
                 >
-                  {<T k="activity.history_title" />} — {selectedUser.fullName}
+                  {t('activity.history_title')} — {selectedUser.fullName}
                 </h2>
                 <p
                   style={{
@@ -1191,10 +1190,10 @@ export default function UserActivityPage() {
                         <thead>
                           <tr>
                             <th>Platform</th>
-                            <th>{<T k="activity.started_at" />}</th>
-                            <th>{<T k="activity.ended_at" />}</th>
-                            <th>{<T k="activity.col_active_duration" />}</th>
-                            <th>{<T k="activity.col_status" />}</th>
+                            <th>{t('activity.started_at')}</th>
+                            <th>{t('activity.ended_at')}</th>
+                            <th>{t('activity.col_active_duration')}</th>
+                            <th>{t('activity.col_status')}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -1264,7 +1263,7 @@ export default function UserActivityPage() {
                 className="btn-secondary"
                 onClick={() => setSelectedUser(null)}
               >
-                {<T k="activity.close" />}
+                {t('activity.close')}
               </button>
             </div>
           </div>

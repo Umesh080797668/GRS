@@ -9,7 +9,6 @@ import 'package:grs_ui/grs_ui.dart';
 import '../../config/app_flavor.dart';
 import '../../l10n/l10n.dart';
 import '../../providers/auth_provider.dart';
-import '../../widgets/l10n_text.dart';
 
 /// Add Email screen — v2.
 ///
@@ -266,7 +265,7 @@ class _AddEmailScreenState extends ConsumerState<AddEmailScreen> {
                   ),
                   const SizedBox(height: 24),
                   GrsButton(
-                    labelWidget: const L10nText('sendCodeButton'),
+                    label: l10n.get('sendCodeButton'),
                     isLoading: _isLoading,
                     isFullWidth: true,
                     size: GrsButtonSize.large,
@@ -284,7 +283,7 @@ class _AddEmailScreenState extends ConsumerState<AddEmailScreen> {
                   ),
                   const SizedBox(height: 24),
                   GrsButton(
-                    labelWidget: const L10nText('verifyButton'),
+                    label: l10n.get('verifyButton'),
                     isLoading: _isLoading,
                     isFullWidth: true,
                     size: GrsButtonSize.large,
@@ -322,7 +321,7 @@ class _AddEmailScreenState extends ConsumerState<AddEmailScreen> {
 
                 // ── Skip ────────────────────────────────────────────────────
                 GrsButton(
-                  labelWidget: const L10nText('skipForNowButton'),
+                  label: l10n.get('skipForNowButton'),
                   variant: GrsButtonVariant.outline,
                   isFullWidth: true,
                   onPressed: () {

@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grs_ui/grs_ui.dart';
 import '../../l10n/l10n.dart';
 import '../../providers/permission_provider.dart';
-import '../../widgets/l10n_text.dart';
 
 /// Screen displayed when mandatory app permissions are denied.
 /// Prevents app usage until required permissions are granted.
@@ -203,7 +202,7 @@ class _PermissionGateScreenState extends ConsumerState<PermissionGateScreen>
                     // ── Primary Action Button ─────────────────────────────────
                     if (gateState.isPermanentlyDenied) ...[
                       GrsButton(
-                        labelWidget: const L10nText('openSettingsButton'),
+                        text: l10n.get('openSettingsButton'),
                         icon: Icons.settings_rounded,
                         isFullWidth: true,
                         size: GrsButtonSize.large,
@@ -213,7 +212,7 @@ class _PermissionGateScreenState extends ConsumerState<PermissionGateScreen>
                       ),
                     ] else ...[
                       GrsButton(
-                        labelWidget: const L10nText('grantPermissionsButton'),
+                        text: l10n.get('grantPermissionsButton'),
                         icon: Icons.check_circle_outline_rounded,
                         isFullWidth: true,
                         isLoading: gateState.isChecking,
@@ -227,7 +226,7 @@ class _PermissionGateScreenState extends ConsumerState<PermissionGateScreen>
 
                     // ── Secondary Action: Close / Exit App ────────────────────
                     GrsButton(
-                      labelWidget: const L10nText('exitAppButton'),
+                      text: l10n.get('exitAppButton'),
                       variant: GrsButtonVariant.outline,
                       icon: Icons.exit_to_app_rounded,
                       isFullWidth: true,

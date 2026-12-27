@@ -30,7 +30,6 @@ import {
   Columns,
   Rows,
 } from 'lucide-react';
-import { T } from '../../components/T';
 
 export default function HousesPage() {
   const [newExtra, setNewExtra] = useState<FormAnswers | null>(null);
@@ -570,7 +569,7 @@ export default function HousesPage() {
               margin: 0,
             }}
           >
-            {<T k="houses.title" />}
+            {t('houses.title')}
           </h1>
           <p style={{ fontSize: '13px', color: 'var(--slate-500)', marginTop: '4px' }}>
             {isReadOnlyHouses
@@ -589,7 +588,7 @@ export default function HousesPage() {
               className="btn-secondary"
             >
               <Settings size={15} style={{ color: 'var(--warning)' }} />
-              <span>{<T k="houses.gn_setup" />}</span>
+              <span>{t('houses.gn_setup')}</span>
             </button>
 
             <button
@@ -598,7 +597,7 @@ export default function HousesPage() {
               className="btn-primary"
             >
               <Plus size={15} />
-              <span>{<T k="houses.add_house" />}</span>
+              <span>{t('houses.add_house')}</span>
             </button>
           </div>
         )}
@@ -887,7 +886,7 @@ export default function HousesPage() {
             }}
           >
             <Rows size={13} />
-            <span>{<T k="houses.stacked_view" />}</span>
+            <span>{t('houses.stacked_view')}</span>
           </button>
           <button
             type="button"
@@ -908,7 +907,7 @@ export default function HousesPage() {
             }}
           >
             <Columns size={13} />
-            <span>{<T k="houses.split_view" />}</span>
+            <span>{t('houses.split_view')}</span>
           </button>
         </div>
       </div>
@@ -1009,7 +1008,7 @@ export default function HousesPage() {
                   ) : (
                     <ArrowRight size={14} />
                   )}
-                  <span>{<T k="houses.assign_btn" />}</span>
+                  <span>{t('houses.assign_btn')}</span>
                 </button>
               </div>
             </div>
@@ -1097,7 +1096,7 @@ export default function HousesPage() {
                     boxShadow: statusFilter === 'unassigned' ? '0 1px 2px rgba(15, 23, 42, 0.08)' : 'none',
                   }}
                 >
-                  {<T k="houses.unassigned" />} ({(kpiStats.unassigned ?? households.filter((h) => !h.teamId).length).toLocaleString()})
+                  {t('houses.unassigned')} ({(kpiStats.unassigned ?? households.filter((h) => !h.teamId).length).toLocaleString()})
                 </button>
                 <button
                   type="button"
@@ -1137,7 +1136,7 @@ export default function HousesPage() {
                     boxShadow: statusFilter === 'finished' ? '0 1px 2px rgba(15, 23, 42, 0.08)' : 'none',
                   }}
                 >
-                  {<T k="houses.finished" />} ({(kpiStats.finished ?? households.filter((h) => isHouseholdFinished(h)).length).toLocaleString()})
+                  {t('houses.finished')} ({(kpiStats.finished ?? households.filter((h) => isHouseholdFinished(h)).length).toLocaleString()})
                 </button>
               </div>
             </div>
@@ -1152,12 +1151,12 @@ export default function HousesPage() {
                         <span className="sr-only">Select</span>
                       </th>
                     )}
-                    <th>{<T k="houses.house_no" />}</th>
-                    <th>{<T k="houses.head_name" />}</th>
-                    <th>{<T k="houses.village_name" />}</th>
-                    <th>{<T k="houses.team_assigned" />}</th>
-                    <th>{<T k="houses.status" />}</th>
-                    <th style={{ textAlign: 'center' }}>{<T k="houses.view_records" />}</th>
+                    <th>{t('houses.house_no')}</th>
+                    <th>{t('houses.head_name')}</th>
+                    <th>{t('houses.village_name')}</th>
+                    <th>{t('houses.team_assigned')}</th>
+                    <th>{t('houses.status')}</th>
+                    <th style={{ textAlign: 'center' }}>{t('houses.view_records')}</th>
                     {!isReadOnlyHouses && <th style={{ textAlign: 'right' }}>Actions</th>}
                   </tr>
                 </thead>
@@ -1278,7 +1277,7 @@ export default function HousesPage() {
                               title={isRecordFiltered ? 'Click to show all records' : 'Filter records to this house'}
                             >
                               <ClipboardCheck size={12} />
-                              <span>{isRecordFiltered ? 'Active' : <T k="houses.view_records" />}</span>
+                              <span>{isRecordFiltered ? 'Active' : t('houses.view_records')}</span>
                             </button>
                           </td>
                           {!isReadOnlyHouses && (
@@ -1292,7 +1291,7 @@ export default function HousesPage() {
                                     style={{ padding: '4px 8px', fontSize: '11px', color: 'var(--success)' }}
                                     title={t('houses.finish_house')}
                                   >
-                                    {<T k="houses.finish_house" />}
+                                    {t('houses.finish_house')}
                                   </button>
                                 )}
                                 {isFinished && (
@@ -1304,7 +1303,7 @@ export default function HousesPage() {
                                     title={t('houses.reopen_house')}
                                   >
                                     <RotateCcw size={12} />
-                                    <span>{<T k="houses.reopen_house" />}</span>
+                                    <span>{t('houses.reopen_house')}</span>
                                   </button>
                                 )}
                                 {isAssigned && (
@@ -1315,7 +1314,7 @@ export default function HousesPage() {
                                     style={{ padding: '4px 8px', fontSize: '11px' }}
                                     title={t('houses.unassign')}
                                   >
-                                    {<T k="houses.unassign" />}
+                                    {t('houses.unassign')}
                                   </button>
                                 )}
                                 {canMutateHouse && (
@@ -1400,7 +1399,7 @@ export default function HousesPage() {
           <div className="modal-content" style={{ maxWidth: '520px' }}>
             <div className="modal-header">
               <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: 'var(--slate-900)' }}>
-                {<T k="houses.add_house" />}
+                {t('houses.add_house')}
               </h3>
               <button
                 type="button"
@@ -1414,7 +1413,7 @@ export default function HousesPage() {
               <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                   <div>
-                    <label className="form-label">{<T k="houses.house_number" />} *</label>
+                    <label className="form-label">{t('houses.house_number')} *</label>
                     <input
                       type="text"
                       className="input-field"
@@ -1425,7 +1424,7 @@ export default function HousesPage() {
                     />
                   </div>
                   <div>
-                    <label className="form-label">{<T k="houses.head_of_household" />} *</label>
+                    <label className="form-label">{t('houses.head_of_household')} *</label>
                     <input
                       type="text"
                       className="input-field"
@@ -1438,7 +1437,7 @@ export default function HousesPage() {
                 </div>
 
                 <div>
-                  <label className="form-label">{<T k="houses.village_street" />}</label>
+                  <label className="form-label">{t('houses.village_street')}</label>
                   <input
                     type="text"
                     className="input-field"
@@ -1449,7 +1448,7 @@ export default function HousesPage() {
                 </div>
 
                 <div>
-                  <label className="form-label">{<T k="houses.full_postal_address" />}</label>
+                  <label className="form-label">{t('houses.full_postal_address')}</label>
                   <input
                     type="text"
                     className="input-field"
@@ -1460,7 +1459,7 @@ export default function HousesPage() {
                 </div>
 
                 <div>
-                  <label className="form-label">{<T k="houses.welfare_identifiers" />}</label>
+                  <label className="form-label">{t('houses.welfare_identifiers')}</label>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '8px', fontSize: '13px', marginTop: '4px' }}>
                     <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
                       <input
@@ -1551,7 +1550,7 @@ export default function HousesPage() {
           <div className="modal-content" style={{ maxWidth: '480px' }}>
             <div className="modal-header">
               <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: 'var(--slate-900)' }}>
-                {<T k="houses.gn_setup" />}
+                {t('houses.gn_setup')}
               </h3>
               <button
                 type="button"
@@ -1564,7 +1563,7 @@ export default function HousesPage() {
             <form onSubmit={handleUpdateGnSetup}>
               <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 <div>
-                  <label className="form-label">{<T k="houses.secretary_name" />}</label>
+                  <label className="form-label">{t('houses.secretary_name')}</label>
                   <input
                     type="text"
                     className="input-field"
@@ -1575,7 +1574,7 @@ export default function HousesPage() {
                 </div>
 
                 <div>
-                  <label className="form-label">{<T k="houses.secretary_phone" />}</label>
+                  <label className="form-label">{t('houses.secretary_phone')}</label>
                   <input
                     type="text"
                     className="input-field"
@@ -1586,7 +1585,7 @@ export default function HousesPage() {
                 </div>
 
                 <div>
-                  <label className="form-label">{<T k="houses.secretary_email" />}</label>
+                  <label className="form-label">{t('houses.secretary_email')}</label>
                   <input
                     type="email"
                     className="input-field"
@@ -1617,7 +1616,7 @@ export default function HousesPage() {
             <div className="modal-header">
               <div>
                 <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: 'var(--slate-900)' }}>
-                  {<T k="houses.edit_house" />}
+                  {t('houses.edit_house')}
                 </h3>
                 <p style={{ fontSize: '12px', color: 'var(--slate-500)', margin: '2px 0 0 0' }}>
                   House #{editingHouse.houseNo} — {editingHouse.houseLeaderName}
@@ -1654,7 +1653,7 @@ export default function HousesPage() {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                   <div>
-                    <label className="form-label">{<T k="houses.house_number" />} *</label>
+                    <label className="form-label">{t('houses.house_number')} *</label>
                     <input
                       type="text"
                       className="input-field"
@@ -1664,7 +1663,7 @@ export default function HousesPage() {
                     />
                   </div>
                   <div>
-                    <label className="form-label">{<T k="houses.head_of_household" />} *</label>
+                    <label className="form-label">{t('houses.head_of_household')} *</label>
                     <input
                       type="text"
                       className="input-field"
@@ -1677,7 +1676,7 @@ export default function HousesPage() {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                   <div>
-                    <label className="form-label">{<T k="houses.village_street" />}</label>
+                    <label className="form-label">{t('houses.village_street')}</label>
                     <input
                       type="text"
                       className="input-field"
@@ -1686,7 +1685,7 @@ export default function HousesPage() {
                     />
                   </div>
                   <div>
-                    <label className="form-label">{<T k="houses.full_postal_address" />}</label>
+                    <label className="form-label">{t('houses.full_postal_address')}</label>
                     <input
                       type="text"
                       className="input-field"
@@ -1698,7 +1697,7 @@ export default function HousesPage() {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                   <div>
-                    <label className="form-label">{<T k="houses.target_female_count" />}</label>
+                    <label className="form-label">{t('houses.target_female_count')}</label>
                     <input
                       type="number"
                       min="0"
@@ -1709,7 +1708,7 @@ export default function HousesPage() {
                     />
                   </div>
                   <div>
-                    <label className="form-label">{<T k="houses.target_male_count" />}</label>
+                    <label className="form-label">{t('houses.target_male_count')}</label>
                     <input
                       type="number"
                       min="0"
@@ -1722,7 +1721,7 @@ export default function HousesPage() {
                 </div>
 
                 <div>
-                  <label className="form-label">{<T k="houses.welfare_identifiers" />}</label>
+                  <label className="form-label">{t('houses.welfare_identifiers')}</label>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '8px', fontSize: '13px', marginTop: '4px' }}>
                     <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
                       <input
@@ -1807,7 +1806,7 @@ export default function HousesPage() {
                 </div>
 
                 <div>
-                  <label className="form-label">{<T k="houses.household_languages" />}</label>
+                  <label className="form-label">{t('houses.household_languages')}</label>
                   <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '13px', marginTop: '4px' }}>
                     <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
                       <input type="checkbox" checked={editHouseForm.langSinhala} onChange={(e) => setEditHouseForm({ ...editHouseForm, langSinhala: e.target.checked })} />
@@ -1831,7 +1830,7 @@ export default function HousesPage() {
                   Cancel
                 </button>
                 <button type="submit" disabled={actionLoading} className="btn-primary">
-                  {actionLoading ? <Loader2 size={16} className="animate-spin" /> : <T k="common.save_changes" />}
+                  {actionLoading ? <Loader2 size={16} className="animate-spin" /> : t('common.save_changes')}
                 </button>
               </div>
             </form>
@@ -1846,7 +1845,7 @@ export default function HousesPage() {
             <div className="modal-header">
               <div>
                 <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: 'var(--danger-text)' }}>
-                  {<T k="houses.delete_house" />}
+                  {t('houses.delete_house')}
                 </h3>
                 <p style={{ fontSize: '12px', color: 'var(--slate-500)', margin: '2px 0 0 0' }}>
                   House #{deletingHouse.houseNo} — {deletingHouse.houseLeaderName}
@@ -1883,7 +1882,7 @@ export default function HousesPage() {
                 Are you sure you want to delete household <strong>#{deletingHouse.houseNo}</strong>? Households with active client survey records attached cannot be deleted until those client records are removed or reassigned (Decision C6).
               </p>
               <div>
-                <label className="form-label">{<T k="houses.deletion_reason" />}</label>
+                <label className="form-label">{t('houses.deletion_reason')}</label>
                 <input
                   type="text"
                   className="input-field"
@@ -1909,7 +1908,7 @@ export default function HousesPage() {
                   fontWeight: 600,
                 }}
               >
-                {actionLoading ? <Loader2 size={16} className="animate-spin" /> : <T k="common.delete" />}
+                {actionLoading ? <Loader2 size={16} className="animate-spin" /> : t('common.delete')}
               </button>
             </div>
           </div>

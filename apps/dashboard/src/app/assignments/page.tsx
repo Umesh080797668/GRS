@@ -18,7 +18,6 @@ import {
   X,
   Users,
 } from 'lucide-react';
-import { T } from '../../components/T';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -127,7 +126,7 @@ function AssignDialog({
         <div className="modal-header">
           <div>
             <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: 'var(--slate-900)' }}>
-              {profile?.role === 'cdc_secretary' ? 'Add GN / Assign Territory' : <T k="assignments.title" />}
+              {profile?.role === 'cdc_secretary' ? 'Add GN / Assign Territory' : t('assignments.title')}
             </h3>
             {profile && (
               <p style={{ fontSize: '12px', color: 'var(--slate-500)', marginTop: '3px' }}>
@@ -155,7 +154,7 @@ function AssignDialog({
             )}
             {/* Level picker */}
             <div>
-              <label className="form-label">{<T k="assignments.territory_level" />} *</label>
+              <label className="form-label">{t('assignments.territory_level')} *</label>
               <select value={level} onChange={(e) => setLevel(e.target.value as any)} className="select-field">
                 <option value="gn">{t('assignments.level_gn')}</option>
                 <option value="team">{t('assignments.level_team')}</option>
@@ -166,7 +165,7 @@ function AssignDialog({
 
             {level === 'district' && (
               <div>
-                <label className="form-label">{<T k="assignments.level_district" />} *</label>
+                <label className="form-label">{t('assignments.level_district')} *</label>
                 <select value={districtId} onChange={(e) => setDistrictId(e.target.value)} className="select-field" required>
                   <option value="">{t('assignments.select_district')}</option>
                   {districts.map((d) => <option key={d.id} value={d.id}>{d.nameEn || d.name_en}</option>)}
@@ -176,7 +175,7 @@ function AssignDialog({
 
             {level === 'ds' && (
               <div>
-                <label className="form-label">{<T k="assignments.level_ds" />} *</label>
+                <label className="form-label">{t('assignments.level_ds')} *</label>
                 <select value={dsId} onChange={(e) => { setDsId(e.target.value); onDsChange(e.target.value); }} className="select-field" required>
                   <option value="">{t('assignments.select_ds')}</option>
                   {dsDivisions.map((d) => <option key={d.id} value={d.id}>{d.nameEn || d.name_en}</option>)}
@@ -187,7 +186,7 @@ function AssignDialog({
             {(level === 'gn' || level === 'team') && (
               <>
                 <div>
-                  <label className="form-label">{<T k="assignments.level_ds" />}</label>
+                  <label className="form-label">{t('assignments.level_ds')}</label>
                   <select
                     value={dsId}
                     onChange={(e) => { setDsId(e.target.value); onDsChange(e.target.value); setGnId(''); setTeamId(''); }}
@@ -199,7 +198,7 @@ function AssignDialog({
                   </select>
                 </div>
                 <div>
-                  <label className="form-label">{<T k="assignments.level_gn" />} *</label>
+                  <label className="form-label">{t('assignments.level_gn')} *</label>
                   <select value={gnId} onChange={(e) => { setGnId(e.target.value); onGnChange(e.target.value); setTeamId(''); }} className="select-field" required>
                     <option value="">{t('assignments.select_gn')}</option>
                     {gnDivisions.map((g) => <option key={g.id} value={g.id}>{g.gnNumber} — {g.gnName || g.gn_name}</option>)}
@@ -210,7 +209,7 @@ function AssignDialog({
 
             {level === 'team' && (
               <div>
-                <label className="form-label">{<T k="assignments.col_team" />} *</label>
+                <label className="form-label">{t('assignments.col_team')} *</label>
                 <select value={teamId} onChange={(e) => setTeamId(e.target.value)} className="select-field" required>
                   <option value="">{t('assignments.select_team')}</option>
                   {(gnId ? teams.filter((t) => (t.gnId || t.gn_id) === gnId) : teams).map((t) => (
@@ -221,15 +220,15 @@ function AssignDialog({
             )}
 
             <div>
-              <label className="form-label">{<T k="assignments.note_optional" />}</label>
+              <label className="form-label">{t('assignments.note_optional')}</label>
               <input type="text" className="input-field" placeholder="e.g. Temporary reassignment for census month" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
             </div>
           </div>
 
           <div className="modal-footer">
-            <button type="button" onClick={onClose} className="btn-secondary">{<T k="common.cancel" />}</button>
+            <button type="button" onClick={onClose} className="btn-secondary">{t('common.cancel')}</button>
             <button type="submit" disabled={submitting} className="btn-primary">
-              {submitting ? <Loader2 size={16} className="animate-spin" /> : <T k="assignments.title" />}
+              {submitting ? <Loader2 size={16} className="animate-spin" /> : t('assignments.title')}
             </button>
           </div>
         </form>
@@ -289,7 +288,7 @@ function TransferDialog({ fromProfile, currentTerritory, accounts, onClose, onSu
             </div>
           )}
           <div>
-            <label className="form-label">{<T k="assignments.transfer_to" />} *</label>
+            <label className="form-label">{t('assignments.transfer_to')} *</label>
             <div style={{ position: 'relative', marginBottom: '8px' }}>
               <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--slate-400)' }} />
               <input type="text" className="input-field" placeholder="Search by name or code…" value={search} onChange={(e) => setSearch(e.target.value)} style={{ paddingLeft: '32px' }} />
@@ -305,15 +304,15 @@ function TransferDialog({ fromProfile, currentTerritory, accounts, onClose, onSu
           </div>
 
           <div>
-            <label className="form-label">{<T k="assignments.note_optional" />}</label>
+            <label className="form-label">{t('assignments.note_optional')}</label>
             <input type="text" className="input-field" placeholder="Reason for transfer" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
           </div>
         </div>
 
         <div className="modal-footer">
-          <button type="button" onClick={onClose} className="btn-secondary">{<T k="common.cancel" />}</button>
+          <button type="button" onClick={onClose} className="btn-secondary">{t('common.cancel')}</button>
           <button type="button" disabled={submitting || !toProfileId} className="btn-primary" onClick={() => onSubmit(toProfileId, note)}>
-            {submitting ? <Loader2 size={16} className="animate-spin" /> : <T k="assignments.transfer_assignment" />}
+            {submitting ? <Loader2 size={16} className="animate-spin" /> : t('assignments.transfer_assignment')}
           </button>
         </div>
       </div>
@@ -403,7 +402,7 @@ function HistoryPanel({ profileId, profileName, onClose }: HistoryPanelProps) {
         </div>
 
         <div className="modal-footer" style={{ justifyContent: 'flex-end' }}>
-          <button type="button" onClick={onClose} className="btn-secondary">{<T k="common.close" />}</button>
+          <button type="button" onClick={onClose} className="btn-secondary">{t('common.close')}</button>
         </div>
       </div>
     </div>
@@ -764,7 +763,7 @@ function BulkAssignDialog({
         <div className="modal-header">
           <div>
             <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: 'var(--slate-900)' }}>
-              {<T k="assignments.bulk_title" />}
+              {t('assignments.bulk_title')}
             </h3>
             <p style={{ fontSize: '12px', color: 'var(--slate-500)', marginTop: '3px' }}>
               {t('assignments.bulk_desc')}
@@ -795,7 +794,7 @@ function BulkAssignDialog({
                 disabled={running}
                 onClick={() => { setMode(m); resetResult(); }}
               >
-                {<T k={m === 'territories' ? 'assignments.bulk_mode_territories' : 'assignments.bulk_mode_accounts'} />}
+                {t(m === 'territories' ? 'assignments.bulk_mode_territories' : 'assignments.bulk_mode_accounts')}
               </button>
             ))}
           </div>
@@ -805,7 +804,7 @@ function BulkAssignDialog({
             <>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '12px' }}>
                 <div>
-                  <label className="form-label">{<T k="assignments.territory_level" />} *</label>
+                  <label className="form-label">{t('assignments.territory_level')} *</label>
                   <select
                     value={tLevel}
                     onChange={(e) => changeTLevel(e.target.value as TerrLevel)}
@@ -820,7 +819,7 @@ function BulkAssignDialog({
 
                 {(tLevel === 'gn' || tLevel === 'ds') && (
                   <div>
-                    <label className="form-label">{<T k="assignments.level_district" />} *</label>
+                    <label className="form-label">{t('assignments.level_district')} *</label>
                     <select
                       value={tDistrictId}
                       onChange={(e) => changeTDistrict(e.target.value)}
@@ -835,7 +834,7 @@ function BulkAssignDialog({
 
                 {tLevel === 'gn' && (
                   <div>
-                    <label className="form-label">{<T k="assignments.level_ds" />} *</label>
+                    <label className="form-label">{t('assignments.level_ds')} *</label>
                     <select
                       value={tDsId}
                       onChange={(e) => changeTDs(e.target.value)}
@@ -849,7 +848,7 @@ function BulkAssignDialog({
                 )}
 
                 <div>
-                  <label className="form-label">{<T k="assignments.bulk_accounts" />}</label>
+                  <label className="form-label">{t('assignments.bulk_accounts')}</label>
                   <select
                     value={tRole}
                     onChange={(e) => { setTRole(e.target.value); resetResult(); }}
@@ -889,13 +888,13 @@ function BulkAssignDialog({
                       ))}
                     </select>
                     <button type="button" className="btn-secondary" style={{ fontSize: '12px' }} onClick={fillEmptyWith} disabled={running || !fillAccountId}>
-                      {<T k="assignments.bulk_fill_btn" />}
+                      {t('assignments.bulk_fill_btn')}
                     </button>
                     <button type="button" className="btn-secondary" style={{ fontSize: '12px' }} onClick={fillFromUnassigned} disabled={running}>
-                      {<T k="assignments.bulk_fill_unassigned" />}
+                      {t('assignments.bulk_fill_unassigned')}
                     </button>
                     <button type="button" className="btn-secondary" style={{ fontSize: '12px' }} onClick={() => { setAssignee({}); resetResult(); }} disabled={running}>
-                      {<T k="assignments.bulk_clear" />}
+                      {t('assignments.bulk_clear')}
                     </button>
                   </div>
 
@@ -903,9 +902,9 @@ function BulkAssignDialog({
                     <table className="data-table" style={{ width: '100%' }}>
                       <thead>
                         <tr>
-                          <th>{<T k="assignments.col_territory" />}</th>
-                          <th>{<T k="assignments.bulk_col_holder" />}</th>
-                          <th>{<T k="assignments.bulk_col_new" />}</th>
+                          <th>{t('assignments.col_territory')}</th>
+                          <th>{t('assignments.bulk_col_holder')}</th>
+                          <th>{t('assignments.bulk_col_new')}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -972,7 +971,7 @@ function BulkAssignDialog({
             <>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
                 <div>
-                  <label className="form-label">{<T k="assignments.territory_level" />} *</label>
+                  <label className="form-label">{t('assignments.territory_level')} *</label>
                   <select
                     value={level}
                     onChange={(e) => changeLevel(e.target.value as BulkLevel)}
@@ -988,7 +987,7 @@ function BulkAssignDialog({
 
                 {level === 'district' && (
                   <div>
-                    <label className="form-label">{<T k="assignments.level_district" />} *</label>
+                    <label className="form-label">{t('assignments.level_district')} *</label>
                     <select value={districtId} onChange={(e) => { setDistrictId(e.target.value); resetResult(); }} className="select-field" disabled={running}>
                       <option value="">{t('assignments.select_district')}</option>
                       {districts.map((d) => <option key={d.id} value={d.id}>{d.nameEn || d.name_en}</option>)}
@@ -998,7 +997,7 @@ function BulkAssignDialog({
 
                 {level === 'ds' && (
                   <div>
-                    <label className="form-label">{<T k="assignments.level_ds" />} *</label>
+                    <label className="form-label">{t('assignments.level_ds')} *</label>
                     <select
                       value={dsId}
                       onChange={(e) => { setDsId(e.target.value); onDsChange(e.target.value); resetResult(); }}
@@ -1014,7 +1013,7 @@ function BulkAssignDialog({
                 {(level === 'gn' || level === 'team') && (
                   <>
                     <div>
-                      <label className="form-label">{<T k="assignments.level_ds" />}</label>
+                      <label className="form-label">{t('assignments.level_ds')}</label>
                       <select
                         value={dsId}
                         onChange={(e) => { setDsId(e.target.value); onDsChange(e.target.value); setGnId(''); setTeamId(''); resetResult(); }}
@@ -1026,7 +1025,7 @@ function BulkAssignDialog({
                       </select>
                     </div>
                     <div>
-                      <label className="form-label">{<T k="assignments.level_gn" />} *</label>
+                      <label className="form-label">{t('assignments.level_gn')} *</label>
                       <select
                         value={gnId}
                         onChange={(e) => { setGnId(e.target.value); onGnChange(e.target.value); setTeamId(''); resetResult(); }}
@@ -1042,7 +1041,7 @@ function BulkAssignDialog({
 
                 {level === 'team' && (
                   <div>
-                    <label className="form-label">{<T k="assignments.col_team" />} *</label>
+                    <label className="form-label">{t('assignments.col_team')} *</label>
                     <select value={teamId} onChange={(e) => { setTeamId(e.target.value); resetResult(); }} className="select-field" disabled={running}>
                       <option value="">{t('assignments.select_team')}</option>
                       {(gnId ? teams.filter((x) => (x.gnId || x.gn_id) === gnId) : teams).map((x) => (
@@ -1054,7 +1053,7 @@ function BulkAssignDialog({
               </div>
 
               <div>
-                <label className="form-label">{<T k="assignments.bulk_accounts" />} *</label>
+                <label className="form-label">{t('assignments.bulk_accounts')} *</label>
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
                   <div style={{ position: 'relative', flex: '1 1 200px' }}>
                     <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--slate-400)' }} />
@@ -1078,10 +1077,10 @@ function BulkAssignDialog({
                     ))}
                   </select>
                   <button type="button" className="btn-secondary" style={{ fontSize: '12px' }} onClick={selectAllShown} disabled={running}>
-                    {<T k="assignments.bulk_select_shown" />}
+                    {t('assignments.bulk_select_shown')}
                   </button>
                   <button type="button" className="btn-secondary" style={{ fontSize: '12px' }} onClick={() => { setSelected(new Set()); resetResult(); }} disabled={running}>
-                    {<T k="assignments.bulk_clear" />}
+                    {t('assignments.bulk_clear')}
                   </button>
                 </div>
 
@@ -1117,7 +1116,7 @@ function BulkAssignDialog({
                               {accName(a)} <span style={{ fontFamily: 'monospace', fontSize: '11px', color: 'var(--primary)' }}>{accCode(a)}</span>
                             </div>
                             <div style={{ fontSize: '11.5px', color: 'var(--slate-500)' }}>
-                              {here ? <T k="assignments.bulk_already_here" /> : `${t('assignments.bulk_currently')}: ${currentText(a.id)}`}
+                              {here ? t('assignments.bulk_already_here') : `${t('assignments.bulk_currently')}: ${currentText(a.id)}`}
                             </div>
                           </div>
                           <span className="badge badge-neutral" style={{ fontSize: '10px', textTransform: 'uppercase' }}>{roleLabel(a.role)}</span>
@@ -1140,7 +1139,7 @@ function BulkAssignDialog({
           )}
 
           <div>
-            <label className="form-label">{<T k="assignments.note_optional" />}</label>
+            <label className="form-label">{t('assignments.note_optional')}</label>
             <input
               type="text"
               className="input-field"
@@ -1183,7 +1182,7 @@ function BulkAssignDialog({
               → {territoryText()}
             </span>
           )}
-          <button type="button" onClick={onClose} disabled={running} className="btn-secondary">{<T k="common.close" />}</button>
+          <button type="button" onClick={onClose} disabled={running} className="btn-secondary">{t('common.close')}</button>
           <button type="button" onClick={run} disabled={!canSubmit} className="btn-primary">
             {running ? <Loader2 size={16} className="animate-spin" /> : `${t('assignments.bulk_assign_btn')} (${itemCount})`}
           </button>
@@ -1376,7 +1375,7 @@ export default function AssignmentsPage() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <h1 style={{ fontSize: '22px', fontWeight: 700, color: 'var(--slate-900)', letterSpacing: '-0.02em', margin: 0 }}>
-            {<T k="assignments.title" />}
+            {t('assignments.title')}
           </h1>
           <p style={{ fontSize: '13px', color: 'var(--slate-500)', marginTop: '4px' }}>
             {t('assignments.subtitle')}
@@ -1389,7 +1388,7 @@ export default function AssignmentsPage() {
             className="btn-primary"
           >
             <Users size={14} />
-            <span>{<T k="assignments.bulk_assign" />}</span>
+            <span>{t('assignments.bulk_assign')}</span>
           </button>
           <button type="button" onClick={() => fetchAssignments()} className="btn-secondary" title="Refresh">
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
@@ -1469,13 +1468,13 @@ export default function AssignmentsPage() {
         <table className="data-table">
           <thead>
             <tr>
-              <th>{<T k="assignments.col_account" />}</th>
-              <th>{<T k="assignments.col_role" />}</th>
-              <th>{<T k="assignments.col_territory" />}</th>
-              <th>{<T k="assignments.col_team" />}</th>
-              <th style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><Clock size={13} /> {<T k="assignments.col_since" />}</th>
-              <th>{<T k="assignments.col_assigned_by" />}</th>
-              <th style={{ textAlign: 'right' }}>{<T k="common.actions" />}</th>
+              <th>{t('assignments.col_account')}</th>
+              <th>{t('assignments.col_role')}</th>
+              <th>{t('assignments.col_territory')}</th>
+              <th>{t('assignments.col_team')}</th>
+              <th style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><Clock size={13} /> {t('assignments.col_since')}</th>
+              <th>{t('assignments.col_assigned_by')}</th>
+              <th style={{ textAlign: 'right' }}>{t('common.actions')}</th>
             </tr>
           </thead>
           <tbody>

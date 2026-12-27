@@ -10,7 +10,6 @@ import '../../providers/connectivity_provider.dart';
 import '../../providers/database_provider.dart';
 import '../../providers/theme_provider.dart';
 import 'update_dialog.dart';
-import '../../widgets/l10n_text.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -54,7 +53,7 @@ class SettingsScreen extends ConsumerWidget {
                 color: GrsColors.syncRejected,
               ),
               const SizedBox(width: 8),
-              Expanded(child: L10nText('logoutBlockedTitle')),
+              Expanded(child: Text(l10n.get('logoutBlockedTitle'))),
             ],
           ),
           content: Text(
@@ -82,7 +81,7 @@ class SettingsScreen extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: L10nText('cancel'),
+            child: Text(l10n.get('cancel')),
           ),
           TextButton(
             style: TextButton.styleFrom(
@@ -124,7 +123,7 @@ class SettingsScreen extends ConsumerWidget {
     final primary = isDark ? GrsColors.primaryDark : GrsColors.primaryLight;
 
     return Scaffold(
-      appBar: AppBar(title: GrsRiseIn(child: L10nText('settings'))),
+      appBar: AppBar(title: GrsRiseIn(child: Text(l10n.get('settings')))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
@@ -326,17 +325,17 @@ class SettingsScreen extends ConsumerWidget {
                   ButtonSegment(
                     value: ThemeMode.system,
                     icon: const Icon(Icons.brightness_auto_rounded, size: 16),
-                    label: L10nText('themeSystem'),
+                    label: Text(l10n.get('themeSystem')),
                   ),
                   ButtonSegment(
                     value: ThemeMode.light,
                     icon: const Icon(Icons.light_mode_rounded, size: 16),
-                    label: L10nText('themeLight'),
+                    label: Text(l10n.get('themeLight')),
                   ),
                   ButtonSegment(
                     value: ThemeMode.dark,
                     icon: const Icon(Icons.dark_mode_rounded, size: 16),
-                    label: L10nText('themeDark'),
+                    label: Text(l10n.get('themeDark')),
                   ),
                 ],
                 selected: {currentTheme},
@@ -530,7 +529,7 @@ class SettingsScreen extends ConsumerWidget {
                       actions: [
                         TextButton(
                           onPressed: () => Navigator.of(ctx).pop(),
-                          child: L10nText('settingsClose'),
+                          child: Text(l10n.get('settingsClose')),
                         ),
                       ],
                     ),
@@ -603,7 +602,7 @@ class SettingsScreen extends ConsumerWidget {
           GrsFadeSlideItem(
             index: 9,
             child: GrsButton(
-              labelWidget: const L10nText('logout'),
+              text: l10n.get('logout'),
               variant: GrsButtonVariant.danger,
               icon: Icons.logout_rounded,
               isFullWidth: true,

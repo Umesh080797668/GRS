@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { api, type RedeploymentPlan } from '../lib/api';
 import { GnMap } from './GnMap';
-import { T } from './T';
 
 const COLOURS = { lagging: '#dc2626', on_track: '#d97706', nearly_done: '#16a34a' } as const;
 
@@ -38,7 +37,7 @@ export function RedeploymentSection() {
 
   return (
     <section className="section-card">
-      <h2 className="section-title">{<T k="redeploy.title" />}</h2>
+      <h2 className="section-title">{t('redeploy.title')}</h2>
       <p className="page-intro">{t('redeploy.intro')}</p>
       {error && <p role="alert" className="notice notice-error">{t(error)}</p>}
 
@@ -63,7 +62,7 @@ export function RedeploymentSection() {
               <table className="data-table">
                 <thead>
                   <tr>
-                    {['agent', 'from', 'to', 'team'].map((h) => <th key={h}>{<T k={`redeploy.${h}`} />}</th>)}
+                    {['agent', 'from', 'to', 'team'].map((h) => <th key={h}>{t(`redeploy.${h}`)}</th>)}
                     <th />
                   </tr>
                 </thead>
@@ -76,7 +75,7 @@ export function RedeploymentSection() {
                       <td>{m.toTeamNo}</td>
                       <td>
                         <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void move(m)}>
-                          {<T k="redeploy.move" />}
+                          {t('redeploy.move')}
                         </button>
                       </td>
                     </tr>

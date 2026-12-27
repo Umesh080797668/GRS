@@ -5,7 +5,6 @@ import { Laptop, LogOut, ShieldCheck, Smartphone, Tablet } from 'lucide-react';
 import Shell from '../../components/Shell';
 import { useLanguage } from '../../context/LanguageContext';
 import { api } from '../../lib/api';
-import { T } from '../../components/T';
 
 type DeviceRow = Awaited<ReturnType<typeof api.listSessions>>['sessions'][number];
 
@@ -53,15 +52,15 @@ export default function SecurityPage() {
       <div className="page page-narrow">
         <header>
           <h1 className="page-title">
-            <ShieldCheck size={22} /> {<T k="security.title" />}
+            <ShieldCheck size={22} /> {t('security.title')}
           </h1>
           <p className="page-intro">{t('security.intro')}</p>
         </header>
 
         <div className="row row-between">
-          <h2 className="section-title">{<T k="security.devices" />}</h2>
+          <h2 className="section-title">{t('security.devices')}</h2>
           <button className="btn-secondary" onClick={() => void revokeOthers()} disabled={devices.length < 2}>
-            <LogOut size={14} /> {<T k="security.revoke_others" />}
+            <LogOut size={14} /> {t('security.revoke_others')}
           </button>
         </div>
 
@@ -102,7 +101,7 @@ export default function SecurityPage() {
                 </div>
                 {!d.current && (
                   <button className="btn-secondary" onClick={() => void revoke(d.id)}>
-                    {<T k="security.revoke" />}
+                    {t('security.revoke')}
                   </button>
                 )}
               </li>

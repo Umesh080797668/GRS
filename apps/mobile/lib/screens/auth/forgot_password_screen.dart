@@ -5,7 +5,6 @@ import 'package:grs_core/grs_core.dart';
 import 'package:grs_ui/grs_ui.dart';
 import '../../l10n/l10n.dart';
 import '../../providers/api_client_provider.dart';
-import '../../widgets/l10n_text.dart';
 
 /// Forgot Password screen — v2.
 ///
@@ -142,7 +141,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: L10nText('cancel'),
+            child: Text(l10n.get('cancel')),
           ),
         ],
       ),
@@ -254,7 +253,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                     GrsRiseIn(
                       delay: const Duration(milliseconds: 240),
                       child: GrsButton(
-                        labelWidget: const L10nText('sendResetButton'),
+                        label: l10n.get('sendResetButton'),
                         isLoading: _isLoading,
                         isFullWidth: true,
                         size: GrsButtonSize.large,
@@ -319,7 +318,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                     GrsRiseIn(
                       delay: const Duration(milliseconds: 280),
                       child: GrsButton(
-                        labelWidget: const L10nText('resetPasswordButton'),
+                        label: l10n.get('resetPasswordButton'),
                         isLoading: _isLoading,
                         isFullWidth: true,
                         size: GrsButtonSize.large,

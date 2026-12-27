@@ -20,7 +20,6 @@ import {
   AlertCircle,
   Loader2,
 } from 'lucide-react';
-import { T } from '../../components/T';
 
 interface BenchmarkResult {
   fileSizeBytes: number;
@@ -115,7 +114,7 @@ export default function ShowcasePage() {
                 <span className="badge badge-warning text-[10px]">Non-Production Only</span>
               </div>
               <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-                {<T k="nav.showcase" />} — Civic Typography & Browser XLSX Engine
+                {t('nav.showcase')} — Civic Typography & Browser XLSX Engine
               </h1>
               <p className="text-sm text-slate-500 mt-1">
                 Verification test bench for trilingual Sinhala/Tamil/English typesetting fidelity and client-side processing of large 3.39 MB national datasets.

@@ -32,8 +32,6 @@ All notable changes to this project are documented here. The format follows
   soft-deleted or erased, and included in subject-access exports.
 
 ### Fixed
-- Buttons, menus, table headings and form labels keep the same width in English, Sinhala and Tamil (web and
-  mobile). The dashboard also uses the same Sinhala/Tamil text scale as the app.
 - CI gates failing after the recent features: Android permission check (`RECORD_AUDIO`), OpenAPI snapshot,
   `any` budget, migration lint (`37_sda_forms.sql`), traceability check and two unlabelled buttons.
 - Mobile: extra answers not yet uploaded now block a user switch, and they and unsent visits trigger the sign-out warning.

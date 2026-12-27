@@ -27,7 +27,6 @@ import {
   ShieldAlert,
   Accessibility,
 } from 'lucide-react';
-import { T } from '../../components/T';
 
 export default function ProgressPage() {
   const { t, language } = useLanguage();
@@ -201,7 +200,7 @@ export default function ProgressPage() {
               margin: 0,
             }}
           >
-            {<T k="progress.title" />}
+            {t('progress.title')}
           </h1>
           <p style={{ fontSize: '13px', color: 'var(--slate-500)', marginTop: '4px' }}>
             {t('progress.refreshed_at')}:{' '}
@@ -217,7 +216,7 @@ export default function ProgressPage() {
           className="btn-secondary"
         >
           <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
-          <span>{<T k="progress.refresh_btn" />}</span>
+          <span>{t('progress.refresh_btn')}</span>
         </button>
       </div>
 
@@ -268,7 +267,7 @@ export default function ProgressPage() {
             htmlFor="progress-scope-district"
             style={{ fontSize: '12px', fontWeight: 600, color: 'var(--slate-600)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
           >
-            <span>{<T k="progress.scope.district" />}</span>
+            <span>{t('progress.scope.district')}</span>
             {districts.length > 0 && !areaLocks.isDistrictLocked && (
               <span className="badge badge-neutral" style={{ fontSize: '10px', padding: '1px 6px', lineHeight: '14px' }}>
                 {districts.length}
@@ -301,7 +300,7 @@ export default function ProgressPage() {
             htmlFor="progress-scope-ds"
             style={{ fontSize: '12px', fontWeight: 600, color: 'var(--slate-600)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
           >
-            <span>{<T k="progress.scope.ds_division" />}</span>
+            <span>{t('progress.scope.ds_division')}</span>
             {dsDivisions.length > 0 && !areaLocks.isDsLocked && (
               <span className="badge badge-neutral" style={{ fontSize: '10px', padding: '1px 6px', lineHeight: '14px' }}>
                 {dsDivisions.length}
@@ -334,7 +333,7 @@ export default function ProgressPage() {
             htmlFor="progress-scope-gn"
             style={{ fontSize: '12px', fontWeight: 600, color: 'var(--slate-600)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
           >
-            <span>{<T k="progress.scope.gn_division" />}</span>
+            <span>{t('progress.scope.gn_division')}</span>
             {gnDivisions.length > 0 && !areaLocks.isGnLocked && (
               <span className="badge badge-neutral" style={{ fontSize: '10px', padding: '1px 6px', lineHeight: '14px' }}>
                 {gnDivisions.length}
@@ -533,7 +532,7 @@ export default function ProgressPage() {
       <div className="panel" style={{ padding: '1.25rem 1.5rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
           <h2 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--slate-900)', margin: 0 }}>
-            {<T k="progress.breakdown_title" />}
+            {t('progress.breakdown_title')}
           </h2>
           <span style={{ fontSize: '12px', color: 'var(--slate-500)' }}>
             {breakdown.length} region(s) reported

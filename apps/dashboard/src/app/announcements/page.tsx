@@ -5,7 +5,6 @@ import { Shell } from '../../components/Shell';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { api } from '../../lib/api';
-import { T } from '../../components/T';
 
 export default function AnnouncementsPage() {
   const { user } = useAuth();
@@ -58,17 +57,17 @@ export default function AnnouncementsPage() {
   return (
     <Shell activePath="/announcements">
       <div className="page page-narrow">
-        <h1 className="page-title">{<T k="ann.title" />}</h1>
+        <h1 className="page-title">{t('ann.title')}</h1>
         {failed && <p role="alert" className="notice notice-error">{t('ann.error')}</p>}
         {sender && hints && (
           <>
             <section>
-              <h2>{<T k="ann.repeated" />}</h2>
+              <h2>{t('ann.repeated')}</h2>
               {hints.repeated.length === 0 && <p>{t('ann.none')}</p>}
               {hints.repeated.map((r) => (
                 <button key={`${r.gnId}|${r.reason}`} type="button" className="btn-secondary"
                   onClick={() => { setGnId(r.gnId); setTitle(r.reason.replace(/_/g, ' ')); }}>
-                  {areaName(r.gnId)}: {r.reason.replace(/_/g, ' ')} ({r.count} {<T k="ann.times" />})
+                  {areaName(r.gnId)}: {r.reason.replace(/_/g, ' ')} ({r.count} {t('ann.times')})
                 </button>
               ))}
             </section>
@@ -82,7 +81,7 @@ export default function AnnouncementsPage() {
                 aria-label={t('ann.subject')} value={title} onChange={(e) => setTitle(e.target.value)} />
               <textarea className="input-field" required maxLength={1000} rows={4} placeholder={t('ann.message')}
                 aria-label={t('ann.message')} value={body} onChange={(e) => setBody(e.target.value)} />
-              <button type="submit" className="btn-primary" disabled={busy}>{<T k="ann.send" />}</button>
+              <button type="submit" className="btn-primary" disabled={busy}>{t('ann.send')}</button>
             </form>
           </>
         )}
@@ -94,11 +93,11 @@ export default function AnnouncementsPage() {
             {sender && <small> · {t('ann.readBy')}: {a.readCount ?? 0}</small>}
             {!sender && !a.read && (
               <button type="button" className="btn-secondary" disabled={busy}
-                onClick={() => void run(() => api.markAnnouncementRead(a.id))}>{<T k="ann.markRead" />}</button>
+                onClick={() => void run(() => api.markAnnouncementRead(a.id))}>{t('ann.markRead')}</button>
             )}
             {sender && (
               <button type="button" className="btn-secondary" disabled={busy}
-                onClick={() => void run(() => api.removeAnnouncement(a.id))}>{<T k="ann.remove" />}</button>
+                onClick={() => void run(() => api.removeAnnouncement(a.id))}>{t('ann.remove')}</button>
             )}
           </article>
         ))}

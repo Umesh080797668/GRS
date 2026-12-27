@@ -33,7 +33,6 @@ import {
   getPilotAreaTemplateCsv,
   downloadFile,
 } from '../../lib/utils';
-import { T } from '../../components/T';
 
 const DEFAULT_PILOT_GRID_ROWS: PilotGridRow[] = [
   {
@@ -798,7 +797,7 @@ export default function AreasPage() {
               margin: 0,
             }}
           >
-            {<T k="areas.title" />}
+            {t('areas.title')}
           </h1>
           <p style={{ fontSize: '13px', color: 'var(--slate-500)', marginTop: '4px' }}>
             {isSdo
@@ -814,7 +813,7 @@ export default function AreasPage() {
             {isSuperAdmin && (
               <button type="button" onClick={handleOpenConfigModal} className="btn-secondary">
                 <Settings size={15} />
-                <span>{<T k="areas.system_config" />}</span>
+                <span>{t('areas.system_config')}</span>
               </button>
             )}
 
@@ -829,7 +828,7 @@ export default function AreasPage() {
                 className="btn-primary"
               >
                 <Upload size={15} />
-                <span>{<T k="areas.import_pilot" />}</span>
+                <span>{t('areas.import_pilot')}</span>
               </button>
             )}
           </div>
@@ -900,7 +899,7 @@ export default function AreasPage() {
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <MapPin size={17} style={{ color: 'var(--primary)' }} />
               <h3 style={{ fontSize: '14px', fontWeight: 700, margin: 0, color: 'var(--slate-900)' }}>
-                {<T k="areas.districts" />}
+                {t('areas.districts')}
               </h3>
             </div>
             <span className="badge badge-neutral">{districts.length}</span>
@@ -960,7 +959,7 @@ export default function AreasPage() {
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Layers size={17} style={{ color: 'var(--success)' }} />
               <h3 style={{ fontSize: '14px', fontWeight: 700, margin: 0, color: 'var(--slate-900)' }}>
-                {<T k="areas.ds_divisions" />}
+                {t('areas.ds_divisions')}
               </h3>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -1097,7 +1096,7 @@ export default function AreasPage() {
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <MapPin size={17} style={{ color: 'var(--warning)' }} />
               <h3 style={{ fontSize: '14px', fontWeight: 700, margin: 0, color: 'var(--slate-900)' }}>
-                {<T k="areas.gn_divisions" />}
+                {t('areas.gn_divisions')}
               </h3>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -1241,7 +1240,7 @@ export default function AreasPage() {
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Users size={17} style={{ color: '#7c3aed' }} />
               <h3 style={{ fontSize: '14px', fontWeight: 700, margin: 0, color: 'var(--slate-900)' }}>
-                {<T k="areas.teams" />}
+                {t('areas.teams')}
               </h3>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -1323,7 +1322,7 @@ export default function AreasPage() {
                           aria-label={t('areas.edit_team')}
                         >
                           <Edit2 size={12} />
-                          <span>{<T k="common.edit" />}</span>
+                          <span>{t('common.edit')}</span>
                         </button>
                         <button
                           type="button"
@@ -1406,7 +1405,7 @@ export default function AreasPage() {
                         color: 'var(--slate-900)',
                       }}
                     >
-                      {<T k="areas.import_pilot" />} (Pilot Area Bulk Import)
+                      {t('areas.import_pilot')} (Pilot Area Bulk Import)
                     </h3>
                     <p
                       style={{
@@ -1482,7 +1481,7 @@ export default function AreasPage() {
                       }}
                     >
                       <Table size={14} />
-                      <span>{<T k="areas.pilot_mode_grid" />}</span>
+                      <span>{t('areas.pilot_mode_grid')}</span>
                       <span
                         style={{
                           background: pilotImportMode === 'grid' ? 'rgba(255,255,255,0.25)' : 'var(--slate-200)',
@@ -1513,7 +1512,7 @@ export default function AreasPage() {
                       }}
                     >
                       <FileText size={14} />
-                      <span>{<T k="areas.pilot_mode_csv" />}</span>
+                      <span>{t('areas.pilot_mode_csv')}</span>
                     </button>
                   </div>
 
@@ -1527,7 +1526,7 @@ export default function AreasPage() {
                       title="Download template CSV with columns and demo rows"
                     >
                       <Download size={13} />
-                      <span>{<T k="areas.pilot_template_download" />}</span>
+                      <span>{t('areas.pilot_template_download')}</span>
                     </button>
                     <button
                       type="button"
@@ -1692,7 +1691,7 @@ export default function AreasPage() {
                           style={{ padding: '4px 10px', fontSize: '12px', height: '28px' }}
                         >
                           <Plus size={13} />
-                          <span>{<T k="areas.pilot_add_row" />}</span>
+                          <span>{t('areas.pilot_add_row')}</span>
                         </button>
                         <button
                           type="button"
@@ -2024,7 +2023,7 @@ export default function AreasPage() {
                     title="Validate against database constraints without committing changes"
                   >
                     {importing ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle size={15} />}
-                    <span>{<T k="areas.pilot_validate_dry_run" />}</span>
+                    <span>{t('areas.pilot_validate_dry_run')}</span>
                   </button>
                   <button
                     type="button"
@@ -2033,7 +2032,7 @@ export default function AreasPage() {
                     className="btn-primary"
                   >
                     {importing ? <Loader2 size={15} className="animate-spin" /> : <UploadCloud size={15} />}
-                    <span>{<T k="areas.pilot_run_import" />} ({pilotGridRows.length} Areas)</span>
+                    <span>{t('areas.pilot_run_import')} ({pilotGridRows.length} Areas)</span>
                   </button>
                 </div>
               </div>
@@ -2049,7 +2048,7 @@ export default function AreasPage() {
             <div className="modal-header">
               <div>
                 <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: 'var(--slate-900)' }}>
-                  {<T k="areas.edit_team" />}
+                  {t('areas.edit_team')}
                 </h3>
                 <p style={{ fontSize: '12px', color: 'var(--slate-500)', margin: '2px 0 0 0' }}>
                   Team: {editingTeam.name || editingTeam.teamCode || `Team ${editingTeam.teamNo}`}
@@ -2068,7 +2067,7 @@ export default function AreasPage() {
               <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 {renderModalError()}
                 <div>
-                  <label className="form-label">{<T k="areas.team_number" />} *</label>
+                  <label className="form-label">{t('areas.team_number')} *</label>
                   <input
                     type="number"
                     min="1"
@@ -2080,7 +2079,7 @@ export default function AreasPage() {
                   />
                 </div>
                 <div>
-                  <label className="form-label">{<T k="areas.max_active_members" />} *</label>
+                  <label className="form-label">{t('areas.max_active_members')} *</label>
                   <input
                     type="number"
                     min="1"
@@ -2098,7 +2097,7 @@ export default function AreasPage() {
                   Cancel
                 </button>
                 <button type="submit" disabled={submitting} className="btn-primary">
-                  {submitting ? <Loader2 size={16} className="animate-spin" /> : <T k="common.save_changes" />}
+                  {submitting ? <Loader2 size={16} className="animate-spin" /> : t('common.save_changes')}
                 </button>
               </div>
             </form>
@@ -2113,7 +2112,7 @@ export default function AreasPage() {
             <div className="modal-header">
               <div>
                 <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: 'var(--slate-900)' }}>
-                  {<T k="areas.edit_ds" />}
+                  {t('areas.edit_ds')}
                 </h3>
                 <p style={{ fontSize: '12px', color: 'var(--slate-500)', margin: '2px 0 0 0' }}>
                   {editingDs.nameEn || editingDs.name}
@@ -2131,7 +2130,7 @@ export default function AreasPage() {
               <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 {renderModalError()}
                 <div>
-                  <label className="form-label">{<T k="areas.name_en" />} *</label>
+                  <label className="form-label">{t('areas.name_en')} *</label>
                   <input
                     type="text"
                     className="input-field"
@@ -2141,7 +2140,7 @@ export default function AreasPage() {
                   />
                 </div>
                 <div>
-                  <label className="form-label">{<T k="areas.name_si" />}</label>
+                  <label className="form-label">{t('areas.name_si')}</label>
                   <input
                     type="text"
                     className="input-field"
@@ -2150,7 +2149,7 @@ export default function AreasPage() {
                   />
                 </div>
                 <div>
-                  <label className="form-label">{<T k="areas.name_ta" />}</label>
+                  <label className="form-label">{t('areas.name_ta')}</label>
                   <input
                     type="text"
                     className="input-field"
@@ -2159,7 +2158,7 @@ export default function AreasPage() {
                   />
                 </div>
                 <div>
-                  <label className="form-label">{<T k="areas.sdo_name" />}</label>
+                  <label className="form-label">{t('areas.sdo_name')}</label>
                   <input
                     type="text"
                     className="input-field"
@@ -2173,7 +2172,7 @@ export default function AreasPage() {
                   Cancel
                 </button>
                 <button type="submit" disabled={submitting} className="btn-primary">
-                  {submitting ? <Loader2 size={16} className="animate-spin" /> : <T k="common.save_changes" />}
+                  {submitting ? <Loader2 size={16} className="animate-spin" /> : t('common.save_changes')}
                 </button>
               </div>
             </form>
@@ -2188,7 +2187,7 @@ export default function AreasPage() {
             <div className="modal-header">
               <div>
                 <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: 'var(--slate-900)' }}>
-                  {<T k="areas.edit_gn" />}
+                  {t('areas.edit_gn')}
                 </h3>
                 <p style={{ fontSize: '12px', color: 'var(--slate-500)', margin: '2px 0 0 0' }}>
                   {editingGn.gnNumber || editingGn.code} — {editingGn.gnName || editingGn.nameEn || editingGn.name}
@@ -2206,7 +2205,7 @@ export default function AreasPage() {
               <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 {renderModalError()}
                 <div>
-                  <label className="form-label">{<T k="areas.gn_number_code" />} *</label>
+                  <label className="form-label">{t('areas.gn_number_code')} *</label>
                   <input
                     type="text"
                     className="input-field"
@@ -2216,7 +2215,7 @@ export default function AreasPage() {
                   />
                 </div>
                 <div>
-                  <label className="form-label">{<T k="areas.gn_division_name" />} *</label>
+                  <label className="form-label">{t('areas.gn_division_name')} *</label>
                   <input
                     type="text"
                     className="input-field"
@@ -2226,7 +2225,7 @@ export default function AreasPage() {
                   />
                 </div>
                 <div>
-                  <label className="form-label">{<T k="areas.secretary_name" />}</label>
+                  <label className="form-label">{t('areas.secretary_name')}</label>
                   <input
                     type="text"
                     className="input-field"
@@ -2235,7 +2234,7 @@ export default function AreasPage() {
                   />
                 </div>
                 <div>
-                  <label className="form-label">{<T k="areas.secretary_phone" />}</label>
+                  <label className="form-label">{t('areas.secretary_phone')}</label>
                   <input
                     type="text"
                     className="input-field"
@@ -2244,7 +2243,7 @@ export default function AreasPage() {
                   />
                 </div>
                 <div>
-                  <label className="form-label">{<T k="areas.secretary_email" />}</label>
+                  <label className="form-label">{t('areas.secretary_email')}</label>
                   <input
                     type="email"
                     className="input-field"
@@ -2258,7 +2257,7 @@ export default function AreasPage() {
                   Cancel
                 </button>
                 <button type="submit" disabled={submitting} className="btn-primary">
-                  {submitting ? <Loader2 size={16} className="animate-spin" /> : <T k="common.save_changes" />}
+                  {submitting ? <Loader2 size={16} className="animate-spin" /> : t('common.save_changes')}
                 </button>
               </div>
             </form>
@@ -2274,10 +2273,10 @@ export default function AreasPage() {
               <div>
                 <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: 'var(--danger-text)' }}>
                   {deletingTarget.type === 'ds'
-                    ? <T k="areas.delete_ds" />
+                    ? t('areas.delete_ds')
                     : deletingTarget.type === 'gn'
-                      ? <T k="areas.delete_gn" />
-                      : <T k="areas.delete_team" />}
+                      ? t('areas.delete_gn')
+                      : t('areas.delete_team')}
                 </h3>
                 <p style={{ fontSize: '12px', color: 'var(--slate-500)', margin: '2px 0 0 0' }}>
                   {deletingTarget.label}
@@ -2313,7 +2312,7 @@ export default function AreasPage() {
                   fontWeight: 600,
                 }}
               >
-                {submitting ? <Loader2 size={16} className="animate-spin" /> : <T k="common.delete" />}
+                {submitting ? <Loader2 size={16} className="animate-spin" /> : t('common.delete')}
               </button>
             </div>
           </div>
@@ -2345,7 +2344,7 @@ export default function AreasPage() {
               <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 {renderModalError()}
                 <div>
-                  <label className="form-label">{<T k="areas.name_en" />} *</label>
+                  <label className="form-label">{t('areas.name_en')} *</label>
                   <input
                     type="text"
                     className="input-field"
@@ -2424,7 +2423,7 @@ export default function AreasPage() {
               <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 {renderModalError()}
                 <div>
-                  <label className="form-label">{<T k="areas.gn_number_code" />} *</label>
+                  <label className="form-label">{t('areas.gn_number_code')} *</label>
                   <input
                     type="text"
                     className="input-field"
@@ -2435,7 +2434,7 @@ export default function AreasPage() {
                   />
                 </div>
                 <div>
-                  <label className="form-label">{<T k="areas.gn_division_name" />} *</label>
+                  <label className="form-label">{t('areas.gn_division_name')} *</label>
                   <input
                     type="text"
                     className="input-field"
@@ -2520,7 +2519,7 @@ export default function AreasPage() {
               <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 {renderModalError()}
                 <div>
-                  <label className="form-label">{<T k="areas.team_number" />} *</label>
+                  <label className="form-label">{t('areas.team_number')} *</label>
                   <input
                     type="number"
                     min="1"
@@ -2532,7 +2531,7 @@ export default function AreasPage() {
                   />
                 </div>
                 <div>
-                  <label className="form-label">{<T k="areas.max_active_members" />} *</label>
+                  <label className="form-label">{t('areas.max_active_members')} *</label>
                   <input
                     type="number"
                     min="1"

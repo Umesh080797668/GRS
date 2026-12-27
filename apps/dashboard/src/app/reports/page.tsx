@@ -18,7 +18,6 @@ import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { api } from '../../lib/api';
 import SdaReportView from '../../components/sda/SdaReportView';
-import { T } from '../../components/T';
 
 type ExportKind =
   | 'progress'
@@ -399,7 +398,7 @@ export default function ReportsPage() {
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <FileSpreadsheet size={24} style={{ color: 'var(--primary)' }} />
               <h1 style={{ fontSize: '22px', fontWeight: 700 }}>
-                {<T k="reports.title" />}
+                {t('reports.title')}
               </h1>
             </div>
             <p className="text-muted" style={{ fontSize: '14px', marginTop: '4px' }}>
@@ -427,7 +426,7 @@ export default function ReportsPage() {
                 }}
               >
                 <Printer size={16} />
-                {<T k="reports.btn_print_pdf" />}
+                {t('reports.btn_print_pdf')}
               </button>
             )}
           </div>
@@ -457,7 +456,7 @@ export default function ReportsPage() {
                   color: 'var(--text-secondary)',
                 }}
               >
-                {<T k="reports.kind_label" />}
+                {t('reports.kind_label')}
               </label>
               <select
                 id="report-kind-select"
@@ -500,7 +499,7 @@ export default function ReportsPage() {
                   color: 'var(--text-secondary)',
                 }}
               >
-                {<T k="reports.lang_label" />}
+                {t('reports.lang_label')}
               </label>
               <select
                 id="report-lang-select"
@@ -533,7 +532,7 @@ export default function ReportsPage() {
                     color: 'var(--text-secondary)',
                   }}
                 >
-                  {<T k="reports.format_label" />}
+                  {t('reports.format_label')}
                 </label>
                 <select
                   id="report-format-select"
@@ -566,7 +565,7 @@ export default function ReportsPage() {
                     color: 'var(--text-secondary)',
                   }}
                 >
-                  {<T k="reports.filter_district" />}
+                  {t('reports.filter_district')}
                 </label>
                 <select
                   id="report-district-select"
@@ -607,7 +606,7 @@ export default function ReportsPage() {
                     color: 'var(--text-secondary)',
                   }}
                 >
-                  {<T k="reports.filter_ds" />}
+                  {t('reports.filter_ds')}
                 </label>
                 <select
                   id="report-ds-select"
@@ -647,7 +646,7 @@ export default function ReportsPage() {
                     color: 'var(--text-secondary)',
                   }}
                 >
-                  {<T k="reports.filter_gn" />}
+                  {t('reports.filter_gn')}
                 </label>
                 <select
                   id="report-gn-select"
@@ -701,7 +700,7 @@ export default function ReportsPage() {
                     checked={includeDuplicates}
                     onChange={(e) => setIncludeDuplicates(e.target.checked)}
                   />
-                  {<T k="reports.include_duplicates" />}
+                  {t('reports.include_duplicates')}
                 </label>
               )}
               <span
@@ -741,7 +740,7 @@ export default function ReportsPage() {
                 ) : (
                   <Download size={16} />
                 )}
-                {submitting ? <T k="reports.btn_exporting" /> : <T k="reports.btn_export" />}
+                {submitting ? t('reports.btn_exporting') : t('reports.btn_export')}
               </button>
             )}
           </div>
@@ -811,7 +810,7 @@ export default function ReportsPage() {
               }}
             >
               <h2 style={{ fontSize: '15px', fontWeight: 700 }}>
-                {<T k="reports.preview_section" />}
+                {t('reports.preview_section')}
               </h2>
               {kind !== 'clients' && (
                 <button
@@ -831,7 +830,7 @@ export default function ReportsPage() {
                   }}
                 >
                   <RefreshCw size={13} />
-                  {<T k="reports.btn_refresh_preview" />}
+                  {t('reports.btn_refresh_preview')}
                 </button>
               )}
             </div>
@@ -1022,22 +1021,22 @@ export default function ReportsPage() {
                         >
                           <thead>
                             <tr>
-                              <th align="left">{<T k="reports.tbl_level" />}</th>
-                              <th align="left">{<T k="reports.tbl_area" />}</th>
-                              <th align="right">{<T k="reports.tbl_houses" />}</th>
-                              <th align="right">{<T k="reports.tbl_done" />}</th>
-                              <th align="right">{<T k="reports.tbl_rate" />}</th>
-                              <th align="right">{<T k="reports.tbl_clients" />}</th>
-                              <th align="right">{<T k="reports.summary_epf" />}</th>
-                              <th align="right">{<T k="reports.summary_etf" />}</th>
+                              <th align="left">{t('reports.tbl_level')}</th>
+                              <th align="left">{t('reports.tbl_area')}</th>
+                              <th align="right">{t('reports.tbl_houses')}</th>
+                              <th align="right">{t('reports.tbl_done')}</th>
+                              <th align="right">{t('reports.tbl_rate')}</th>
+                              <th align="right">{t('reports.tbl_clients')}</th>
+                              <th align="right">{t('reports.summary_epf')}</th>
+                              <th align="right">{t('reports.summary_etf')}</th>
                               <th align="right">
-                                {<T k="reports.summary_aswesuma" />}
+                                {t('reports.summary_aswesuma')}
                               </th>
                               <th align="right">
-                                {<T k="reports.summary_samurdhi" />}
+                                {t('reports.summary_samurdhi')}
                               </th>
                               <th align="right">
-                                {<T k="reports.summary_special_needs" />}
+                                {t('reports.summary_special_needs')}
                               </th>
                             </tr>
                           </thead>
@@ -1111,11 +1110,11 @@ export default function ReportsPage() {
                     >
                       <thead>
                         <tr>
-                          <th align="left">{<T k="reports.tbl_category" />}</th>
-                          <th align="left">{<T k="reports.tbl_code" />}</th>
-                          <th align="left">{<T k="reports.tbl_label" />}</th>
-                          <th align="right">{<T k="reports.tbl_clients" />}</th>
-                          <th align="right">{<T k="reports.tbl_share" />}</th>
+                          <th align="left">{t('reports.tbl_category')}</th>
+                          <th align="left">{t('reports.tbl_code')}</th>
+                          <th align="left">{t('reports.tbl_label')}</th>
+                          <th align="right">{t('reports.tbl_clients')}</th>
+                          <th align="right">{t('reports.tbl_share')}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1148,12 +1147,12 @@ export default function ReportsPage() {
                     >
                       <thead>
                         <tr>
-                          <th align="right">{<T k="reports.tbl_score" />}</th>
-                          <th align="left">{<T k="reports.tbl_tier" />}</th>
-                          <th align="left">{<T k="reports.col_status" />}</th>
-                          <th align="left">{<T k="reports.tbl_client_a" />}</th>
-                          <th align="left">{<T k="reports.tbl_client_b" />}</th>
-                          <th align="left">{<T k="reports.tbl_signals" />}</th>
+                          <th align="right">{t('reports.tbl_score')}</th>
+                          <th align="left">{t('reports.tbl_tier')}</th>
+                          <th align="left">{t('reports.col_status')}</th>
+                          <th align="left">{t('reports.tbl_client_a')}</th>
+                          <th align="left">{t('reports.tbl_client_b')}</th>
+                          <th align="left">{t('reports.tbl_signals')}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1208,7 +1207,7 @@ export default function ReportsPage() {
             }}
           >
             <h2 style={{ fontSize: '15px', fontWeight: 700 }}>
-              {<T k="reports.jobs_section" />}
+              {t('reports.jobs_section')}
             </h2>
             <button
               type="button"
@@ -1227,7 +1226,7 @@ export default function ReportsPage() {
               }}
             >
               <RefreshCw size={13} />
-              {<T k="reports.btn_refresh_preview" />}
+              {t('reports.btn_refresh_preview')}
             </button>
           </div>
 
@@ -1243,13 +1242,13 @@ export default function ReportsPage() {
               >
                 <thead>
                   <tr>
-                    <th align="left">{<T k="reports.col_kind" />}</th>
-                    <th align="left">{<T k="reports.col_format" />}</th>
-                    <th align="left">{<T k="reports.col_lang" />}</th>
-                    <th align="left">{<T k="reports.col_status" />}</th>
-                    <th align="left">{<T k="reports.col_created" />}</th>
-                    <th align="left">{<T k="reports.col_expires" />}</th>
-                    <th align="right">{<T k="reports.col_action" />}</th>
+                    <th align="left">{t('reports.col_kind')}</th>
+                    <th align="left">{t('reports.col_format')}</th>
+                    <th align="left">{t('reports.col_lang')}</th>
+                    <th align="left">{t('reports.col_status')}</th>
+                    <th align="left">{t('reports.col_created')}</th>
+                    <th align="left">{t('reports.col_expires')}</th>
+                    <th align="right">{t('reports.col_action')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1307,7 +1306,7 @@ export default function ReportsPage() {
                               }}
                             >
                               <Download size={13} />
-                              {<T k="reports.download" />}
+                              {t('reports.download')}
                             </button>
                           ) : (
                             <span className="text-muted" style={{ fontSize: '12px' }}>

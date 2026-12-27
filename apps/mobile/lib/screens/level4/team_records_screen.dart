@@ -12,7 +12,6 @@ import '../../providers/database_provider.dart';
 import '../../services/form_service.dart';
 import '../client/extra_answers_dialog.dart';
 import '../../widgets/voice_input.dart';
-import '../../widgets/l10n_text.dart';
 
 /// Screen for Level 4 (CDC Secretary) to view and correct team client records (M4.4, Decision C2/C13).
 ///
@@ -1014,7 +1013,7 @@ class _TeamRecordsScreenState extends ConsumerState<TeamRecordsScreen> {
                           const SizedBox(height: GrsSpacing.md),
                           ElevatedButton(
                             onPressed: _fetchRecords,
-                            child: L10nText('retry'),
+                            child: Text(l10n.get('retry')),
                           ),
                         ],
                       ),
@@ -1630,7 +1629,7 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(null),
-          child: L10nText('cancel'),
+          child: Text(l10n.get('cancel')),
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
@@ -1671,7 +1670,7 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
             };
             Navigator.of(context).pop(payload);
           },
-          child: L10nText('saveCorrection'),
+          child: Text(l10n.get('saveCorrection')),
         ),
       ],
     );

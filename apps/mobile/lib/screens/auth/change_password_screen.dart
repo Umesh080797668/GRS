@@ -6,7 +6,6 @@ import 'package:grs_ui/grs_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../../providers/auth_provider.dart';
-import '../../widgets/l10n_text.dart';
 
 /// Change Password screen — v2.
 class ChangePasswordScreen extends ConsumerStatefulWidget {
@@ -189,7 +188,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                   GrsRiseIn(
                     delay: const Duration(milliseconds: 340),
                     child: GrsButton(
-                      labelWidget: const L10nText('updatePasswordButton'),
+                      label: l10n.get('updatePasswordButton'),
                       isLoading: isLoading,
                       isFullWidth: true,
                       size: GrsButtonSize.large,

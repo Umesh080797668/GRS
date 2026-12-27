@@ -15,7 +15,6 @@ import {
   SDA_SCHOOL_TYPES,
   todayValue,
 } from '../../../lib/sda';
-import { T } from '../../../components/T';
 
 type Num = string; // raw input
 
@@ -359,7 +358,7 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
       )}
 
       <div className="panel" style={{ padding: '0.75rem 1rem', maxWidth: 260 }}>
-        <label className="form-label" htmlFor="pk-date">{<T k="sda.pk.date_of_update" />}</label>
+        <label className="form-label" htmlFor="pk-date">{t('sda.pk.date_of_update')}</label>
         <input id="pk-date" type="date" className="input-field" value={profile.dataUpdatedOn} max={todayValue()} onChange={(e) => setP('dataUpdatedOn', e.target.value)} />
       </div>
 
@@ -367,16 +366,16 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
       <section className="panel" style={{ padding: '1rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
           {sectionTitle(t('sda.pk.sec_schools'))}
-          <button type="button" className="btn-primary" onClick={() => openSchool()}><Plus size={16} /> {<T k="sda.pk.add_school" />}</button>
+          <button type="button" className="btn-primary" onClick={() => openSchool()}><Plus size={16} /> {t('sda.pk.add_school')}</button>
         </div>
         <div className="table-container">
           <table className="data-table">
             <thead>
               <tr>
-                <th>{<T k="sda.pk.school_name" />}</th><th>{<T k="sda.pk.school_type" />}</th><th>{<T k="sda.pk.medium" />}</th>
-                <th>{<T k="sda.pk.up_to_ol" />}</th><th>{<T k="sda.pk.up_to_al" />}</th><th>{<T k="sda.pk.al_streams" />}</th>
-                {SDA_GRADES.map((g) => <th key={g}>{<T k="sda.pk.grade" />} {g}</th>)}
-                <th>{<T k="sda.actions" />}</th>
+                <th>{t('sda.pk.school_name')}</th><th>{t('sda.pk.school_type')}</th><th>{t('sda.pk.medium')}</th>
+                <th>{t('sda.pk.up_to_ol')}</th><th>{t('sda.pk.up_to_al')}</th><th>{t('sda.pk.al_streams')}</th>
+                {SDA_GRADES.map((g) => <th key={g}>{t('sda.pk.grade')} {g}</th>)}
+                <th>{t('sda.actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -412,20 +411,20 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
           {sectionTitle(t('sda.pk.sec_institutes'))}
           <button type="button" className="btn-primary" onClick={() => openInstitute()} disabled={profile.noVocationalInstitute}>
-            <Plus size={16} /> {<T k="sda.pk.add_institute" />}
+            <Plus size={16} /> {t('sda.pk.add_institute')}
           </button>
         </div>
         <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center', marginBottom: 10, fontSize: 14 }}>
           <input type="checkbox" checked={profile.noVocationalInstitute} onChange={(e) => toggleNoInstitute(e.target.checked)} />
-          {<T k="sda.pk.no_institute" />}
+          {t('sda.pk.no_institute')}
         </label>
         {!profile.noVocationalInstitute && (
           <div className="table-container">
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>{<T k="sda.pk.institute_name" />}</th><th>{<T k="sda.pk.school_type" />}</th><th>{<T k="sda.pk.tvec_reg_no" />}</th>
-                  <th>{<T k="sda.pk.medium" />}</th><th>{<T k="sda.pk.courses" />}</th><th>{<T k="sda.pk.dropouts" />}</th><th>{<T k="sda.actions" />}</th>
+                  <th>{t('sda.pk.institute_name')}</th><th>{t('sda.pk.school_type')}</th><th>{t('sda.pk.tvec_reg_no')}</th>
+                  <th>{t('sda.pk.medium')}</th><th>{t('sda.pk.courses')}</th><th>{t('sda.pk.dropouts')}</th><th>{t('sda.actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -468,7 +467,7 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
           <div style={grid2}>
             {industryRows.map((r) => (
               <div key={r.key}>
-                <label className="form-label">{<T k={r.label} />}</label>
+                <label className="form-label">{t(r.label)}</label>
                 <input
                   className="input-field"
                   inputMode="numeric"
@@ -489,7 +488,7 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
                 if (e.target.checked) setProfile((p) => ({ ...p, noIndustries: true, industriesLt50: '', industries50100: '', industries100500: '', industriesGt500: '' }));
               }}
             />
-            {<T k="sda.pk.ind_none" />}
+            {t('sda.pk.ind_none')}
           </label>
         </div>
 
@@ -514,7 +513,7 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <button type="button" className="btn-primary" disabled={profileSaving} onClick={() => saveProfile()}>
-            {profileSaving ? <T k="sda.saving" /> : <T k="sda.pk.save_profile" />}
+            {profileSaving ? t('sda.saving') : t('sda.pk.save_profile')}
           </button>
           {profileMsg && (
             <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center', color: '#047857', fontSize: 13 }}>
@@ -540,28 +539,28 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
                   <>
                     <div style={grid2}>
                       <div>
-                        <label className="form-label">{<T k="sda.pk.school_type" />} *</label>
+                        <label className="form-label">{t('sda.pk.school_type')} *</label>
                         <select className="select-field" value={f.schoolType} onChange={(e) => upd({ schoolType: e.target.value })}>
                           {SDA_SCHOOL_TYPES.map((x) => <option key={x} value={x}>{t(`sda.type.${x}`)}</option>)}
                         </select>
                       </div>
                       <div>
-                        <label className="form-label">{<T k="sda.pk.medium" />} *</label>
+                        <label className="form-label">{t('sda.pk.medium')} *</label>
                         <select className="select-field" value={f.medium} onChange={(e) => upd({ medium: e.target.value })}>
                           {SDA_MEDIUMS.map((x) => <option key={x} value={x}>{t(`sda.medium.${x}`)}</option>)}
                         </select>
                       </div>
                     </div>
                     <div>
-                      <label className="form-label">{<T k="sda.pk.school_name" />} *</label>
+                      <label className="form-label">{t('sda.pk.school_name')} *</label>
                       <input className="input-field" maxLength={255} value={f.name} onChange={(e) => upd({ name: e.target.value })} required />
                     </div>
                     <div style={{ display: 'flex', gap: 20 }}>
                       <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
-                        <input type="checkbox" checked={f.upToOl} onChange={(e) => upd({ upToOl: e.target.checked })} /> {<T k="sda.pk.up_to_ol" />}
+                        <input type="checkbox" checked={f.upToOl} onChange={(e) => upd({ upToOl: e.target.checked })} /> {t('sda.pk.up_to_ol')}
                       </label>
                       <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
-                        <input type="checkbox" checked={f.upToAl} onChange={(e) => upd({ upToAl: e.target.checked })} /> {<T k="sda.pk.up_to_al" />}
+                        <input type="checkbox" checked={f.upToAl} onChange={(e) => upd({ upToAl: e.target.checked })} /> {t('sda.pk.up_to_al')}
                       </label>
                     </div>
                     {f.upToAl && (
@@ -575,19 +574,19 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
                                 checked={f.alStreams.includes(s)}
                                 onChange={(e) => upd({ alStreams: e.target.checked ? [...f.alStreams, s] : f.alStreams.filter((x) => x !== s) })}
                               />
-                              {<T k={`sda.stream.${s}`} />}
+                              {t(`sda.stream.${s}`)}
                             </label>
                           ))}
                         </div>
                         {f.alStreams.includes('art') && (
                           <div style={{ marginTop: 8 }}>
-                            <label className="form-label">{<T k="sda.pk.art_subjects" />}</label>
+                            <label className="form-label">{t('sda.pk.art_subjects')}</label>
                             <input className="input-field" maxLength={255} value={f.alArtSubjects} onChange={(e) => upd({ alArtSubjects: e.target.value })} />
                           </div>
                         )}
                         {f.alStreams.includes('vocational') && (
                           <div style={{ marginTop: 8 }}>
-                            <label className="form-label">{<T k="sda.pk.vocational_subjects" />}</label>
+                            <label className="form-label">{t('sda.pk.vocational_subjects')}</label>
                             <input className="input-field" maxLength={255} value={f.alVocationalSubjects} onChange={(e) => upd({ alVocationalSubjects: e.target.value })} />
                           </div>
                         )}
@@ -598,7 +597,7 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8 }}>
                         {SDA_GRADES.map((g) => (
                           <div key={g}>
-                            <label className="form-hint">{<T k="sda.pk.grade" />} {g}</label>
+                            <label className="form-hint">{t('sda.pk.grade')} {g}</label>
                             <input
                               className="input-field"
                               inputMode="numeric"
@@ -617,8 +616,8 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
               {modalError && <div role="alert" className="form-error">{modalError}</div>}
             </div>
             <div className="modal-footer">
-              <button type="button" className="btn-secondary" onClick={() => setSchoolModal(null)}>{<T k="sda.cancel" />}</button>
-              <button type="submit" className="btn-primary" disabled={modalSaving}>{modalSaving ? <T k="sda.saving" /> : <T k="sda.save" />}</button>
+              <button type="button" className="btn-secondary" onClick={() => setSchoolModal(null)}>{t('sda.cancel')}</button>
+              <button type="submit" className="btn-primary" disabled={modalSaving}>{modalSaving ? t('sda.saving') : t('sda.save')}</button>
             </div>
           </form>
         </div>
@@ -642,29 +641,29 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
                   <>
                     <div style={grid2}>
                       <div>
-                        <label className="form-label">{<T k="sda.pk.school_type" />} *</label>
+                        <label className="form-label">{t('sda.pk.school_type')} *</label>
                         <select className="select-field" value={f.instituteType} onChange={(e) => upd({ instituteType: e.target.value })}>
                           {SDA_INSTITUTE_TYPES.map((x) => <option key={x} value={x}>{t(`sda.type.${x}`)}</option>)}
                         </select>
                       </div>
                       <div>
-                        <label className="form-label">{<T k="sda.pk.medium" />} *</label>
+                        <label className="form-label">{t('sda.pk.medium')} *</label>
                         <select className="select-field" value={f.medium} onChange={(e) => upd({ medium: e.target.value })}>
                           {SDA_MEDIUMS.map((x) => <option key={x} value={x}>{t(`sda.medium.${x}`)}</option>)}
                         </select>
                       </div>
                     </div>
                     <div>
-                      <label className="form-label">{<T k="sda.pk.institute_name" />} *</label>
+                      <label className="form-label">{t('sda.pk.institute_name')} *</label>
                       <input className="input-field" maxLength={255} value={f.name} onChange={(e) => upd({ name: e.target.value })} required />
                     </div>
                     <div style={grid2}>
                       <div>
-                        <label className="form-label">{<T k="sda.pk.tvec_reg_no" />}</label>
+                        <label className="form-label">{t('sda.pk.tvec_reg_no')}</label>
                         <input className="input-field" maxLength={100} value={f.tvecRegNo} onChange={(e) => upd({ tvecRegNo: e.target.value })} />
                       </div>
                       <div>
-                        <label className="form-label">{<T k="sda.pk.dropouts" />}</label>
+                        <label className="form-label">{t('sda.pk.dropouts')}</label>
                         <input className="input-field" inputMode="numeric" value={f.dropoutsLastYear} onChange={(e) => digits(e.target.value) && upd({ dropoutsLastYear: e.target.value })} />
                       </div>
                     </div>
@@ -673,7 +672,7 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <div className="form-label" style={{ margin: 0 }}>{t('sda.pk.courses')}</div>
                         <button type="button" className="btn-secondary" onClick={() => upd({ courses: [...f.courses, emptyCourse()] })}>
-                          <Plus size={14} /> {<T k="sda.pk.add_course" />}
+                          <Plus size={14} /> {t('sda.pk.add_course')}
                         </button>
                       </div>
                       {f.courses.map((c, idx) => (
@@ -698,11 +697,11 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
                           </div>
                           <div style={grid2}>
                             <div>
-                              <label className="form-hint">{<T k="sda.pk.start_date" />}</label>
+                              <label className="form-hint">{t('sda.pk.start_date')}</label>
                               <input type="date" className="input-field" value={c.startDate} onChange={(e) => updCourse(idx, { startDate: e.target.value })} />
                             </div>
                             <div>
-                              <label className="form-hint">{<T k="sda.pk.end_date" />}</label>
+                              <label className="form-hint">{t('sda.pk.end_date')}</label>
                               <input type="date" className="input-field" min={c.startDate || undefined} value={c.endDate} onChange={(e) => updCourse(idx, { endDate: e.target.value })} />
                             </div>
                           </div>
@@ -716,8 +715,8 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
               {modalError && <div role="alert" className="form-error">{modalError}</div>}
             </div>
             <div className="modal-footer">
-              <button type="button" className="btn-secondary" onClick={() => setInstModal(null)}>{<T k="sda.cancel" />}</button>
-              <button type="submit" className="btn-primary" disabled={modalSaving}>{modalSaving ? <T k="sda.saving" /> : <T k="sda.save" />}</button>
+              <button type="button" className="btn-secondary" onClick={() => setInstModal(null)}>{t('sda.cancel')}</button>
+              <button type="submit" className="btn-primary" disabled={modalSaving}>{modalSaving ? t('sda.saving') : t('sda.save')}</button>
             </div>
           </form>
         </div>

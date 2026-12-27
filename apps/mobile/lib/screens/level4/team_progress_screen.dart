@@ -6,7 +6,6 @@ import '../../providers/api_client_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/connectivity_provider.dart';
 import '../../providers/database_provider.dart';
-import '../../widgets/l10n_text.dart';
 
 /// Screen for Level 4 (CDC Secretary) to view team progress metrics (M4.4).
 ///
@@ -314,7 +313,7 @@ class _TeamProgressScreenState extends ConsumerState<TeamProgressScreen> {
                     const SizedBox(height: GrsSpacing.md),
                     ElevatedButton(
                       onPressed: _loadProgress,
-                      child: L10nText('retry'),
+                      child: Text(l10n.get('retry')),
                     ),
                   ],
                 ),

@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 import { buildCredentialsCsv, downloadFile, getColomboDateString } from '../lib/utils';
 import { useLanguage } from '../context/LanguageContext';
-import { T } from './T';
 
 export interface CredentialSlipItem {
   userCode: string;
@@ -274,7 +273,7 @@ export default function PrintableSlipsModal({
             </div>
             <div>
               <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: 'var(--slate-900)' }}>
-                {<T k="users.print_credentials" />}
+                {t('users.print_credentials')}
               </h3>
               <p style={{ fontSize: '12px', color: 'var(--slate-500)', margin: '2px 0 0 0' }}>
                 {credentials.length} account credential slip(s) generated.
@@ -562,16 +561,16 @@ export default function PrintableSlipsModal({
         <div className="modal-footer no-print" style={{ justifyContent: 'space-between' }}>
           <button type="button" onClick={handleDownloadCsv} className="btn-secondary">
             <Download size={15} />
-            <span>{<T k="slips.download_csv" />}</span>
+            <span>{t('slips.download_csv')}</span>
           </button>
 
           <div style={{ display: 'flex', gap: '8px' }}>
             <button type="button" onClick={handlePrint} className="btn-primary">
               <Printer size={15} />
-              <span>{<T k="slips.print_slips" />}</span>
+              <span>{t('slips.print_slips')}</span>
             </button>
             <button type="button" onClick={onClose} className="btn-secondary">
-              {<T k="common.done" />}
+              {t('common.done')}
             </button>
           </div>
         </div>

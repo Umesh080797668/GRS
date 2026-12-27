@@ -7,7 +7,6 @@ import '../../providers/database_provider.dart';
 import '../../providers/sync_provider.dart';
 import '../../providers/api_client_provider.dart';
 import '../visits/visit_section.dart';
-import '../../widgets/l10n_text.dart';
 
 class HouseDetailScreen extends ConsumerWidget {
   final String houseId;
@@ -26,7 +25,7 @@ class HouseDetailScreen extends ConsumerWidget {
       loading: () =>
           const Scaffold(body: Center(child: CircularProgressIndicator())),
       error: (err, _) =>
-          Scaffold(body: Center(child: L10nText('genericErrorNotice'))),
+          Scaffold(body: Center(child: Text(l10n.get('genericErrorNotice')))),
       data: (db) {
         return FutureBuilder<Map<String, dynamic>?>(
           key: ValueKey('h_${houseId}_$revision'),
@@ -36,7 +35,7 @@ class HouseDetailScreen extends ConsumerWidget {
             if (house == null) {
               return Scaffold(
                 appBar: AppBar(title: Text(l10n.get('houseDetailTitle'))),
-                body: Center(child: L10nText('householdNotFound')),
+                body: Center(child: Text(l10n.get('householdNotFound'))),
               );
             }
 
@@ -317,9 +316,7 @@ class HouseDetailScreen extends ConsumerWidget {
                           index: clients.length + 2,
                           child: isCompleted
                               ? GrsButton(
-                                  labelWidget: const L10nText(
-                                    'reopenHouseButton',
-                                  ),
+                                  label: l10n.get('reopenHouseButton'),
                                   icon: Icons.replay_rounded,
                                   variant: GrsButtonVariant.outline,
                                   isFullWidth: true,
@@ -338,9 +335,7 @@ class HouseDetailScreen extends ConsumerWidget {
                                   },
                                 )
                               : GrsButton(
-                                  labelWidget: const L10nText(
-                                    'finishHouseButton',
-                                  ),
+                                  label: l10n.get('finishHouseButton'),
                                   icon: Icons.check_circle_outline_rounded,
                                   variant: GrsButtonVariant.outline,
                                   isFullWidth: true,
@@ -361,12 +356,12 @@ class HouseDetailScreen extends ConsumerWidget {
                                             TextButton(
                                               onPressed: () =>
                                                   Navigator.of(ctx).pop(false),
-                                              child: L10nText('cancel'),
+                                              child: Text(l10n.get('cancel')),
                                             ),
                                             FilledButton(
                                               onPressed: () =>
                                                   Navigator.of(ctx).pop(true),
-                                              child: L10nText('confirm'),
+                                              child: Text(l10n.get('confirm')),
                                             ),
                                           ],
                                         ),

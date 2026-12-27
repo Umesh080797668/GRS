@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { api, type ForecastPlan } from '../lib/api';
-import { T } from './T';
 
 const COLOURS: Partial<Record<ForecastPlan['areas'][number]['status'], string>> = {
   overdue: '#dc2626',
@@ -61,7 +60,7 @@ export function ForecastSection() {
 
   return (
     <section className="section-card">
-      <h2 className="section-title">{<T k="forecast.title" />}</h2>
+      <h2 className="section-title">{t('forecast.title')}</h2>
       <p className="page-intro">{t('forecast.intro')}</p>
       {error && <p role="alert" className="notice notice-error">{t(error)}</p>}
 
@@ -71,7 +70,7 @@ export function ForecastSection() {
         <>
           <div className="row row-end">
             <label className="field" style={{ flex: '1 1 12rem', maxWidth: '18rem' }}>
-              {<T k="forecast.area" />}
+              {t('forecast.area')}
               <select className="select-field" value={gnId} onChange={(e) => setGnId(e.target.value)}>
                 <option value="">{t('forecast.scope_all')} ({plan.areas.length})</option>
                 {plan.areas.map((a) => (
@@ -80,21 +79,21 @@ export function ForecastSection() {
               </select>
             </label>
             <label className="field" style={{ flex: '1 1 12rem', maxWidth: '18rem' }}>
-              {<T k="forecast.deadline" />}
+              {t('forecast.deadline')}
               <input className="input-field" type="date" value={deadline} min={plan.today} onChange={(e) => setDeadline(e.target.value)} />
             </label>
             <button type="button" className="btn-primary" disabled={busy || !deadline} onClick={() => save(deadline)}>
-              {<T k="forecast.save" />}
+              {t('forecast.save')}
             </button>
             <button type="button" className="btn-secondary" disabled={busy} onClick={() => save(null)}>
-              {<T k="forecast.clear" />}
+              {t('forecast.clear')}
             </button>
           </div>
 
           <div className="table-container">
             <table className="data-table">
               <thead>
-                <tr>{HEADINGS.map((h) => <th key={h}>{<T k={`forecast.${h}`} />}</th>)}</tr>
+                <tr>{HEADINGS.map((h) => <th key={h}>{t(`forecast.${h}`)}</th>)}</tr>
               </thead>
               <tbody>
                 {plan.areas.map((a) => {
@@ -123,12 +122,12 @@ export function ForecastSection() {
 
           {plan.moves.length > 0 && (
             <>
-              <h3 className="section-sub">{<T k="forecast.moves" />}</h3>
+              <h3 className="section-sub">{t('forecast.moves')}</h3>
               <div className="table-container">
                 <table className="data-table">
                   <thead>
                     <tr>
-                      {['agent', 'from', 'to', 'team'].map((h) => <th key={h}>{<T k={`redeploy.${h}`} />}</th>)}
+                      {['agent', 'from', 'to', 'team'].map((h) => <th key={h}>{t(`redeploy.${h}`)}</th>)}
                       <th />
                     </tr>
                   </thead>
@@ -141,7 +140,7 @@ export function ForecastSection() {
                         <td>{m.toTeamNo}</td>
                         <td>
                           <button type="button" className="btn btn-primary" disabled={busy} onClick={() => move(m)}>
-                            {<T k="redeploy.move" />}
+                            {t('redeploy.move')}
                           </button>
                         </td>
                       </tr>

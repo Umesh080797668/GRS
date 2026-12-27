@@ -19,7 +19,6 @@ import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { api } from '../../lib/api';
 import { getAreaScopeLocks, loadScopedAreaLists } from '../../lib/area-scope';
-import { T } from '../../components/T';
 
 interface DuplicateClientSummary {
   id: string;
@@ -427,7 +426,7 @@ export default function DuplicatesPage() {
               }}
               style={{ padding: '3px 8px', fontSize: '11px' }}
             >
-              {<T k="duplicates.keep_canonical" />}
+              {t('duplicates.keep_canonical')}
             </button>
           )}
         </div>
@@ -458,7 +457,7 @@ export default function DuplicatesPage() {
               margin: 0,
             }}
           >
-            {<T k="duplicates.title" />}
+            {t('duplicates.title')}
           </h1>
           <p style={{ fontSize: '13px', color: 'var(--slate-500)', marginTop: '4px', marginBottom: 0 }}>
             {t('duplicates.subtitle')}
@@ -490,7 +489,7 @@ export default function DuplicatesPage() {
             style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', padding: '6px 12px' }}
           >
             <RefreshCw size={14} />
-            <span>{<T k="duplicates.refresh" />}</span>
+            <span>{t('duplicates.refresh')}</span>
           </button>
         </div>
       </div>
@@ -580,7 +579,7 @@ export default function DuplicatesPage() {
                   className={active ? 'btn-primary' : 'btn-secondary'}
                   style={{ padding: '6px 12px', fontSize: '12.5px' }}
                 >
-                  {<T k={`duplicates.status_${st}`} />}
+                  {t(`duplicates.status_${st}`)}
                 </button>
               );
             })}
@@ -763,7 +762,7 @@ export default function DuplicatesPage() {
                       style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
                     >
                       <XCircle size={15} />
-                      <span>{<T k="duplicates.dismiss" />}</span>
+                      <span>{t('duplicates.dismiss')}</span>
                     </button>
 
                     <button
@@ -774,7 +773,7 @@ export default function DuplicatesPage() {
                       style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
                     >
                       {isActing ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle size={15} />}
-                      <span>{<T k="duplicates.confirm" />}</span>
+                      <span>{t('duplicates.confirm')}</span>
                     </button>
                   </div>
                 )}
@@ -802,7 +801,7 @@ export default function DuplicatesPage() {
           style={{ padding: '5px 12px', fontSize: '12.5px', display: 'flex', alignItems: 'center', gap: '4px' }}
         >
           <ChevronLeft size={14} />
-          <span>{<T k="duplicates.previous" />}</span>
+          <span>{t('duplicates.previous')}</span>
         </button>
         <button
           type="button"
@@ -811,7 +810,7 @@ export default function DuplicatesPage() {
           className="btn-secondary"
           style={{ padding: '5px 12px', fontSize: '12.5px', display: 'flex', alignItems: 'center', gap: '4px' }}
         >
-          <span>{<T k="duplicates.next" />}</span>
+          <span>{t('duplicates.next')}</span>
           <ChevronRight size={14} />
         </button>
       </div>

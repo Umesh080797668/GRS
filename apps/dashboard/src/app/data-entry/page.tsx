@@ -33,7 +33,6 @@ import {
   Edit3,
   X,
 } from 'lucide-react';
-import { T } from '../../components/T';
 
 interface WebDraft {
   extraHouse?: FormAnswers | null;
@@ -919,7 +918,7 @@ export default function DataEntryPage() {
                 <span className="de-dot">•</span>
                 <span className="de-code-label">DD/S/001 &amp; DD/S/002</span>
               </div>
-              <h1 className="de-page-title">{<T k="entry.title" />}</h1>
+              <h1 className="de-page-title">{t('entry.title')}</h1>
               <p className="de-page-subtitle">
                 Manual paper census entry fallback for official enumerator forms DD/S/001 (Household) and DD/S/002 (Individual).
               </p>
@@ -963,7 +962,7 @@ export default function DataEntryPage() {
                 ) : webEntryEnabled ? (
                   <>
                     <Lock size={14} />
-                    <span>{<T k="entry.enforce_c19" />}</span>
+                    <span>{t('entry.enforce_c19')}</span>
                   </>
                 ) : (
                   <>
@@ -998,7 +997,7 @@ export default function DataEntryPage() {
               </div>
               <div className="de-c19-body">
                 <div className="de-c19-title-row">
-                  <h2 className="de-c19-title">{<T k="entry.c19_restricted" />}</h2>
+                  <h2 className="de-c19-title">{t('entry.c19_restricted')}</h2>
                   <span className="badge badge-warning">{t('entry.policy_protected')}</span>
                 </div>
                 <p className="de-c19-lead">{t('entry.web_roles_off')}</p>
@@ -1019,7 +1018,7 @@ export default function DataEntryPage() {
                       ) : (
                         <Unlock size={14} />
                       )}
-                      <span>{<T k="entry.override_c19" />}</span>
+                      <span>{t('entry.override_c19')}</span>
                     </button>
                   </div>
                 )}
@@ -1095,7 +1094,7 @@ export default function DataEntryPage() {
                     <Home size={18} />
                   </div>
                   <div>
-                    <h2 className="de-section-title">{<T k="entry.section_household" />}</h2>
+                    <h2 className="de-section-title">{t('entry.section_household')}</h2>
                     <p className="de-section-subtitle">
                       Physical dwelling unit, geographic hierarchy, and welfare indicators
                     </p>
@@ -1199,7 +1198,7 @@ export default function DataEntryPage() {
                               style={{ fontSize: '12px', padding: '0.35rem 0.75rem' }}
                             >
                               {loadingHouses ? <Loader2 size={13} className="animate-spin" /> : null}
-                              <span>{<T k="entry.load_more_households" />}</span>
+                              <span>{t('entry.load_more_households')}</span>
                             </button>
                           </div>
                         )}
@@ -1309,7 +1308,7 @@ export default function DataEntryPage() {
                     </div>
 
                     <div>
-                      <label className="form-label">{<T k="entry.village_street" />}</label>
+                      <label className="form-label">{t('entry.village_street')}</label>
                       <input
                         type="text"
                         className="input-field"
@@ -1321,7 +1320,7 @@ export default function DataEntryPage() {
                     </div>
 
                     <div className="de-col-span-full">
-                      <label className="form-label">{<T k="entry.postal_address" />}</label>
+                      <label className="form-label">{t('entry.postal_address')}</label>
                       <input
                         type="text"
                         className="input-field"
@@ -1452,7 +1451,7 @@ export default function DataEntryPage() {
                     <User size={18} />
                   </div>
                   <div>
-                    <h2 className="de-section-title">{<T k="entry.section_individual" />}</h2>
+                    <h2 className="de-section-title">{t('entry.section_individual')}</h2>
                     <p className="de-section-subtitle">
                       Citizen demographic profiling, vocational qualifications, and career aspirations
                     </p>
@@ -1511,7 +1510,7 @@ export default function DataEntryPage() {
                   </div>
 
                   <div>
-                    <label className="form-label">{<T k="entry.phone_number" />}</label>
+                    <label className="form-label">{t('entry.phone_number')}</label>
                     <input
                       type="tel"
                       className="input-field"
@@ -1522,7 +1521,7 @@ export default function DataEntryPage() {
                   </div>
 
                   <div>
-                    <label className="form-label">{<T k="entry.whatsapp_number" />}</label>
+                    <label className="form-label">{t('entry.whatsapp_number')}</label>
                     <input
                       type="tel"
                       className="input-field"
@@ -1731,7 +1730,7 @@ export default function DataEntryPage() {
                           }}
                         >
                           <FileCheck size={16} style={{ color: 'var(--primary)' }} />
-                          <span>{<T k="entry.citizen_consent" />}</span>
+                          <span>{t('entry.citizen_consent')}</span>
                         </strong>
                         <span className="badge badge-success" style={{ fontSize: '10.5px', fontFamily: 'monospace' }}>
                           {consentVersion}
@@ -1760,7 +1759,7 @@ export default function DataEntryPage() {
                       style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}
                     >
                       <X size={15} />
-                      <span>{<T k="entry.cancel_edit" />}</span>
+                      <span>{t('entry.cancel_edit')}</span>
                     </button>
                   )}
                   <button
@@ -1772,7 +1771,7 @@ export default function DataEntryPage() {
                     title="Save current details to local browser drafts"
                   >
                     <Save size={15} />
-                    <span>{<T k="entry.save_draft" />}</span>
+                    <span>{t('entry.save_draft')}</span>
                   </button>
                   <button
                     type="submit"
@@ -1782,12 +1781,12 @@ export default function DataEntryPage() {
                     {submitting ? (
                       <>
                         <Loader2 size={16} className="animate-spin" />
-                        <span>{<T k="entry.submitting" />}</span>
+                        <span>{t('entry.submitting')}</span>
                       </>
                     ) : (
                       <>
                         <Sparkles size={16} />
-                        <span>{<T k="entry.submit" />}</span>
+                        <span>{t('entry.submit')}</span>
                       </>
                     )}
                   </button>

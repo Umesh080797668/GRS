@@ -10,7 +10,6 @@ import '../../providers/auth_provider.dart';
 import '../../providers/connectivity_provider.dart';
 import '../../services/security_service.dart';
 import '../../widgets/voice_input.dart';
-import '../../widgets/l10n_text.dart';
 
 /// Screen for Level 4 (CDC Secretary) to manage team members (M4.3).
 ///
@@ -702,7 +701,7 @@ class _TeamMembersScreenState extends ConsumerState<TeamMembersScreen> {
                           const SizedBox(height: GrsSpacing.md),
                           ElevatedButton(
                             onPressed: _fetchMembers,
-                            child: L10nText('retry'),
+                            child: Text(l10n.get('retry')),
                           ),
                         ],
                       ),
@@ -727,7 +726,7 @@ class _TeamMembersScreenState extends ConsumerState<TeamMembersScreen> {
                         if (isOnline)
                           ElevatedButton.icon(
                             icon: const Icon(Icons.person_add),
-                            label: L10nText('addMember'),
+                            label: Text(l10n.get('addMember')),
                             onPressed: _showAddSingleMemberDialog,
                           ),
                       ],

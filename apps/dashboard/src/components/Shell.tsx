@@ -42,7 +42,6 @@ import {
 } from '../lib/sidebar-state';
 import LanguageSwitch from './LanguageSwitch';
 import { api } from '../lib/api';
-import { T } from './T';
 
 interface NavItem {
   key: string;
@@ -539,7 +538,7 @@ export function Shell({ children, activePath }: ShellProps) {
                       flex: 1,
                     }}
                   >
-                    {<T k={item.key} />}
+                    {t(item.key)}
                   </span>
                 )}
                 {!collapsed && item.key === 'nav.duplicates' && openDuplicatesCount > 0 && (

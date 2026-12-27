@@ -5,7 +5,6 @@ import { Shell } from '../../components/Shell';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { api, type SkillsDemand } from '../../lib/api';
-import { T } from '../../components/T';
 
 export default function SkillsPage() {
   const { user } = useAuth();
@@ -31,7 +30,7 @@ export default function SkillsPage() {
     <Shell activePath="/skills">
       <div className="page page-narrow">
         <header>
-          <h1 className="page-title">{<T k="skills.title" />}</h1>
+          <h1 className="page-title">{t('skills.title')}</h1>
           <p className="page-intro">{t('skills.intro')}</p>
         </header>
         <select value={level} onChange={(e) => setLevel(e.target.value as 'ds' | 'district')} aria-label={t('skills.area')}>
@@ -41,14 +40,14 @@ export default function SkillsPage() {
         {failed && <p role="alert" className="notice notice-error">{t('skills.error')}</p>}
         {data && (['streams', 'jobs'] as const).map((kind) => (
           <section key={kind}>
-            <h2>{<T k={`skills.${kind}`} />}</h2>
+            <h2>{t(`skills.${kind}`)}</h2>
             {data[kind].length === 0 ? <p>{t('skills.empty')}</p> : (
               <div className="table-container">
                 <table className="data-table">
                   <thead>
                     <tr>
                       {['area', 'skill', 'interested', 'untrained', ...(kind === 'streams' ? ['courses', 'action'] : [])]
-                        .map((h) => <th key={h}>{<T k={`skills.${h}`} />}</th>)}
+                        .map((h) => <th key={h}>{t(`skills.${h}`)}</th>)}
                     </tr>
                   </thead>
                   <tbody>
