@@ -2848,6 +2848,56 @@ Object.assign(TRANSLATIONS.ta, {
   'users.reset_mfa_cancel': 'ரத்துசெய்',
 });
 
+// Dashboard page strings
+Object.assign(TRANSLATIONS.en, {
+  'dash.search': 'Search',
+  'dash.prev': 'Previous',
+  'dash.next': 'Next',
+  'dash.area': 'Area',
+  'dash.loading': 'Loading…',
+  'dash.empty': 'No data to show.',
+  'dash.answers': 'Extra question answers',
+  'dash.all': 'All',
+  'dash.interest': 'Interest shown',
+  'dash.skills_count': 'Skills listed',
+  'dash.areas_count': 'Areas covered',
+  'dash.gaps': 'Course gaps to act on',
+  'dash.top': 'Highest demand',
+  'dash.approx': 'Totals add up published groups only. Small groups are hidden and counts rounded.',
+});
+Object.assign(TRANSLATIONS.si, {
+  'dash.search': 'සොයන්න',
+  'dash.prev': 'පෙර',
+  'dash.next': 'ඊළඟ',
+  'dash.area': 'ප්‍රදේශය',
+  'dash.loading': 'පූරණය වෙමින්…',
+  'dash.empty': 'පෙන්වීමට දත්ත නැත.',
+  'dash.answers': 'අමතර ප්‍රශ්නවල පිළිතුරු',
+  'dash.all': 'සියල්ල',
+  'dash.interest': 'පෙන්වූ උනන්දුව',
+  'dash.skills_count': 'ලැයිස්තුගත කුසලතා',
+  'dash.areas_count': 'ආවරණය වූ ප්‍රදේශ',
+  'dash.gaps': 'ක්‍රියා කළ යුතු පාඨමාලා හිඟ',
+  'dash.top': 'වැඩිම ඉල්ලුම',
+  'dash.approx': 'එකතුවට ඇතුළත් වන්නේ ප්‍රකාශිත කණ්ඩායම් පමණි. කුඩා කණ්ඩායම් සඟවා ඇති අතර ගණන් වටයා ඇත.',
+});
+Object.assign(TRANSLATIONS.ta, {
+  'dash.search': 'தேடு',
+  'dash.prev': 'முந்தையது',
+  'dash.next': 'அடுத்தது',
+  'dash.area': 'பகுதி',
+  'dash.loading': 'ஏற்றப்படுகிறது…',
+  'dash.empty': 'காட்ட தரவு இல்லை.',
+  'dash.answers': 'கூடுதல் கேள்விகளின் பதில்கள்',
+  'dash.all': 'அனைத்தும்',
+  'dash.interest': 'காட்டப்பட்ட ஆர்வம்',
+  'dash.skills_count': 'பட்டியலிடப்பட்ட திறன்கள்',
+  'dash.areas_count': 'உள்ளடங்கிய பகுதிகள்',
+  'dash.gaps': 'நடவடிக்கை தேவைப்படும் பாடநெறி இடைவெளிகள்',
+  'dash.top': 'அதிக தேவை',
+  'dash.approx': 'மொத்தத்தில் வெளியிடப்பட்ட குழுக்கள் மட்டுமே அடங்கும். சிறிய குழுக்கள் மறைக்கப்பட்டு, எண்ணிக்கைகள் முழுமையாக்கப்பட்டுள்ளன.',
+});
+
 // SDA (Level 3) module strings live in sda-translations.ts
 Object.assign(TRANSLATIONS.en, SDA_TRANSLATIONS.en);
 Object.assign(TRANSLATIONS.si, SDA_TRANSLATIONS.si);

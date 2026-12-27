@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Shell from '../../components/Shell';
-import KPICard from '../../components/KPICard';
-import SriLankaExplorer from '../../components/SriLankaExplorer';
+import dynamic from 'next/dynamic';
+import DataTable, { type Column } from '../../components/DataTable';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../lib/api';
@@ -13,21 +13,14 @@ import {
   resolveProgressAreaQuery,
 } from '../../lib/area-scope';
 import { formatDate } from '../../lib/utils';
-import {
-  Home,
-  CheckCircle,
-  Clock,
-  TrendingUp,
-  Users,
-  Activity,
-  RefreshCw,
-  AlertTriangle,
-  Layers,
-  HeartHandshake,
-  ShieldAlert,
-  Accessibility,
-} from 'lucide-react';
+import { RefreshCw, AlertTriangle, CheckCircle } from 'lucide-react';
 import PageHeader from '../../components/PageHeader';
+
+// The map and its boundary code load after the figures are on screen.
+const SriLankaExplorer = dynamic(() => import('../../components/SriLankaExplorer'), {
+  ssr: false,
+  loading: () => <div className="dash-card dash-skeleton" style={{ height: 420 }} />,
+});
 
 export default function ProgressPage() {
   const { t, language } = useLanguage();
@@ -178,414 +171,150 @@ export default function ProgressPage() {
   const dirtyTeamsCount: number = stats?.dirtyTeamsCount ?? 0;
   const refreshedAt: string = stats?.refreshedAt || '';
 
+  const count = (n?: number) => (n || 0).toLocaleString();
+  const share = (n: number) => (summary.housesAssigned ? Math.min((n / summary.housesAssigned) * 100, 100) : 0);
+  const rate = Number(summary.completionRate || 0);
+  const funnel = [
+    ['progress.houses_assigned', summary.housesAssigned],
+    ['progress.houses_started', summary.housesStarted],
+    ['progress.houses_done', summary.housesDone],
+  ] as const;
+  const tiles = [
+    ['progress.clients_surveyed', summary.clientsCount],
+    ['progress.epf_etf', (summary.epfCount || 0) + (summary.etfCount || 0)],
+    ['progress.aswesuma', summary.aswesumaCount],
+    ['progress.samurdhi', summary.samurdhiCount],
+    ['progress.special_needs', summary.specialNeedsCount],
+  ] as const;
+
+  const columns: Column<any>[] = [
+    { key: 'name', label: t('dash.area'), value: (r) => [r.name, r.nameSi].filter(Boolean).join(' '), render: (r) => <strong>{r.name}{r.nameSi ? <small> ({r.nameSi})</small> : null}</strong> },
+    { key: 'assigned', label: t('progress.houses_assigned'), numeric: true, value: (r) => r.housesAssigned || 0, render: (r) => count(r.housesAssigned) },
+    { key: 'started', label: t('progress.houses_started'), numeric: true, value: (r) => r.housesStarted || 0, render: (r) => count(r.housesStarted) },
+    { key: 'done', label: t('progress.houses_done'), numeric: true, value: (r) => r.housesDone || 0, render: (r) => count(r.housesDone) },
+    {
+      key: 'rate', label: t('progress.completion_rate'), numeric: true, value: (r) => Number(r.completionRate || 0), render: (r) => (
+        <span className="dash-meter"><i><b style={{ width: `${Math.min(Number(r.completionRate || 0), 100)}%` }} /></i>{Number(r.completionRate || 0).toFixed(1)}%</span>
+      )
+    },
+    { key: 'clients', label: t('progress.clients_surveyed'), numeric: true, value: (r) => r.clientsCount || 0, render: (r) => count(r.clientsCount) },
+  ];
+
   return (
     <Shell>
-      {/* Top Header / Actions */}
-      <PageHeader title={t('progress.title')} description={<>
-        {t('progress.refreshed_at')}
-        :
-        {' '}
-        <strong style={{ color: 'var(--slate-700)', fontWeight: 600 }}>
-                      {formatDate(refreshedAt)}
-                    </strong>
-      </>}>
-        <button
-          onClick={handleManualRefresh}
-          disabled={refreshing}
-          className="btn-secondary"
-        >
-          <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
-          <span>{t('progress.refresh_btn')}</span>
-        </button>
-      </PageHeader>
+      <div className="dash">
+        <PageHeader title={t('progress.title')} description={<>{t('progress.refreshed_at')}: <strong>{formatDate(refreshedAt)}</strong></>}>
+          {stats && dirtyTeamsCount === 0 && (
+            <span id="sync-health" className="dash-pill ok"><CheckCircle size={14} />{t('sync_health.all_clean')}</span>
+          )}
+          <button onClick={handleManualRefresh} disabled={refreshing} className="btn-secondary">
+            <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
+            <span>{t('progress.refresh_btn')}</span>
+          </button>
+        </PageHeader>
 
-      {error && (
-        <div
-          style={{
-            background: 'var(--danger-bg)',
-            border: '1px solid var(--danger-border)',
-            borderRadius: 'var(--radius-sm)',
-            padding: '12px 16px',
-            color: 'var(--danger-text)',
-            marginBottom: '1.5rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '10px',
-            fontSize: '13.5px',
-          }}
-        >
-          <AlertTriangle size={18} style={{ flexShrink: 0 }} />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {/* Scope Selector Bar */}
-      <div
-        style={{
-          background: '#ffffff',
-          border: '1px solid var(--border-subtle)',
-          borderRadius: 'var(--radius-md)',
-          padding: '1rem 1.25rem',
-          marginBottom: '1.5rem',
-          display: 'flex',
-          gap: '12px',
-          flexWrap: 'wrap',
-          alignItems: 'flex-end',
-          boxShadow: 'var(--shadow-xs)',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 600, color: 'var(--slate-700)', height: '38px' }}>
-          <Layers size={15} style={{ color: 'var(--primary)' }} />
-          <span>{t('progress.scope.title')}:</span>
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: '1 1 180px', minWidth: '180px' }}>
-          <label
-            htmlFor="progress-scope-district"
-            style={{ fontSize: '12px', fontWeight: 600, color: 'var(--slate-600)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
-          >
-            <span>{t('progress.scope.district')}</span>
-            {districts.length > 0 && !areaLocks.isDistrictLocked && (
-              <span className="badge badge-neutral" style={{ fontSize: '10px', padding: '1px 6px', lineHeight: '14px' }}>
-                {districts.length}
-              </span>
-            )}
-          </label>
-          <select
-            id="progress-scope-district"
-            className="select-field"
-            style={{ width: '100%' }}
-            value={selectedDistrict}
-            onChange={(e) => handleDistrictChange(e.target.value)}
-            disabled={areaLocks.isDistrictLocked}
-          >
-            <option value="">
-              {areaLocks.isDistrictLocked
-                ? t('progress.scope.assigned_district')
-                : `${t('progress.scope.all_districts')}${districts.length > 0 ? ` (${districts.length})` : ''}`}
-            </option>
-            {districts.map((d) => (
-              <option key={d.id} value={d.id}>
-                {areaName(d)}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: '1 1 180px', minWidth: '180px' }}>
-          <label
-            htmlFor="progress-scope-ds"
-            style={{ fontSize: '12px', fontWeight: 600, color: 'var(--slate-600)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
-          >
-            <span>{t('progress.scope.ds_division')}</span>
-            {dsDivisions.length > 0 && !areaLocks.isDsLocked && (
-              <span className="badge badge-neutral" style={{ fontSize: '10px', padding: '1px 6px', lineHeight: '14px' }}>
-                {dsDivisions.length}
-              </span>
-            )}
-          </label>
-          <select
-            id="progress-scope-ds"
-            className="select-field"
-            style={{ width: '100%' }}
-            value={selectedDs}
-            onChange={(e) => handleDsChange(e.target.value)}
-            disabled={!selectedDistrict || dsDivisions.length === 0 || areaLocks.isDsLocked}
-          >
-            <option value="">
-              {areaLocks.isDsLocked
-                ? t('progress.scope.assigned_ds')
-                : `${t('progress.scope.all_ds')}${dsDivisions.length > 0 ? ` (${dsDivisions.length})` : ''}`}
-            </option>
-            {dsDivisions.map((ds) => (
-              <option key={ds.id} value={ds.id}>
-                {areaName(ds)}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: '1 1 180px', minWidth: '180px' }}>
-          <label
-            htmlFor="progress-scope-gn"
-            style={{ fontSize: '12px', fontWeight: 600, color: 'var(--slate-600)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
-          >
-            <span>{t('progress.scope.gn_division')}</span>
-            {gnDivisions.length > 0 && !areaLocks.isGnLocked && (
-              <span className="badge badge-neutral" style={{ fontSize: '10px', padding: '1px 6px', lineHeight: '14px' }}>
-                {gnDivisions.length}
-              </span>
-            )}
-          </label>
-          <select
-            id="progress-scope-gn"
-            className="select-field"
-            style={{ width: '100%' }}
-            value={selectedGn}
-            onChange={(e) => setSelectedGn(e.target.value)}
-            disabled={!selectedDs || gnDivisions.length === 0 || (areaLocks.isGnLocked && gnDivisions.length <= 1)}
-          >
-            <option value="">
-              {areaLocks.isGnLocked
-                ? t('progress.scope.assigned_gn')
-                : `${t('progress.scope.all_gn')}${gnDivisions.length > 0 ? ` (${gnDivisions.length})` : ''}`}
-            </option>
-            {gnDivisions.map((gn) => (
-              <option key={gn.id} value={gn.id}>
-                {gnLabel(gn)}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {/* Sync Health Banner (M5.7) */}
-      <div id="sync-health" style={{ marginBottom: '1.5rem' }}>
-        {dirtyTeamsCount > 0 ? (
-          <div
-            style={{
-              background: 'var(--warning-bg)',
-              border: '1px solid var(--warning-border)',
-              borderRadius: 'var(--radius-md)',
-              padding: '14px 18px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '1rem',
-              flexWrap: 'wrap',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <div
-                style={{
-                  background: '#fef3c7',
-                  padding: '8px',
-                  borderRadius: 'var(--radius-sm)',
-                  color: 'var(--warning-text)',
-                  display: 'flex',
-                }}
-              >
-                <Activity size={20} />
-              </div>
-              <div>
-                <h4 style={{ fontSize: '14px', fontWeight: 700, color: 'var(--warning-text)', margin: 0 }}>
-                  {t('sync_health.dirty_teams')}: {dirtyTeamsCount} Teams Pending Recomputation
-                </h4>
-                <p style={{ fontSize: '12px', color: 'var(--warning-text)', margin: '2px 0 0 0', opacity: 0.9 }}>
-                  Field enumerations are pending rollup in the current background cycle (stats_dirty_at). Numbers refresh automatically within 5 minutes.
-                </p>
-              </div>
-            </div>
-            <span className="badge badge-warning">
-              Recalculating
-            </span>
-          </div>
-        ) : (
-          <div
-            style={{
-              background: 'var(--success-bg)',
-              border: '1px solid var(--success-border)',
-              borderRadius: 'var(--radius-md)',
-              padding: '10px 16px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-            }}
-          >
-            <CheckCircle size={17} style={{ color: 'var(--success)' }} />
-            <span style={{ fontSize: '13px', color: 'var(--success-text)', fontWeight: 600 }}>
-              {t('sync_health.all_clean')}
-            </span>
-          </div>
+        {error && <p role="alert" className="dash-alert bad"><AlertTriangle size={16} />{error}</p>}
+        {dirtyTeamsCount > 0 && (
+          <p id="sync-health" className="dash-alert warn"><AlertTriangle size={16} />{t('sync_health.dirty_teams')}: {dirtyTeamsCount}</p>
         )}
-      </div>
 
-      {/* Primary KPI Grid (M5.6) */}
-      <div className="kpi-grid">
-        <KPICard
-          title={t('progress.houses_assigned')}
-          value={summary.housesAssigned.toLocaleString()}
-          subtitle="Target campaign households"
-          icon={<Home size={20} />}
-          colorScheme="blue"
+        <div className="dash-bar" role="group" aria-label={t('progress.scope.title')}>
+          <label className="dash-field">
+            <span>{t('progress.scope.district')}</span>
+            <select
+              id="progress-scope-district"
+
+
+              value={selectedDistrict}
+              onChange={(e) => handleDistrictChange(e.target.value)}
+              disabled={areaLocks.isDistrictLocked}
+            >
+              <option value="">
+                {areaLocks.isDistrictLocked
+                  ? t('progress.scope.assigned_district')
+                  : `${t('progress.scope.all_districts')}${districts.length > 0 ? ` (${districts.length})` : ''}`}
+              </option>
+              {districts.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {areaName(d)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="dash-field">
+            <span>{t('progress.scope.ds_division')}</span>
+            <select
+              id="progress-scope-ds"
+
+
+              value={selectedDs}
+              onChange={(e) => handleDsChange(e.target.value)}
+              disabled={!selectedDistrict || dsDivisions.length === 0 || areaLocks.isDsLocked}
+            >
+              <option value="">
+                {areaLocks.isDsLocked
+                  ? t('progress.scope.assigned_ds')
+                  : `${t('progress.scope.all_ds')}${dsDivisions.length > 0 ? ` (${dsDivisions.length})` : ''}`}
+              </option>
+              {dsDivisions.map((ds) => (
+                <option key={ds.id} value={ds.id}>
+                  {areaName(ds)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="dash-field">
+            <span>{t('progress.scope.gn_division')}</span>
+            <select
+              id="progress-scope-gn"
+
+
+              value={selectedGn}
+              onChange={(e) => setSelectedGn(e.target.value)}
+              disabled={!selectedDs || gnDivisions.length === 0 || (areaLocks.isGnLocked && gnDivisions.length <= 1)}
+            >
+              <option value="">
+                {areaLocks.isGnLocked
+                  ? t('progress.scope.assigned_gn')
+                  : `${t('progress.scope.all_gn')}${gnDivisions.length > 0 ? ` (${gnDivisions.length})` : ''}`}
+              </option>
+              {gnDivisions.map((gn) => (
+                <option key={gn.id} value={gn.id}>
+                  {gnLabel(gn)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <div className={`dash-summary${loading && !stats ? ' dash-skeleton' : ''}`}>
+          <section className="dash-card dash-hero">
+            <h2>{t('progress.completion_rate')}</h2>
+            <div className="dash-figure">{rate.toFixed(1)}%</div>
+            {funnel.map(([key, value]) => (
+              <div key={key} className="dash-funnel">
+                <span>{t(key)}</span><strong>{count(value)}</strong>
+                <i><b style={{ width: `${share(value)}%` }} /></i>
+              </div>
+            ))}
+          </section>
+          <dl className="dash-tiles">
+            {tiles.map(([key, value]) => (
+              <div key={key}><dt>{t(key)}</dt><dd>{count(value)}</dd></div>
+            ))}
+          </dl>
+        </div>
+
+        {user && user.role !== 'team_member' && <SriLankaExplorer />}
+
+        <DataTable
+          title={t('progress.breakdown_title')}
+          rows={breakdown}
+          columns={columns}
+          rowKey={(r) => String(r.areaId ?? r.id ?? r.name)}
+          empty={loading ? t('dash.loading') : t('dash.empty')}
+          initialSort={{ key: 'assigned', desc: true }}
         />
-        <KPICard
-          title={t('progress.houses_started')}
-          value={summary.housesStarted.toLocaleString()}
-          subtitle="In-progress enumerations"
-          icon={<Clock size={20} />}
-          colorScheme="amber"
-        />
-        <KPICard
-          title={t('progress.houses_done')}
-          value={summary.housesDone.toLocaleString()}
-          subtitle="Fully finalized surveys"
-          icon={<CheckCircle size={20} />}
-          colorScheme="emerald"
-        />
-        <KPICard
-          title={t('progress.completion_rate')}
-          value={`${Number(summary.completionRate || 0).toFixed(1)}%`}
-          subtitle="Completed vs Assigned ratio"
-          progressPercent={Number(summary.completionRate || 0)}
-          icon={<TrendingUp size={20} />}
-          colorScheme="blue"
-        />
-        <KPICard
-          title={t('progress.clients_surveyed')}
-          value={summary.clientsCount.toLocaleString()}
-          subtitle="Total citizens registered"
-          icon={<Users size={20} />}
-          colorScheme="emerald"
-        />
-      </div>
-
-      {/* Welfare & Beneficiary Breakdown Indicators */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
-          gap: '1rem',
-          marginBottom: '1.75rem',
-        }}
-      >
-        <div className="panel" style={{ padding: '1rem 1.125rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: '12px', color: 'var(--slate-500)', fontWeight: 500 }}>
-              {t('progress.epf_etf')}
-            </span>
-            <ShieldAlert size={16} style={{ color: 'var(--primary)', opacity: 0.8 }} />
-          </div>
-          <div className="tabular-nums" style={{ fontSize: '22px', fontWeight: 700, color: 'var(--slate-900)', marginTop: '6px' }}>
-            {((summary.epfCount || 0) + (summary.etfCount || 0)).toLocaleString()}
-          </div>
-        </div>
-
-        <div className="panel" style={{ padding: '1rem 1.125rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: '12px', color: 'var(--slate-500)', fontWeight: 500 }}>
-              {t('progress.aswesuma')}
-            </span>
-            <HeartHandshake size={16} style={{ color: 'var(--success)', opacity: 0.8 }} />
-          </div>
-          <div className="tabular-nums" style={{ fontSize: '22px', fontWeight: 700, color: 'var(--slate-900)', marginTop: '6px' }}>
-            {(summary.aswesumaCount || 0).toLocaleString()}
-          </div>
-        </div>
-
-        <div className="panel" style={{ padding: '1rem 1.125rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: '12px', color: 'var(--slate-500)', fontWeight: 500 }}>
-              {t('progress.samurdhi')}
-            </span>
-            <HeartHandshake size={16} style={{ color: 'var(--warning)', opacity: 0.8 }} />
-          </div>
-          <div className="tabular-nums" style={{ fontSize: '22px', fontWeight: 700, color: 'var(--slate-900)', marginTop: '6px' }}>
-            {(summary.samurdhiCount || 0).toLocaleString()}
-          </div>
-        </div>
-
-        <div className="panel" style={{ padding: '1rem 1.125rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: '12px', color: 'var(--slate-500)', fontWeight: 500 }}>
-              {t('progress.special_needs')}
-            </span>
-            <Accessibility size={16} style={{ color: '#7c3aed', opacity: 0.8 }} />
-          </div>
-          <div className="tabular-nums" style={{ fontSize: '22px', fontWeight: 700, color: 'var(--slate-900)', marginTop: '6px' }}>
-            {(summary.specialNeedsCount || 0).toLocaleString()}
-          </div>
-        </div>
-      </div>
-
-      {user && user.role !== 'team_member' && <SriLankaExplorer />}
-
-      {/* Regional Progress Breakdown Table (M5.6) */}
-      <div className="panel" style={{ padding: '1.25rem 1.5rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
-          <h2 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--slate-900)', margin: 0 }}>
-            {t('progress.breakdown_title')}
-          </h2>
-          <span style={{ fontSize: '12px', color: 'var(--slate-500)' }}>
-            {breakdown.length} region(s) reported
-          </span>
-        </div>
-
-        <div className="table-container">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Administrative Area / Sub-Division</th>
-                <th className="numeric">Assigned Houses</th>
-                <th className="numeric">Started</th>
-                <th className="numeric">Completed</th>
-                <th style={{ minWidth: '150px' }}>Completion Rate</th>
-                <th className="numeric">Surveyed Persons</th>
-              </tr>
-            </thead>
-            <tbody>
-              {breakdown.length === 0 ? (
-                <tr>
-                  <td colSpan={6} style={{ textAlign: 'center', color: 'var(--slate-400)', padding: '2.5rem 1rem' }}>
-                    {loading ? 'Loading live metrics from database...' : 'No regional breakdown metrics recorded yet.'}
-                  </td>
-                </tr>
-              ) : (
-                breakdown.map((row: any, idx: number) => {
-                  const rate = Number(row.completionRate || 0);
-                  return (
-                    <tr key={idx}>
-                      <td style={{ fontWeight: 600, color: 'var(--slate-900)' }}>
-                        {row.name}
-                        {row.nameSi && (
-                          <span style={{ fontSize: '12px', color: 'var(--slate-500)', marginLeft: '6px', fontWeight: 400 }}>
-                            ({row.nameSi})
-                          </span>
-                        )}
-                      </td>
-                      <td className="numeric">{(row.housesAssigned || 0).toLocaleString()}</td>
-                      <td className="numeric">{(row.housesStarted || 0).toLocaleString()}</td>
-                      <td className="numeric">
-                        <span className="badge badge-success">
-                          {(row.housesDone || 0).toLocaleString()}
-                        </span>
-                      </td>
-                      <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <div
-                            style={{
-                              flex: 1,
-                              maxWidth: '90px',
-                              height: '5px',
-                              background: 'var(--slate-100)',
-                              borderRadius: 'var(--radius-full)',
-                              overflow: 'hidden',
-                            }}
-                          >
-                            <div
-                              style={{
-                                width: `${Math.min(rate, 100)}%`,
-                                height: '100%',
-                                background: rate >= 100 ? 'var(--success)' : 'var(--primary)',
-                                borderRadius: 'var(--radius-full)',
-                              }}
-                            />
-                          </div>
-                          <span className="tabular-nums" style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--slate-700)' }}>
-                            {rate.toFixed(1)}%
-                          </span>
-                        </div>
-                      </td>
-                      <td className="numeric" style={{ fontWeight: 600 }}>
-                        {(row.clientsCount || 0).toLocaleString()}
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
       </div>
     </Shell>
   );
