@@ -1401,159 +1401,165 @@ export default function AssignmentsPage() {
         </div>
       )}
 
-      {/* Toolbar */}
-      <div className="panel" style={{ padding: '0.875rem 1.25rem', marginBottom: '1.5rem', display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
-        <div style={{ position: 'relative', flex: 1, minWidth: '240px' }}>
-          <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--slate-400)' }} />
-          <input
-            type="text"
-            className="input-field"
-            placeholder={t('assignments.search_placeholder')}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            style={{ paddingLeft: '32px' }}
-          />
-        </div>
-        <div style={{ fontSize: '12px', color: 'var(--slate-400)', whiteSpace: 'nowrap' }}>
-          {filtered.length} active assignment{filtered.length !== 1 ? 's' : ''}
-        </div>
-      </div>
-
-      {/* Assign unassigned accounts shortcut */}
-      <div className="panel" style={{ padding: '0.875rem 1.25rem', marginBottom: '1.5rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
-          <div>
-            <p style={{ fontWeight: 600, fontSize: '13.5px', color: 'var(--slate-900)', margin: 0 }}>{t('assignments.assign_account')}</p>
-            <p style={{ fontSize: '12px', color: 'var(--slate-500)', margin: '3px 0 0 0' }}>
-              {t('assignments.assign_shortcut_desc')}
-            </p>
+      <div className="lay lay-side">
+        <div className="lay-rail">
+          {/* Toolbar */}
+          <div className="panel" style={{ padding: '0.875rem 1.25rem', marginBottom: '1.5rem', display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
+            <div style={{ position: 'relative', flex: 1, minWidth: '240px' }}>
+              <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--slate-400)' }} />
+              <input
+                type="text"
+                className="input-field"
+                placeholder={t('assignments.search_placeholder')}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                style={{ paddingLeft: '32px' }}
+              />
+            </div>
+            <div style={{ fontSize: '12px', color: 'var(--slate-400)', whiteSpace: 'nowrap' }}>
+              {filtered.length} active assignment{filtered.length !== 1 ? 's' : ''}
+            </div>
           </div>
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            <select
-              className="select-field"
-              style={{ minWidth: '280px' }}
-              onChange={(e) => {
-                const acc = accounts.find((a) => a.id === e.target.value);
-                if (acc) {
-                  setModalError(null);
-                  handleDsChange('');
-                  setAssignTarget({ id: acc.id, userCode: acc.userCode || acc.user_code, fullName: acc.fullName || acc.full_name, role: acc.role });
-                }
-                e.target.value = '';
-              }}
-              defaultValue=""
-            >
-              <option value="">{t('assignments.select_account')}</option>
-              {accounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.fullName || a.full_name} ({a.userCode || a.user_code}) · {roleLabel(a.role)}
-                </option>
-              ))}
-            </select>
+
+          {/* Assign unassigned accounts shortcut */}
+          <div className="panel" style={{ padding: '0.875rem 1.25rem', marginBottom: '1.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
+              <div>
+                <p style={{ fontWeight: 600, fontSize: '13.5px', color: 'var(--slate-900)', margin: 0 }}>{t('assignments.assign_account')}</p>
+                <p style={{ fontSize: '12px', color: 'var(--slate-500)', margin: '3px 0 0 0' }}>
+                  {t('assignments.assign_shortcut_desc')}
+                </p>
+              </div>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <select
+                  className="select-field"
+                  style={{ minWidth: '280px' }}
+                  onChange={(e) => {
+                    const acc = accounts.find((a) => a.id === e.target.value);
+                    if (acc) {
+                      setModalError(null);
+                      handleDsChange('');
+                      setAssignTarget({ id: acc.id, userCode: acc.userCode || acc.user_code, fullName: acc.fullName || acc.full_name, role: acc.role });
+                    }
+                    e.target.value = '';
+                  }}
+                  defaultValue=""
+                >
+                  <option value="">{t('assignments.select_account')}</option>
+                  {accounts.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.fullName || a.full_name} ({a.userCode || a.user_code}) · {roleLabel(a.role)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
           </div>
+
         </div>
-      </div>
-
-      {/* Assignments table */}
-      <div className="table-container">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>{t('assignments.col_account')}</th>
-              <th>{t('assignments.col_role')}</th>
-              <th>{t('assignments.col_territory')}</th>
-              <th>{t('assignments.col_team')}</th>
-              <th style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><Clock size={13} /> {t('assignments.col_since')}</th>
-              <th>{t('assignments.col_assigned_by')}</th>
-              <th style={{ textAlign: 'right' }}>{t('common.actions')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.length === 0 ? (
-              <tr>
-                <td colSpan={7} style={{ textAlign: 'center', color: 'var(--slate-400)', padding: '2.5rem' }}>
-                  {loading ? 'Loading assignments…' : 'No active assignments found.'}
-                </td>
-              </tr>
-            ) : (
-              filtered.map((a) => (
-                <tr key={a.id}>
-                  <td>
-                    <div style={{ fontWeight: 600, fontSize: '13px', color: 'var(--slate-900)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <span>{a.profile.fullName}</span>
-                      {(activeCountByProfile.get(a.profileId) ?? 0) > 1 && (
-                        <span className="badge badge-info" style={{ fontSize: '10px' }}>
-                          {activeCountByProfile.get(a.profileId)} active
-                        </span>
-                      )}
-                    </div>
-                    <div style={{ fontSize: '11px', fontFamily: 'monospace', color: 'var(--primary)' }}>{a.profile.userCode}</div>
-                  </td>
-                  <td>
-                    <span className="badge badge-neutral" style={{ textTransform: 'uppercase', fontSize: '10px' }}>
-                      {roleLabel(a.profile.role)}
-                    </span>
-                  </td>
-                  <td style={{ fontWeight: 500, fontSize: '13px', color: 'var(--slate-700)' }}>
-                    {territoryLabel(a)}
-                  </td>
-                  <td style={{ fontSize: '12.5px', color: 'var(--slate-500)' }}>
-                    {a.team ? `Team ${a.team.teamNo}` : '—'}
-                  </td>
-                  <td style={{ fontSize: '12px', color: 'var(--slate-500)' }}>{formatDate(a.validFrom)}</td>
-                  <td style={{ fontSize: '12px', color: 'var(--slate-500)' }}>{a.assignedByProfile.fullName}</td>
-                  <td>
-                    <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
-                      {/* History */}
-                      <button
-                        type="button"
-                        title="View assignment history"
-                        className="btn-secondary"
-                        style={{ padding: '5px 8px', fontSize: '11px' }}
-                        onClick={() => setHistoryFor({ id: a.profileId, name: a.profile.fullName })}
-                      >
-                        <Clock size={13} />
-                      </button>
-
-                      {/* Reassign / Add GN (opens assign dialog) */}
-                      <button
-                        type="button"
-                        title={a.profile.role === 'cdc_secretary' ? 'Add GN / assign territory' : 'Reassign territory'}
-                        className="btn-secondary"
-                        style={{ padding: '5px 8px', fontSize: '11px' }}
-                        onClick={() => { setModalError(null); handleDsChange(''); setAssignTarget(a.profile); }}
-                      >
-                        <MapPin size={13} />
-                      </button>
-
-                      {/* Transfer */}
-                      <button
-                        type="button"
-                        title="Transfer to another account"
-                        className="btn-secondary"
-                        style={{ padding: '5px 8px', fontSize: '11px' }}
-                        onClick={() => { setModalError(null); setTransferFrom(a); }}
-                      >
-                        <ArrowRightLeft size={13} />
-                      </button>
-
-                      {/* End assignment */}
-                      <button
-                        type="button"
-                        title="End assignment (removes territory access)"
-                        className="btn-danger"
-                        style={{ padding: '5px 8px', fontSize: '11px' }}
-                        onClick={() => handleEndAssignment(a)}
-                      >
-                        <XCircle size={13} />
-                      </button>
-                    </div>
-                  </td>
+        <div className="lay-main">
+          {/* Assignments table */}
+          <div className="table-container">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>{t('assignments.col_account')}</th>
+                  <th>{t('assignments.col_role')}</th>
+                  <th>{t('assignments.col_territory')}</th>
+                  <th>{t('assignments.col_team')}</th>
+                  <th style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><Clock size={13} /> {t('assignments.col_since')}</th>
+                  <th>{t('assignments.col_assigned_by')}</th>
+                  <th style={{ textAlign: 'right' }}>{t('common.actions')}</th>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              </thead>
+              <tbody>
+                {filtered.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} style={{ textAlign: 'center', color: 'var(--slate-400)', padding: '2.5rem' }}>
+                      {loading ? 'Loading assignments…' : 'No active assignments found.'}
+                    </td>
+                  </tr>
+                ) : (
+                  filtered.map((a) => (
+                    <tr key={a.id}>
+                      <td>
+                        <div style={{ fontWeight: 600, fontSize: '13px', color: 'var(--slate-900)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <span>{a.profile.fullName}</span>
+                          {(activeCountByProfile.get(a.profileId) ?? 0) > 1 && (
+                            <span className="badge badge-info" style={{ fontSize: '10px' }}>
+                              {activeCountByProfile.get(a.profileId)} active
+                            </span>
+                          )}
+                        </div>
+                        <div style={{ fontSize: '11px', fontFamily: 'monospace', color: 'var(--primary)' }}>{a.profile.userCode}</div>
+                      </td>
+                      <td>
+                        <span className="badge badge-neutral" style={{ textTransform: 'uppercase', fontSize: '10px' }}>
+                          {roleLabel(a.profile.role)}
+                        </span>
+                      </td>
+                      <td style={{ fontWeight: 500, fontSize: '13px', color: 'var(--slate-700)' }}>
+                        {territoryLabel(a)}
+                      </td>
+                      <td style={{ fontSize: '12.5px', color: 'var(--slate-500)' }}>
+                        {a.team ? `Team ${a.team.teamNo}` : '—'}
+                      </td>
+                      <td style={{ fontSize: '12px', color: 'var(--slate-500)' }}>{formatDate(a.validFrom)}</td>
+                      <td style={{ fontSize: '12px', color: 'var(--slate-500)' }}>{a.assignedByProfile.fullName}</td>
+                      <td>
+                        <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
+                          {/* History */}
+                          <button
+                            type="button"
+                            title="View assignment history"
+                            className="btn-secondary"
+                            style={{ padding: '5px 8px', fontSize: '11px' }}
+                            onClick={() => setHistoryFor({ id: a.profileId, name: a.profile.fullName })}
+                          >
+                            <Clock size={13} />
+                          </button>
+
+                          {/* Reassign / Add GN (opens assign dialog) */}
+                          <button
+                            type="button"
+                            title={a.profile.role === 'cdc_secretary' ? 'Add GN / assign territory' : 'Reassign territory'}
+                            className="btn-secondary"
+                            style={{ padding: '5px 8px', fontSize: '11px' }}
+                            onClick={() => { setModalError(null); handleDsChange(''); setAssignTarget(a.profile); }}
+                          >
+                            <MapPin size={13} />
+                          </button>
+
+                          {/* Transfer */}
+                          <button
+                            type="button"
+                            title="Transfer to another account"
+                            className="btn-secondary"
+                            style={{ padding: '5px 8px', fontSize: '11px' }}
+                            onClick={() => { setModalError(null); setTransferFrom(a); }}
+                          >
+                            <ArrowRightLeft size={13} />
+                          </button>
+
+                          {/* End assignment */}
+                          <button
+                            type="button"
+                            title="End assignment (removes territory access)"
+                            className="btn-danger"
+                            style={{ padding: '5px 8px', fontSize: '11px' }}
+                            onClick={() => handleEndAssignment(a)}
+                          >
+                            <XCircle size={13} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
       {/* Modals */}

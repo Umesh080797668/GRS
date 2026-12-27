@@ -12,7 +12,6 @@ import { api } from '@/lib/api';
 import { getAreaScopeLocks, loadScopedAreaLists } from '@/lib/area-scope';
 import PageHeader from '../../components/PageHeader';
 import {
-  PenTool,
   ShieldAlert,
   CheckCircle,
   AlertCircle,

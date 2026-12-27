@@ -357,171 +357,183 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
         </div>
       )}
 
-      <div className="panel" style={{ padding: '0.75rem 1rem', maxWidth: 260 }}>
-        <label className="form-label" htmlFor="pk-date">{t('sda.pk.date_of_update')}</label>
-        <input id="pk-date" type="date" className="input-field" value={profile.dataUpdatedOn} max={todayValue()} onChange={(e) => setP('dataUpdatedOn', e.target.value)} />
-      </div>
+      <div className="lay lay-side">
+        <div className="lay-rail">
+          <div className="panel" style={{ padding: '0.75rem 1rem', maxWidth: 260 }}>
+            <label className="form-label" htmlFor="pk-date">{t('sda.pk.date_of_update')}</label>
+            <input id="pk-date" type="date" className="input-field" value={profile.dataUpdatedOn} max={todayValue()} onChange={(e) => setP('dataUpdatedOn', e.target.value)} />
+          </div>
 
-      {/* 1. Schools */}
-      <section className="panel" style={{ padding: '1rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-          {sectionTitle(t('sda.pk.sec_schools'))}
-          <button type="button" className="btn-primary" onClick={() => openSchool()}><Plus size={16} /> {t('sda.pk.add_school')}</button>
+          <nav className="lay-jump">
+            <a href="#schools">1. Schools</a>
+            <a href="#institutes">2. Vocational institutes</a>
+            <a href="#division">3–6. Division information</a>
+          </nav>
         </div>
-        <div className="table-container">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>{t('sda.pk.school_name')}</th><th>{t('sda.pk.school_type')}</th><th>{t('sda.pk.medium')}</th>
-                <th>{t('sda.pk.up_to_ol')}</th><th>{t('sda.pk.up_to_al')}</th><th>{t('sda.pk.al_streams')}</th>
-                {SDA_GRADES.map((g) => <th key={g}>{t('sda.pk.grade')} {g}</th>)}
-                <th>{t('sda.actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {schools.length === 0 && (
-                <tr><td colSpan={12} className="text-muted" style={{ textAlign: 'center', padding: '1rem' }}>{t('sda.pk.empty_schools')}</td></tr>
-              )}
-              {schools.map((s) => (
-                <tr key={s.id}>
-                  <td>{s.name}</td>
-                  <td>{t(`sda.type.${s.schoolType}`)}</td>
-                  <td>{t(`sda.medium.${s.medium}`)}</td>
-                  <td>{s.upToOl ? t('sda.yes') : t('sda.no')}</td>
-                  <td>{s.upToAl ? t('sda.yes') : t('sda.no')}</td>
-                  <td>{(s.alStreams || []).map((x: string) => t(`sda.stream.${x}`)).join(', ') || '—'}</td>
-                  {[s.studentsGrade9, s.studentsGrade10, s.studentsGrade11, s.studentsGrade12, s.studentsGrade13].map((n, i) => (
-                    <td key={i} className="numeric">{n ?? '—'}</td>
-                  ))}
-                  <td>
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      <button type="button" className="btn-secondary" aria-label={t('sda.edit')} onClick={() => openSchool(s)}><Pencil size={14} /></button>
-                      <button type="button" className="btn-secondary" aria-label={t('sda.delete')} onClick={() => deleteSchool(s.id)}><Trash2 size={14} /></button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      {/* 2. Vocational institutes */}
-      <section className="panel" style={{ padding: '1rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
-          {sectionTitle(t('sda.pk.sec_institutes'))}
-          <button type="button" className="btn-primary" onClick={() => openInstitute()} disabled={profile.noVocationalInstitute}>
-            <Plus size={16} /> {t('sda.pk.add_institute')}
-          </button>
-        </div>
-        <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center', marginBottom: 10, fontSize: 14 }}>
-          <input type="checkbox" checked={profile.noVocationalInstitute} onChange={(e) => toggleNoInstitute(e.target.checked)} />
-          {t('sda.pk.no_institute')}
-        </label>
-        {!profile.noVocationalInstitute && (
-          <div className="table-container">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>{t('sda.pk.institute_name')}</th><th>{t('sda.pk.school_type')}</th><th>{t('sda.pk.tvec_reg_no')}</th>
-                  <th>{t('sda.pk.medium')}</th><th>{t('sda.pk.courses')}</th><th>{t('sda.pk.dropouts')}</th><th>{t('sda.actions')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {institutes.length === 0 && (
-                  <tr><td colSpan={7} className="text-muted" style={{ textAlign: 'center', padding: '1rem' }}>{t('sda.pk.empty_institutes')}</td></tr>
-                )}
-                {institutes.map((i) => (
-                  <tr key={i.id}>
-                    <td>{i.name}</td>
-                    <td>{t(`sda.type.${i.instituteType}`)}</td>
-                    <td>{i.tvecRegNo || '—'}</td>
-                    <td>{t(`sda.medium.${i.medium}`)}</td>
-                    <td>
-                      {(i.courses || []).length === 0 ? '—' : (i.courses as any[]).map((c, n) => (
-                        <div key={n} style={{ fontSize: 12 }}>
-                          {c.name} · {c.qualification === 'nvq' ? t('sda.pk.nvq') : t('sda.pk.non_nvq')} · {t(`sda.medium.${c.language}`)}
-                          {c.duration ? ` · ${c.duration}` : ''}{c.startDate ? ` · ${c.startDate} → ${c.endDate || '…'}` : ''}
-                        </div>
-                      ))}
-                    </td>
-                    <td className="numeric">{i.dropoutsLastYear ?? '—'}</td>
-                    <td>
-                      <div style={{ display: 'flex', gap: 6 }}>
-                        <button type="button" className="btn-secondary" aria-label={t('sda.edit')} onClick={() => openInstitute(i)}><Pencil size={14} /></button>
-                        <button type="button" className="btn-secondary" aria-label={t('sda.delete')} onClick={() => deleteInstitute(i.id)}><Trash2 size={14} /></button>
-                      </div>
-                    </td>
+        <div className="lay-main">
+          {/* 1. Schools */}
+          <section id="schools" className="panel" style={{ padding: '1rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+              {sectionTitle(t('sda.pk.sec_schools'))}
+              <button type="button" className="btn-primary" onClick={() => openSchool()}><Plus size={16} /> {t('sda.pk.add_school')}</button>
+            </div>
+            <div className="table-container">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>{t('sda.pk.school_name')}</th><th>{t('sda.pk.school_type')}</th><th>{t('sda.pk.medium')}</th>
+                    <th>{t('sda.pk.up_to_ol')}</th><th>{t('sda.pk.up_to_al')}</th><th>{t('sda.pk.al_streams')}</th>
+                    {SDA_GRADES.map((g) => <th key={g}>{t('sda.pk.grade')} {g}</th>)}
+                    <th>{t('sda.actions')}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+                </thead>
+                <tbody>
+                  {schools.length === 0 && (
+                    <tr><td colSpan={12} className="text-muted" style={{ textAlign: 'center', padding: '1rem' }}>{t('sda.pk.empty_schools')}</td></tr>
+                  )}
+                  {schools.map((s) => (
+                    <tr key={s.id}>
+                      <td>{s.name}</td>
+                      <td>{t(`sda.type.${s.schoolType}`)}</td>
+                      <td>{t(`sda.medium.${s.medium}`)}</td>
+                      <td>{s.upToOl ? t('sda.yes') : t('sda.no')}</td>
+                      <td>{s.upToAl ? t('sda.yes') : t('sda.no')}</td>
+                      <td>{(s.alStreams || []).map((x: string) => t(`sda.stream.${x}`)).join(', ') || '—'}</td>
+                      {[s.studentsGrade9, s.studentsGrade10, s.studentsGrade11, s.studentsGrade12, s.studentsGrade13].map((n, i) => (
+                        <td key={i} className="numeric">{n ?? '—'}</td>
+                      ))}
+                      <td>
+                        <div style={{ display: 'flex', gap: 6 }}>
+                          <button type="button" className="btn-secondary" aria-label={t('sda.edit')} onClick={() => openSchool(s)}><Pencil size={14} /></button>
+                          <button type="button" className="btn-secondary" aria-label={t('sda.delete')} onClick={() => deleteSchool(s.id)}><Trash2 size={14} /></button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
 
-      {/* 3-6. Division information */}
-      <section className="panel" style={{ padding: '1rem', display: 'grid', gap: 16 }}>
-        <div>
-          {sectionTitle(t('sda.pk.sec_industries'))}
-          <div style={grid2}>
-            {industryRows.map((r) => (
-              <div key={r.key}>
-                <label className="form-label">{t(r.label)}</label>
-                <input
-                  className="input-field"
-                  inputMode="numeric"
-                  placeholder={t('sda.pk.ind_count_hint')}
-                  disabled={profile.noIndustries}
-                  value={profile.noIndustries ? '' : (profile[r.key] as string)}
-                  onChange={(e) => digits(e.target.value) && setP(r.key, e.target.value as never)}
-                />
+          {/* 2. Vocational institutes */}
+          <section id="institutes" className="panel" style={{ padding: '1rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+              {sectionTitle(t('sda.pk.sec_institutes'))}
+              <button type="button" className="btn-primary" onClick={() => openInstitute()} disabled={profile.noVocationalInstitute}>
+                <Plus size={16} /> {t('sda.pk.add_institute')}
+              </button>
+            </div>
+            <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center', marginBottom: 10, fontSize: 14 }}>
+              <input type="checkbox" checked={profile.noVocationalInstitute} onChange={(e) => toggleNoInstitute(e.target.checked)} />
+              {t('sda.pk.no_institute')}
+            </label>
+            {!profile.noVocationalInstitute && (
+              <div className="table-container">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>{t('sda.pk.institute_name')}</th><th>{t('sda.pk.school_type')}</th><th>{t('sda.pk.tvec_reg_no')}</th>
+                      <th>{t('sda.pk.medium')}</th><th>{t('sda.pk.courses')}</th><th>{t('sda.pk.dropouts')}</th><th>{t('sda.actions')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {institutes.length === 0 && (
+                      <tr><td colSpan={7} className="text-muted" style={{ textAlign: 'center', padding: '1rem' }}>{t('sda.pk.empty_institutes')}</td></tr>
+                    )}
+                    {institutes.map((i) => (
+                      <tr key={i.id}>
+                        <td>{i.name}</td>
+                        <td>{t(`sda.type.${i.instituteType}`)}</td>
+                        <td>{i.tvecRegNo || '—'}</td>
+                        <td>{t(`sda.medium.${i.medium}`)}</td>
+                        <td>
+                          {(i.courses || []).length === 0 ? '—' : (i.courses as any[]).map((c, n) => (
+                            <div key={n} style={{ fontSize: 12 }}>
+                              {c.name} · {c.qualification === 'nvq' ? t('sda.pk.nvq') : t('sda.pk.non_nvq')} · {t(`sda.medium.${c.language}`)}
+                              {c.duration ? ` · ${c.duration}` : ''}{c.startDate ? ` · ${c.startDate} → ${c.endDate || '…'}` : ''}
+                            </div>
+                          ))}
+                        </td>
+                        <td className="numeric">{i.dropoutsLastYear ?? '—'}</td>
+                        <td>
+                          <div style={{ display: 'flex', gap: 6 }}>
+                            <button type="button" className="btn-secondary" aria-label={t('sda.edit')} onClick={() => openInstitute(i)}><Pencil size={14} /></button>
+                            <button type="button" className="btn-secondary" aria-label={t('sda.delete')} onClick={() => deleteInstitute(i.id)}><Trash2 size={14} /></button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-            ))}
-          </div>
-          <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center', marginTop: 10, fontSize: 14 }}>
-            <input
-              type="checkbox"
-              checked={profile.noIndustries}
-              onChange={(e) => {
-                setP('noIndustries', e.target.checked);
-                if (e.target.checked) setProfile((p) => ({ ...p, noIndustries: true, industriesLt50: '', industries50100: '', industries100500: '', industriesGt500: '' }));
-              }}
-            />
-            {t('sda.pk.ind_none')}
-          </label>
-        </div>
+            )}
+          </section>
 
-        <div>
-          {sectionTitle(t('sda.pk.sec_self'))}
-          <textarea className="input-field" rows={3} maxLength={4000} value={profile.selfEmploymentOpportunities} onChange={(e) => setP('selfEmploymentOpportunities', e.target.value)} />
-        </div>
+          {/* 3-6. Division information */}
+          <section id="division" className="panel" style={{ padding: '1rem', display: 'grid', gap: 16 }}>
+            <div>
+              {sectionTitle(t('sda.pk.sec_industries'))}
+              <div style={grid2}>
+                {industryRows.map((r) => (
+                  <div key={r.key}>
+                    <label className="form-label">{t(r.label)}</label>
+                    <input
+                      className="input-field"
+                      inputMode="numeric"
+                      placeholder={t('sda.pk.ind_count_hint')}
+                      disabled={profile.noIndustries}
+                      value={profile.noIndustries ? '' : (profile[r.key] as string)}
+                      onChange={(e) => digits(e.target.value) && setP(r.key, e.target.value as never)}
+                    />
+                  </div>
+                ))}
+              </div>
+              <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center', marginTop: 10, fontSize: 14 }}>
+                <input
+                  type="checkbox"
+                  checked={profile.noIndustries}
+                  onChange={(e) => {
+                    setP('noIndustries', e.target.checked);
+                    if (e.target.checked) setProfile((p) => ({ ...p, noIndustries: true, industriesLt50: '', industries50100: '', industries100500: '', industriesGt500: '' }));
+                  }}
+                />
+                {t('sda.pk.ind_none')}
+              </label>
+            </div>
 
-        <div style={grid2}>
-          <div>
-            {sectionTitle(t('sda.pk.sec_population'))}
-            <input className="input-field" inputMode="numeric" value={profile.totalPopulation} onChange={(e) => digits(e.target.value) && setP('totalPopulation', e.target.value)} />
-          </div>
-          <div>
-            {sectionTitle(t('sda.pk.sec_gn'))}
-            <input className="input-field" inputMode="numeric" value={profile.gnDivisionCount} onChange={(e) => digits(e.target.value) && setP('gnDivisionCount', e.target.value)} />
-            <div className="form-hint">{t('sda.pk.system_gn_count')}: {suggestedGn}</div>
-          </div>
-        </div>
+            <div>
+              {sectionTitle(t('sda.pk.sec_self'))}
+              <textarea className="input-field" rows={3} maxLength={4000} value={profile.selfEmploymentOpportunities} onChange={(e) => setP('selfEmploymentOpportunities', e.target.value)} />
+            </div>
 
-        <ExtraQuestions target="sda_profile" saved={profileSaved} value={profileExtra} onChange={setProfileExtra} onEdit={() => setProfileMsg(null)} />
+            <div style={grid2}>
+              <div>
+                {sectionTitle(t('sda.pk.sec_population'))}
+                <input className="input-field" inputMode="numeric" value={profile.totalPopulation} onChange={(e) => digits(e.target.value) && setP('totalPopulation', e.target.value)} />
+              </div>
+              <div>
+                {sectionTitle(t('sda.pk.sec_gn'))}
+                <input className="input-field" inputMode="numeric" value={profile.gnDivisionCount} onChange={(e) => digits(e.target.value) && setP('gnDivisionCount', e.target.value)} />
+                <div className="form-hint">{t('sda.pk.system_gn_count')}: {suggestedGn}</div>
+              </div>
+            </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <button type="button" className="btn-primary" disabled={profileSaving} onClick={() => saveProfile()}>
-            {profileSaving ? t('sda.saving') : t('sda.pk.save_profile')}
-          </button>
-          {profileMsg && (
-            <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center', color: '#047857', fontSize: 13 }}>
-              <CheckCircle2 size={14} /> {profileMsg}
-            </span>
-          )}
+            <ExtraQuestions target="sda_profile" saved={profileSaved} value={profileExtra} onChange={setProfileExtra} onEdit={() => setProfileMsg(null)} />
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <button type="button" className="btn-primary" disabled={profileSaving} onClick={() => saveProfile()}>
+                {profileSaving ? t('sda.saving') : t('sda.pk.save_profile')}
+              </button>
+              {profileMsg && (
+                <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center', color: '#047857', fontSize: 13 }}>
+                  <CheckCircle2 size={14} /> {profileMsg}
+                </span>
+              )}
+            </div>
+          </section>
+
         </div>
-      </section>
+      </div>
 
       {/* School modal */}
       {schoolModal && (

@@ -15,7 +15,7 @@ export default function RootPage() {
         if (user.mustChangePassword) {
           router.replace('/first-sign-in');
         } else {
-          router.replace('/home');
+          router.replace('/progress');
         }
       } else {
         router.replace('/login');

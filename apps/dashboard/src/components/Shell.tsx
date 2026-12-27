@@ -14,7 +14,6 @@ import {
 } from '../lib/sidebar-state';
 import LanguageSwitch from './LanguageSwitch';
 import CommandPalette from './CommandPalette';
-import SectionTabs from './SectionTabs';
 import { NAV_GROUPS, NAV_ITEMS, activeHref, canSee } from '../lib/navigation';
 import { api } from '../lib/api';
 
@@ -315,7 +314,6 @@ export function Shell({ children, activePath }: ShellProps) {
         </header>
 
         <main id="main-content" className="shell-content">
-          {currentGroup && <SectionTabs items={currentGroup.items} current={current} />}
           {children}
         </main>
 
