@@ -14,6 +14,13 @@
 | `/forms/:id/pilot` | **POST** | ❌ 401 | ❌ 401 | ❌ 403 | ❌ 403 | ❌ 403 | ❌ 403 | ❌ 403 | ❌ 403 | ✅ Allow | `none` |
 | `/forms/:id/release` | **POST** | ❌ 401 | ❌ 401 | ❌ 403 | ❌ 403 | ❌ 403 | ❌ 403 | ❌ 403 | ❌ 403 | ✅ Allow | `none` |
 | `/forms/:id/stop` | **POST** | ❌ 401 | ❌ 401 | ❌ 403 | ❌ 403 | ❌ 403 | ❌ 403 | ❌ 403 | ❌ 403 | ✅ Allow | `none` |
+| `/stats/map` | **GET** | ❌ 401 | ❌ 401 | ❌ 403 | ✅ Allow | ✅ Allow | ✅ Allow | ✅ Allow | ✅ Allow | ✅ Allow | `hierarchical` |
+| `/stats/skills-demand` | **GET** | ❌ 401 | ❌ 401 | ❌ 403 | ❌ 403 | ✅ Allow | ✅ Allow | ✅ Allow | ✅ Allow | ✅ Allow | `hierarchical` |
+| `/announcements` | **GET** | ❌ 401 | ❌ 401 | ✅ Allow | ✅ Allow | ✅ Allow | ❌ 403 | ❌ 403 | ❌ 403 | ✅ Allow | `hierarchical` |
+| `/announcements/:id/read` | **POST** | ❌ 401 | ❌ 401 | ✅ Allow | ✅ Allow | ✅ Allow | ❌ 403 | ❌ 403 | ❌ 403 | ✅ Allow | `hierarchical` |
+| `/announcements/suggestions` | **GET** | ❌ 401 | ❌ 401 | ❌ 403 | ❌ 403 | ✅ Allow | ❌ 403 | ❌ 403 | ❌ 403 | ✅ Allow | `hierarchical` |
+| `/announcements` | **POST** | ❌ 401 | ❌ 401 | ❌ 403 | ❌ 403 | ✅ Allow | ❌ 403 | ❌ 403 | ❌ 403 | ✅ Allow | `hierarchical` |
+| `/announcements/:id` | **DELETE** | ❌ 401 | ❌ 401 | ❌ 403 | ❌ 403 | ✅ Allow | ❌ 403 | ❌ 403 | ❌ 403 | ✅ Allow | `hierarchical` |
 | `/visits/forecast` | **GET** | ❌ 401 | ❌ 401 | ❌ 403 | ❌ 403 | ✅ Allow | ❌ 403 | ❌ 403 | ❌ 403 | ✅ Allow | `hierarchical` |
 | `/visits/targets` | **PUT** | ❌ 401 | ❌ 401 | ❌ 403 | ❌ 403 | ✅ Allow | ❌ 403 | ❌ 403 | ❌ 403 | ✅ Allow | `hierarchical` |
 | `/auth/login` | **POST** | ✅ Allow | ❌ 401 | ✅ Allow | ✅ Allow | ✅ Allow | ✅ Allow | ✅ Allow | ✅ Allow | ✅ Allow | `none` |

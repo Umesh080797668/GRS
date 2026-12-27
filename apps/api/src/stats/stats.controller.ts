@@ -21,6 +21,13 @@ export class StatsController {
     return this.statsService.getSkillsDemand(user, level);
   }
 
+  /** Registered people per district, per DS division of a district, or per GN division of a DS. */
+  @Get('map')
+  @Roles(UserRole.cdc_secretary, UserRole.sda, UserRole.dc, UserRole.cg, UserRole.admin, UserRole.super_admin)
+  async getMap(@CurrentUser() user: ScopeContext, @Query('districtId') districtId?: string, @Query('dsId') dsId?: string) {
+    return this.statsService.getMapCounts(user, districtId, dsId);
+  }
+
   @Get('progress')
   @Roles(
     UserRole.team_member,

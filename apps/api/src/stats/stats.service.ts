@@ -52,6 +52,72 @@ export class StatsService {
     }
   }
 
+  /**
+   * Counts for the overview map. National roles may open any area; DC starts at their district,
+   * SDA at their DS division and a CDC secretary sees only their own GN division.
+   */
+  async getMapCounts(caller: ScopeContext, districtId?: string, dsId?: string) {
+    const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+    if ([districtId, dsId].some((id) => id && !uuid.test(id))) {
+      throw new BadRequestException({ code: 'INVALID_AREA', message: 'Unknown area id' });
+    }
+    const deny = () => new ForbiddenException({ code: 'FORBIDDEN_SCOPE' });
+    let district = districtId;
+    let ds = dsId;
+    let gn: string | undefined;
+
+    if (caller.role === UserRole.dc) {
+      if (!caller.districtId) throw deny();
+      district = caller.districtId;
+    } else if (caller.role === UserRole.sda) {
+      if (!caller.dsId) throw deny();
+      ds = caller.dsId;
+    } else if (caller.role === UserRole.cdc_secretary) {
+      gn = caller.gnId
+        ?? (caller.teamId ? (await this.prisma.team.findUnique({ where: { id: caller.teamId } }))?.gnId : undefined);
+      const own = gn ? await this.prisma.gnDivision.findUnique({ where: { id: gn } }) : null;
+      if (!own) throw deny();
+      ds = own.dsId;
+    } else if (!([UserRole.super_admin, UserRole.admin, UserRole.cg] as string[]).includes(caller.role)) {
+      throw deny();
+    }
+
+    const dsRow = ds ? await this.prisma.divisionalSecretariat.findUnique({ where: { id: ds } }) : null;
+    if (ds) {
+      if (!dsRow || (caller.role === UserRole.dc && dsRow.districtId !== caller.districtId)) throw deny();
+      district = dsRow.districtId;
+    }
+    const districtRow = district ? await this.prisma.district.findUnique({ where: { id: district } }) : null;
+
+    const by = ds ? 'gnId' : district ? 'dsId' : 'districtId';
+    const [groups, areas] = await Promise.all([
+      this.prisma.client.groupBy({
+        by: [by],
+        where: { deletedAt: null, duplicateOf: null, ...(gn ? { gnId: gn } : ds ? { dsId: ds } : district ? { districtId: district } : {}) },
+        _count: { _all: true },
+      }),
+      ds
+        ? this.prisma.gnDivision.findMany({ where: gn ? { id: gn } : { dsId: ds } })
+        : district
+          ? this.prisma.divisionalSecretariat.findMany({ where: { districtId: district } })
+          : this.prisma.district.findMany(),
+    ]);
+    const counts = new Map(groups.map((g: any) => [g[by], g._count._all]));
+    const shape = (a: any) => ({
+      id: a.id as string,
+      en: (a.nameEn ?? a.gnName) as string,
+      si: (a.nameSi ?? a.gnName) as string,
+      ta: (a.nameTa ?? a.gnName) as string,
+      code: (a.gnNumber ?? '') as string,
+      count: (counts.get(a.id) ?? 0) as number,
+    });
+    return {
+      district: districtRow && shape(districtRow),
+      ds: dsRow && shape(dsRow),
+      areas: areas.map(shape),
+    };
+  }
+
   /** Demand and skills gap per district or DS division, limited to the caller's own area. */
   async getSkillsDemand(caller: ScopeContext, level: 'district' | 'ds' = 'ds') {
     if (level !== 'district' && level !== 'ds') {

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Shell from '../../components/Shell';
 import KPICard from '../../components/KPICard';
+import SriLankaExplorer from '../../components/SriLankaExplorer';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../lib/api';
@@ -218,6 +219,8 @@ export default function ProgressPage() {
           <span>{t('progress.refresh_btn')}</span>
         </button>
       </div>
+
+      {user && user.role !== 'team_member' && <SriLankaExplorer />}
 
       {error && (
         <div

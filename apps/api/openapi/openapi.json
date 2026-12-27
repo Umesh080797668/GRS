@@ -4835,6 +4835,38 @@
           "announcements"
         ]
       }
+    },
+    "/v1/stats/map": {
+      "get": {
+        "operationId": "StatsController_getMap",
+        "parameters": [
+          {
+            "name": "districtId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dsId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Stats"
+        ],
+        "summary": "Registered people per area"
+      }
     }
   },
   "servers": [],

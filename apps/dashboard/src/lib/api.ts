@@ -6,6 +6,9 @@ import type { SdaReport, SdaContext, SdaEntry, SdaEntryInput, SdaPlanCell, SdaPr
  * mfaRequired: the account has an authenticator; ask for a code.
  * mfaSetupRequired: the role must enrol before it gets a session.
  */
+export type MapArea = { id: string; en: string; si: string; ta: string; code: string; count: number };
+export type MapData = { district: MapArea | null; ds: MapArea | null; areas: MapArea[] };
+
 export type MfaChallenge =
   | { mfaRequired: true; mfaToken: string; methods?: string[] }
   | { mfaSetupRequired: true; mfaToken: string };
@@ -1001,6 +1004,11 @@ export class ApiClient {
   }
 
   // --- PROGRESS & SYNC HEALTH (M5.6 & M5.7) ---
+
+  async getMapCounts(parent: { districtId?: string; dsId?: string } = {}): Promise<MapData> {
+    const query = new URLSearchParams(parent as Record<string, string>).toString();
+    return this.request(`/v1/stats/map${query ? `?${query}` : ''}`);
+  }
 
   async getProgressStats(areaType?: string, areaId?: string, forceRefresh?: boolean): Promise<any> {
     const params = new URLSearchParams();
