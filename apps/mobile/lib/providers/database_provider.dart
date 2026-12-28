@@ -16,15 +16,27 @@ final secureStorageProvider = Provider<SecureStorageService>((ref) {
   return SecureStorageService();
 });
 
+/// Which account [databaseProvider] last opened the database for.
+class DatabaseOwner {
+  /// Null until the database is first opened. Empty when it was opened with nobody signed in.
+  Future<String>? userId;
+}
+
+final databaseOwnerProvider = Provider<DatabaseOwner>((ref) => DatabaseOwner());
+
 final databaseProvider = FutureProvider<AppDatabase>((ref) async {
   final storage = ref.watch(secureStorageProvider);
-  final activeProfile = await storage.getActiveProfile();
-  final userId = activeProfile?.id;
+  final owner = ref.watch(databaseOwnerProvider).userId = storage
+      .getActiveProfile()
+      .then((profile) => profile?.id ?? '');
+  final userId = await owner;
 
-  final cipherKey = await storage.getOrCreateDatabaseKey(userId: userId);
+  final cipherKey = await storage.getOrCreateDatabaseKey(
+    userId: userId.isEmpty ? null : userId,
+  );
 
   final appDocDir = await getApplicationDocumentsDirectory();
-  final fileName = userId != null && userId.isNotEmpty
+  final fileName = userId.isNotEmpty
       ? 'grs_offline_${_sanitizeDatabaseFileName(userId)}.db'
       : 'grs_offline_v1.db';
   final dbFile = File('${appDocDir.path}/$fileName');

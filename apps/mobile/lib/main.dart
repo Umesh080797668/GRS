@@ -11,6 +11,8 @@ import 'package:path_provider/path_provider.dart';
 import 'config/app_flavor.dart';
 import 'data/local/secure_storage_service.dart';
 import 'l10n/l10n.dart';
+import 'providers/area_download_provider.dart';
+import 'providers/database_provider.dart';
 import 'providers/api_client_provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/theme_provider.dart';
@@ -201,6 +203,16 @@ class _GrsMobileAppState extends ConsumerState<GrsMobileApp>
           next.status == AuthStatus.authenticated) {
         Future.microtask(() => _sendActivityHeartbeat(force: true));
       }
+    });
+    // Each account has its own database file. Reopen it when someone else signs in, or the app keeps using the
+    // previous account's database (closed or deleted by then) until it is restarted.
+    ref.listenManual(authProvider, (previous, next) async {
+      final userId = next.profile?.id;
+      if (userId == null) return;
+      final opened = await ref.read(databaseOwnerProvider).userId;
+      if (!mounted || opened == null || opened == userId) return;
+      ref.invalidate(databaseProvider);
+      ref.invalidate(areaDownloadProgressProvider);
     });
     ref.read(authProvider.notifier).checkColdStart();
 
