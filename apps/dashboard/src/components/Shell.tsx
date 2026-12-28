@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useSyncExternalStore } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { ChevronDown, ChevronRight, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, ShieldCheck, X, Loader2, MapPin } from 'lucide-react';
+import { Bell, ChevronDown, Globe, LogOut, Menu, PanelLeftClose, PanelLeftOpen, RefreshCw, Search, ShieldCheck, X, Loader2, MapPin } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { formatRoleLabel } from '../lib/utils';
@@ -12,10 +12,19 @@ import {
   subscribeSidebarCollapsed,
   writeSidebarCollapsed,
 } from '../lib/sidebar-state';
-import LanguageSwitch from './LanguageSwitch';
 import CommandPalette from './CommandPalette';
 import { NAV_GROUPS, NAV_ITEMS, activeHref, canSee } from '../lib/navigation';
 import { api } from '../lib/api';
+import type { Language } from '../lib/translations';
+
+const subscribeOnline = (notify: () => void) => {
+  window.addEventListener('online', notify);
+  window.addEventListener('offline', notify);
+  return () => {
+    window.removeEventListener('online', notify);
+    window.removeEventListener('offline', notify);
+  };
+};
 
 export interface ShellProps {
   children: React.ReactNode;
@@ -36,7 +45,24 @@ export function Shell({ children, activePath }: ShellProps) {
 
   const router = useRouter();
   const { user, logout, switchArea } = useAuth();
-  const { t } = useLanguage();
+  const { t, lang, setLang } = useLanguage();
+  const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
+  const canSeeNotices = ['super_admin', 'sda', 'cdc_secretary'].includes(user?.role ?? '');
+  const [unreadNotices, setUnreadNotices] = useState(0);
+
+  useEffect(() => {
+    if (!canSeeNotices) return;
+    let cancelled = false;
+    api
+      .getAnnouncements()
+      .then((list) => {
+        if (!cancelled) setUnreadNotices(list.filter((a) => !a.read).length);
+      })
+      .catch(() => { });
+    return () => {
+      cancelled = true;
+    };
+  }, [canSeeNotices]);
 
   const [switchingArea, setSwitchingArea] = useState(false);
   const [openDuplicatesCount, setOpenDuplicatesCount] = useState<number>(0);
@@ -143,8 +169,6 @@ export function Shell({ children, activePath }: ShellProps) {
     (g) => g.items.length > 0,
   );
   const current = activeHref(currentPath, hash, user?.role);
-  const currentGroup = groups.find((g) => g.items.some((i) => i.href === current));
-  const currentItem = currentGroup?.items.find((i) => i.href === current);
 
   const go = (href: string) => {
     setPaletteOpen(false);
@@ -174,8 +198,8 @@ export function Shell({ children, activePath }: ShellProps) {
           <span className="brand-mark">GRS</span>
           {!collapsed && (
             <span className="brand-text">
-              <strong>Skills Census</strong>
-              <span>Gov.lk · 2026</span>
+              <strong>GRS<br />Skills Census</strong>
+              <span>Sri Lanka · 2026</span>
             </span>
           )}
           <button type="button" className="icon-btn sidebar-close" onClick={() => setMobileMenuOpen(false)} aria-label={t('shell.close_menu')}>
@@ -217,6 +241,8 @@ export function Shell({ children, activePath }: ShellProps) {
           ))}
         </nav>
 
+        {!collapsed && <div className="sidebar-art" aria-hidden="true" />}
+
         <div className="sidebar-footer">
           <div className="sidebar-powered" title={t('app.powered_by')}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -241,21 +267,30 @@ export function Shell({ children, activePath }: ShellProps) {
             <button type="button" className="mobile-hamburger-btn" onClick={() => setMobileMenuOpen(true)} aria-label={t('shell.open_menu')}>
               <Menu size={18} />
             </button>
-            {currentGroup && currentItem && (
-              <div className="breadcrumb">
-                <span>{t(currentGroup.key)}</span>
-                <ChevronRight size={14} />
-                <strong>{t(currentItem.key)}</strong>
-              </div>
-            )}
           </div>
 
+          <button type="button" className="search-trigger" onClick={() => setPaletteOpen(true)} aria-label={t('shell.search')}>
+            <Search size={16} />
+            <span>{t('shell.search')}</span>
+            <kbd>Ctrl + K</kbd>
+          </button>
+
           <div className="topbar-right">
-            <button type="button" className="search-trigger" onClick={() => setPaletteOpen(true)} aria-label={t('shell.search')}>
-              <Search size={15} />
-              <span>{t('shell.search')}</span>
-              <kbd>Ctrl K</kbd>
+            <span className={`top-live${online ? '' : ' is-offline'}`} role="status">
+              <i aria-hidden="true" />
+              <span>{t(online ? 'shell.live' : 'shell.offline')}</span>
+            </span>
+
+            <button type="button" className="top-btn top-refresh" onClick={() => window.location.reload()} disabled={!online} aria-label={t('shell.refresh')} title={t('shell.refresh')}>
+              <RefreshCw size={17} />
             </button>
+
+            {canSeeNotices && (
+              <button type="button" className="top-btn" onClick={() => go('/announcements')} aria-label={`${t('nav.announcements')}${unreadNotices ? ` (${unreadNotices})` : ''}`} title={t('nav.announcements')}>
+                <Bell size={17} />
+                {unreadNotices > 0 && <span className="top-count">{unreadNotices > 99 ? '99+' : unreadNotices}</span>}
+              </button>
+            )}
 
             {user?.role === 'cdc_secretary' && activeGnList.length > 1 && (
               <label className="area-switch">
@@ -273,7 +308,15 @@ export function Shell({ children, activePath }: ShellProps) {
               </label>
             )}
 
-            <LanguageSwitch variant="light" />
+            <label className="top-lang">
+              <Globe size={16} />
+              <span className="sr-only">{t('shell.language')}</span>
+              <select value={lang} onChange={(e) => setLang(e.target.value as Language)}>
+                <option value="en">English</option>
+                <option value="si">සිංහල</option>
+                <option value="ta">தமிழ்</option>
+              </select>
+            </label>
 
             {user && (
               <div className="user-menu">
@@ -285,10 +328,6 @@ export function Shell({ children, activePath }: ShellProps) {
                   aria-label={t('shell.account')}
                 >
                   <span className="avatar">{initials}</span>
-                  <span className="user-meta">
-                    <strong>{displayName}</strong>
-                    <span>{formatRoleLabel(user.role)}</span>
-                  </span>
                   <ChevronDown size={14} />
                 </button>
                 {userMenuOpen && (

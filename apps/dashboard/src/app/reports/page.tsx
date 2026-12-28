@@ -3,14 +3,25 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
+  CheckCircle,
   CheckCircle2,
   Clock,
+  Compass,
+  CopyCheck,
   Download,
-  FileSpreadsheet,
+  FileBarChart,
+  FileText,
+  Filter,
+  HandHeart,
+  Home,
   Info,
   Loader2,
+  PieChart,
   Printer,
   RefreshCw,
+  Search,
+  TrendingUp,
+  Users,
 } from 'lucide-react';
 import { FormResults } from '../../components/FormResults';
 import { Shell } from '../../components/Shell';
@@ -34,6 +45,15 @@ interface AreaOption {
   id: string;
   name: string;
 }
+
+const KIND_STYLE = {
+  progress: [TrendingUp, 'green'],
+  clients: [Users, 'blue'],
+  beneficiaries: [HandHeart, 'violet'],
+  interests: [Compass, 'amber'],
+  sda: [PieChart, 'blue'],
+  duplicates: [CopyCheck, 'violet'],
+} as const;
 
 const PRINTABLE_KINDS: Array<
   'progress' | 'beneficiaries' | 'interests' | 'duplicates'
@@ -69,6 +89,7 @@ export default function ReportsPage() {
   } | null>(null);
 
   const [tab, setTab] = useState<'preview' | 'history' | 'answers'>('preview');
+  const [areaSearch, setAreaSearch] = useState('');
   const previewSeq = useRef(0);
 
   // Sync default report language to UI language when loaded
@@ -342,6 +363,14 @@ export default function ReportsPage() {
     }
   };
 
+  function clearFilters() {
+    if (canSelectDistrict) setSelectedDistrictId('');
+    if (canSelectDs) setSelectedDsId('');
+    if (canSelectGn) setSelectedGnId('');
+    setIncludeDuplicates(false);
+    setAreaSearch('');
+  }
+
   const handlePrintPdf = () => {
     if (typeof window !== 'undefined') {
       window.print();
@@ -391,25 +420,13 @@ export default function ReportsPage() {
     <Shell activePath="/reports">
       <div className="page-container dash">
         {/* Header Bar */}
-        <PageHeader title={t('reports.title')} description={t('reports.subtitle')}>
+        <PageHeader title={<span className="cp-heading"><FileBarChart size={34} />{t('reports.title')}</span>} description={t('reports.subtitle')}>
           {tab === 'preview' && kind !== 'clients' && kind !== 'sda' && (
             <button
               type="button"
               onClick={handlePrintPdf}
               disabled={previewLoading || !preview}
-              className="btn-secondary"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '9px 14px',
-                borderRadius: '8px',
-                border: '1px solid var(--border-strong)',
-                background: 'var(--bg-surface)',
-                cursor: preview ? 'pointer' : 'not-allowed',
-                fontWeight: 600,
-                fontSize: '13px',
-              }}
+              className="rp-btn"
             >
               <Printer size={16} />
               {t('reports.btn_print_pdf')}
@@ -420,9 +437,9 @@ export default function ReportsPage() {
         {/* Report Configuration Form */}
         <form
           onSubmit={handleGenerateExport}
-          className="dash-card no-print"
+          className="rp-form no-print"
         >
-          <fieldset className="dash-choices">
+          <fieldset className="rp-kinds">
             <legend>{t('reports.kind_label')}</legend>
             {([
               'progress',
@@ -431,45 +448,27 @@ export default function ReportsPage() {
               'interests',
               ...(role === 'sda' || role === 'super_admin' ? ['sda'] : []),
               ...(canViewDuplicates ? ['duplicates'] : []),
-            ] as ExportKind[]).map((k) => (
-              <label key={k} className={kind === k ? 'on' : undefined}>
-                <input type="radio" name="report-kind" value={k} checked={kind === k} onChange={() => { setKind(k); setTab('preview'); }} />
-                {t(`reports.kind_${k}`)}
-              </label>
-            ))}
+            ] as ExportKind[]).map((k) => {
+              const [Icon, tone] = KIND_STYLE[k];
+              return (
+                <label key={k} className={kind === k ? 'on' : undefined}>
+                  <input type="radio" name="report-kind" value={k} checked={kind === k} onChange={() => { setKind(k); setTab('preview'); setAreaSearch(''); }} />
+                  <span className={`cp-icon ${tone}`}><Icon size={20} /></span>
+                  {t(`reports.kind_${k}`)}
+                </label>
+              );
+            })}
           </fieldset>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-              gap: '14px',
-            }}
-          >
-            <div>
+          <div className="dash-card rp-filters">
+            <div className="dash-field">
               <label
-                htmlFor="report-lang-select"
-                style={{
-                  display: 'block',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  marginBottom: '6px',
-                  color: 'var(--text-secondary)',
-                }}
-              >
+                htmlFor="report-lang-select">
                 {t('reports.lang_label')}
               </label>
               <select
                 id="report-lang-select"
                 value={reportLang}
                 onChange={(e) => setReportLang(e.target.value as ReportLang)}
-                style={{
-                  width: '100%',
-                  padding: '9px 10px',
-                  borderRadius: '6px',
-                  border: '1px solid var(--border-strong)',
-                  background: 'var(--bg-surface)',
-                  fontSize: '13px',
-                }}
               >
                 <option value="en">{t('reports.lang_en')}</option>
                 <option value="si">{t('reports.lang_si')}</option>
@@ -478,31 +477,15 @@ export default function ReportsPage() {
             </div>
 
             {kind !== 'sda' && (
-              <div>
+              <div className="dash-field">
                 <label
-                  htmlFor="report-format-select"
-                  style={{
-                    display: 'block',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    marginBottom: '6px',
-                    color: 'var(--text-secondary)',
-                  }}
-                >
+                  htmlFor="report-format-select">
                   {t('reports.format_label')}
                 </label>
                 <select
                   id="report-format-select"
                   value={format}
                   onChange={(e) => setFormat(e.target.value as ExportFormat)}
-                  style={{
-                    width: '100%',
-                    padding: '9px 10px',
-                    borderRadius: '6px',
-                    border: '1px solid var(--border-strong)',
-                    background: 'var(--bg-surface)',
-                    fontSize: '13px',
-                  }}
                 >
                   <option value="xlsx">{t('reports.format_xlsx')}</option>
                   <option value="csv">{t('reports.format_csv')}</option>
@@ -511,17 +494,9 @@ export default function ReportsPage() {
             )}
 
             {canSelectDistrict && (
-              <div>
+              <div className="dash-field">
                 <label
-                  htmlFor="report-district-select"
-                  style={{
-                    display: 'block',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    marginBottom: '6px',
-                    color: 'var(--text-secondary)',
-                  }}
-                >
+                  htmlFor="report-district-select">
                   {t('reports.filter_district')}
                 </label>
                 <select
@@ -531,14 +506,6 @@ export default function ReportsPage() {
                     setSelectedDistrictId(e.target.value);
                     setSelectedDsId('');
                     setSelectedGnId('');
-                  }}
-                  style={{
-                    width: '100%',
-                    padding: '9px 10px',
-                    borderRadius: '6px',
-                    border: '1px solid var(--border-strong)',
-                    background: 'var(--bg-surface)',
-                    fontSize: '13px',
                   }}
                 >
                   <option value="">{t('reports.filter_all')}</option>
@@ -552,17 +519,9 @@ export default function ReportsPage() {
             )}
 
             {canSelectDs && (
-              <div>
+              <div className="dash-field">
                 <label
-                  htmlFor="report-ds-select"
-                  style={{
-                    display: 'block',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    marginBottom: '6px',
-                    color: 'var(--text-secondary)',
-                  }}
-                >
+                  htmlFor="report-ds-select">
                   {t('reports.filter_ds')}
                 </label>
                 <select
@@ -571,14 +530,6 @@ export default function ReportsPage() {
                   onChange={(e) => {
                     setSelectedDsId(e.target.value);
                     setSelectedGnId('');
-                  }}
-                  style={{
-                    width: '100%',
-                    padding: '9px 10px',
-                    borderRadius: '6px',
-                    border: '1px solid var(--border-strong)',
-                    background: 'var(--bg-surface)',
-                    fontSize: '13px',
                   }}
                 >
                   <option value="">{t('reports.filter_all')}</option>
@@ -592,31 +543,15 @@ export default function ReportsPage() {
             )}
 
             {canSelectGn && kind !== 'sda' && (
-              <div>
+              <div className="dash-field">
                 <label
-                  htmlFor="report-gn-select"
-                  style={{
-                    display: 'block',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    marginBottom: '6px',
-                    color: 'var(--text-secondary)',
-                  }}
-                >
+                  htmlFor="report-gn-select">
                   {t('reports.filter_gn')}
                 </label>
                 <select
                   id="report-gn-select"
                   value={selectedGnId}
                   onChange={(e) => setSelectedGnId(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '9px 10px',
-                    borderRadius: '6px',
-                    border: '1px solid var(--border-strong)',
-                    background: 'var(--bg-surface)',
-                    fontSize: '13px',
-                  }}
                 >
                   <option value="">{t('reports.filter_all')}</option>
                   {gnDivisions.map((gn) => (
@@ -627,76 +562,26 @@ export default function ReportsPage() {
                 </select>
               </div>
             )}
+            <button type="button" className="cp-clear" onClick={clearFilters}>
+              <Filter size={16} />{t('progress.clear_filters')}
+            </button>
           </div>
 
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: '12px',
-              marginTop: '16px',
-              paddingTop: '14px',
-              borderTop: '1px solid var(--border-subtle)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-              {kind === 'clients' && (
-                <label
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    fontSize: '13px',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={includeDuplicates}
-                    onChange={(e) => setIncludeDuplicates(e.target.checked)}
-                  />
-                  {t('reports.include_duplicates')}
-                </label>
-              )}
-              <span
-                className="text-muted"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  fontSize: '12px',
-                }}
-              >
-                <Info size={14} />
-                {t('reports.b6_notice')}
-              </span>
-            </div>
-
+          <div className="rp-actions">
+            {kind === 'clients' && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={includeDuplicates}
+                  onChange={(e) => setIncludeDuplicates(e.target.checked)}
+                />
+                {t('reports.include_duplicates')}
+              </label>
+            )}
+            <span className="rp-note"><Info size={14} />{t('reports.b6_notice')}</span>
             {kind !== 'sda' && (
-              <button
-                type="submit"
-                disabled={submitting}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '9px 18px',
-                  borderRadius: '8px',
-                  border: 'none',
-                  background: 'var(--primary)',
-                  color: '#ffffff',
-                  fontWeight: 600,
-                  fontSize: '13px',
-                  cursor: submitting ? 'wait' : 'pointer',
-                }}
-              >
-                {submitting ? (
-                  <Loader2 size={16} className="spin" />
-                ) : (
-                  <Download size={16} />
-                )}
+              <button type="submit" disabled={submitting} className="rp-btn primary">
+                {submitting ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
                 {submitting ? t('reports.btn_exporting') : t('reports.btn_export')}
               </button>
             )}
@@ -738,7 +623,7 @@ export default function ReportsPage() {
           </div>
         )}
 
-        <div className="dash-tabs no-print" role="tablist">
+        <div className="rp-tabs no-print" role="tablist">
           {(['preview', 'history', 'answers'] as const).map((key) => (
             <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>
               {t(key === 'preview' ? 'reports.preview_section' : key === 'history' ? 'reports.jobs_section' : 'dash.answers')}
@@ -767,35 +652,25 @@ export default function ReportsPage() {
               className={`panel printable-report-sheet lang-${reportLang}`}
               style={{ padding: '20px 22px', marginBottom: '22px' }}
             >
-              <div
-                className="no-print"
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  marginBottom: '14px',
-                }}
-              >
-                <h2 style={{ fontSize: '15px', fontWeight: 700 }}>
+              <div className="rp-head no-print">
+                <h2 className="cp-title">
+                  <FileText size={18} />
                   {t('reports.preview_section')}
                 </h2>
+                {(kind === 'progress' || kind === 'beneficiaries') && preview?.summary && (
+                  <label className="rp-search">
+                    <Search size={15} />
+                    <input
+                      type="search"
+                      value={areaSearch}
+                      onChange={(e) => setAreaSearch(e.target.value)}
+                      placeholder={t('progress.search_regions')}
+                      aria-label={t('progress.search_regions')}
+                    />
+                  </label>
+                )}
                 {kind !== 'clients' && (
-                  <button
-                    type="button"
-                    onClick={loadPreview}
-                    disabled={previewLoading}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      padding: '6px 10px',
-                      borderRadius: '6px',
-                      border: '1px solid var(--border-default)',
-                      background: 'var(--bg-subtle)',
-                      fontSize: '12px',
-                      cursor: 'pointer',
-                    }}
-                  >
+                  <button type="button" onClick={loadPreview} disabled={previewLoading} className="rp-btn small">
                     <RefreshCw size={13} />
                     {t('reports.btn_refresh_preview')}
                   </button>
@@ -888,102 +763,34 @@ export default function ReportsPage() {
                   {(kind === 'progress' || kind === 'beneficiaries') &&
                     preview.summary && (
                       <>
-                        <div
-                          className="report-print-kpi-grid"
-                          style={{
-                            display: 'grid',
-                            gridTemplateColumns:
-                              'repeat(auto-fit, minmax(150px, 1fr))',
-                            gap: '10px',
-                            marginBottom: '16px',
-                          }}
-                        >
-                          <div
-                            className="report-print-kpi-card"
-                            style={{
-                              border: '1px solid var(--border-subtle)',
-                              borderRadius: '8px',
-                              padding: '10px 12px',
-                              background: 'var(--bg-subtle)',
-                            }}
-                          >
-                            <div className="text-muted" style={{ fontSize: '11px' }}>
-                              {t('reports.summary_houses_assigned')}
-                            </div>
-                            <div
-                              className="tabular-nums"
-                              style={{ fontSize: '20px', fontWeight: 700 }}
-                            >
-                              {preview.summary.housesAssigned ?? 0}
+                        <div className="report-print-kpi-grid rp-kpis">
+                          <div className="report-print-kpi-card cp-hero">
+                            <svg viewBox="0 0 36 36" className="cp-ring" aria-hidden="true">
+                              <circle cx="18" cy="18" r="15.9155" />
+                              <circle cx="18" cy="18" r="15.9155" strokeDasharray={`${Math.min(Number(preview.summary.completionRate) || 0, 100)} 100`} />
+                            </svg>
+                            <div>
+                              <div className="cp-figure tabular-nums">{preview.summary.completionRate ?? 0}%</div>
+                              <div>{t('reports.summary_completion')}</div>
                             </div>
                           </div>
-                          <div
-                            className="report-print-kpi-card"
-                            style={{
-                              border: '1px solid var(--border-subtle)',
-                              borderRadius: '8px',
-                              padding: '10px 12px',
-                              background: 'var(--bg-subtle)',
-                            }}
-                          >
-                            <div className="text-muted" style={{ fontSize: '11px' }}>
-                              {t('reports.summary_houses_done')}
+                          {([
+                            [Home, 'blue', t('reports.summary_houses_assigned'), preview.summary.housesAssigned ?? 0],
+                            [CheckCircle, 'green', t('reports.summary_houses_done'), preview.summary.housesDone ?? 0],
+                            [Users, 'violet', t('reports.summary_clients'), preview.summary.clientsCount ?? 0],
+                            [HandHeart, 'amber', `${t('reports.summary_samurdhi')} / ${t('reports.summary_aswesuma')}`, `${preview.summary.samurdhiCount ?? 0} / ${preview.summary.aswesumaCount ?? 0}`],
+                          ] as const).map(([Icon, tone, label, value]) => (
+                            <div key={label} className="report-print-kpi-card cp-kpi">
+                              <span className={`cp-icon ${tone} no-print`}><Icon size={22} /></span>
+                              <strong className="tabular-nums">{value}</strong>
+                              <span>{label}</span>
                             </div>
-                            <div
-                              className="tabular-nums"
-                              style={{ fontSize: '20px', fontWeight: 700 }}
-                            >
-                              {preview.summary.housesDone ?? 0}{' '}
-                              <span style={{ fontSize: '12px', fontWeight: 500 }}>
-                                ({preview.summary.completionRate ?? 0}%)
-                              </span>
-                            </div>
-                          </div>
-                          <div
-                            className="report-print-kpi-card"
-                            style={{
-                              border: '1px solid var(--border-subtle)',
-                              borderRadius: '8px',
-                              padding: '10px 12px',
-                              background: 'var(--bg-subtle)',
-                            }}
-                          >
-                            <div className="text-muted" style={{ fontSize: '11px' }}>
-                              {t('reports.summary_clients')}
-                            </div>
-                            <div
-                              className="tabular-nums"
-                              style={{ fontSize: '20px', fontWeight: 700 }}
-                            >
-                              {preview.summary.clientsCount ?? 0}
-                            </div>
-                          </div>
-                          <div
-                            className="report-print-kpi-card"
-                            style={{
-                              border: '1px solid var(--border-subtle)',
-                              borderRadius: '8px',
-                              padding: '10px 12px',
-                              background: 'var(--bg-subtle)',
-                            }}
-                          >
-                            <div className="text-muted" style={{ fontSize: '11px' }}>
-                              {t('reports.summary_samurdhi')} /{' '}
-                              {t('reports.summary_aswesuma')}
-                            </div>
-                            <div
-                              className="tabular-nums"
-                              style={{ fontSize: '16px', fontWeight: 700 }}
-                            >
-                              {preview.summary.samurdhiCount ?? 0} /{' '}
-                              {preview.summary.aswesumaCount ?? 0}
-                            </div>
-                          </div>
+                          ))}
                         </div>
 
                         <div style={{ overflowX: 'auto' }}>
                           <table
-                            className="data-table report-print-table"
+                            className="data-table report-print-table rp-progress"
                             style={{ width: '100%', borderCollapse: 'collapse' }}
                           >
                             <thead>
@@ -1012,13 +819,12 @@ export default function ReportsPage() {
                                 (row: any, idx: number) => (
                                   <tr
                                     key={`${row.areaId || idx}-${idx}`}
-                                    style={
+                                    className={
                                       idx === 0
-                                        ? {
-                                          fontWeight: 700,
-                                          background: 'var(--bg-subtle)',
-                                        }
-                                        : undefined
+                                        ? 'rp-total'
+                                        : String(row.areaName).toLowerCase().includes(areaSearch.trim().toLowerCase())
+                                          ? undefined
+                                          : 'rp-hidden'
                                     }
                                   >
                                     <td>{row.scopeLevel}</td>
@@ -1031,6 +837,9 @@ export default function ReportsPage() {
                                     </td>
                                     <td className="numeric" align="right">
                                       {row.completionRate}%
+                                      <i className="rp-bar no-print" aria-hidden="true">
+                                        <b style={{ width: `${Math.min(Number(row.completionRate) || 0, 100)}%` }} />
+                                      </i>
                                     </td>
                                     <td className="numeric" align="right">
                                       {row.clientsCount}
