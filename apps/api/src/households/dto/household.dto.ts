@@ -173,10 +173,14 @@ export class UpdateHouseholdDto {
   targetMale?: number;
 
   @IsInt()
+  @Min(1)
+  @Max(120)
   @IsOptional()
   ageGroupMin?: number;
 
   @IsInt()
+  @Min(1)
+  @Max(120)
   @IsOptional()
   ageGroupMax?: number;
 

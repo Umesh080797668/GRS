@@ -25,6 +25,26 @@ export class HouseholdService {
     private readonly scopeService: ScopeService,
   ) { }
 
+  /** Rules the DTO decorators cannot express. */
+  private assertValidDetails(
+    leaderName: string | undefined,
+    min: number | null | undefined,
+    max: number | null | undefined,
+  ) {
+    if (leaderName !== undefined && !leaderName.trim()) {
+      throw new BadRequestException({
+        code: 'INVALID_NAME',
+        message: 'House leader name cannot be blank',
+      });
+    }
+    if (min != null && max != null && min > max) {
+      throw new BadRequestException({
+        code: 'INVALID_AGE_GROUP',
+        message: 'Minimum age cannot be above maximum age',
+      });
+    }
+  }
+
   /**
    * Creates a household in the designated GN division with concurrency-safe serial allocation.
    * Invariant §7.1, §8.4, Milestone 4.1:
@@ -65,6 +85,8 @@ export class HouseholdService {
         message: `Role ${creator.role} is not permitted to create households`,
       });
     }
+
+    this.assertValidDetails(dto.houseLeaderName, dto.ageGroupMin, dto.ageGroupMax);
 
     const normResult = GrsValidators.normalizeHouseNo(dto.houseNo);
     if (!normResult.isValid || !normResult.value) {
@@ -467,6 +489,11 @@ export class HouseholdService {
     dto: UpdateHouseholdDto,
   ): Promise<any> {
     const household = await this.getHouseholdById(caller, id);
+    this.assertValidDetails(
+      dto.houseLeaderName,
+      dto.ageGroupMin ?? household.ageGroupMin,
+      dto.ageGroupMax ?? household.ageGroupMax,
+    );
 
     let houseNoNorm = household.houseNoNorm;
     const isHouseNoChanged = dto.houseNo && dto.houseNo !== household.houseNo;
@@ -1055,7 +1082,10 @@ export class HouseholdService {
         });
       }
     } else if (caller.role === UserRole.cdc_secretary) {
-      if (caller.gnId && household.gnId !== caller.gnId) {
+      const inScope = caller.gnId
+        ? household.gnId === caller.gnId
+        : Boolean(caller.teamId) && household.teamId === caller.teamId;
+      if (!inScope) {
         throw new ForbiddenException({
           code: 'OUT_OF_SCOPE_GN',
           message: 'Household is outside your assigned GN division',
@@ -1156,7 +1186,10 @@ export class HouseholdService {
           'Level 5 enumerators cannot reopen finished houses. Contact your team leader.',
       });
     } else if (caller.role === UserRole.cdc_secretary) {
-      if (caller.gnId && household.gnId !== caller.gnId) {
+      const inScope = caller.gnId
+        ? household.gnId === caller.gnId
+        : Boolean(caller.teamId) && household.teamId === caller.teamId;
+      if (!inScope) {
         throw new ForbiddenException({
           code: 'OUT_OF_SCOPE_GN',
           message: 'Household is outside your assigned GN division',

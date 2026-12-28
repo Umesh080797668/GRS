@@ -362,7 +362,10 @@ export class ClientService {
         });
       }
     } else if (caller.role === UserRole.cdc_secretary) {
-      if (caller.gnId && household.gnId !== caller.gnId) {
+      const inScope = caller.gnId
+        ? household.gnId === caller.gnId
+        : Boolean(caller.teamId) && household.teamId === caller.teamId;
+      if (!inScope) {
         throw new ForbiddenException({
           code: 'OUT_OF_SCOPE_HOUSEHOLD',
           message:
@@ -915,24 +918,7 @@ export class ClientService {
     });
 
     const updated = await this.prisma.$transaction(async (tx) => {
-      // 1. Audit trail record in client_audit (M1.13, Decision C2)
-      await tx.clientAudit.create({
-        data: {
-          clientId: id,
-          changedBy: caller.userId,
-          reason:
-            dto.correctionReason?.trim() ||
-            (caller.role === UserRole.sda
-              ? 'Correction by Level 3 SDA Officer'
-              : caller.role === UserRole.super_admin
-                ? 'Correction by Super Admin'
-                : 'Correction by Level 4 Team Leader'),
-          before: client,
-          after: { ...client, ...dto },
-        },
-      });
-
-      // 2. Apply field updates
+      // 1. Apply field updates
       const updated = await tx.client.update({
         where: { id },
         data: {
@@ -946,10 +932,10 @@ export class ClientService {
           whatsappRaw:
             dto.whatsappRaw !== undefined ? resolvedWhatsappRaw : undefined,
           whatsappE164: resolvedWhatsappE164,
-          highestEducation: mergedHighestEducation,
-          highestVocational: mergedHighestVocational,
-          interestedVocationalStream: mergedInterestedVocationalStream,
-          interestedJob: mergedInterestedJob,
+          highestEducation: mergedHighestEducation || null,
+          highestVocational: mergedHighestVocational || null,
+          interestedVocationalStream: mergedInterestedVocationalStream || null,
+          interestedJob: mergedInterestedJob || null,
           isEpf: dto.isEpf,
           isEtf: dto.isEtf,
           isAswesuma: dto.isAswesuma,
@@ -962,6 +948,23 @@ export class ClientService {
           serverVersion: { increment: 1 },
           updatedBy: caller.userId,
           updatedAt: new Date(),
+        },
+      });
+
+      // 2. Audit trail record in client_audit (M1.13, Decision C2)
+      await tx.clientAudit.create({
+        data: {
+          clientId: id,
+          changedBy: caller.userId,
+          reason:
+            dto.correctionReason?.trim() ||
+            (caller.role === UserRole.sda
+              ? 'Correction by Level 3 SDA Officer'
+              : caller.role === UserRole.super_admin
+                ? 'Correction by Super Admin'
+                : 'Correction by Level 4 Team Leader'),
+          before: client,
+          after: { ...client, ...updated },
         },
       });
 

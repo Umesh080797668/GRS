@@ -95,6 +95,8 @@ void callbackDispatcher() {
         }
       } catch (e) {
         debugPrint('Background sync task failed: $e');
+        // false asks WorkManager to retry; true would drop the pending upload.
+        if (taskName == kBackgroundSyncTask) return false;
       }
     }
     return Future.value(true);

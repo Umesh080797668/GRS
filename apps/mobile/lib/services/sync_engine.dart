@@ -152,9 +152,14 @@ class SyncEngine {
     await flushVisits(db, apiClient);
 
     while (true) {
-      final allPendingRows = await db.getPendingClientsBatch(limit: batchSize);
+      // Read past rows already tried in this run, so failures at the front of the
+      // queue cannot stop newer records from being sent.
+      final allPendingRows = await db.getPendingClientsBatch(
+        limit: batchSize + attemptedIds.length,
+      );
       final pendingRows = allPendingRows
           .where((r) => !attemptedIds.contains(r['id'] as String))
+          .take(batchSize)
           .toList();
 
       final pendingFinishedIds = await db.getPendingFinishedHouseholdIds();

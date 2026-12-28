@@ -614,6 +614,18 @@ export class ImportService {
         rowErrors.push('Missing Household Head Name.');
       }
 
+      // A value longer than its column would make the whole confirm step fail.
+      const limits: Array<[string, string, number]> = [
+        ['House number', rawHouseNo, 50],
+        ['Household head name', rawHeadName, 255],
+        ['Village name', rawVillage, 150],
+      ];
+      for (const [label, value, max] of limits) {
+        if (value.length > max) {
+          rowErrors.push(`${label} is longer than ${max} characters.`);
+        }
+      }
+
       // Parse Welfare booleans
       const aswesumaRes = this.parseBooleanCell(
         aswesumaIdx !== -1 ? cols[aswesumaIdx] : undefined,

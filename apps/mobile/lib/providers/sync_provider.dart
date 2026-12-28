@@ -236,9 +236,12 @@ class SyncNotifier extends StateNotifier<SyncState> {
           }
         }
 
+        // Never overwrite an edit that is still waiting to be uploaded.
+        final unsyncedIds = await db.getUnsyncedClientIds();
         for (final c in rawClients) {
           final clientMap = c as Map<String, dynamic>;
           final client = Client.fromJson(clientMap);
+          if (unsyncedIds.contains(client.id)) continue;
           await db.saveClient(
             client: client,
             status: SyncStatus.synced,

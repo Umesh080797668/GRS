@@ -740,6 +740,10 @@ class AppDatabase {
           status, updated_at, notes
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
+          district_id = excluded.district_id,
+          ds_id = excluded.ds_id,
+          gn_id = excluded.gn_id,
+          team_id = excluded.team_id,
           serial_no = excluded.serial_no,
           house_no = excluded.house_no,
           house_leader_name = excluded.house_leader_name,
@@ -806,6 +810,10 @@ class AppDatabase {
           status, updated_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
+          district_id = excluded.district_id,
+          ds_id = excluded.ds_id,
+          gn_id = excluded.gn_id,
+          team_id = excluded.team_id,
           serial_no = excluded.serial_no,
           house_no = excluded.house_no,
           house_leader_name = excluded.house_leader_name,
@@ -876,7 +884,7 @@ class AppDatabase {
 
     // Preserve households with unsynced local client drafts/pending
     final unsynced = await _executor.runSelect(
-      "SELECT DISTINCT household_id FROM clients WHERE sync_status IN ('draft', 'pending');",
+      "SELECT DISTINCT household_id FROM clients WHERE sync_status != 'synced';",
       [],
     );
     final protectedHouseIds = unsynced
@@ -1375,6 +1383,15 @@ class AppDatabase {
   static Completer<void>? _activeLockCompleter;
 
   /// Retrieves up to limit pending or failed client records for batch sync processing (§8.3 & §8.5).
+  /// Records holding local work the server has not accepted yet.
+  Future<Set<String>> getUnsyncedClientIds() async {
+    final rows = await _executor.runSelect(
+      "SELECT id FROM clients WHERE sync_status != 'synced';",
+      [],
+    );
+    return rows.map((r) => r['id'] as String).toSet();
+  }
+
   Future<List<Map<String, dynamic>>> getPendingClientsBatch({
     int limit = 50,
   }) async {
