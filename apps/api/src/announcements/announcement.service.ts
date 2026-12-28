@@ -77,16 +77,23 @@ export class AnnouncementService {
       where: {
         status: { not: 'dismissed' },
         createdAt: { gte: since },
-        clientBRecord: { deletedAt: null, ...(dsId ? { dsId } : {}) },
+        clientARecord: { deletedAt: null },
+        clientBRecord: { deletedAt: null },
+        ...(dsId
+          ? { OR: [{ clientARecord: { dsId } }, { clientBRecord: { dsId } }] }
+          : {}),
       },
       select: {
-        clientARecord: { select: { gnId: true, createdAt: true } },
-        clientBRecord: { select: { gnId: true, createdAt: true } },
+        clientARecord: { select: { gnId: true, dsId: true, createdAt: true } },
+        clientBRecord: { select: { gnId: true, dsId: true, createdAt: true } },
       },
     });
     // The later entry is the one that repeated an existing record.
     for (const { clientARecord: x, clientBRecord: y } of duplicates) {
-      mistakes.push({ gnId: (x.createdAt > y.createdAt ? x : y).gnId, reason: 'duplicate' });
+      const later = x.createdAt > y.createdAt ? x : y;
+      // A pair can cross divisions; it counts only where the repeat was entered.
+      if (dsId && later.dsId !== dsId) continue;
+      mistakes.push({ gnId: later.gnId, reason: 'duplicate' });
     }
 
     const logs = await this.prisma.syncLog.findMany({

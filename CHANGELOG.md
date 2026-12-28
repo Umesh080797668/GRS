@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Area corrections: sync and duplicate reasons were shown as internal codes, including in Sinhala and Tamil.
+- Area corrections: a duplicate across two DS divisions could be listed for the wrong SDA, or missed.
+- Targets: setting a deadline for more than 1000 areas at once failed.
+- Mobile: DC accounts no longer request corrections they cannot receive.
+
 ### Added
 - **Two-step verification on mobile.** Setup now shows a QR code and can open the authenticator app on the same
   phone. A recovery code now sets up a new authenticator, as on the web. A failed setup request can be retried.

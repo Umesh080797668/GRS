@@ -1588,10 +1588,16 @@ export class ApiClient {
   }
 
   async setTargets(gnIds: string[], deadline: string | null): Promise<{ updated: number }> {
-    return this.request('/v1/visits/targets', {
-      method: 'PUT',
-      body: JSON.stringify({ gnIds, deadline }),
-    });
+    // The API takes at most 1000 areas a call; "all areas" nationally is far more.
+    let updated = 0;
+    for (let i = 0; i < gnIds.length; i += 1000) {
+      const result = await this.request<{ updated: number }>('/v1/visits/targets', {
+        method: 'PUT',
+        body: JSON.stringify({ gnIds: gnIds.slice(i, i + 1000), deadline }),
+      });
+      updated += result.updated;
+    }
+    return { updated };
   }
 
   async getRedeployment(): Promise<RedeploymentPlan> {

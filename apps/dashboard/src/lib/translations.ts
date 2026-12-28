@@ -2944,6 +2944,56 @@ Object.assign(TRANSLATIONS.en, ADMIN_TRANSLATIONS.en);
 Object.assign(TRANSLATIONS.si, ADMIN_TRANSLATIONS.si);
 Object.assign(TRANSLATIONS.ta, ADMIN_TRANSLATIONS.ta);
 
+// Repeated-mistake reasons shown on the Area corrections page
+Object.assign(TRANSLATIONS.en, {
+  'back_checks.duplicate': 'Duplicate entry',
+  'back_checks.sync_rejected': 'Upload rejected',
+  'back_checks.sync_duplicate_in_batch': 'Same record sent twice in one upload',
+  'back_checks.sync_forbidden_scope': 'No permission for this area',
+  'back_checks.sync_household_deleted': 'The house was deleted',
+  'back_checks.sync_household_not_found': 'The house was not found',
+  'back_checks.sync_invalid_client_id': 'Invalid record number',
+  'back_checks.sync_out_of_scope_district': 'Outside the assigned district',
+  'back_checks.sync_out_of_scope_ds': 'Outside the assigned DS division',
+  'back_checks.sync_out_of_scope_gn': 'Outside the assigned GN division',
+  'back_checks.sync_race_conflict': 'Changed by two uploads at once',
+  'back_checks.sync_record_deleted': 'The record was deleted',
+  'back_checks.sync_record_locked': 'The record is locked',
+  'back_checks.sync_record_owned_by_another_user': 'The record belongs to another officer',
+});
+Object.assign(TRANSLATIONS.si, {
+  'back_checks.duplicate': 'අනුපිටපත් ඇතුළත් කිරීම',
+  'back_checks.sync_rejected': 'උඩුගත කිරීම ප්‍රතික්ෂේප විය',
+  'back_checks.sync_duplicate_in_batch': 'එකම වාර්තාව එක් උඩුගත කිරීමක දෙවරක් යවා ඇත',
+  'back_checks.sync_forbidden_scope': 'මෙම ප්‍රදේශයට අවසර නැත',
+  'back_checks.sync_household_deleted': 'නිවස මකා දමා ඇත',
+  'back_checks.sync_household_not_found': 'නිවස හමු නොවීය',
+  'back_checks.sync_invalid_client_id': 'වලංගු නොවන වාර්තා අංකයක්',
+  'back_checks.sync_out_of_scope_district': 'පවරා ඇති දිස්ත්‍රික්කයෙන් පිටත',
+  'back_checks.sync_out_of_scope_ds': 'පවරා ඇති ප්‍රාදේශීය ලේකම් කොට්ඨාසයෙන් පිටත',
+  'back_checks.sync_out_of_scope_gn': 'පවරා ඇති ග්‍රාම නිලධාරී වසමෙන් පිටත',
+  'back_checks.sync_race_conflict': 'උඩුගත කිරීම් දෙකකින් එකවර වෙනස් විය',
+  'back_checks.sync_record_deleted': 'වාර්තාව මකා දමා ඇත',
+  'back_checks.sync_record_locked': 'වාර්තාව අගුළු දමා ඇත',
+  'back_checks.sync_record_owned_by_another_user': 'වාර්තාව වෙනත් නිලධාරියෙකුට අයත්ය',
+});
+Object.assign(TRANSLATIONS.ta, {
+  'back_checks.duplicate': 'நகல் பதிவீடு',
+  'back_checks.sync_rejected': 'பதிவேற்றம் நிராகரிக்கப்பட்டது',
+  'back_checks.sync_duplicate_in_batch': 'ஒரே பதிவேற்றத்தில் ஒரே பதிவு இருமுறை அனுப்பப்பட்டது',
+  'back_checks.sync_forbidden_scope': 'இந்தப் பகுதிக்கு அனுமதி இல்லை',
+  'back_checks.sync_household_deleted': 'வீடு நீக்கப்பட்டது',
+  'back_checks.sync_household_not_found': 'வீடு காணப்படவில்லை',
+  'back_checks.sync_invalid_client_id': 'செல்லுபடியாகாத பதிவு எண்',
+  'back_checks.sync_out_of_scope_district': 'ஒதுக்கப்பட்ட மாவட்டத்திற்கு வெளியே',
+  'back_checks.sync_out_of_scope_ds': 'ஒதுக்கப்பட்ட பிரதேச செயலாளர் பிரிவிற்கு வெளியே',
+  'back_checks.sync_out_of_scope_gn': 'ஒதுக்கப்பட்ட கிராம அலுவலர் பிரிவிற்கு வெளியே',
+  'back_checks.sync_race_conflict': 'இரண்டு பதிவேற்றங்களால் ஒரே நேரத்தில் மாற்றப்பட்டது',
+  'back_checks.sync_record_deleted': 'பதிவு நீக்கப்பட்டது',
+  'back_checks.sync_record_locked': 'பதிவு பூட்டப்பட்டுள்ளது',
+  'back_checks.sync_record_owned_by_another_user': 'பதிவு வேறொரு அலுவலருக்குரியது',
+});
+
 // SDA (Level 3) module strings live in sda-translations.ts
 Object.assign(TRANSLATIONS.en, SDA_TRANSLATIONS.en);
 Object.assign(TRANSLATIONS.si, SDA_TRANSLATIONS.si);

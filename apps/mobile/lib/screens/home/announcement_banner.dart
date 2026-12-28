@@ -8,8 +8,10 @@ import '../../services/announcement_store.dart';
 /// Latest corrections, falling back to the saved copy when offline.
 final announcementsProvider =
     FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
-      final userId = ref.watch(authProvider).profile?.id;
-      if (userId == null) return [];
+      final profile = ref.watch(authProvider).profile;
+      // Corrections are not addressed to DC accounts; the API would answer 403.
+      if (profile == null || profile.role == 'dc') return [];
+      final userId = profile.id;
       await AnnouncementStore.startChecks();
       return AnnouncementStore.load(ref.watch(apiClientProvider), userId);
     });
