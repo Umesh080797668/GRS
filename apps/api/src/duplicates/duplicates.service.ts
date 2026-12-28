@@ -5,6 +5,7 @@ import {
   ForbiddenException,
   BadRequestException,
   NotFoundException,
+  ConflictException,
 } from '@nestjs/common';
 import { DuplicateStatus } from '@prisma/client';
 import { PiiCodec } from '../common/crypto/pii-codec';
@@ -62,6 +63,16 @@ export class DuplicatesService {
     if (caller.gnId && record.gnId === caller.gnId) return true;
     if (caller.teamId && record.teamId === caller.teamId) return true;
     return false;
+  }
+
+  /** A decided pair stays decided: dismissing a confirmed one would leave duplicate_of set. */
+  private assertStillOpen(status?: DuplicateStatus) {
+    if (status && status !== DuplicateStatus.open) {
+      throw new ConflictException({
+        code: 'DUPLICATE_ALREADY_RESOLVED',
+        message: 'This duplicate pair has already been reviewed',
+      });
+    }
   }
 
   /**
@@ -523,6 +534,8 @@ export class DuplicatesService {
       });
     }
 
+    this.assertStillOpen(candidate.status);
+
     const recordA = candidate.clientARecord;
     const recordB = candidate.clientBRecord;
     if (!recordA || !recordB) {
@@ -722,6 +735,8 @@ export class DuplicatesService {
         });
       }
     }
+
+    this.assertStillOpen(candidate.status);
 
     const now = new Date();
     const existingReasons =

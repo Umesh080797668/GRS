@@ -1,4 +1,4 @@
-import { openAnswers } from '../forms/form-answers';
+import { openAnswers, sealAnswers } from '../forms/form-answers';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecurityEventsService } from '../common/security/security-events.service';
@@ -34,6 +34,7 @@ export class PrivacyService {
       orderBy: { changedAt: 'asc' },
     });
     const extra = (await this.prisma.formAnswer?.findMany({ where: { clientId }, include: { form: true } })) ?? [];
+    const location = await this.prisma.clientLocation.findUnique({ where: { clientId } });
     await this.events.record({
       type: 'dsar_export',
       profileId: actorId,
@@ -45,6 +46,7 @@ export class PrivacyService {
       generatedAt: new Date().toISOString(),
       format: 'grs-subject-export/1',
       record: client,
+      location,
       extraAnswers: extra.map((a) => ({
         version: a.form.version,
         questions: a.form.questions,
@@ -69,7 +71,9 @@ export class PrivacyService {
     const client = await this.prisma.client.findUnique({ where: { id: clientId }, select: { id: true } });
     if (!client) throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
 
+    const linked = await this.linkedDataWrites([clientId]);
     await this.prisma.$transaction([
+      ...linked,
       this.prisma.client.update({
         where: { id: clientId },
         data: PrivacyService.erasedFields(actorId),
@@ -121,7 +125,9 @@ export class PrivacyService {
       const rows = await this.prisma.client.findMany({ where, select: { id: true }, take: batchSize });
       if (rows.length === 0) break;
       const ids = rows.map((r) => r.id);
+      const linked = await this.linkedDataWrites(ids);
       await this.prisma.$transaction([
+        ...linked,
         this.prisma.client.updateMany({ where: { id: { in: ids } }, data: PrivacyService.erasedFields(actorId) }),
         this.prisma.clientAudit.updateMany({
           where: { clientId: { in: ids } },
@@ -142,6 +148,38 @@ export class PrivacyService {
       meta: { before: before.toISOString(), anonymised },
     });
     return { dryRun: false, matching: total, anonymised, remaining: Math.max(total - anonymised, 0) };
+  }
+
+  /**
+   * Personal data held outside the client row: the GPS fix, back-check notes and
+   * free-text extra answers. Fixed-choice answers are kept for statistics.
+   */
+  private async linkedDataWrites(ids: string[]) {
+    const rows = await this.prisma.formAnswer.findMany({
+      where: { clientId: { in: ids } },
+      include: { form: true },
+    });
+    const answerWrites = rows.flatMap((row) => {
+      const text = new Set(
+        (row.form.questions as unknown as { key: string; type: string }[])
+          .filter((q) => q.type === 'text')
+          .map((q) => q.key),
+      );
+      const answers = Object.entries(openAnswers(row.answers));
+      const kept = answers.filter(([key]) => !text.has(key));
+      if (kept.length === answers.length) return [];
+      return [
+        this.prisma.formAnswer.update({
+          where: { id: row.id },
+          data: { answers: sealAnswers(Object.fromEntries(kept)) },
+        }),
+      ];
+    });
+    return [
+      this.prisma.clientLocation.deleteMany({ where: { clientId: { in: ids } } }),
+      this.prisma.backCheck.updateMany({ where: { clientId: { in: ids } }, data: { note: null } }),
+      ...answerWrites,
+    ];
   }
 
   /** The column values that replace a person's identifiers. */

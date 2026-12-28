@@ -1,4 +1,4 @@
-import { IsOptional, IsString, IsInt, Min, Max } from 'class-validator';
+import { IsOptional, IsString, IsInt, Min, Max, IsISO8601 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -8,7 +8,7 @@ export class SyncChangesDto {
       'ISO-8601 timestamp of last sync cursor. Returns changes since this timestamp.',
   })
   @IsOptional()
-  @IsString()
+  @IsISO8601()
   since?: string;
 
   @ApiPropertyOptional({

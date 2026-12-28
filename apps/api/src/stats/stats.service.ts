@@ -57,7 +57,7 @@ export class StatsService {
       case UserRole.sda:
         return `s:${caller.dsId ?? ''}`;
       case UserRole.cdc_secretary:
-        return `g:${caller.gnId ?? ''}`;
+        return caller.gnId ? `g:${caller.gnId}` : `t:${caller.teamId ?? ''}`;
       default:
         return 'all';
     }
@@ -1030,6 +1030,8 @@ export class StatsService {
     const dirtyWhere: any = { statsDirtyAt: { not: null } };
     if (caller.role === UserRole.cdc_secretary && caller.gnId) {
       dirtyWhere.gnId = caller.gnId;
+    } else if (caller.role === UserRole.cdc_secretary && caller.teamId) {
+      dirtyWhere.id = caller.teamId;
     } else if (caller.role === UserRole.sda && caller.dsId) {
       dirtyWhere.gn = { dsId: caller.dsId };
     } else if (caller.role === UserRole.dc && caller.districtId) {

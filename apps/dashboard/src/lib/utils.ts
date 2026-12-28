@@ -43,7 +43,9 @@ export function buildCredentialsCsv(
  * Triggers a client-side file download in the browser.
  */
 export function downloadFile(content: string, filename: string, mimeType = 'text/csv;charset=utf-8;') {
-  const blob = new Blob([content], { type: mimeType });
+  // Excel needs a byte-order mark to read Sinhala and Tamil in a CSV.
+  const needsBom = mimeType.startsWith('text/csv') && !content.startsWith('\uFEFF');
+  const blob = new Blob([needsBom ? `\uFEFF${content}` : content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

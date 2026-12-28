@@ -109,7 +109,7 @@ export class ExportJobService {
     const expiresAt = new Date(Date.now() + EXPORT_TTL_MS);
     const lang = normalizeReportLanguage(dto.lang || dto.filters?.lang || 'en');
     const format: ExportFormat =
-      dto.format || dto.filters?.format === 'csv' ? 'csv' : 'xlsx';
+      (dto.format || dto.filters?.format) === 'csv' ? 'csv' : 'xlsx';
 
     return this.prisma.exportJob.create({
       data: {

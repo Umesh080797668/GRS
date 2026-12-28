@@ -209,7 +209,9 @@ export default function AuditPage() {
     const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = `audit-trail-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.csv`;
+    // Named in Sri Lanka time, not UTC.
+    const stamp = new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Colombo' }).slice(0, 16).replace(/[: ]/g, '-');
+    a.download = `audit-trail-${stamp}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };

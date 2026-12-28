@@ -13,6 +13,9 @@ describe('PrivacyService', () => {
         updateMany: jest.fn((a: any) => ({ op: 'audit.updateMany', a })),
       },
       duplicateCandidate: { deleteMany: jest.fn((a: any) => ({ op: 'dup.delete', a })) },
+      clientLocation: { findUnique: jest.fn().mockResolvedValue(null), deleteMany: jest.fn((a: any) => ({ op: 'loc.delete', a })) },
+      backCheck: { updateMany: jest.fn((a: any) => ({ op: 'check.updateMany', a })) },
+      formAnswer: { findMany: jest.fn().mockResolvedValue([]), update: jest.fn((a: any) => ({ op: 'answer.update', a })) },
       $transaction: jest.fn(async (ops: any[]) => ops),
     };
     const events = { record: jest.fn() };
@@ -34,6 +37,8 @@ describe('PrivacyService', () => {
     expect(data).toMatchObject({ name: '[erased]', phoneE164: null, phoneRaw: null, address: null, phoneE164Bidx: null });
     expect(data.deletedAt).toBeInstanceOf(Date);
     expect(prisma.clientAudit.updateMany).toHaveBeenCalledWith({ where: { clientId: 'c1' }, data: { before: {}, after: {}, reason: 'erased' } });
+    expect(prisma.clientLocation.deleteMany).toHaveBeenCalledWith({ where: { clientId: { in: ['c1'] } } });
+    expect(prisma.backCheck.updateMany).toHaveBeenCalledWith({ where: { clientId: { in: ['c1'] } }, data: { note: null } });
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     expect(events.record).toHaveBeenCalledWith(expect.objectContaining({ type: 'dsar_erase' }));
   });
@@ -55,6 +60,9 @@ describe('PrivacyService retention anonymisation', () => {
       },
       clientAudit: { updateMany: jest.fn((a: any) => ({ op: 'audit.updateMany', a })) },
       duplicateCandidate: { deleteMany: jest.fn((a: any) => ({ op: 'dup.delete', a })) },
+      clientLocation: { findUnique: jest.fn().mockResolvedValue(null), deleteMany: jest.fn((a: any) => ({ op: 'loc.delete', a })) },
+      backCheck: { updateMany: jest.fn((a: any) => ({ op: 'check.updateMany', a })) },
+      formAnswer: { findMany: jest.fn().mockResolvedValue([]), update: jest.fn((a: any) => ({ op: 'answer.update', a })) },
       $transaction: jest.fn(async (ops: any[]) => ops),
     };
     batches.forEach((b) => prisma.client.findMany.mockResolvedValueOnce(b));

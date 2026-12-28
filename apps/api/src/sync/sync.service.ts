@@ -721,20 +721,17 @@ export class SyncService {
           },
         });
 
-        if (user.teamId) {
-          if (typeof (this.prisma as any).$executeRawUnsafe === 'function') {
-            await (this.prisma as any).$executeRawUnsafe(
-              `UPDATE teams SET stats_dirty_at = now() WHERE id = $1::uuid`,
-              user.teamId,
-            );
-          } else if (
-            typeof (this.prisma as any).$queryRawUnsafe === 'function'
-          ) {
-            await (this.prisma as any).$queryRawUnsafe(
-              `UPDATE teams SET stats_dirty_at = now() WHERE id = $1::uuid`,
-              user.teamId,
-            );
-          }
+        // Dirty the team that owns each house: a secretary or SDA may have no team.
+        const teamIds = new Set(
+          toUpdateIds
+            .map((id) => householdMap.get(id)?.teamId)
+            .filter((id): id is string => Boolean(id)),
+        );
+        for (const teamId of teamIds) {
+          await this.prisma.$executeRawUnsafe?.(
+            `UPDATE teams SET stats_dirty_at = now() WHERE id = $1::uuid`,
+            teamId,
+          );
         }
 
         for (const hid of toUpdateIds) {

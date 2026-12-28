@@ -32,6 +32,14 @@ export interface PushValidationContext {
 export type PushRecordValidation =
   { rejected: SyncRecordResultItem } | { normalized: NormalizedClientRecord };
 
+function reject(
+  id: string,
+  code: string,
+  message: string,
+): { rejected: SyncRecordResultItem } {
+  return { rejected: { id, status: 'rejected', code, message } };
+}
+
 export function validatePushRecord(
   record: SyncRecordPayloadDto,
   ctx: PushValidationContext,
@@ -47,6 +55,25 @@ export function validatePushRecord(
         message: 'Household ID must be a valid UUID',
       },
     };
+  }
+
+  // A wrongly typed field must reject this record only, not crash the whole batch.
+  if (data.name != null && typeof data.name !== 'string') {
+    return reject(record.id, 'INVALID_NAME', 'Name must be text');
+  }
+  if (data.gender != null && typeof data.gender !== 'string') {
+    return reject(record.id, 'INVALID_GENDER', 'Gender must be text');
+  }
+  const address = data.address ? String(data.address) : null;
+  const rawOther = data.info_provided_by_other || data.infoProvidedByOther;
+  const infoOther = rawOther ? String(rawOther) : null;
+  // The column is VARCHAR(255); a longer value would fail the bulk insert.
+  if (infoOther && infoOther.length > 255) {
+    return reject(
+      record.id,
+      'INVALID_INFO_PROVIDED_BY',
+      'Information provider detail must be at most 255 characters',
+    );
   }
 
   // Name validation
@@ -165,11 +192,18 @@ export function validatePushRecord(
 
   // Future hopes validation
   const rawHopes = data.future_hopes || data.futureHopes;
-  const parsedHopesArray = Array.isArray(rawHopes)
-    ? rawHopes
-    : typeof rawHopes === 'string' && rawHopes.startsWith('[')
-      ? JSON.parse(rawHopes)
-      : [];
+  let parsedHopesArray = Array.isArray(rawHopes) ? rawHopes : [];
+  if (typeof rawHopes === 'string' && rawHopes.startsWith('[')) {
+    try {
+      parsedHopesArray = JSON.parse(rawHopes);
+    } catch {
+      return reject(
+        record.id,
+        'INVALID_FUTURE_HOPES',
+        'Future hopes is not valid JSON',
+      );
+    }
+  }
   const hopesRes = GrsValidators.validateFutureHopes(parsedHopesArray);
   if (!hopesRes.isValid) {
     return {
@@ -272,6 +306,12 @@ export function validatePushRecord(
         data.clientUpdatedAt,
       )
       : new Date();
+  if (
+    Number.isNaN(consentAt.getTime()) ||
+    Number.isNaN(clientUpdatedAt.getTime())
+  ) {
+    return reject(record.id, 'INVALID_TIMESTAMP', 'Invalid date or time');
+  }
 
   const normalized = {
     householdId,
@@ -279,7 +319,7 @@ export function validatePushRecord(
     nameNorm,
     age: ageRes.value!,
     gender: genderRes.value!,
-    address: data.address ? String(data.address).trim() : null,
+    address: address?.trim() || null,
     phoneRaw: phoneRaw ? String(phoneRaw).trim() : null,
     phoneE164,
     whatsappRaw: whatsappRaw ? String(whatsappRaw).trim() : null,
@@ -308,8 +348,7 @@ export function validatePushRecord(
     hasSpecialNeeds: !!(data.has_special_needs ?? data.hasSpecialNeeds),
     futureHopes: hopesRes.value!,
     infoProvidedBy: rawInfoBy,
-    infoProvidedByOther:
-      data.info_provided_by_other || data.infoProvidedByOther || null,
+    infoProvidedByOther: infoOther,
     consentGiven: true,
     consentAt,
     consentVersion,
@@ -319,7 +358,7 @@ export function validatePushRecord(
       name: nameRes.value!,
       age: ageRes.value!,
       gender: genderRes.value!,
-      address: data.address,
+      address,
       phoneE164,
       whatsappE164,
       highestEducation:
@@ -343,8 +382,7 @@ export function validatePushRecord(
       hasSpecialNeeds: !!(data.has_special_needs ?? data.hasSpecialNeeds),
       futureHopes: hopesRes.value!,
       infoProvidedBy: rawInfoBy,
-      infoProvidedByOther:
-        data.info_provided_by_other || data.infoProvidedByOther,
+      infoProvidedByOther: infoOther,
       consentGiven: true,
     }),
   };

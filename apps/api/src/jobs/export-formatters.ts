@@ -1,4 +1,5 @@
 import { LookupItem } from '../lookups/lookup.data';
+import { DUPLICATE_THRESHOLDS } from '../duplicates/duplicate-scoring';
 
 export type ReportLanguage = 'en' | 'si' | 'ta';
 export type ExportKind =
@@ -174,7 +175,7 @@ export function formatDuplicateTierLabel(
   score: number,
   lang: ReportLanguage,
 ): string {
-  if (score >= 90) {
+  if (score >= DUPLICATE_THRESHOLDS.probable) {
     return pickTrilingual(
       {
         en: 'Probable Duplicate',
