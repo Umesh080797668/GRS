@@ -13,8 +13,12 @@ import {
   resolveProgressAreaQuery,
 } from '../../lib/area-scope';
 import { formatDate } from '../../lib/utils';
-import { RefreshCw, AlertTriangle, CheckCircle } from 'lucide-react';
+import {
+  RefreshCw, AlertTriangle, CheckCircle, BarChart3, Home, Users, Filter, Trophy, Lightbulb,
+  ArrowRight, ArrowUp, ArrowDown, List, LayoutGrid,
+} from 'lucide-react';
 import PageHeader from '../../components/PageHeader';
+import { provinceOf } from '../../lib/provinces';
 
 // The map and its boundary code load after the figures are on screen.
 const SriLankaExplorer = dynamic(() => import('../../components/SriLankaExplorer'), {
@@ -39,6 +43,9 @@ export default function ProgressPage() {
   const [selectedDs, setSelectedDs] = useState<string>('');
   const [selectedGn, setSelectedGn] = useState<string>('');
   const fetchSeqRef = useRef(0);
+  const [layout, setLayout] = useState<'table' | 'grid'>('table');
+  const [allRegions, setAllRegions] = useState(false);
+  const [delta, setDelta] = useState<number | null>(null);
 
   const areaLocks = getAreaScopeLocks(user?.role);
 
@@ -131,6 +138,17 @@ export default function ProgressPage() {
       if (seq !== fetchSeqRef.current) return;
       setStats(res);
       setError(null);
+      // Compare with the figure this browser saw at the previous server update.
+      try {
+        const key = `grs:progress:${user.id}:${areaType ?? ''}:${areaId ?? ''}`;
+        const seen = JSON.parse(localStorage.getItem(key) || 'null');
+        const now = Number(res?.summary?.completionRate || 0);
+        const previous: number | null = !seen ? null : seen.at === res?.refreshedAt ? seen.previous : seen.rate;
+        localStorage.setItem(key, JSON.stringify({ at: res?.refreshedAt, rate: now, previous }));
+        setDelta(previous === null ? null : now - previous);
+      } catch {
+        setDelta(null);
+      }
     } catch (err: any) {
       if (seq !== fetchSeqRef.current) return;
       setError(err.message || 'Failed to load progress metrics.');
@@ -154,6 +172,12 @@ export default function ProgressPage() {
     await fetchStats(true);
   };
 
+  function clearFilters() {
+    if (!areaLocks.isDistrictLocked) void handleDistrictChange('');
+    else if (!areaLocks.isDsLocked) void handleDsChange('');
+    else if (!areaLocks.isGnLocked) setSelectedGn('');
+  }
+
   const summary = stats?.summary || {
     housesAssigned: 0,
     housesStarted: 0,
@@ -172,20 +196,38 @@ export default function ProgressPage() {
   const refreshedAt: string = stats?.refreshedAt || '';
 
   const count = (n?: number) => (n || 0).toLocaleString();
-  const share = (n: number) => (summary.housesAssigned ? Math.min((n / summary.housesAssigned) * 100, 100) : 0);
+  const share = (n: number) => (summary.housesAssigned ? (n / summary.housesAssigned) * 100 : 0);
   const rate = Number(summary.completionRate || 0);
-  const funnel = [
-    ['progress.houses_assigned', summary.housesAssigned],
-    ['progress.houses_started', summary.housesStarted],
-    ['progress.houses_done', summary.housesDone],
-  ] as const;
   const tiles = [
-    ['progress.clients_surveyed', summary.clientsCount],
     ['progress.epf_etf', (summary.epfCount || 0) + (summary.etfCount || 0)],
     ['progress.aswesuma', summary.aswesumaCount],
     ['progress.samurdhi', summary.samurdhiCount],
     ['progress.special_needs', summary.specialNeedsCount],
   ] as const;
+  const rates = new Map<string, number>(breakdown.map((r) => [r.id, Number(r.completionRate || 0)]));
+
+  // Country view groups districts into provinces; narrower views rank the areas themselves.
+  const groups = new Map<string, { name: string; assigned: number; done: number }>();
+  for (const row of breakdown) {
+    const province = provinceOf(row.name || '');
+    const name = province ? province[language as 'en' | 'si' | 'ta'] ?? province.en : areaName({ ...row, nameEn: row.name });
+    const group = groups.get(name) ?? { name, assigned: 0, done: 0 };
+    group.assigned += row.housesAssigned || 0;
+    group.done += row.housesDone || 0;
+    groups.set(name, group);
+  }
+  const ranked = [...groups.values()]
+    .map((g) => ({ ...g, rate: g.assigned ? (g.done / g.assigned) * 100 : 0 }))
+    .sort((a, b) => b.rate - a.rate || b.assigned - a.assigned);
+  const best = ranked[0];
+
+  /** Narrows the filters to a row's area, when the filters offer it. */
+  const drill = (id: string) => {
+    if (districts.some((d) => d.id === id)) return () => void handleDistrictChange(id);
+    if (dsDivisions.some((d) => d.id === id)) return () => void handleDsChange(id);
+    if (gnDivisions.some((g) => g.id === id)) return () => setSelectedGn(id);
+    return null;
+  };
 
   const columns: Column<any>[] = [
     { key: 'name', label: t('dash.area'), value: (r) => [r.name, r.nameSi].filter(Boolean).join(' '), render: (r) => <strong>{r.name}{r.nameSi ? <small> ({r.nameSi})</small> : null}</strong> },
@@ -198,12 +240,18 @@ export default function ProgressPage() {
       )
     },
     { key: 'clients', label: t('progress.clients_surveyed'), numeric: true, value: (r) => r.clientsCount || 0, render: (r) => count(r.clientsCount) },
+    {
+      key: 'action', label: t('progress.action'), value: () => '', render: (r) => {
+        const open = drill(r.id);
+        return open ? <button type="button" className="cp-view" onClick={open}>{t('progress.view')}<ArrowRight size={13} /></button> : '–';
+      }
+    },
   ];
 
   return (
     <Shell>
       <div className="dash">
-        <PageHeader title={t('progress.title')} description={<>{t('progress.refreshed_at')}: <strong>{formatDate(refreshedAt)}</strong></>}>
+        <PageHeader title={<span className="cp-heading"><BarChart3 size={34} />{t('progress.title')}</span>} description={<>{t('progress.refreshed_at')}: <strong>{formatDate(refreshedAt)}</strong></>}>
           {stats && dirtyTeamsCount === 0 && (
             <span id="sync-health" className="dash-pill ok"><CheckCircle size={14} />{t('sync_health.all_clean')}</span>
           )}
@@ -285,27 +333,72 @@ export default function ProgressPage() {
               ))}
             </select>
           </label>
+          <button type="button" className="cp-clear" onClick={clearFilters}>
+            <Filter size={16} />{t('progress.clear_filters')}
+          </button>
         </div>
 
-        <div className={`dash-summary${loading && !stats ? ' dash-skeleton' : ''}`}>
-          <section className="dash-card dash-hero">
-            <h2>{t('progress.completion_rate')}</h2>
-            <div className="dash-figure">{rate.toFixed(1)}%</div>
-            {funnel.map(([key, value]) => (
-              <div key={key} className="dash-funnel">
-                <span>{t(key)}</span><strong>{count(value)}</strong>
-                <i><b style={{ width: `${share(value)}%` }} /></i>
-              </div>
-            ))}
+        <div className={`cp-kpis${loading && !stats ? ' dash-skeleton' : ''}`}>
+          <section className="dash-card cp-hero">
+            <svg viewBox="0 0 36 36" className="cp-ring" aria-hidden="true">
+              <circle cx="18" cy="18" r="15.9155" />
+              <circle cx="18" cy="18" r="15.9155" strokeDasharray={`${Math.min(rate, 100)} 100`} />
+            </svg>
+            <div>
+              <div className="cp-figure">{rate.toFixed(1)}%</div>
+              <h2>{t('progress.completion_rate')}</h2>
+              {delta !== null && (
+                <p className="cp-delta">{delta < 0 ? <ArrowDown size={13} /> : <ArrowUp size={13} />}{Math.abs(delta).toFixed(1)}% {t('progress.vs_last')}</p>
+              )}
+            </div>
+            <p className="cp-hero-foot"><Home size={15} />{count(summary.housesDone)} / {count(summary.housesAssigned)} {t('progress.houses_done')}</p>
           </section>
-          <dl className="dash-tiles">
-            {tiles.map(([key, value]) => (
-              <div key={key}><dt>{t(key)}</dt><dd>{count(value)}</dd></div>
-            ))}
-          </dl>
+          {([
+            [Home, 'blue', summary.housesAssigned, 'progress.houses_assigned', t('progress.total_target')],
+            [CheckCircle, 'green', summary.housesDone, 'progress.houses_done', `${share(summary.housesDone || 0).toFixed(1)}% ${t('progress.of_target')}`],
+            [Users, 'violet', summary.clientsCount, 'progress.clients_surveyed', `${share(summary.clientsCount || 0).toFixed(1)}% ${t('progress.of_target')}`],
+          ] as const).map(([Icon, tone, value, label, foot]) => (
+            <section key={label} className="dash-card cp-kpi">
+              <span className={`cp-icon ${tone}`}><Icon size={24} /></span>
+              <strong>{count(value)}</strong>
+              <span>{t(label)}</span>
+              <small>{foot}</small>
+            </section>
+          ))}
         </div>
 
-        {user && user.role !== 'team_member' && <SriLankaExplorer />}
+        <div className={`cp-middle${user && user.role !== 'team_member' ? '' : ' single'}`}>
+          {user && user.role !== 'team_member' && (
+            <SriLankaExplorer districtId={selectedDistrict || undefined} dsId={selectedDs || undefined} rates={rates} />
+          )}
+          <section className="dash-card cp-performance">
+            <div className="dash-card-head">
+              <h2 className="cp-title"><Trophy size={18} />{t('progress.performance')}</h2>
+              {ranked.length > 5 && (
+                <button type="button" className="cp-link" onClick={() => setAllRegions(!allRegions)}>
+                  {t(allRegions ? 'progress.show_less' : 'progress.view_all')}<ArrowRight size={14} />
+                </button>
+              )}
+            </div>
+            {ranked.length === 0 && <p className="dash-empty">{loading ? t('dash.loading') : t('dash.empty')}</p>}
+            <ul>
+              {ranked.slice(0, allRegions ? undefined : 5).map((g) => (
+                <li key={g.name}>
+                  <span>{g.name}</span><strong>{g.rate.toFixed(1)}%</strong>
+                  <i><b style={{ width: `${Math.min(g.rate, 100)}%` }} /></i>
+                </li>
+              ))}
+            </ul>
+            {best && (
+              <div className="cp-insight">
+                <h3><Lightbulb size={16} />{t('progress.insight')}</h3>
+                <p>{best.rate > 0
+                  ? t('progress.insight_lead').replace('{area}', best.name).replace('{rate}', best.rate.toFixed(1))
+                  : t('progress.insight_none')}</p>
+              </div>
+            )}
+          </section>
+        </div>
 
         <DataTable
           title={t('progress.breakdown_title')}
@@ -314,7 +407,24 @@ export default function ProgressPage() {
           rowKey={(r) => String(r.areaId ?? r.id ?? r.name)}
           empty={loading ? t('dash.loading') : t('dash.empty')}
           initialSort={{ key: 'assigned', desc: true }}
-        />
+          pageSize={5}
+          layout={layout}
+          searchLabel={t('progress.search_regions')}
+        >
+          <div className="cp-toggle" role="group">
+            <button type="button" aria-label={t('progress.list_view')} aria-pressed={layout === 'table'} onClick={() => setLayout('table')}><List size={16} /></button>
+            <button type="button" aria-label={t('progress.grid_view')} aria-pressed={layout === 'grid'} onClick={() => setLayout('grid')}><LayoutGrid size={16} /></button>
+          </div>
+        </DataTable>
+
+        <details className="dash-card">
+          <summary>{t('progress.more')}</summary>
+          <dl className="dash-tiles">
+            {tiles.map(([key, value]) => (
+              <div key={key}><dt>{t(key)}</dt><dd>{count(value)}</dd></div>
+            ))}
+          </dl>
+        </details>
       </div>
     </Shell>
   );

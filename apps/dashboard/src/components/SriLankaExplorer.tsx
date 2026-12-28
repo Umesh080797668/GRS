@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { api, type MapArea, type MapData } from '../lib/api';
+import { Crosshair, MapPin } from 'lucide-react';
 import MapPeople from './MapPeople';
 import { type Boundary, districtFile, linkByName, normalise } from '../lib/gn-map';
 
@@ -53,7 +54,16 @@ const frame = (shapes: Shape[]): Box => {
   return [x - pad, y - pad, w + pad * 2, h + pad * 2];
 };
 
-export default function SriLankaExplorer() {
+interface ExplorerProps {
+  /** Area chosen in the page filters; the map opens it. */
+  districtId?: string;
+  dsId?: string;
+  /** Completion rate by area id, for the areas listed in the page breakdown. */
+  rates: Map<string, number>;
+}
+
+export default function SriLankaExplorer({ districtId, dsId, rates }: ExplorerProps) {
+  const [mode, setMode] = useState<'map' | 'regions'>('map');
   const { language, t } = useLanguage();
   const { user } = useAuth();
   const national = ['super_admin', 'admin', 'cg'].includes(user?.role ?? '');
@@ -144,8 +154,8 @@ export default function SriLankaExplorer() {
   }, []);
 
   useEffect(() => {
-    if (user?.id) show({});
-  }, [user?.id, show]);
+    if (user?.id) show(dsId ? { dsId } : districtId ? { districtId } : {});
+  }, [user?.id, districtId, dsId, show]);
 
   const name = (row: MapArea) => (row.code ? `${row.code} ${row.en}` : row[lang] || row.en);
 
@@ -239,27 +249,40 @@ export default function SriLankaExplorer() {
     tween([now[0] + (now[2] * (1 - k)) / 2, now[1] + (now[3] * (1 - k)) / 2, now[2] * k, now[3] * k]);
   };
 
+  const rateText = (row: MapArea) => {
+    const rate = rates.get(row.id);
+    return rate === undefined ? `${row.count.toLocaleString()} ${t('progress.clients_surveyed')}` : `${rate.toFixed(1)}% ${t('progress.complete')}`;
+  };
+  // The hovered area, or else the one furthest ahead.
+  const leader = [...layer.shapes].filter((s) => s.row && (rates.get(s.row.id) ?? 0) > 0)
+    .sort((a, b) => rates.get(b.row!.id)! - rates.get(a.row!.id)!)[0];
+  const tip = layer.shapes.find((s) => s.row && s.row.id === hover) ?? leader;
+
   // Follows the camera, so labels keep the same size on screen while it moves.
   const font = box ? Math.max(box[2], box[3]) * 0.018 : 0;
 
   return (
-    <section className="section-card sl-map">
-      <div className="row row-between">
-        <h2 className="section-title">{text.title}</h2>
-        <strong>{text.total}: {ready ? total.toLocaleString() : '…'}</strong>
+    <section className="dash-card sl-map">
+      <div className="dash-card-head">
+        <h2 className="cp-title"><MapPin size={18} />{t('progress.map_title')}</h2>
+        <div className="cp-toggle" role="group">
+          {(['map', 'regions'] as const).map((m) => (
+            <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}>{t(`progress.map_${m}`)}</button>
+          ))}
+        </div>
       </div>
-      <nav className="row">
+      {district && <nav className="row">
         {national && <button type="button" className="btn-secondary" onClick={() => go({})}>{text.all}</button>}
         {district && (national || user?.role === 'dc') && (
           <button type="button" className="btn-secondary" onClick={() => go(national ? { districtId: district.id } : {})}>{name(district)}</button>
         )}
         {ds && <span>› {name(ds)}</span>}
-      </nav>
+      </nav>}
       {failed && <p role="alert" className="notice notice-error">{text.error}</p>}
       {!failed && (!ready || !country) && <p>{text.loading}</p>}
       {ready && country && (
         <div className="sl-body">
-          {box && (
+          {mode === 'map' && box && (
             <div className="sl-stage">
               <svg viewBox={box.join(' ')} className="sl-svg" aria-label={text.title}>
                 {layer.old.length > 0 && (
@@ -272,8 +295,8 @@ export default function SriLankaExplorer() {
                     <path
                       key={s.key}
                       d={s.d}
-                      className={`sl-area${s.row && s.row.id === hover ? ' is-hover' : ''}${ds ? '' : ' is-link'}`}
-                      style={{ fillOpacity: 0.15 + 0.75 * Math.sqrt((s.row?.count ?? 0) / max) }}
+                      className={`sl-area${s.row && s.row.id === hover ? ' is-hover' : ''}${ds ? '' : ' is-link'}${s.row && ((rates.get(s.row.id) ?? 0) > 0 || s.row.count > 0) ? '' : ' is-empty'}`}
+                      style={{ fillOpacity: s.row && ((rates.get(s.row.id) ?? 0) > 0 || s.row.count > 0) ? 0.5 + 0.45 * Math.sqrt(s.row.count / max) : 1 }}
                       vectorEffect="non-scaling-stroke"
                       onClick={() => open(s.row)}
                       onPointerEnter={() => enter(s.row)}
@@ -283,7 +306,7 @@ export default function SriLankaExplorer() {
                     </path>
                   ))}
                 </g>
-                <MapPeople key={`people-${layer.id}`} areas={people} max={max} size={font} showAll={!district} hover={hover} />
+                {district && <MapPeople key={`people-${layer.id}`} areas={people} max={max} size={font} showAll={false} hover={hover} />}
                 <g key={`names-${layer.id}`} className="sl-names">
                   {layer.shapes.map((s) => (!district || s.box[2] > font * 3 || s.row?.id === hover) && (
                     <text key={s.key} x={s.at[0]} y={s.at[1]} fontSize={font} className="sl-label">
@@ -291,30 +314,38 @@ export default function SriLankaExplorer() {
                     </text>
                   ))}
                 </g>
+                {tip?.row && (
+                  <g className="sl-tip" transform={`translate(${tip.at[0] + font} ${tip.at[1] + font * 0.6})`}>
+                    <rect width={font * 0.62 * Math.max(tip.label.length, rateText(tip.row).length) + font} height={font * 3} rx={font * 0.4} />
+                    <text x={font * 0.6} y={font * 1.25} fontSize={font} fontWeight={700}>{tip.label}</text>
+                    <text x={font * 0.6} y={font * 2.45} fontSize={font * 0.9}>{rateText(tip.row)}</text>
+                  </g>
+                )}
               </svg>
               <div className="sl-zoom">
                 <button type="button" aria-label="Zoom in" onClick={() => magnify(0.65)}>+</button>
                 <button type="button" aria-label="Zoom out" onClick={() => magnify(1 / 0.65)}>−</button>
+                <button type="button" aria-label={t('progress.map_reset')} onClick={() => view && tween(view)}><Crosshair size={16} /></button>
               </div>
             </div>
           )}
-          <ul className="sl-list">
+          {mode === 'regions' && <ul className="sl-list">
             {[...ready.areas].sort((a, b) => b.count - a.count).map((row) => (
               <li key={row.id}>
                 <button type="button" onClick={() => open(row)} onPointerEnter={() => enter(row)} onPointerLeave={leave}>
                   <span>{name(row)}</span>
-                  <strong>{row.count.toLocaleString()}</strong>
+                  <strong>{rateText(row)}</strong>
                 </button>
               </li>
             ))}
-          </ul>
+          </ul>}
         </div>
       )}
       {offMap.length > 0 && (
         <p className="dash-note">{t('redeploy.unmatched')}: {offMap.map(name).join(', ')}</p>
       )}
       {!ds && <p className="page-intro">{text.hint}</p>}
-      <small>{text.figures}</small>
+      {district && <small>{text.figures}</small>}
       <small>OCHA COD-AB, Survey Department of Sri Lanka (CC BY 3.0 IGO)</small>
     </section>
   );

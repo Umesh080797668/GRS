@@ -14,7 +14,7 @@ export interface Column<T> {
 }
 
 /** Searchable, sortable table that renders one page of rows at a time. */
-export default function DataTable<T>({ rows, columns, rowKey, empty, title, initialSort, pageSize = 25, children }: {
+export default function DataTable<T>({ rows, columns, rowKey, empty, title, initialSort, pageSize = 25, layout = 'table', searchLabel, children }: {
   rows: T[];
   columns: Column<T>[];
   rowKey: (row: T) => string;
@@ -22,6 +22,9 @@ export default function DataTable<T>({ rows, columns, rowKey, empty, title, init
   title: string;
   initialSort?: { key: string; desc: boolean };
   pageSize?: number;
+  /** 'grid' shows each row as a card. */
+  layout?: 'table' | 'grid';
+  searchLabel?: string;
   /** Extra filters shown beside the search box. */
   children?: ReactNode;
 }) {
@@ -57,12 +60,25 @@ export default function DataTable<T>({ rows, columns, rowKey, empty, title, init
           {children}
           <label className="dash-search">
             <Search size={14} aria-hidden="true" />
-            <input type="search" value={query} placeholder={t('dash.search')} aria-label={t('dash.search')}
+            <input type="search" value={query} placeholder={searchLabel ?? t('dash.search')} aria-label={searchLabel ?? t('dash.search')}
               onChange={(e) => { setQuery(e.target.value); setPage(0); }} />
           </label>
         </div>
       </div>
-      <div className="dash-scroll">
+      {layout === 'grid' ? (
+        <ul className="dash-grid">
+          {shown.length === 0 && <li className="dash-empty">{empty}</li>}
+          {shown.slice(current * pageSize, (current + 1) * pageSize).map((row) => (
+            <li key={rowKey(row)}>
+              <dl>
+                {columns.map((c) => (
+                  <div key={c.key}><dt>{c.label}</dt><dd>{c.render ? c.render(row) : c.value(row)}</dd></div>
+                ))}
+              </dl>
+            </li>
+          ))}
+        </ul>
+      ) : <div className="dash-scroll">
         <table className="dash-table">
           <thead>
             <tr>
@@ -92,7 +108,7 @@ export default function DataTable<T>({ rows, columns, rowKey, empty, title, init
             ))}
           </tbody>
         </table>
-      </div>
+      </div>}
       {pages > 1 && (
         <div className="dash-pager">
           <span>{current * pageSize + 1}–{Math.min((current + 1) * pageSize, shown.length)} / {shown.length}</span>
