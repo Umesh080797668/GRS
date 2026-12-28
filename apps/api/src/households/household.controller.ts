@@ -106,8 +106,9 @@ export class HouseholdController {
   async finishHousehold(
     @CurrentUser() user: ScopeContext,
     @Param('id', ParseUUIDPipe) id: string,
+    @Query('ageSeconds') ageSeconds?: string,
   ) {
-    return this.householdService.finishHousehold(user, id);
+    return this.householdService.finishHousehold(user, id, ageSeconds);
   }
 
   @Post(':id/reopen')
@@ -122,7 +123,8 @@ export class HouseholdController {
   async reopenHousehold(
     @CurrentUser() user: ScopeContext,
     @Param('id', ParseUUIDPipe) id: string,
+    @Query('ageSeconds') ageSeconds?: string,
   ) {
-    return this.householdService.reopenHousehold(user, id);
+    return this.householdService.reopenHousehold(user, id, ageSeconds);
   }
 }

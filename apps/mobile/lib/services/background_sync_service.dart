@@ -1,15 +1,18 @@
 import 'dart:io';
 import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:grs_core/grs_core.dart';
 import 'package:mobile/config/api_endpoint_resolver.dart';
 import 'package:mobile/config/env.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:workmanager/workmanager.dart';
+
 import '../data/local/database.dart';
 import '../data/local/secure_storage_service.dart';
 import 'sync_engine.dart';
 import 'announcement_store.dart';
+import 'tap_clock.dart';
 
 const String kBackgroundSyncTask = 'lk.gov.grs.sync_pending_task';
 
@@ -80,6 +83,8 @@ void callbackDispatcher() {
             readStoredRefreshToken: storage.getRefreshToken,
           );
 
+          apiClient.onServerTime = TapClock.observe;
+
           final result = await SyncEngine.executePushLoop(
             db: db,
             apiClient: apiClient,
@@ -87,7 +92,11 @@ void callbackDispatcher() {
           );
 
           if (result.remainingPendingCount == 0) {
-            await BackgroundSyncService.cancel();
+            if (result.pendingHouseCount == 0) {
+              await BackgroundSyncService.cancel();
+            } else if (taskName == kBackgroundSyncTask) {
+              return false; // Ask WorkManager to retry the finish or reopen.
+            }
           }
         } finally {
           await db.releaseSyncLock();

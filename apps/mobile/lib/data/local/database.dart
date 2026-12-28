@@ -9,6 +9,7 @@ import 'package:sqlite3/open.dart' as sqlite_open;
 import 'package:sqlcipher_flutter_libs/sqlcipher_flutter_libs.dart';
 
 import 'canonical_lookups.dart';
+import '../../services/tap_clock.dart';
 
 class InvalidDatabaseKeyException implements Exception {
   final String message;
@@ -726,9 +727,18 @@ class AppDatabase {
     final version = _cachedSchemaVersion ?? await getSchemaVersion();
     final hasNotes = version >= 2;
     final pendingFinished = await getPendingFinishedHouseholdIds();
-    final effectiveStatus = pendingFinished.contains(h.id)
-        ? 'completed'
-        : (status ?? h.visitStatus ?? 'not_started');
+    final pendingReopened = await getPendingReopenedHouseholdIds();
+    final serverStatus = status ?? h.visitStatus ?? 'not_started';
+    // The server decides, except while this phone has its own finish or
+    // reopen still waiting to reach it.
+    final String effectiveStatus;
+    if (pendingFinished.contains(h.id)) {
+      effectiveStatus = 'completed';
+    } else if (pendingReopened.contains(h.id) && serverStatus == 'completed') {
+      effectiveStatus = 'in_progress';
+    } else {
+      effectiveStatus = serverStatus;
+    }
 
     if (hasNotes) {
       await _executor.runInsert(
@@ -764,8 +774,8 @@ class AppDatabase {
           lang_english = excluded.lang_english,
           status = CASE
             WHEN excluded.status = 'completed' THEN 'completed'
-            WHEN households.status = 'completed' THEN 'completed'
             WHEN excluded.status != 'not_started' THEN excluded.status
+            WHEN households.status = 'completed' THEN 'not_started'
             ELSE households.status
           END,
           notes = excluded.notes,
@@ -834,8 +844,8 @@ class AppDatabase {
           lang_english = excluded.lang_english,
           status = CASE
             WHEN excluded.status = 'completed' THEN 'completed'
-            WHEN households.status = 'completed' THEN 'completed'
             WHEN excluded.status != 'not_started' THEN excluded.status
+            WHEN households.status = 'completed' THEN 'not_started'
             ELSE households.status
           END,
           updated_at = excluded.updated_at
@@ -1014,6 +1024,37 @@ class AppDatabase {
   static const String pendingFinishedHouseholdsMetaKey =
       'pending_finished_household_ids';
 
+  static const String clockAnchorMetaKey = 'clock_anchor';
+
+  /// Stores the last server time reading for use after the app is closed.
+  Future<void> saveClockAnchor() async {
+    TapClock.restore(await getMeta(clockAnchorMetaKey));
+    final anchor = TapClock.saved;
+    if (anchor != null) await setMeta(clockAnchorMetaKey, anchor);
+  }
+
+  static const String pendingFinishTimesMetaKey = 'pending_finish_times';
+
+  /// When each queued finish was tapped. Finishes queued by an older app
+  /// version have no entry.
+  Future<Map<String, TapStamp>> getPendingFinishTimes() async {
+    final raw = await getMeta(pendingFinishTimesMetaKey);
+    if (raw == null || raw.trim().isEmpty) return <String, TapStamp>{};
+    try {
+      final map = jsonDecode(raw) as Map<String, dynamic>;
+      return map.map((id, at) => MapEntry(id, TapStamp.parse(at as String)));
+    } catch (_) {
+      return <String, TapStamp>{};
+    }
+  }
+
+  Future<void> _savePendingFinishTimes(Map<String, TapStamp> times) async {
+    await setMeta(
+      pendingFinishTimesMetaKey,
+      jsonEncode(times.map((id, at) => MapEntry(id, at.encode()))),
+    );
+  }
+
   /// Retrieves the set of household IDs marked completed locally that are pending server push.
   Future<Set<String>> getPendingFinishedHouseholdIds() async {
     final raw = await getMeta(pendingFinishedHouseholdsMetaKey);
@@ -1028,6 +1069,10 @@ class AppDatabase {
 
   /// Adds a household ID to the pending finished set.
   Future<void> addPendingFinishedHouseholdId(String householdId) async {
+    final times = await getPendingFinishTimes();
+    await saveClockAnchor();
+    times[householdId] = TapStamp.now();
+    await _savePendingFinishTimes(times);
     final current = await getPendingFinishedHouseholdIds();
     current.add(householdId);
     await setMeta(
@@ -1038,6 +1083,11 @@ class AppDatabase {
 
   /// Removes household IDs from the pending finished set (e.g. after acknowledged by server).
   Future<void> removePendingFinishedHouseholdIds(Iterable<String> ids) async {
+    final times = await getPendingFinishTimes();
+    for (final id in ids) {
+      times.remove(id);
+    }
+    await _savePendingFinishTimes(times);
     final current = await getPendingFinishedHouseholdIds();
     current.removeAll(ids);
     await setMeta(
@@ -1046,10 +1096,52 @@ class AppDatabase {
     );
   }
 
+  static const String pendingReopenedHouseholdsMetaKey =
+      'pending_reopened_household_ids';
+
+  /// Reopens the server has not accepted yet: household ID to when it was tapped.
+  Future<Map<String, TapStamp>> getPendingReopenTimes() async {
+    final raw = await getMeta(pendingReopenedHouseholdsMetaKey);
+    if (raw == null || raw.trim().isEmpty) return <String, TapStamp>{};
+    try {
+      final map = jsonDecode(raw) as Map<String, dynamic>;
+      return map.map((id, at) => MapEntry(id, TapStamp.parse(at as String)));
+    } catch (_) {
+      return <String, TapStamp>{};
+    }
+  }
+
+  Future<Set<String>> getPendingReopenedHouseholdIds() async =>
+      (await getPendingReopenTimes()).keys.toSet();
+
+  Future<void> _savePendingReopenTimes(Map<String, TapStamp> times) async {
+    await setMeta(
+      pendingReopenedHouseholdsMetaKey,
+      jsonEncode(times.map((id, at) => MapEntry(id, at.encode()))),
+    );
+  }
+
+  Future<void> addPendingReopenedHouseholdId(String householdId) async {
+    final current = await getPendingReopenTimes();
+    await saveClockAnchor();
+    current[householdId] = TapStamp.now();
+    await _savePendingReopenTimes(current);
+  }
+
+  Future<void> removePendingReopenedHouseholdIds(Iterable<String> ids) async {
+    final current = await getPendingReopenTimes();
+    for (final id in ids) {
+      current.remove(id);
+    }
+    await _savePendingReopenTimes(current);
+  }
+
   /// Marks a household completed locally and queues it for sync push.
   Future<void> markHouseholdCompletedLocally(String householdId) async {
-    await updateHouseholdStatus(householdId, 'completed');
+    await removePendingReopenedHouseholdIds([householdId]);
+    // Queue first, so a download running now cannot undo the finish.
     await addPendingFinishedHouseholdId(householdId);
+    await updateHouseholdStatus(householdId, 'completed');
   }
 
   /// Reverts a locally completed household back to in_progress if server rejects/forbids it.
@@ -1058,8 +1150,9 @@ class AppDatabase {
     await removePendingFinishedHouseholdIds([householdId]);
   }
 
-  /// Reopens a completed household locally.
+  /// Reopens a completed household locally and queues it for the server.
   Future<void> reopenHouseholdLocally(String householdId) async {
+    await addPendingReopenedHouseholdId(householdId);
     await revertHouseholdFinish(householdId);
   }
 

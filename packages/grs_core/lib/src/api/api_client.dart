@@ -43,6 +43,40 @@ class GrsApiClient {
 
   Completer<LoginResponse>? _refreshCompleter;
 
+  /// Receives the server's clock, from the Date header of each response.
+  void Function(DateTime serverTime)? onServerTime;
+
+  static final _httpDate = RegExp(
+    r'^\w{3}, (\d{2}) (\w{3}) (\d{4}) (\d{2}):(\d{2}):(\d{2}) GMT$',
+  );
+  static const _months = 'JanFebMarAprMayJunJulAugSepOctNovDec';
+
+  void _noteServerTime(http.Response response) {
+    final match = _httpDate.firstMatch(response.headers['date'] ?? '');
+    if (match == null) return;
+    final month = _months.indexOf(match[2]!) ~/ 3 + 1;
+    onServerTime?.call(
+      DateTime.utc(
+        int.parse(match[3]!),
+        month,
+        int.parse(match[1]!),
+        int.parse(match[4]!),
+        int.parse(match[5]!),
+        int.parse(match[6]!),
+      ),
+    );
+  }
+
+  /// Reads the server's clock. Failures are ignored.
+  Future<void> pingServerTime() async {
+    try {
+      final uri = Uri.parse('$baseUrl/v1/health');
+      _noteServerTime(
+        await _client.get(uri).timeout(const Duration(seconds: 8)),
+      );
+    } catch (_) {}
+  }
+
   /// Returns true if an auth token refresh is currently in flight.
   bool get isRefreshing => _refreshCompleter != null;
 
@@ -301,6 +335,7 @@ class GrsApiClient {
 
     final tokenBefore = _accessToken;
     final response = await requestFn();
+    _noteServerTime(response);
     if (response.statusCode == 401 &&
         _refreshToken != null &&
         _refreshToken!.isNotEmpty) {
@@ -1164,8 +1199,12 @@ class GrsApiClient {
   }
 
   /// POST /v1/houses/:id/finish - Mark household visit as completed
-  Future<Map<String, dynamic>> finishHousehold(String id) async {
-    final uri = Uri.parse('$baseUrl/v1/houses/$id/finish');
+  Future<Map<String, dynamic>> finishHousehold(
+    String id, {
+    int? ageSeconds,
+  }) async {
+    final query = ageSeconds == null ? '' : '?ageSeconds=$ageSeconds';
+    final uri = Uri.parse('$baseUrl/v1/houses/$id/finish$query');
     final response = await _sendWithAuthRetry(
       () => _client.post(uri, headers: _headers(authenticated: true)),
     );
@@ -1177,8 +1216,14 @@ class GrsApiClient {
   }
 
   /// POST /v1/houses/:id/reopen - Reopen completed household visit
-  Future<Map<String, dynamic>> reopenHousehold(String id) async {
-    final uri = Uri.parse('$baseUrl/v1/houses/$id/reopen');
+  /// [ageSeconds] is how long ago the user asked, so the server can ignore a
+  /// reopen that is older than the house's latest finish.
+  Future<Map<String, dynamic>> reopenHousehold(
+    String id, {
+    int? ageSeconds,
+  }) async {
+    final query = ageSeconds == null ? '' : '?ageSeconds=$ageSeconds';
+    final uri = Uri.parse('$baseUrl/v1/houses/$id/reopen$query');
     final response = await _sendWithAuthRetry(
       () => _client.post(uri, headers: _headers(authenticated: true)),
     );

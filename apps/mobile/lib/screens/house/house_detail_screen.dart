@@ -2,10 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:grs_ui/grs_ui.dart';
+
 import '../../l10n/l10n.dart';
 import '../../providers/database_provider.dart';
 import '../../providers/sync_provider.dart';
 import '../../providers/api_client_provider.dart';
+import '../../providers/auth_provider.dart';
+import '../../services/background_sync_service.dart';
+import '../../services/sync_engine.dart';
 import '../visits/visit_section.dart';
 
 class HouseDetailScreen extends ConsumerWidget {
@@ -315,25 +319,39 @@ class HouseDetailScreen extends ConsumerWidget {
                         GrsFadeSlideItem(
                           index: clients.length + 2,
                           child: isCompleted
-                              ? GrsButton(
-                                  label: l10n.get('reopenHouseButton'),
-                                  icon: Icons.replay_rounded,
-                                  variant: GrsButtonVariant.outline,
-                                  isFullWidth: true,
-                                  onPressed: () async {
-                                    await db.reopenHouseholdLocally(houseId);
-                                    try {
-                                      final api = ref.read(apiClientProvider);
-                                      await api.reopenHousehold(houseId);
-                                    } catch (_) {
-                                      // Handled offline or synced on next push batch
-                                    }
-                                    ref
-                                        .read(recordsRevisionProvider.notifier)
-                                        .increment();
-                                    if (context.mounted) context.pop();
-                                  },
-                                )
+                              // The server refuses reopens from team members.
+                              ? ref.read(authProvider).profile?.role ==
+                                        'team_member'
+                                    ? const SizedBox.shrink()
+                                    : GrsButton(
+                                        label: l10n.get('reopenHouseButton'),
+                                        icon: Icons.replay_rounded,
+                                        variant: GrsButtonVariant.outline,
+                                        isFullWidth: true,
+                                        onPressed: () async {
+                                          await db.reopenHouseholdLocally(
+                                            houseId,
+                                          );
+                                          await SyncEngine.flushHouseReopens(
+                                            db,
+                                            ref.read(apiClientProvider),
+                                          );
+                                          final queued = await db
+                                              .getPendingReopenedHouseholdIds();
+                                          if (queued.isNotEmpty) {
+                                            await BackgroundSyncService.scheduleSyncIfPending(
+                                              pendingCount: queued.length,
+                                            );
+                                          }
+                                          ref
+                                              .read(
+                                                recordsRevisionProvider
+                                                    .notifier,
+                                              )
+                                              .increment();
+                                          if (context.mounted) context.pop();
+                                        },
+                                      )
                               : GrsButton(
                                   label: l10n.get('finishHouseButton'),
                                   icon: Icons.check_circle_outline_rounded,
@@ -374,15 +392,20 @@ class HouseDetailScreen extends ConsumerWidget {
                                     );
 
                                     try {
-                                      final api = ref.read(apiClientProvider);
-                                      await api.finishHousehold(houseId);
-                                      await db
-                                          .removePendingFinishedHouseholdIds([
-                                            houseId,
-                                          ]);
+                                      await SyncEngine.sendFinish(
+                                        db,
+                                        ref.read(apiClientProvider),
+                                        houseId,
+                                      );
                                     } catch (_) {
-                                      // Handled offline or synced on next push batch
+                                      // Still queued: retry in the background.
+                                      await BackgroundSyncService.scheduleSyncIfPending(
+                                        pendingCount: 1,
+                                      );
                                     }
+                                    ref
+                                        .read(recordsRevisionProvider.notifier)
+                                        .increment();
 
                                     if (context.mounted) context.pop();
                                   },

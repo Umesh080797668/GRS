@@ -7,6 +7,7 @@ import 'auth_provider.dart';
 import '../services/certificate_pinning.dart';
 import 'database_provider.dart';
 import '../services/device_descriptor.dart';
+import '../services/tap_clock.dart';
 
 export '../config/api_endpoint_resolver.dart';
 export '../config/env.dart';
@@ -40,6 +41,8 @@ final Provider<GrsApiClient> apiClientProvider = Provider<GrsApiClient>((ref) {
       await ref.read(authProvider.notifier).handleSessionInvalidated(error);
     },
   );
+
+  client.onServerTime = TapClock.observe;
 
   // Describe this phone to the server (shown in Settings > Signed-in devices)
   DeviceDescriptor.userAgent(

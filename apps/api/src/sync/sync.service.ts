@@ -49,6 +49,7 @@ export interface AreaSyncResult {
   total: number;
   lookups?: Record<string, any[]>;
 }
+import { tapTime } from '../households/tap-time';
 
 @Injectable()
 export class SyncService {
@@ -669,6 +670,8 @@ export class SyncService {
 
       const householdMap = new Map(households.map((h) => [h.id, h]));
       const toUpdateIds: string[] = [];
+      const now = new Date();
+      const tappedTimes = new Map<string, Date>();
 
       for (const hid of dto.finishedHouseholdIds) {
         const household = householdMap.get(hid);
@@ -693,8 +696,24 @@ export class SyncService {
           continue;
         }
 
+        const tappedAt = tapTime(
+          dto.finishedHouseholdAges?.[hid],
+          now.getTime(),
+        );
+
         // Idempotency safeguard: if already completed, don't re-dirty version, finishedAt, or stats!
         if (household.visitStatus === 'completed') {
+          // Remember the latest finish, so a reopen tapped before it stays ignored.
+          if (
+            tappedAt &&
+            household.finishedAt &&
+            tappedAt > household.finishedAt
+          ) {
+            await this.prisma.household.updateMany({
+              where: { id: hid },
+              data: { finishedAt: tappedAt, finishedBy: user.userId },
+            });
+          }
           finishedHouseholdsResults.push({
             id: hid,
             status: 'already_finished',
@@ -702,24 +721,42 @@ export class SyncService {
           continue;
         }
 
+        // Tapped before the house was last reopened: the reopen wins.
+        if (
+          tappedAt &&
+          household.reopenedAt &&
+          tappedAt < household.reopenedAt
+        ) {
+          finishedHouseholdsResults.push({ id: hid, status: 'superseded' });
+          continue;
+        }
+
+        if (tappedAt) tappedTimes.set(hid, tappedAt);
         toUpdateIds.push(hid);
       }
 
       if (toUpdateIds.length > 0) {
-        const now = new Date();
-        await this.prisma.household.updateMany({
-          where: {
-            id: { in: toUpdateIds },
-            visitStatus: { not: 'completed' },
-          },
-          data: {
-            visitStatus: 'completed',
-            finishedAt: now,
-            finishedBy: user.userId,
-            version: { increment: 1 },
-            updatedAt: now,
-          },
-        });
+        // One update per distinct finish time (a single one when no ages are sent).
+        const idsByTime = new Map<number, string[]>();
+        for (const id of toUpdateIds) {
+          const at = (tappedTimes.get(id) ?? now).getTime();
+          idsByTime.set(at, [...(idsByTime.get(at) ?? []), id]);
+        }
+        for (const [at, ids] of idsByTime) {
+          await this.prisma.household.updateMany({
+            where: {
+              id: { in: ids },
+              visitStatus: { not: 'completed' },
+            },
+            data: {
+              visitStatus: 'completed',
+              finishedAt: new Date(at),
+              finishedBy: user.userId,
+              version: { increment: 1 },
+              updatedAt: now,
+            },
+          });
+        }
 
         // Dirty the team that owns each house: a secretary or SDA may have no team.
         const teamIds = new Set(

@@ -994,6 +994,60 @@ describe('HouseholdService (M4.1, M4.2, Milestone 4 Invariants)', () => {
       expect(reopened.version).toBe(finished.version + 1);
     });
 
+    it('reopenHousehold: a queued reopen older than the last finish is ignored', async () => {
+      const house = await service.createHousehold(cdcSecretaryScope, {
+        gnId: mockGnId,
+        houseNo: '506-Q',
+        houseLeaderName: 'Leader Queued',
+      });
+      await service.finishHousehold(cdcSecretaryScope, house.id);
+
+      // Tapped an hour ago, but the house was finished just now.
+      const stale = await service.reopenHousehold(
+        cdcSecretaryScope,
+        house.id,
+        '3600',
+      );
+      expect(stale.visitStatus).toBe('completed');
+      expect(stale.isFinished).toBe(true);
+
+      // Tapped after the finish.
+      await new Promise((resolve) => setTimeout(resolve, 1100));
+      const fresh = await service.reopenHousehold(
+        cdcSecretaryScope,
+        house.id,
+        '1',
+      );
+      expect(fresh.visitStatus).toBe('not_started');
+    });
+
+    it('finishHousehold: a queued finish older than the last reopen is ignored', async () => {
+      const house = await service.createHousehold(cdcSecretaryScope, {
+        gnId: mockGnId,
+        houseNo: '506-F',
+        houseLeaderName: 'Leader Late Finish',
+      });
+      await service.finishHousehold(cdcSecretaryScope, house.id);
+      await service.reopenHousehold(cdcSecretaryScope, house.id);
+
+      // Tapped an hour ago, before the reopen.
+      const late = await service.finishHousehold(
+        cdcSecretaryScope,
+        house.id,
+        '3600',
+      );
+      expect(late.visitStatus).not.toBe('completed');
+
+      // Tapped after the reopen.
+      await new Promise((resolve) => setTimeout(resolve, 1100));
+      const fresh = await service.finishHousehold(
+        cdcSecretaryScope,
+        house.id,
+        '0',
+      );
+      expect(fresh.visitStatus).toBe('completed');
+    });
+
     it('reopenHousehold: rejects Level 5 team member with 403 Forbidden', async () => {
       const house = await service.createHousehold(cdcSecretaryScope, {
         gnId: mockGnId,

@@ -2,6 +2,7 @@ import {
   IsArray,
   IsInt,
   IsNotEmpty,
+  IsObject,
   IsOptional,
   IsString,
   ValidateNested,
@@ -74,6 +75,13 @@ export class SyncPushDto {
   @IsArray()
   @IsString({ each: true })
   finishedHouseholdIds?: string[];
+
+  @ApiPropertyOptional({
+    description: 'Seconds since each finish was tapped, by household ID',
+  })
+  @IsOptional()
+  @IsObject()
+  finishedHouseholdAges?: Record<string, number>;
 }
 
 export interface SyncRecordResultItem {
@@ -86,7 +94,12 @@ export interface SyncRecordResultItem {
 
 export interface SyncHouseholdResultItem {
   id: string;
-  status: 'ok' | 'already_finished' | 'forbidden' | 'not_found';
+  status:
+  | 'ok'
+  | 'already_finished'
+  | 'superseded'
+  | 'forbidden'
+  | 'not_found';
   code?: string;
   message?: string;
 }

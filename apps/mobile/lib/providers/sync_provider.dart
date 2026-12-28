@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grs_core/grs_core.dart';
+
 import 'api_client_provider.dart';
 import 'auth_provider.dart';
 import 'config_provider.dart';
@@ -177,7 +179,10 @@ class SyncNotifier extends StateNotifier<SyncState> {
 
     try {
       final db = await _ref.read(databaseProvider.future);
-      final lastSyncTime = await db.getMeta('last_sync_time');
+      // One full pull after this update, to correct houses that were reopened
+      // on the server while the phone still showed them as completed.
+      final repaired = await db.getMeta('house_status_resync_v1') == 'done';
+      final lastSyncTime = repaired ? await db.getMeta('last_sync_time') : null;
       final apiClient = _ref.read(apiClientProvider);
 
       String? currentCursor;
@@ -267,6 +272,8 @@ class SyncNotifier extends StateNotifier<SyncState> {
       if (latestServerTime != null) {
         await db.setMeta('last_sync_time', latestServerTime);
       }
+      await db.setMeta('house_status_resync_v1', 'done');
+      await db.saveClockAnchor();
       _ref.read(recordsRevisionProvider.notifier).increment();
     } catch (_) {
       // Delta pull errors are non-blocking
@@ -338,9 +345,11 @@ class SyncNotifier extends StateNotifier<SyncState> {
       _retryAfterUntil = null;
 
       // Manage Workmanager background sync task (§8.5)
-      if (result.remainingPendingCount > 0) {
+      final outstanding =
+          result.remainingPendingCount + result.pendingHouseCount;
+      if (outstanding > 0) {
         await BackgroundSyncService.scheduleSyncIfPending(
-          pendingCount: result.remainingPendingCount,
+          pendingCount: outstanding,
           jitterMaxSeconds: 120,
         );
       } else {

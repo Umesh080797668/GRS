@@ -353,6 +353,7 @@ model Household {
   visitStatus      String?   @default("not_started") @map("visit_status") @db.VarChar(50)
   finishedAt       DateTime? @map("finished_at") @db.Timestamptz(6)
   finishedBy       String?   @map("finished_by") @db.Uuid
+  reopenedAt       DateTime? @map("reopened_at") @db.Timestamptz(6)
   createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 

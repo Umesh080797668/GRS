@@ -17,6 +17,7 @@ import {
 } from './dto/household.dto';
 import { Prisma } from '@prisma/client';
 import { scopedRead } from '../prisma/rls-context';
+import { tapTime } from './tap-time';
 
 @Injectable()
 export class HouseholdService {
@@ -1057,7 +1058,11 @@ export class HouseholdService {
    * Marks a household visit as completed (M4 / Finish house).
    * Updates visit_status, finished_at, finished_by, increments version, and marks team dirty for stats refresh.
    */
-  async finishHousehold(caller: ScopeContext, id: string): Promise<any> {
+  async finishHousehold(
+    caller: ScopeContext,
+    id: string,
+    ageSeconds?: string,
+  ): Promise<any> {
     const household = await this.prisma.household.findUnique({
       where: { id },
       include: { team: true },
@@ -1107,12 +1112,34 @@ export class HouseholdService {
       }
     }
 
+    const tappedAt = tapTime(ageSeconds);
+
     // Idempotency: if already marked completed, return existing household without re-dirtying stats or bumping version
     if (household.visitStatus === 'completed') {
+      // Remember the latest finish, so a reopen tapped before it stays ignored.
+      if (
+        tappedAt &&
+        household.finishedAt &&
+        tappedAt > household.finishedAt
+      ) {
+        await this.prisma.household.update({
+          where: { id },
+          data: { finishedAt: tappedAt, finishedBy: caller.userId },
+        });
+      }
       return {
         ...household,
         isTaken: household.teamId !== null,
         isFinished: true,
+      };
+    }
+
+    // Tapped before the house was last reopened: the reopen wins.
+    if (tappedAt && household.reopenedAt && tappedAt < household.reopenedAt) {
+      return {
+        ...household,
+        isTaken: household.teamId !== null,
+        isFinished: false,
       };
     }
 
@@ -1121,7 +1148,7 @@ export class HouseholdService {
       where: { id },
       data: {
         visitStatus: 'completed',
-        finishedAt: now,
+        finishedAt: tappedAt ?? now,
         finishedBy: caller.userId,
         version: { increment: 1 },
         updatedAt: now,
@@ -1160,7 +1187,11 @@ export class HouseholdService {
    * Resets visit_status to 'in_progress' (or 'not_started' if no active clients exist),
    * clears finished_at and finished_by, increments version, and dirties team stats.
    */
-  async reopenHousehold(caller: ScopeContext, id: string): Promise<any> {
+  async reopenHousehold(
+    caller: ScopeContext,
+    id: string,
+    ageSeconds?: string,
+  ): Promise<any> {
     const household = await this.prisma.household.findUnique({
       where: { id },
       include: {
@@ -1211,12 +1242,34 @@ export class HouseholdService {
       }
     }
 
+    const tappedAt = tapTime(ageSeconds);
+    const reopenedAt = tappedAt ?? new Date();
+
     // Idempotency: if already not marked completed, return current state
     if (household.visitStatus !== 'completed') {
+      // Still record a queued reopen, to beat an older finish not yet uploaded.
+      if (
+        tappedAt &&
+        (!household.reopenedAt || tappedAt > household.reopenedAt)
+      ) {
+        await this.prisma.household.update({
+          where: { id },
+          data: { reopenedAt: tappedAt },
+        });
+      }
       return {
         ...household,
         isTaken: household.teamId !== null,
         isFinished: false,
+      };
+    }
+
+    // A finish tapped after this reopen wins over it.
+    if (tappedAt && household.finishedAt && household.finishedAt > tappedAt) {
+      return {
+        ...household,
+        isTaken: household.teamId !== null,
+        isFinished: true,
       };
     }
 
@@ -1230,6 +1283,7 @@ export class HouseholdService {
         visitStatus: nextStatus,
         finishedAt: null,
         finishedBy: null,
+        reopenedAt,
         version: { increment: 1 },
         updatedAt: now,
       },

@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
+
 import 'package:grs_core/grs_core.dart';
 import 'package:mobile/config/env.dart';
+
 import '../data/local/database.dart';
 import 'form_service.dart';
 import 'visit_service.dart';
+import 'tap_clock.dart';
 
 /// Individual batch result summary.
 class SyncBatchResult {
@@ -29,11 +32,15 @@ class SyncPushExecutionResult {
   final int totalFailed;
   final int remainingPendingCount;
 
+  /// Finishes and reopens that still have to reach the server.
+  final int pendingHouseCount;
+
   const SyncPushExecutionResult({
     this.totalSynced = 0,
     this.totalRejected = 0,
     this.totalFailed = 0,
     this.remainingPendingCount = 0,
+    this.pendingHouseCount = 0,
   });
 }
 
@@ -114,6 +121,86 @@ class SyncEngine {
         upper == 'FIELD_VALIDATION_FAILED';
   }
 
+  /// Sends reopens queued on this phone. The reopen endpoint is idempotent.
+  /// Anything that fails for a passing reason stays queued for the next run.
+  static Future<void> flushHouseReopens(
+    AppDatabase db,
+    GrsApiClient apiClient,
+  ) async {
+    final queued = await db.getPendingReopenTimes();
+    await _ensureServerTime(db, apiClient, queued.values);
+    for (final MapEntry(key: id, value: tappedAt) in queued.entries) {
+      try {
+        final house = await apiClient
+            .reopenHousehold(id, ageSeconds: tappedAt.ageSeconds())
+            .timeout(const Duration(seconds: 8));
+        // Someone finished it again after the tap, so the server kept it.
+        if (house['visitStatus'] == 'completed') {
+          await db.updateHouseholdStatus(id, 'completed');
+        }
+        await db.removePendingReopenedHouseholdIds([id]);
+      } on GrsApiException catch (e) {
+        final refused =
+            e.isForbidden &&
+            (e.code == 'FORBIDDEN_SCOPE' || e.code.startsWith('OUT_OF_SCOPE'));
+        if (refused) {
+          // Not allowed to reopen: the house is still finished.
+          await db.updateHouseholdStatus(id, 'completed');
+          await db.removePendingReopenedHouseholdIds([id]);
+        } else if (e.isNotFound && e.code == 'HOUSEHOLD_NOT_FOUND') {
+          await db.removePendingReopenedHouseholdIds([id]);
+        }
+      } catch (_) {
+        // Offline or timed out: keep it queued.
+      }
+    }
+  }
+
+  /// After a restart, reads the server's clock before any tap is dated.
+  static Future<void> _ensureServerTime(
+    AppDatabase db,
+    GrsApiClient apiClient,
+    Iterable<TapStamp> stamps,
+  ) async {
+    await db.saveClockAnchor();
+    if (stamps.any((stamp) => stamp.needsServerTime())) {
+      await apiClient.pingServerTime();
+      await db.saveClockAnchor();
+    }
+  }
+
+  static Future<Map<String, int>> _finishAges(
+    AppDatabase db,
+    GrsApiClient apiClient,
+    Iterable<String> ids,
+  ) async {
+    final times = await db.getPendingFinishTimes();
+    await _ensureServerTime(db, apiClient, times.values);
+    return {
+      for (final id in ids)
+        if (times[id] != null) id: times[id]!.ageSeconds(),
+    };
+  }
+
+  /// Sends one queued finish. Throws if it could not reach the server.
+  static Future<void> sendFinish(
+    AppDatabase db,
+    GrsApiClient apiClient,
+    String id,
+  ) async {
+    final age = (await _finishAges(db, apiClient, [id]))[id];
+    final house = await apiClient
+        .finishHousehold(id, ageSeconds: age)
+        .timeout(const Duration(seconds: 8));
+    final status = house['visitStatus'];
+    if (status != null && status != 'completed') {
+      // Reopened after this finish was tapped.
+      await db.revertHouseholdFinish(id);
+    } else {
+      await db.removePendingFinishedHouseholdIds([id]);
+    }
+  }
+
   /// Executes the core sync push loop across all pending records in batches of up to [batchSize].
   ///
   /// Used identically by foreground [SyncNotifier] and background [BackgroundSyncService].
@@ -134,6 +221,7 @@ class SyncEngine {
     );
     // After the records, so the server knows each client.
     await flushFormAnswers(db, apiClient);
+    await db.saveClockAnchor();
     return result;
   }
 
@@ -150,6 +238,7 @@ class SyncEngine {
     var totalFailed = 0;
 
     await flushVisits(db, apiClient);
+    await flushHouseReopens(db, apiClient);
 
     while (true) {
       // Read past rows already tried in this run, so failures at the front of the
@@ -177,6 +266,7 @@ class SyncEngine {
           schemaVersion: AppDatabase.currentSchemaVersion,
           records: const [],
           finishedHouseholdIds: finishedList,
+          finishedHouseholdAges: await _finishAges(db, apiClient, finishedList),
         );
         final response = await apiClient.pushSync(request);
         if (response.finishedHouseholds != null) {
@@ -185,7 +275,7 @@ class SyncEngine {
             if (sentSet.contains(f.id)) {
               if (f.isOk) {
                 await db.removePendingFinishedHouseholdIds([f.id]);
-              } else if (f.isForbidden || f.isNotFound) {
+              } else if (f.isForbidden || f.isNotFound || f.isSuperseded) {
                 await db.revertHouseholdFinish(f.id);
               }
             }
@@ -217,6 +307,11 @@ class SyncEngine {
           schemaVersion: AppDatabase.currentSchemaVersion,
           records: payloads,
           finishedHouseholdIds: finishedHouseholdIds,
+          finishedHouseholdAges: await _finishAges(
+            db,
+            apiClient,
+            finishedHouseholdIds ?? const [],
+          ),
         );
         return await apiClient.pushSync(request);
       }
@@ -288,7 +383,7 @@ class SyncEngine {
             if (sentSet.contains(f.id)) {
               if (f.isOk) {
                 await db.removePendingFinishedHouseholdIds([f.id]);
-              } else if (f.isForbidden || f.isNotFound) {
+              } else if (f.isForbidden || f.isNotFound || f.isSuperseded) {
                 await db.revertHouseholdFinish(f.id);
               }
             }
@@ -487,6 +582,9 @@ class SyncEngine {
       totalRejected: totalRejected,
       totalFailed: totalFailed,
       remainingPendingCount: remaining.length,
+      pendingHouseCount:
+          (await db.getPendingFinishedHouseholdIds()).length +
+          (await db.getPendingReopenedHouseholdIds()).length,
     );
   }
 

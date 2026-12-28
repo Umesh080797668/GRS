@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grs_core/grs_core.dart';
 
+import '../services/sync_engine.dart';
 import '../services/announcement_store.dart';
 import '../services/visit_reminders.dart';
 import '../config/app_flavor.dart';
@@ -921,12 +922,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
     try {
       final db = await _ref?.read(databaseProvider.future);
       if (db == null) return;
+      await SyncEngine.flushHouseReopens(db, _apiClient);
       for (final id in await db.getPendingFinishedHouseholdIds()) {
         try {
-          await _apiClient
-              .finishHousehold(id)
-              .timeout(const Duration(seconds: 8));
-          await db.removePendingFinishedHouseholdIds([id]);
+          await SyncEngine.sendFinish(db, _apiClient, id);
         } catch (_) {}
       }
     } catch (_) {}

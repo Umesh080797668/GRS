@@ -68,12 +68,16 @@ class SyncPushRequest {
   final List<SyncRecordPayload> records;
   final List<String>? finishedHouseholdIds;
 
+  /// Seconds since each finish was tapped, by household ID.
+  final Map<String, int>? finishedHouseholdAges;
+
   const SyncPushRequest({
     required this.deviceId,
     required this.appVersion,
     this.schemaVersion = 1,
     required this.records,
     this.finishedHouseholdIds,
+    this.finishedHouseholdAges,
   });
 
   Map<String, dynamic> toJson() => {
@@ -83,6 +87,8 @@ class SyncPushRequest {
     'records': records.map((r) => r.toJson()).toList(),
     if (finishedHouseholdIds != null && finishedHouseholdIds!.isNotEmpty)
       'finishedHouseholdIds': finishedHouseholdIds,
+    if (finishedHouseholdAges != null && finishedHouseholdAges!.isNotEmpty)
+      'finishedHouseholdAges': finishedHouseholdAges,
   };
 
   factory SyncPushRequest.fromJson(
@@ -101,6 +107,10 @@ class SyncPushRequest {
     finishedHouseholdIds: (json['finishedHouseholdIds'] as List<dynamic>?)
         ?.map((e) => e as String)
         .toList(),
+    finishedHouseholdAges:
+        (json['finishedHouseholdAges'] as Map<String, dynamic>?)?.map(
+          (id, age) => MapEntry(id, age as int),
+        ),
   );
 }
 
@@ -155,6 +165,7 @@ class SyncHouseholdResult {
   bool get isOk => status == 'ok' || status == 'already_finished';
   bool get isForbidden => status == 'forbidden';
   bool get isNotFound => status == 'not_found';
+  bool get isSuperseded => status == 'superseded';
 
   factory SyncHouseholdResult.fromJson(Map<String, dynamic> json) =>
       SyncHouseholdResult(
