@@ -309,7 +309,17 @@ export function Shell({ children, activePath }: ShellProps) {
             )}
 
             <label className="top-lang">
-              <Globe size={16} />
+              {lang === 'en' ? (
+                <svg viewBox="0 0 60 36" width="22" height="14" aria-hidden="true">
+                  <path fill="#012169" d="M0 0h60v36H0z" />
+                  <path stroke="#fff" strokeWidth="7" d="M0 0l60 36M60 0L0 36" />
+                  <path stroke="#C8102E" strokeWidth="3" d="M0 0l60 36M60 0L0 36" />
+                  <path stroke="#fff" strokeWidth="12" d="M30 0v36M0 18h60" />
+                  <path stroke="#C8102E" strokeWidth="7" d="M30 0v36M0 18h60" />
+                </svg>
+              ) : (
+                <Globe size={16} />
+              )}
               <span className="sr-only">{t('shell.language')}</span>
               <select value={lang} onChange={(e) => setLang(e.target.value as Language)}>
                 <option value="en">English</option>
@@ -357,8 +367,12 @@ export function Shell({ children, activePath }: ShellProps) {
         </main>
 
         <footer className="shell-footer">
-          <span>{t('app.subtitle')} • Door-to-Door Skills Campaign 2026</span>
-          <span>{t('app.created_by')}</span>
+          <span className={`foot-status${online ? '' : ' is-offline'}`}>
+            <i aria-hidden="true" />
+            <strong>{t(online ? 'shell.system_online' : 'shell.offline')}</strong>
+            <span>GRS Skills Census 2026</span>
+          </span>
+          <em>{t('shell.tagline')}</em>
         </footer>
       </div>
 

@@ -3,23 +3,25 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
-  CheckCircle,
+  BarChart3,
+  Building2,
   CheckCircle2,
+  ChevronRight,
   Clock,
   Compass,
   CopyCheck,
   Download,
-  FileBarChart,
-  FileText,
-  Filter,
+  FileSpreadsheet,
+  Globe,
+  House,
+  KeyRound,
+  MapPin,
   HandHeart,
-  Home,
   Info,
   Loader2,
   PieChart,
   Printer,
   RefreshCw,
-  Search,
   TrendingUp,
   Users,
 } from 'lucide-react';
@@ -30,6 +32,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { api } from '../../lib/api';
 import SdaReportView from '../../components/sda/SdaReportView';
 import PageHeader from '../../components/PageHeader';
+import { ProgressReport, ReportHighlights, ReportKpis } from '../../components/ReportWidgets';
 
 type ExportKind =
   | 'progress'
@@ -54,6 +57,8 @@ const KIND_STYLE = {
   sda: [PieChart, 'blue'],
   duplicates: [CopyCheck, 'violet'],
 } as const;
+
+const NO_ROWS: never[] = [];
 
 const PRINTABLE_KINDS: Array<
   'progress' | 'beneficiaries' | 'interests' | 'duplicates'
@@ -89,7 +94,7 @@ export default function ReportsPage() {
   } | null>(null);
 
   const [tab, setTab] = useState<'preview' | 'history' | 'answers'>('preview');
-  const [areaSearch, setAreaSearch] = useState('');
+  const [delta, setDelta] = useState<number | null>(null);
   const previewSeq = useRef(0);
 
   // Sync default report language to UI language when loaded
@@ -363,14 +368,6 @@ export default function ReportsPage() {
     }
   };
 
-  function clearFilters() {
-    if (canSelectDistrict) setSelectedDistrictId('');
-    if (canSelectDs) setSelectedDsId('');
-    if (canSelectGn) setSelectedGnId('');
-    setIncludeDuplicates(false);
-    setAreaSearch('');
-  }
-
   const handlePrintPdf = () => {
     if (typeof window !== 'undefined') {
       window.print();
@@ -386,6 +383,24 @@ export default function ReportsPage() {
       { timeZone: 'Asia/Colombo' },
     );
   };
+
+  const summary = (kind === 'progress' || kind === 'beneficiaries') && !previewLoading ? preview?.summary ?? null : null;
+  const rowLevel = selectedGnId || (selectedDsId || user?.dsId) ? 'other' : (selectedDistrictId || user?.districtId) ? 'ds' : 'district';
+
+  // Change against the completion rate this browser saw last for the same area.
+  useEffect(() => {
+    if (!summary || !user) return;
+    try {
+      const key = `grs:report:${user.id}:${summary.areaId ?? ''}`;
+      const seen = JSON.parse(localStorage.getItem(key) || 'null');
+      const rate = Number(summary.completionRate) || 0;
+      const previous: number | null = !seen ? null : seen.at === summary.refreshedAt ? seen.previous : seen.rate;
+      localStorage.setItem(key, JSON.stringify({ at: summary.refreshedAt, rate, previous }));
+      setDelta(previous === null ? null : rate - previous);
+    } catch {
+      setDelta(null);
+    }
+  }, [summary, user]);
 
   const statusBadgeStyle = (status: string) => {
     if (status === 'done') {
@@ -419,8 +434,14 @@ export default function ReportsPage() {
   return (
     <Shell activePath="/reports">
       <div className="page-container dash">
-        {/* Header Bar */}
-        <PageHeader title={<span className="cp-heading"><FileBarChart size={34} />{t('reports.title')}</span>} description={t('reports.subtitle')}>
+        <nav className="rp-crumbs no-print" aria-label="Breadcrumb">
+          <House size={15} />
+          <span>{t('nav.group.overview')}</span>
+          <ChevronRight size={14} />
+          <strong>{t('nav.reports')}</strong>
+        </nav>
+
+        <PageHeader title={<span className="cp-heading"><BarChart3 size={38} />{t('reports.title')}</span>} description={t('reports.subtitle')}>
           {tab === 'preview' && kind !== 'clients' && kind !== 'sda' && (
             <button
               type="button"
@@ -436,8 +457,9 @@ export default function ReportsPage() {
 
         {/* Report Configuration Form */}
         <form
+          id="report-form"
           onSubmit={handleGenerateExport}
-          className="rp-form no-print"
+          className="dash-card rp-form no-print"
         >
           <fieldset className="rp-kinds">
             <legend>{t('reports.kind_label')}</legend>
@@ -452,28 +474,32 @@ export default function ReportsPage() {
               const [Icon, tone] = KIND_STYLE[k];
               return (
                 <label key={k} className={kind === k ? 'on' : undefined}>
-                  <input type="radio" name="report-kind" value={k} checked={kind === k} onChange={() => { setKind(k); setTab('preview'); setAreaSearch(''); }} />
-                  <span className={`cp-icon ${tone}`}><Icon size={20} /></span>
-                  {t(`reports.kind_${k}`)}
+                  <input type="radio" name="report-kind" value={k} checked={kind === k} onChange={() => { setKind(k); setTab('preview'); }} />
+                  <span className="rp-kind-text">
+                    <Icon size={18} className={`rp-tone-${tone}`} />
+                    {t(`reports.kind_${k}`)}
+                  </span>
                 </label>
               );
             })}
           </fieldset>
-          <div className="dash-card rp-filters">
+          <div className="rp-filters">
             <div className="dash-field">
               <label
                 htmlFor="report-lang-select">
                 {t('reports.lang_label')}
               </label>
-              <select
-                id="report-lang-select"
-                value={reportLang}
-                onChange={(e) => setReportLang(e.target.value as ReportLang)}
-              >
-                <option value="en">{t('reports.lang_en')}</option>
-                <option value="si">{t('reports.lang_si')}</option>
-                <option value="ta">{t('reports.lang_ta')}</option>
-              </select>
+              <span className="rp-select"><Globe size={17} />
+                <select
+                  id="report-lang-select"
+                  value={reportLang}
+                  onChange={(e) => setReportLang(e.target.value as ReportLang)}
+                >
+                  <option value="en">{t('reports.lang_en')}</option>
+                  <option value="si">{t('reports.lang_si')}</option>
+                  <option value="ta">{t('reports.lang_ta')}</option>
+                </select>
+              </span>
             </div>
 
             {kind !== 'sda' && (
@@ -482,14 +508,16 @@ export default function ReportsPage() {
                   htmlFor="report-format-select">
                   {t('reports.format_label')}
                 </label>
-                <select
-                  id="report-format-select"
-                  value={format}
-                  onChange={(e) => setFormat(e.target.value as ExportFormat)}
-                >
-                  <option value="xlsx">{t('reports.format_xlsx')}</option>
-                  <option value="csv">{t('reports.format_csv')}</option>
-                </select>
+                <span className="rp-select"><FileSpreadsheet size={17} />
+                  <select
+                    id="report-format-select"
+                    value={format}
+                    onChange={(e) => setFormat(e.target.value as ExportFormat)}
+                  >
+                    <option value="xlsx">{t('reports.format_xlsx')}</option>
+                    <option value="csv">{t('reports.format_csv')}</option>
+                  </select>
+                </span>
               </div>
             )}
 
@@ -499,22 +527,24 @@ export default function ReportsPage() {
                   htmlFor="report-district-select">
                   {t('reports.filter_district')}
                 </label>
-                <select
-                  id="report-district-select"
-                  value={selectedDistrictId}
-                  onChange={(e) => {
-                    setSelectedDistrictId(e.target.value);
-                    setSelectedDsId('');
-                    setSelectedGnId('');
-                  }}
-                >
-                  <option value="">{t('reports.filter_all')}</option>
-                  {districts.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.name}
-                    </option>
-                  ))}
-                </select>
+                <span className="rp-select"><KeyRound size={17} />
+                  <select
+                    id="report-district-select"
+                    value={selectedDistrictId}
+                    onChange={(e) => {
+                      setSelectedDistrictId(e.target.value);
+                      setSelectedDsId('');
+                      setSelectedGnId('');
+                    }}
+                  >
+                    <option value="">{t('reports.filter_all')}</option>
+                    {districts.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name}
+                      </option>
+                    ))}
+                  </select>
+                </span>
               </div>
             )}
 
@@ -524,21 +554,23 @@ export default function ReportsPage() {
                   htmlFor="report-ds-select">
                   {t('reports.filter_ds')}
                 </label>
-                <select
-                  id="report-ds-select"
-                  value={selectedDsId}
-                  onChange={(e) => {
-                    setSelectedDsId(e.target.value);
-                    setSelectedGnId('');
-                  }}
-                >
-                  <option value="">{t('reports.filter_all')}</option>
-                  {dsDivisions.map((ds) => (
-                    <option key={ds.id} value={ds.id}>
-                      {ds.name}
-                    </option>
-                  ))}
-                </select>
+                <span className="rp-select"><Building2 size={17} />
+                  <select
+                    id="report-ds-select"
+                    value={selectedDsId}
+                    onChange={(e) => {
+                      setSelectedDsId(e.target.value);
+                      setSelectedGnId('');
+                    }}
+                  >
+                    <option value="">{t('reports.filter_all')}</option>
+                    {dsDivisions.map((ds) => (
+                      <option key={ds.id} value={ds.id}>
+                        {ds.name}
+                      </option>
+                    ))}
+                  </select>
+                </span>
               </div>
             )}
 
@@ -548,23 +580,22 @@ export default function ReportsPage() {
                   htmlFor="report-gn-select">
                   {t('reports.filter_gn')}
                 </label>
-                <select
-                  id="report-gn-select"
-                  value={selectedGnId}
-                  onChange={(e) => setSelectedGnId(e.target.value)}
-                >
-                  <option value="">{t('reports.filter_all')}</option>
-                  {gnDivisions.map((gn) => (
-                    <option key={gn.id} value={gn.id}>
-                      {gn.name}
-                    </option>
-                  ))}
-                </select>
+                <span className="rp-select"><Users size={17} />
+                  <select
+                    id="report-gn-select"
+                    value={selectedGnId}
+                    onChange={(e) => setSelectedGnId(e.target.value)}
+                  >
+                    <option value="">{t('reports.filter_all')}</option>
+                    {gnDivisions.map((gn) => (
+                      <option key={gn.id} value={gn.id}>
+                        {gn.name}
+                      </option>
+                    ))}
+                  </select>
+                </span>
               </div>
             )}
-            <button type="button" className="cp-clear" onClick={clearFilters}>
-              <Filter size={16} />{t('progress.clear_filters')}
-            </button>
           </div>
 
           <div className="rp-actions">
@@ -623,6 +654,8 @@ export default function ReportsPage() {
           </div>
         )}
 
+        {summary && <ReportKpis summary={summary} delta={delta} />}
+
         <div className="rp-tabs no-print" role="tablist">
           {(['preview', 'history', 'answers'] as const).map((key) => (
             <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>
@@ -650,25 +683,13 @@ export default function ReportsPage() {
             <section
               lang={reportLang}
               className={`panel printable-report-sheet lang-${reportLang}`}
-              style={{ padding: '20px 22px', marginBottom: '22px' }}
+              style={{ padding: '20px 22px' }}
             >
               <div className="rp-head no-print">
                 <h2 className="cp-title">
-                  <FileText size={18} />
+                  <MapPin size={20} />
                   {t('reports.preview_section')}
                 </h2>
-                {(kind === 'progress' || kind === 'beneficiaries') && preview?.summary && (
-                  <label className="rp-search">
-                    <Search size={15} />
-                    <input
-                      type="search"
-                      value={areaSearch}
-                      onChange={(e) => setAreaSearch(e.target.value)}
-                      placeholder={t('progress.search_regions')}
-                      aria-label={t('progress.search_regions')}
-                    />
-                  </label>
-                )}
                 {kind !== 'clients' && (
                   <button type="button" onClick={loadPreview} disabled={previewLoading} className="rp-btn small">
                     <RefreshCw size={13} />
@@ -759,113 +780,16 @@ export default function ReportsPage() {
                     </div>
                   </div>
 
-                  {/* KPI Summary Strip for R1/R3 */}
                   {(kind === 'progress' || kind === 'beneficiaries') &&
                     preview.summary && (
-                      <>
-                        <div className="report-print-kpi-grid rp-kpis">
-                          <div className="report-print-kpi-card cp-hero">
-                            <svg viewBox="0 0 36 36" className="cp-ring" aria-hidden="true">
-                              <circle cx="18" cy="18" r="15.9155" />
-                              <circle cx="18" cy="18" r="15.9155" strokeDasharray={`${Math.min(Number(preview.summary.completionRate) || 0, 100)} 100`} />
-                            </svg>
-                            <div>
-                              <div className="cp-figure tabular-nums">{preview.summary.completionRate ?? 0}%</div>
-                              <div>{t('reports.summary_completion')}</div>
-                            </div>
-                          </div>
-                          {([
-                            [Home, 'blue', t('reports.summary_houses_assigned'), preview.summary.housesAssigned ?? 0],
-                            [CheckCircle, 'green', t('reports.summary_houses_done'), preview.summary.housesDone ?? 0],
-                            [Users, 'violet', t('reports.summary_clients'), preview.summary.clientsCount ?? 0],
-                            [HandHeart, 'amber', `${t('reports.summary_samurdhi')} / ${t('reports.summary_aswesuma')}`, `${preview.summary.samurdhiCount ?? 0} / ${preview.summary.aswesumaCount ?? 0}`],
-                          ] as const).map(([Icon, tone, label, value]) => (
-                            <div key={label} className="report-print-kpi-card cp-kpi">
-                              <span className={`cp-icon ${tone} no-print`}><Icon size={22} /></span>
-                              <strong className="tabular-nums">{value}</strong>
-                              <span>{label}</span>
-                            </div>
-                          ))}
-                        </div>
-
-                        <div style={{ overflowX: 'auto' }}>
-                          <table
-                            className="data-table report-print-table rp-progress"
-                            style={{ width: '100%', borderCollapse: 'collapse' }}
-                          >
-                            <thead>
-                              <tr>
-                                <th align="left">{t('reports.tbl_level')}</th>
-                                <th align="left">{t('reports.tbl_area')}</th>
-                                <th align="right">{t('reports.tbl_houses')}</th>
-                                <th align="right">{t('reports.tbl_done')}</th>
-                                <th align="right">{t('reports.tbl_rate')}</th>
-                                <th align="right">{t('reports.tbl_clients')}</th>
-                                <th align="right">{t('reports.summary_epf')}</th>
-                                <th align="right">{t('reports.summary_etf')}</th>
-                                <th align="right">
-                                  {t('reports.summary_aswesuma')}
-                                </th>
-                                <th align="right">
-                                  {t('reports.summary_samurdhi')}
-                                </th>
-                                <th align="right">
-                                  {t('reports.summary_special_needs')}
-                                </th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {[preview.summary, ...(preview.rows || [])].map(
-                                (row: any, idx: number) => (
-                                  <tr
-                                    key={`${row.areaId || idx}-${idx}`}
-                                    className={
-                                      idx === 0
-                                        ? 'rp-total'
-                                        : String(row.areaName).toLowerCase().includes(areaSearch.trim().toLowerCase())
-                                          ? undefined
-                                          : 'rp-hidden'
-                                    }
-                                  >
-                                    <td>{row.scopeLevel}</td>
-                                    <td>{row.areaName}</td>
-                                    <td className="numeric" align="right">
-                                      {row.housesAssigned}
-                                    </td>
-                                    <td className="numeric" align="right">
-                                      {row.housesDone}
-                                    </td>
-                                    <td className="numeric" align="right">
-                                      {row.completionRate}%
-                                      <i className="rp-bar no-print" aria-hidden="true">
-                                        <b style={{ width: `${Math.min(Number(row.completionRate) || 0, 100)}%` }} />
-                                      </i>
-                                    </td>
-                                    <td className="numeric" align="right">
-                                      {row.clientsCount}
-                                    </td>
-                                    <td className="numeric" align="right">
-                                      {row.epfCount}
-                                    </td>
-                                    <td className="numeric" align="right">
-                                      {row.etfCount}
-                                    </td>
-                                    <td className="numeric" align="right">
-                                      {row.aswesumaCount}
-                                    </td>
-                                    <td className="numeric" align="right">
-                                      {row.samurdhiCount}
-                                    </td>
-                                    <td className="numeric" align="right">
-                                      {row.specialNeedsCount}
-                                    </td>
-                                  </tr>
-                                ),
-                              )}
-                            </tbody>
-                          </table>
-                        </div>
-                      </>
+                      <ProgressReport
+                        kind={kind}
+                        lang={reportLang}
+                        summary={preview.summary}
+                        rows={preview.rows || NO_ROWS}
+                        level={rowLevel}
+                        districtId={selectedDistrictId || user?.districtId}
+                      />
                     )}
 
                   {/* R4 Interests Table */}
@@ -1101,6 +1025,10 @@ export default function ReportsPage() {
           )}
         </section>
         {tab === 'answers' && <FormResults />}
+
+        {kind !== 'sda' && (
+          <ReportHighlights formId="report-form" summary={summary} rows={preview?.rows || NO_ROWS} level={rowLevel} lang={reportLang} />
+        )}
       </div>
     </Shell>
   );
