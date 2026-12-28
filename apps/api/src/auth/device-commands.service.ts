@@ -135,7 +135,20 @@ export class DeviceCommandsService {
       },
       orderBy: { issuedAt: 'asc' },
     });
-    return rows.map(toView);
+    if (!deviceId || !rows.some((r) => r.command === 'lock')) {
+      return rows.map(toView);
+    }
+
+    // A lock only asks for a fresh sign-in. An installation whose first sign-in came after it was issued (the app was
+    // reinstalled, or the phone is new) has already done that. A wipe is still delivered to every installation.
+    const first = await this.prisma.userSession.findFirst({
+      where: { profileId, deviceId: `mobile-${deviceId}` },
+      orderBy: { startedAt: 'asc' },
+      select: { startedAt: true },
+    });
+    return rows
+      .filter((r) => r.command !== 'lock' || !first || first.startedAt <= r.issuedAt)
+      .map(toView);
   }
 
   /** Device: confirm the command was executed. Idempotent. */
