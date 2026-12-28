@@ -11,7 +11,8 @@
     "build": "pnpm --filter api run build --if-present",
     "ci:local": "bash scripts/ci.sh",
     "release": "bash scripts/release.sh",
-    "mobile:build": "cd apps/mobile && flutter build apk --release --dart-define-from-file=.env"
+    "mobile:build": "cd apps/mobile && flutter build apk --release --dart-define-from-file=.env",
+    "mobile:build:no-voice": "cd apps/mobile && flutter build apk --release --dart-define-from-file=.env --dart-define=VOICE_INPUT=false"
   },
   "devDependencies": {
     "typescript": "^5.7.0"
