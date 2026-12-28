@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grs_ui/grs_ui.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../l10n/l10n.dart';
 import '../../providers/auth_provider.dart';
 
@@ -24,16 +26,39 @@ class _MfaPanelState extends ConsumerState<MfaPanel> {
     super.dispose();
   }
 
-  void _submit(PendingMfa pending) {
+  Future<void> _submit(PendingMfa pending) async {
     final value = _code.text.trim();
-    if (value.isEmpty) return;
+    if (value.isEmpty || ref.read(authProvider).mfaBusy) return;
     final notifier = ref.read(authProvider.notifier);
-    if (pending.setupRequired) {
-      notifier.confirmMfaSetup(value);
+    if (pending.isEnrolling) {
+      await notifier.confirmMfaSetup(value);
+    } else if (_recovery) {
+      // A recovery code means the authenticator is gone: set up a new one.
+      final started = await notifier.startMfaReplacement(value);
+      if (started && mounted) {
+        setState(() {
+          _recovery = false;
+          _code.clear();
+        });
+      }
     } else {
-      notifier.submitMfa(
-        code: _recovery ? null : value,
-        recoveryCode: _recovery ? value : null,
+      await notifier.submitMfa(code: value);
+    }
+  }
+
+  Future<void> _openAuthenticator(String uri) async {
+    var opened = false;
+    try {
+      opened = await launchUrl(
+        Uri.parse(uri),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {
+      // No app handles otpauth links.
+    }
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(GrsL10n.of(context).get('mfaNoApp'))),
       );
     }
   }
@@ -91,7 +116,7 @@ class _MfaPanelState extends ConsumerState<MfaPanel> {
         ],
       );
     } else {
-      final setup = pending.setupRequired;
+      final setup = pending.isEnrolling;
       body = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -101,14 +126,48 @@ class _MfaPanelState extends ConsumerState<MfaPanel> {
           ),
           const SizedBox(height: 8),
           Text(
-            setup ? l10n.get('mfaSetupIntro') : l10n.get('mfaEnterCode'),
+            pending.isReplacing
+                ? l10n.get('mfaReplaceIntro')
+                : setup
+                ? l10n.get('mfaSetupIntro')
+                : l10n.get('mfaEnterCode'),
             style: theme.textTheme.bodyMedium?.copyWith(color: muted),
           ),
           if (setup) ...[
             const SizedBox(height: 16),
-            if (pending.secret == null)
+            if (pending.secret == null && auth.errorMessage == null)
               const Center(child: CircularProgressIndicator())
-            else
+            else if (pending.secret == null)
+              TextButton.icon(
+                icon: const Icon(Icons.refresh_rounded),
+                label: Text(l10n.get('mfaRetry')),
+                onPressed: () =>
+                    ref.read(authProvider.notifier).startMfaSetup(),
+              )
+            else ...[
+              if (pending.otpauthUri != null) ...[
+                // White backing so the code also scans in dark mode.
+                Center(
+                  child: Container(
+                    color: Colors.white,
+                    padding: const EdgeInsets.all(8),
+                    child: QrImageView(
+                      data: pending.otpauthUri!,
+                      size: 200,
+                      padding: EdgeInsets.zero,
+                      backgroundColor: Colors.white,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                // A phone cannot scan its own screen: hand the account over directly.
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.open_in_new_rounded),
+                  label: Text(l10n.get('mfaOpenApp')),
+                  onPressed: () => _openAuthenticator(pending.otpauthUri!),
+                ),
+                const SizedBox(height: 12),
+              ],
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
@@ -152,11 +211,13 @@ class _MfaPanelState extends ConsumerState<MfaPanel> {
                   ],
                 ),
               ),
+            ],
           ],
           const SizedBox(height: 16),
           TextField(
             controller: _code,
-            autofocus: true,
+            // Keep the keyboard from covering the QR code during setup.
+            autofocus: !setup,
             keyboardType: _recovery
                 ? TextInputType.visiblePassword
                 : TextInputType.number,
@@ -186,7 +247,9 @@ class _MfaPanelState extends ConsumerState<MfaPanel> {
             label: setup ? l10n.get('mfaConfirm') : l10n.get('mfaVerify'),
             isFullWidth: true,
             isLoading: auth.mfaBusy,
-            onPressed: auth.mfaBusy ? null : () => _submit(pending),
+            onPressed: auth.mfaBusy || (setup && pending.secret == null)
+                ? null
+                : () => _submit(pending),
           ),
           if (!setup)
             TextButton(

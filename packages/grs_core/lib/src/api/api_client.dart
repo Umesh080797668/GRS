@@ -234,6 +234,57 @@ class GrsApiClient {
     _handleError(response);
   }
 
+  /// POST /v1/auth/mfa/replace/start: spends a recovery code (lost authenticator)
+  /// and returns a new secret. The old one stays in force until confirmed.
+  Future<({String secret, String otpauthUri, String replaceToken})>
+  mfaReplaceStart(String mfaToken, String recoveryCode) async {
+    final response = await _client.post(
+      Uri.parse('$baseUrl/v1/auth/mfa/replace/start'),
+      headers: _headers(authenticated: false),
+      body: jsonEncode({'mfaToken': mfaToken, 'recoveryCode': recoveryCode}),
+    );
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      final json = jsonDecode(response.body) as Map<String, dynamic>;
+      return (
+        secret: json['secret'] as String,
+        otpauthUri: json['otpauthUri'] as String,
+        replaceToken: json['replaceToken'] as String,
+      );
+    }
+    _handleError(response);
+  }
+
+  /// POST /v1/auth/mfa/replace/confirm: swaps in the new authenticator and
+  /// returns the session with fresh recovery codes.
+  Future<MfaSetupResult> mfaReplaceConfirm(
+    String replaceToken,
+    String code, {
+    String? deviceId,
+  }) async {
+    final response = await _client.post(
+      Uri.parse('$baseUrl/v1/auth/mfa/replace/confirm'),
+      headers: _headers(authenticated: false),
+      body: jsonEncode({
+        'replaceToken': replaceToken,
+        'code': code,
+        'deviceId': ?deviceId,
+      }),
+    );
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      final json = jsonDecode(response.body) as Map<String, dynamic>;
+      final res = LoginResponse.fromJson(json);
+      _accessToken = res.accessToken;
+      _refreshToken = res.refreshToken;
+      return MfaSetupResult(
+        login: res,
+        recoveryCodes: [
+          for (final c in (json['recoveryCodes'] as List? ?? const [])) '$c',
+        ],
+      );
+    }
+    _handleError(response);
+  }
+
   /// Helper to send an authenticated request and automatically retry once with refreshed token on 401
   Future<http.Response> _sendWithAuthRetry(
     Future<http.Response> Function() requestFn,

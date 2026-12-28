@@ -33,7 +33,15 @@ class AppTranslations {
     "mfaRecoveryLabel": "Recovery code",
     "mfaSetupTitle": "Set up two-step verification",
     "mfaSetupIntro":
-        "Your role needs a second step at sign-in. In an authenticator app (Google Authenticator, Microsoft Authenticator, Aegis, 2FAS) add an account using this key, then enter the code it shows.",
+        "Your role needs a second step at sign-in. Scan the QR code with an authenticator app, or tap the button to add it on this phone, then enter the 6-digit code.",
+    "mfaReplaceIntro":
+        "Your recovery code was accepted. Add the new account to your authenticator app, then enter the new 6-digit code.",
+    "mfaOpenApp": "Open in authenticator app",
+    "mfaNoApp":
+        "No authenticator app found. Install one, or copy the setup key.",
+    "mfaRetry": "Try again",
+    "mfaInvalidRecovery":
+        "That recovery code is not correct or was already used.",
     "mfaSecretLabel": "Setup key",
     "mfaCopyKey": "Copy key",
     "mfaConfirm": "Confirm and continue",
@@ -971,7 +979,15 @@ class AppTranslations {
     "mfaRecoveryLabel": "ප්‍රතිසාධන කේතය",
     "mfaSetupTitle": "පියවර දෙකකින් තහවුරු කිරීම සකසන්න",
     "mfaSetupIntro":
-        "ඔබගේ භූමිකාවට පිවිසීමේදී දෙවන පියවරක් අවශ්‍යයි. Authenticator යෙදුමක (Google Authenticator, Microsoft Authenticator, Aegis, 2FAS) මෙම යතුරෙන් ගිණුමක් එක් කර, එහි පෙන්වන කේතය ඇතුළත් කරන්න.",
+        "ඔබගේ භූමිකාවට පිවිසීමේදී දෙවන පියවරක් අවශ්‍යයි. Authenticator යෙදුමකින් QR කේතය ස්කෑන් කරන්න, නැතහොත් මෙම දුරකථනයටම එක් කිරීමට බොත්තම ඔබා, ඉලක්කම් 6 කේතය ඇතුළත් කරන්න.",
+    "mfaReplaceIntro":
+        "ඔබේ ප්‍රතිසාධන කේතය පිළිගන්නා ලදී. නව ගිණුම ඔබේ Authenticator යෙදුමට එක් කර, නව ඉලක්කම් 6 කේතය ඇතුළත් කරන්න.",
+    "mfaOpenApp": "Authenticator යෙදුමෙන් විවෘත කරන්න",
+    "mfaNoApp":
+        "Authenticator යෙදුමක් හමු නොවීය. එකක් ස්ථාපනය කරන්න, නැතහොත් සැකසුම් යතුර පිටපත් කරන්න.",
+    "mfaRetry": "නැවත උත්සාහ කරන්න",
+    "mfaInvalidRecovery":
+        "එම ප්‍රතිසාධන කේතය වැරදිය, නැතහොත් දැනටමත් භාවිතා කර ඇත.",
     "mfaSecretLabel": "සැකසුම් යතුර",
     "mfaCopyKey": "යතුර පිටපත් කරන්න",
     "mfaConfirm": "තහවුරු කර ඉදිරියට",
@@ -1926,7 +1942,15 @@ class AppTranslations {
     "mfaRecoveryLabel": "மீட்பு குறியீடு",
     "mfaSetupTitle": "இரு-படி சரிபார்ப்பை அமைக்கவும்",
     "mfaSetupIntro":
-        "உங்கள் பாத்திரத்திற்கு உள்நுழைவில் இரண்டாவது படி தேவை. Authenticator செயலியில் (Google Authenticator, Microsoft Authenticator, Aegis, 2FAS) இந்த விசையுடன் ஒரு கணக்கைச் சேர்த்து, அது காட்டும் குறியீட்டை உள்ளிடவும்.",
+        "உங்கள் பாத்திரத்திற்கு உள்நுழைவில் இரண்டாவது படி தேவை. Authenticator செயலியால் QR குறியீட்டை ஸ்கேன் செய்யவும், அல்லது இந்தத் தொலைபேசியிலேயே சேர்க்க பொத்தானை அழுத்தி, 6 இலக்க குறியீட்டை உள்ளிடவும்.",
+    "mfaReplaceIntro":
+        "உங்கள் மீட்புக் குறியீடு ஏற்கப்பட்டது. புதிய கணக்கை உங்கள் Authenticator செயலியில் சேர்த்து, புதிய 6 இலக்கக் குறியீட்டை உள்ளிடவும்.",
+    "mfaOpenApp": "Authenticator செயலியில் திற",
+    "mfaNoApp":
+        "Authenticator செயலி இல்லை. ஒன்றை நிறுவவும், அல்லது அமைப்பு விசையை நகலெடுக்கவும்.",
+    "mfaRetry": "மீண்டும் முயலவும்",
+    "mfaInvalidRecovery":
+        "அந்த மீட்புக் குறியீடு தவறானது அல்லது ஏற்கனவே பயன்படுத்தப்பட்டது.",
     "mfaSecretLabel": "அமைப்பு விசை",
     "mfaCopyKey": "விசையை நகலெடு",
     "mfaConfirm": "உறுதிசெய்து தொடரவும்",

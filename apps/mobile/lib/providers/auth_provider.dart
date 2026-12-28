@@ -104,24 +104,33 @@ class PendingMfa {
   final String? otpauthUri;
   final List<String>? recoveryCodes;
 
+  /// Set once a recovery code was accepted and a new authenticator is being set up.
+  final String? replaceToken;
+
   const PendingMfa({
     required this.mfaToken,
     required this.setupRequired,
     this.secret,
     this.otpauthUri,
     this.recoveryCodes,
+    this.replaceToken,
   });
+
+  bool get isReplacing => replaceToken != null;
+  bool get isEnrolling => setupRequired || isReplacing;
 
   PendingMfa copyWith({
     String? secret,
     String? otpauthUri,
     List<String>? recoveryCodes,
+    String? replaceToken,
   }) => PendingMfa(
     mfaToken: mfaToken,
     setupRequired: setupRequired,
     secret: secret ?? this.secret,
     otpauthUri: otpauthUri ?? this.otpauthUri,
     recoveryCodes: recoveryCodes ?? this.recoveryCodes,
+    replaceToken: replaceToken ?? this.replaceToken,
   );
 }
 
@@ -548,6 +557,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
   Future<void> startMfaSetup() async {
     final pending = state.pendingMfa;
     if (pending == null) return;
+    state = state.copyWith(errorMessage: null);
     try {
       final s = await _apiClient.mfaSetupStart(pending.mfaToken);
       state = AuthState(
@@ -557,33 +567,83 @@ class AuthNotifier extends StateNotifier<AuthState> {
           otpauthUri: s.otpauthUri,
         ),
       );
-    } on GrsApiException catch (e) {
-      state = state.copyWith(errorMessage: e.messageKey);
+    } catch (e) {
+      _applyMfaError(e);
     }
   }
 
-  /// Confirms enrolment with the first code and reveals the recovery codes.
+  /// Lost authenticator: spends a recovery code and starts setting up a new one.
+  /// Returns true when the new secret is ready to be shown.
+  Future<bool> startMfaReplacement(String recoveryCode) async {
+    final pending = state.pendingMfa;
+    if (pending == null) return false;
+    state = state.copyWith(errorMessage: null, mfaBusy: true);
+    try {
+      final s = await _apiClient.mfaReplaceStart(
+        pending.mfaToken,
+        recoveryCode,
+      );
+      state = AuthState(
+        status: AuthStatus.unauthenticated,
+        pendingMfa: pending.copyWith(
+          secret: s.secret,
+          otpauthUri: s.otpauthUri,
+          replaceToken: s.replaceToken,
+        ),
+      );
+      return true;
+    } catch (e) {
+      _applyMfaError(e, invalidKey: 'mfaInvalidRecovery');
+      return false;
+    }
+  }
+
+  /// Confirms enrolment (first-time or replacement) with the first code and
+  /// reveals the recovery codes.
   Future<void> confirmMfaSetup(String code) async {
     final pending = state.pendingMfa;
     if (pending == null) return;
     state = state.copyWith(errorMessage: null, mfaBusy: true);
     try {
-      final result = await _apiClient.mfaSetupConfirm(
-        pending.mfaToken,
-        code,
-        deviceId: await _currentDeviceId(),
-      );
+      final deviceId = await _currentDeviceId();
+      final replaceToken = pending.replaceToken;
+      final result = replaceToken != null
+          ? await _apiClient.mfaReplaceConfirm(
+              replaceToken,
+              code,
+              deviceId: deviceId,
+            )
+          : await _apiClient.mfaSetupConfirm(
+              pending.mfaToken,
+              code,
+              deviceId: deviceId,
+            );
       _mfaSessionAwaitingAck = result.login;
       state = AuthState(
         status: AuthStatus.unauthenticated,
         pendingMfa: pending.copyWith(recoveryCodes: result.recoveryCodes),
       );
-    } on GrsApiException catch (e) {
-      state = state.copyWith(
-        errorMessage: e.isUnauthorized ? 'mfaInvalidCode' : e.messageKey,
-        mfaBusy: false,
-      );
+    } catch (e) {
+      _applyMfaError(e);
     }
+  }
+
+  /// A failed enrolment step keeps the screen open so it can be retried; only an
+  /// expired token sends the user back to sign in.
+  void _applyMfaError(Object e, {String invalidKey = 'mfaInvalidCode'}) {
+    if (e is GrsApiException && e.code == 'MFA_TOKEN_INVALID') {
+      state = const AuthState(
+        status: AuthStatus.unauthenticated,
+        errorMessage: 'mfaExpired',
+      );
+      return;
+    }
+    state = state.copyWith(
+      errorMessage: e is GrsApiException
+          ? (e.code == 'MFA_INVALID_CODE' ? invalidKey : e.messageKey)
+          : 'Connection failed. Please check network.',
+      mfaBusy: false,
+    );
   }
 
   /// The user has stored their recovery codes: finish signing in.

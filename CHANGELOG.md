@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Two-step verification on mobile.** Setup now shows a QR code and can open the authenticator app on the same
+  phone. A recovery code now sets up a new authenticator, as on the web. A failed setup request can be retried.
 - **Survey map.** The Progress page shows people surveyed by district, DS division and GN division
   (`GET /v1/stats/map`), limited to the caller's own area.
 - **Targets and forecasting.** SDAs and super admins set GN deadlines, see areas likely to miss them and get
