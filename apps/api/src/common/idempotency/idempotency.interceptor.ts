@@ -162,6 +162,17 @@ export class IdempotencyInterceptor implements NestInterceptor {
   }
 
   private async finish(profileId: string, key: string, status: number, body: unknown): Promise<void> {
+    if (
+      body &&
+      typeof body === 'object' &&
+      Array.isArray((body as { results?: unknown[] }).results) &&
+      (body as { results: Array<{ status?: string }> }).results.some(
+        (r) => r?.status && r.status !== 'ok',
+      )
+    ) {
+      await this.release(profileId, key);
+      return;
+    }
     await this.prisma.idempotencyKey.updateMany({
       where: { profileId, key },
       data: {

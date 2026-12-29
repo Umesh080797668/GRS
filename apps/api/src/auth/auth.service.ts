@@ -550,10 +550,10 @@ export class AuthService {
       },
     });
 
-    // Revoke all existing refresh tokens
+    // Revoke all existing refresh tokens (and clear replacedBy so rotated mobile tokens cannot be replayed)
     await this.prisma.refreshToken.updateMany({
-      where: { profileId: userId, revokedAt: null },
-      data: { revokedAt: new Date() },
+      where: { profileId: userId },
+      data: { revokedAt: new Date(), replacedBy: null },
     });
 
     await this.runActivitySafe('endSessionsOnPasswordChange', () =>
@@ -919,18 +919,16 @@ export class AuthService {
         where: {
           profileId,
           deviceId,
-          revokedAt: null,
         },
-        data: { revokedAt: new Date() },
+        data: { revokedAt: new Date(), replacedBy: null },
       });
     } else {
       await this.prisma.refreshToken.updateMany({
         where: {
           profileId,
           deviceId: null,
-          revokedAt: null,
         },
-        data: { revokedAt: new Date() },
+        data: { revokedAt: new Date(), replacedBy: null },
       });
     }
     await this.runActivitySafe('endSessionsOnLogout', () =>
@@ -1119,7 +1117,11 @@ export class AuthService {
   /**
    * Adds a pending email and dispatches a 6-digit verification code (M1.15 / M2.5).
    */
-  async addPendingEmail(userId: string, email: string) {
+  async addPendingEmail(
+    userId: string,
+    email: string,
+    currentPassword?: string,
+  ) {
     if (
       !userId ||
       typeof userId !== 'string' ||
@@ -1133,6 +1135,28 @@ export class AuthService {
     }
     const cleanUserId = userId.trim();
     const cleanEmail = email.trim().toLowerCase();
+
+    const profile = await this.prisma.profile.findUnique({
+      where: { id: cleanUserId },
+      select: { id: true, passwordHash: true, email: true, emailVerified: true },
+    });
+    if (!profile) {
+      throw new UnauthorizedException({
+        code: 'AUTH_INVALID',
+        message_key: 'errors.auth.invalid_credentials',
+      });
+    }
+    if (
+      !currentPassword ||
+      typeof currentPassword !== 'string' ||
+      !(await bcrypt.compare(currentPassword, profile.passwordHash))
+    ) {
+      throw new UnauthorizedException({
+        code: 'INVALID_PASSWORD',
+        message: 'Current password is required to add or change your email',
+      });
+    }
+
     const existing = await this.prisma.profile.findFirst({
       where: { email: { equals: cleanEmail }, id: { not: cleanUserId } },
     });
@@ -1147,6 +1171,14 @@ export class AuthService {
       where: { id: cleanUserId },
       data: { pendingEmail: cleanEmail },
     });
+
+    if (profile.email && profile.emailVerified && profile.email !== cleanEmail) {
+      await this.securityEvents?.record({
+        type: 'email_change_requested',
+        profileId: cleanUserId,
+        meta: { oldEmail: profile.email, newEmail: cleanEmail },
+      });
+    }
 
     return this.emailService.sendCode(cleanUserId, cleanEmail, 'verify');
   }
@@ -1368,8 +1400,8 @@ export class AuthService {
 
         // Revoke all existing sessions
         await tx.refreshToken.updateMany({
-          where: { profileId: profile.id, revokedAt: null },
-          data: { revokedAt: new Date() },
+          where: { profileId: profile.id },
+          data: { revokedAt: new Date(), replacedBy: null },
         });
 
         await this.sessionActivityService?.endSessions(

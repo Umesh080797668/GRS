@@ -141,17 +141,6 @@ export function validatePushRecord(
     };
   }
 
-  if (consentVersion !== ctx.currentConsentVersion) {
-    return {
-      rejected: {
-        id: record.id,
-        status: 'rejected',
-        code: 'CONSENT_REQUIRED',
-        message: `Consent version must match current setting (${ctx.currentConsentVersion})`,
-      },
-    };
-  }
-
   // Phone normalization (if provided)
   let phoneE164: string | null = null;
   const phoneRaw = data.phone_raw || data.phoneRaw || null;

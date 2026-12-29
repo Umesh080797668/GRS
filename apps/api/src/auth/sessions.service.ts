@@ -131,9 +131,13 @@ export class SessionsService {
   async revoke(profileId: string, familyId: string, actorId = profileId): Promise<void> {
     const res = await this.prisma.refreshToken.updateMany({
       where: { profileId, revokedAt: null, OR: [{ familyId }, { id: familyId }] },
-      data: { revokedAt: new Date() },
+      data: { revokedAt: new Date(), replacedBy: null },
     });
     if (res.count === 0) throw new NotFoundException({ code: 'SESSION_NOT_FOUND' });
+    await this.prisma.refreshToken.updateMany({
+      where: { profileId, OR: [{ familyId }, { id: familyId }], replacedBy: { not: null } },
+      data: { replacedBy: null },
+    });
     await this.events.record({
       type: 'session_revoked',
       profileId,
@@ -142,13 +146,17 @@ export class SessionsService {
   }
 
   async revokeOthers(profileId: string, keepFamilyId?: string): Promise<number> {
+    const filter = {
+      profileId,
+      ...(keepFamilyId ? { NOT: { OR: [{ familyId: keepFamilyId }, { id: keepFamilyId }] } } : {}),
+    };
     const res = await this.prisma.refreshToken.updateMany({
-      where: {
-        profileId,
-        revokedAt: null,
-        ...(keepFamilyId ? { NOT: { OR: [{ familyId: keepFamilyId }, { id: keepFamilyId }] } } : {}),
-      },
-      data: { revokedAt: new Date() },
+      where: { ...filter, revokedAt: null },
+      data: { revokedAt: new Date(), replacedBy: null },
+    });
+    await this.prisma.refreshToken.updateMany({
+      where: { ...filter, replacedBy: { not: null } },
+      data: { replacedBy: null },
     });
     if (res.count > 0) {
       await this.events.record({ type: 'session_revoked', profileId, meta: { others: res.count } });

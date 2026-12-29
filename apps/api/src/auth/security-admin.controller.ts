@@ -2,9 +2,11 @@ import {
   Body,
   Controller,
   DefaultValuePipe,
+  ForbiddenException,
   Get,
   HttpCode,
   HttpStatus,
+  NotFoundException,
   Param,
   ParseIntPipe,
   ParseUUIDPipe,
@@ -17,8 +19,9 @@ import { JwtAuthGuard } from './jwt-auth.guard';
 import { RolesGuard } from './roles.guard';
 import { Roles } from './roles.decorator';
 import { CurrentUser } from './current-user.decorator';
-import { UserRole } from '../common/scope/scope.types';
+import { UserRole, getRoleRank } from '../common/scope/scope.types';
 import type { ScopeContext } from '../common/scope/scope.types';
+import { PrismaService } from '../prisma/prisma.service';
 import { SessionsService } from './sessions.service';
 import { MfaService } from './mfa/mfa.service';
 import { SecurityEventsService } from '../common/security/security-events.service';
@@ -38,7 +41,32 @@ export class SecurityAdminController {
     private readonly events: SecurityEventsService,
     private readonly deviceCommands: DeviceCommandsService,
     private readonly diagnostics: DeviceDiagnosticsService,
+    private readonly prisma: PrismaService,
   ) { }
+
+  private async assertCanManageTargetRank(
+    actor: ScopeContext,
+    targetId: string,
+  ): Promise<void> {
+    if (actor.role === UserRole.super_admin) return;
+    const target = await this.prisma.profile.findUnique({
+      where: { id: targetId },
+      select: { role: true },
+    });
+    if (!target) {
+      throw new NotFoundException({
+        code: 'USER_NOT_FOUND',
+        message: 'Account not found',
+      });
+    }
+    if (getRoleRank(actor.role) <= getRoleRank(target.role)) {
+      throw new ForbiddenException({
+        code: 'INSUFFICIENT_RANK',
+        message:
+          'Cannot perform security actions on an account of equal or higher rank',
+      });
+    }
+  }
 
   @Post('accounts/:id/revoke-sessions')
   @HttpCode(HttpStatus.OK)
@@ -48,6 +76,7 @@ export class SecurityAdminController {
     @CurrentUser() actor: ScopeContext,
     @Param('id', new ParseUUIDPipe()) id: string,
   ) {
+    await this.assertCanManageTargetRank(actor, id);
     const revoked = await this.sessions.revokeOthers(id);
     await this.events.record({
       type: 'session_revoked',
@@ -88,6 +117,7 @@ export class SecurityAdminController {
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() dto: IssueDeviceCommandDto,
   ) {
+    await this.assertCanManageTargetRank(actor, id);
     return this.deviceCommands.issue(actor, id, {
       command: dto.command,
       deviceId: dto.device_id,

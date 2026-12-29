@@ -520,13 +520,17 @@ export class AccountService {
           tx,
         );
 
-        // Clear leader_id on the team if this deactivated user was the recorded leader
+        // Clear leader_id on the team and close open GN assignments if this deactivated user was the recorded leader
         if (target.role === UserRole.cdc_secretary && target.teamId) {
           await tx.team.updateMany({
             where: { id: target.teamId, leaderId: targetUserId },
             data: { leaderId: null },
           });
         }
+        await tx.profileAssignment.updateMany({
+          where: { profileId: targetUserId, endedAt: null },
+          data: { endedAt: new Date() },
+        });
 
         await tx.accountAudit.create({
           data: {
@@ -664,27 +668,14 @@ export class AccountService {
       });
     }
 
-    const isCreator = target.createdBy === adminScope.userId;
     const isSuperAdmin = adminScope.role === UserRole.super_admin;
-    const isTerritorialAdmin =
-      getRoleRank(adminScope.role) > getRoleRank(target.role) &&
-      ((adminScope.role === UserRole.dc &&
-        !!adminScope.districtId &&
-        target.districtId === adminScope.districtId) ||
-        (adminScope.role === UserRole.sda &&
-          !!adminScope.dsId &&
-          target.dsId === adminScope.dsId) ||
-        (adminScope.role === UserRole.cdc_secretary &&
-          !!adminScope.teamId &&
-          target.teamId === adminScope.teamId) ||
-        adminScope.role === UserRole.cg ||
-        adminScope.role === UserRole.admin);
+    const isTerritorialAdmin = this.canManageTarget(adminScope, target);
 
-    if (!isCreator && !isSuperAdmin && !isTerritorialAdmin) {
+    if (!isSuperAdmin && !isTerritorialAdmin) {
       throw new ForbiddenException({
         code: 'REISSUE_FORBIDDEN',
         message:
-          'Password reissue is restricted to the account creator, territorial admin, or Super Admin',
+          'Password reissue is restricted to a higher-ranked territorial admin or Super Admin',
       });
     }
 
@@ -848,6 +839,43 @@ export class AccountService {
             { profileId: targetUserId, reason: 'deactivated', all: true },
             tx,
           );
+          if (target.role === UserRole.cdc_secretary && target.teamId) {
+            await tx.team.updateMany({
+              where: { id: target.teamId, leaderId: targetUserId },
+              data: { leaderId: null },
+            });
+          }
+          await tx.profileAssignment.updateMany({
+            where: { profileId: targetUserId, endedAt: null },
+            data: { endedAt: new Date() },
+          });
+        }
+
+        if (target.role === UserRole.cdc_secretary && isTeamChanging) {
+          if (target.teamId) {
+            await tx.team.updateMany({
+              where: { id: target.teamId, leaderId: targetUserId },
+              data: { leaderId: null },
+            });
+          }
+          await tx.profileAssignment.updateMany({
+            where: { profileId: targetUserId, endedAt: null },
+            data: { endedAt: new Date() },
+          });
+          if (effectiveTeamId && newTeamGnId && willBeActive) {
+            await tx.team.updateMany({
+              where: { id: effectiveTeamId, leaderId: null },
+              data: { leaderId: targetUserId },
+            });
+            await tx.profileAssignment.create({
+              data: {
+                profileId: targetUserId,
+                gnId: newTeamGnId,
+                isPrimary: true,
+                assignedBy: adminScope.userId,
+              },
+            });
+          }
         }
 
         await tx.accountAudit.create({
@@ -979,6 +1007,31 @@ export class AccountService {
     return this.reissuePassword(adminScope, targetUserId);
   }
 
+  private canManageTarget(
+    adminScope: ScopeContext,
+    target: {
+      role: UserRole;
+      districtId: string | null;
+      dsId: string | null;
+      teamId: string | null;
+    },
+  ): boolean {
+    return (
+      getRoleRank(adminScope.role) > getRoleRank(target.role) &&
+      ((adminScope.role === UserRole.dc &&
+        !!adminScope.districtId &&
+        target.districtId === adminScope.districtId) ||
+        (adminScope.role === UserRole.sda &&
+          !!adminScope.dsId &&
+          target.dsId === adminScope.dsId) ||
+        (adminScope.role === UserRole.cdc_secretary &&
+          !!adminScope.teamId &&
+          target.teamId === adminScope.teamId) ||
+        adminScope.role === UserRole.cg ||
+        adminScope.role === UserRole.admin)
+    );
+  }
+
   /**
    * Reissues passwords for all unactivated accounts in an account creation batch (M1.4).
    */
@@ -991,19 +1044,19 @@ export class AccountService {
       throw new NotFoundException(`Account batch ${batchId} not found`);
     }
 
-    const isCreator = batch.createdBy === adminScope.userId;
     const isSuperAdmin = adminScope.role === UserRole.super_admin;
     const isHigherRank =
       adminScope.role === UserRole.cg ||
       adminScope.role === UserRole.admin ||
       adminScope.role === UserRole.dc ||
-      adminScope.role === UserRole.sda;
+      adminScope.role === UserRole.sda ||
+      adminScope.role === UserRole.cdc_secretary;
 
-    if (!isCreator && !isSuperAdmin && !isHigherRank) {
+    if (!isSuperAdmin && !isHigherRank) {
       throw new ForbiddenException({
         code: 'REISSUE_FORBIDDEN',
         message:
-          'Batch password reissue is restricted to the batch creator or superior admin',
+          'Batch password reissue is restricted to a higher-ranked territorial admin or Super Admin',
       });
     }
 
@@ -1014,13 +1067,25 @@ export class AccountService {
     });
 
     const targetIds = auditTargets.map((a) => a.targetId);
-    const profiles = await this.prisma.profile.findMany({
+    const allProfiles = await this.prisma.profile.findMany({
       where: {
         id: { in: targetIds },
         isActive: true,
         mustChangePassword: true,
       },
     });
+
+    const profiles = isSuperAdmin
+      ? allProfiles
+      : allProfiles.filter((p) => this.canManageTarget(adminScope, p));
+
+    if (allProfiles.length > 0 && profiles.length === 0) {
+      throw new ForbiddenException({
+        code: 'REISSUE_FORBIDDEN',
+        message:
+          'Batch password reissue is restricted to accounts within your rank and area',
+      });
+    }
 
     const reissuedList: Array<{
       id: string;
@@ -1051,6 +1116,11 @@ export class AccountService {
               passwordExpiresAt: expiresAt,
               tokenVersion: { increment: 1 },
             },
+          });
+
+          // Revoke existing refresh tokens
+          await tx.refreshToken.deleteMany({
+            where: { profileId: profile.id },
           });
 
           await this.sessionActivityService?.endSessions(

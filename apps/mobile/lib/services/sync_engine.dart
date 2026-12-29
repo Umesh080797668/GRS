@@ -469,18 +469,9 @@ class SyncEngine {
                   ], message: 'Please update the app.');
                 }
               } else {
-                // 5xx server error
-                if (retryCount + 1 >= 3) {
-                  totalRejected++;
-                  await db.updateClientSyncStatus(
-                    recordId,
-                    status: SyncStatus.rejected,
-                    errorCode: 'SERVER_ERROR_RETRIES_EXCEEDED: ${e.code}',
-                  );
-                } else {
-                  totalFailed++;
-                  await db.markClientsFailed([recordId], errorCode: e.code);
-                }
+                // 5xx server error is transient: mark failed for retry, never permanently reject
+                totalFailed++;
+                await db.markClientsFailed([recordId], errorCode: e.code);
               }
             }
             return;

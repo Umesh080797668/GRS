@@ -324,10 +324,8 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
     final client = Client(
       id: id,
       householdId: widget.houseId,
-      name: _nameController.text.trim().isEmpty
-          ? 'Draft Beneficiary'
-          : _nameController.text.trim(),
-      age: parsedAge ?? (widget.clientId != null ? (_originalAge ?? 25) : 25),
+      name: _nameController.text.trim(),
+      age: parsedAge ?? (widget.clientId != null ? (_originalAge ?? 0) : 0),
       gender: _gender,
       address: _addressController.text.trim(),
       phoneRaw: _phoneController.text.trim().isEmpty

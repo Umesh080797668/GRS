@@ -432,8 +432,8 @@ describe('AuthService (Task M1.3 & Invariant 14)', () => {
       });
 
       expect(prisma.refreshToken.updateMany).toHaveBeenCalledWith({
-        where: { profileId: mockProfile.id, revokedAt: null },
-        data: { revokedAt: expect.any(Date) },
+        where: { profileId: mockProfile.id },
+        data: { revokedAt: expect.any(Date), replacedBy: null },
       });
 
       expect((result as any).mustChangePassword).toBe(false);

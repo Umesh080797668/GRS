@@ -68,7 +68,17 @@ export class PrivacyService {
     reason: string,
     ctx?: { ip?: string; userAgent?: string },
   ) {
-    const client = await this.prisma.client.findUnique({ where: { id: clientId }, select: { id: true } });
+    const client = await this.prisma.client.findUnique({
+      where: { id: clientId },
+      select: {
+        id: true,
+        districtId: true,
+        dsId: true,
+        gnId: true,
+        teamId: true,
+        collectedBy: true,
+      },
+    });
     if (!client) throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
 
     const linked = await this.linkedDataWrites([clientId]);
@@ -77,6 +87,20 @@ export class PrivacyService {
       this.prisma.client.update({
         where: { id: clientId },
         data: PrivacyService.erasedFields(actorId),
+      }),
+      this.prisma.deletedRecord.upsert({
+        where: { id: client.id },
+        create: {
+          id: client.id,
+          entity: 'client',
+          districtId: client.districtId,
+          dsId: client.dsId,
+          gnId: client.gnId,
+          teamId: client.teamId,
+          collectedBy: client.collectedBy,
+          deletedBy: actorId,
+        },
+        update: { deletedBy: actorId },
       }),
       // The change history snapshots hold the same personal data.
       this.prisma.clientAudit.updateMany({
@@ -122,13 +146,37 @@ export class PrivacyService {
 
     let anonymised = 0;
     for (let i = 0; i < maxBatches; i++) {
-      const rows = await this.prisma.client.findMany({ where, select: { id: true }, take: batchSize });
+      const rows = await this.prisma.client.findMany({
+        where,
+        select: {
+          id: true,
+          districtId: true,
+          dsId: true,
+          gnId: true,
+          teamId: true,
+          collectedBy: true,
+        },
+        take: batchSize,
+      });
       if (rows.length === 0) break;
       const ids = rows.map((r) => r.id);
       const linked = await this.linkedDataWrites(ids);
       await this.prisma.$transaction([
         ...linked,
         this.prisma.client.updateMany({ where: { id: { in: ids } }, data: PrivacyService.erasedFields(actorId) }),
+        this.prisma.deletedRecord.createMany({
+          data: rows.map((r) => ({
+            id: r.id,
+            entity: 'client',
+            districtId: r.districtId,
+            dsId: r.dsId,
+            gnId: r.gnId,
+            teamId: r.teamId,
+            collectedBy: r.collectedBy,
+            deletedBy: actorId,
+          })),
+          skipDuplicates: true,
+        }),
         this.prisma.clientAudit.updateMany({
           where: { clientId: { in: ids } },
           data: { before: {}, after: {}, reason: 'erased' },

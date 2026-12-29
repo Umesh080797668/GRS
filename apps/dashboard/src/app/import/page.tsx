@@ -308,7 +308,7 @@ export default function ImportPage() {
                   setGnDivisions([]);
                   loadDs(e.target.value);
                 }}
-                disabled={areaLocks.isDistrictLocked}
+                disabled={areaLocks.isDistrictLocked || uploading || committing}
               >
                 {districts.map((d) => (
                   <option key={d.id} value={d.id}>
@@ -330,7 +330,7 @@ export default function ImportPage() {
                   setGnDivisions([]);
                   loadGns(e.target.value);
                 }}
-                disabled={dsDivisions.length === 0 || areaLocks.isDsLocked}
+                disabled={dsDivisions.length === 0 || areaLocks.isDsLocked || uploading || committing}
               >
                 {dsDivisions.map((ds) => (
                   <option key={ds.id} value={ds.id}>
@@ -349,7 +349,7 @@ export default function ImportPage() {
                   discardPreviewForTargetChange();
                   setSelectedGn(e.target.value);
                 }}
-                disabled={gnDivisions.length === 0 || areaLocks.isGnLocked}
+                disabled={gnDivisions.length === 0 || areaLocks.isGnLocked || uploading || committing}
               >
                 {gnDivisions.map((gn) => (
                   <option key={gn.id} value={gn.id}>

@@ -535,12 +535,13 @@ export class AreaService {
 
   async getGnDivisionById(caller: ScopeContext, id: string) {
     if (
-      caller.role === UserRole.cdc_secretary &&
+      (caller.role === UserRole.cdc_secretary ||
+        caller.role === UserRole.team_member) &&
       (!caller.gnId || id !== caller.gnId)
     ) {
       throw new ForbiddenException({
         code: 'OUT_OF_SCOPE_GN',
-        message: 'CDC Secretary can only access their own GN division',
+        message: 'You can only access your own GN division',
       });
     }
 

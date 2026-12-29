@@ -41,19 +41,31 @@ function PlanEditor({ allProgrammes, allGroups }: { allProgrammes: SdaProgramme[
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
+  const loadIdRef = React.useRef(0);
+
   const load = useCallback(async () => {
+    const reqId = ++loadIdRef.current;
     setLoading(true);
     setError(null);
+    setGrid({});
+    setExtra(null);
+    setExtraSaved(null);
+    setDirty(false);
     try {
       const res = await api.getSdaPlan(year);
+      if (reqId !== loadIdRef.current) return;
       setGrid(toGrid(res.cells));
       setExtra(null);
       setExtraSaved(res.extra);
       setDirty(false);
     } catch (err: any) {
+      if (reqId !== loadIdRef.current) return;
+      setGrid({});
       setError(err?.message || 'Failed to load');
     } finally {
-      setLoading(false);
+      if (reqId === loadIdRef.current) {
+        setLoading(false);
+      }
     }
   }, [year]);
 

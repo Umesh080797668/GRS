@@ -135,14 +135,14 @@ export default function DataEntryPage() {
 
   // Client fields (DD/S/002)
   const [clientName, setClientName] = useState('');
-  const [clientAge, setClientAge] = useState<number>(25);
-  const [clientGender, setClientGender] = useState<'M' | 'F'>('M');
+  const [clientAge, setClientAge] = useState<number | ''>('');
+  const [clientGender, setClientGender] = useState<'M' | 'F' | ''>('');
   const [clientPhone, setClientPhone] = useState('');
   const [clientWhatsapp, setClientWhatsapp] = useState('');
-  const [highestEducation, setHighestEducation] = useState('EDU_OL_PASSED');
-  const [highestVocational, setHighestVocational] = useState('VOC_NONE');
-  const [interestedStream, setInterestedStream] = useState('STREAM_AGRICULTURE_FOOD_NATURAL');
-  const [interestedJob, setInterestedJob] = useState('JOB_SOFTWARE_DEV');
+  const [highestEducation, setHighestEducation] = useState('');
+  const [highestVocational, setHighestVocational] = useState('');
+  const [interestedStream, setInterestedStream] = useState('');
+  const [interestedJob, setInterestedJob] = useState('');
   const [futureHopes, setFutureHopes] = useState<string[]>([]);
   const [infoProvidedBy, setInfoProvidedBy] = useState<'self' | 'mother' | 'father' | 'sister' | 'other'>('self');
   const [infoProvidedByOther, setInfoProvidedByOther] = useState('');
@@ -540,8 +540,14 @@ export default function DataEntryPage() {
 
       // Reset individual form fields (keep household selected/filled so next person in same house can be added easily!)
       setClientName('');
+      setClientAge('');
+      setClientGender('');
       setClientPhone('');
       setClientWhatsapp('');
+      setHighestEducation('');
+      setHighestVocational('');
+      setInterestedStream('');
+      setInterestedJob('');
       setFutureHopes([]);
       setInfoProvidedBy('self');
       setInfoProvidedByOther('');
@@ -698,14 +704,14 @@ export default function DataEntryPage() {
     setHasSpecialNeeds(Boolean(draft.hasSpecialNeeds));
 
     setClientName(draft.clientName || '');
-    setClientAge(draft.clientAge || 25);
-    setClientGender(draft.clientGender || 'M');
+    setClientAge(draft.clientAge || '');
+    setClientGender(draft.clientGender || '');
     setClientPhone(draft.clientPhone || '');
     setClientWhatsapp(draft.clientWhatsapp || '');
-    setHighestEducation(draft.highestEducation || 'EDU_OL_PASSED');
-    setHighestVocational(draft.highestVocational || 'VOC_NONE');
-    setInterestedStream(draft.interestedStream || 'STREAM_IT_COMPUTING');
-    setInterestedJob(draft.interestedJob || 'JOB_SOFTWARE_DEV');
+    setHighestEducation(draft.highestEducation || '');
+    setHighestVocational(draft.highestVocational || '');
+    setInterestedStream(draft.interestedStream || '');
+    setInterestedJob(draft.interestedJob || '');
     setFutureHopes(draft.futureHopes || []);
     setInfoProvidedBy(draft.infoProvidedBy || 'self');
     setInfoProvidedByOther(draft.infoProvidedByOther || '');
@@ -719,10 +725,14 @@ export default function DataEntryPage() {
   const handleCancelEdit = () => {
     setEditingDraftId(null);
     setClientName('');
-    setClientAge(25);
-    setClientGender('M');
+    setClientAge('');
+    setClientGender('');
     setClientPhone('');
     setClientWhatsapp('');
+    setHighestEducation('');
+    setHighestVocational('');
+    setInterestedStream('');
+    setInterestedJob('');
     setFutureHopes([]);
     setInfoProvidedBy('self');
     setInfoProvidedByOther('');

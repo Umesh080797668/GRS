@@ -844,35 +844,42 @@ export class SyncService {
     ];
 
     // Query 1 & Query 2 (dispatched together)
-    const [existingClients, households, deletedRows] = await Promise.all([
-      this.prisma.client.findMany({
-        where: { id: { in: clientIds } },
-        select: {
-          id: true,
-          collectedBy: true,
-          householdId: true,
-          serverVersion: true,
-          contentHash: true,
-        },
-      }),
-      this.prisma.household.findMany({
-        where: { id: { in: householdIds } },
-        select: {
-          id: true,
-          districtId: true,
-          dsId: true,
-          gnId: true,
-          teamId: true,
-          address: true,
-          deletedAt: true,
-        },
-      }),
-      this.prisma.deletedRecord?.findMany({
-        where: { id: { in: clientIds } },
-        select: { id: true },
-      }) ?? Promise.resolve([]),
-    ]);
+    const [existingClients, households, deletedRows, agentCanEditSetting] =
+      await Promise.all([
+        this.prisma.client.findMany({
+          where: { id: { in: clientIds } },
+          select: {
+            id: true,
+            collectedBy: true,
+            householdId: true,
+            serverVersion: true,
+            contentHash: true,
+            deletedAt: true,
+          },
+        }),
+        this.prisma.household.findMany({
+          where: { id: { in: householdIds } },
+          select: {
+            id: true,
+            districtId: true,
+            dsId: true,
+            gnId: true,
+            teamId: true,
+            address: true,
+            deletedAt: true,
+          },
+        }),
+        this.prisma.deletedRecord?.findMany({
+          where: { id: { in: clientIds } },
+          select: { id: true },
+        }) ?? Promise.resolve([]),
+        this.prisma.systemSetting?.findUnique({
+          where: { key: 'agent_can_edit_synced' },
+          select: { value: true },
+        }) ?? Promise.resolve(null),
+      ]);
     const deletedIds = new Set(deletedRows.map((d) => d.id));
+    const agentCanEditSynced = Boolean(agentCanEditSetting?.value);
 
     const existingMap = new Map<string, (typeof existingClients)[0]>(
       existingClients.map((c) => [c.id, c]),
@@ -951,6 +958,16 @@ export class SyncService {
           continue;
         }
 
+        if (existing.deletedAt != null || deletedIds.has(rec.id)) {
+          results[idx] = {
+            id: rec.id,
+            status: 'rejected',
+            code: 'RECORD_DELETED',
+            message: 'Record has been deleted or erased',
+          };
+          continue;
+        }
+
         // Retry after lost response (same content hash) -> return ok with existing server version
         if (existing.contentHash === norm.contentHash) {
           results[idx] = {
@@ -961,14 +978,29 @@ export class SyncService {
           continue;
         }
 
-        // Different content: if caller is Level 5 -> locked (Decision C2)
-        // Confirmed records in database cannot be overwritten by Level 5 agents with differing content, even with base_version: 0
-        if (user.role === UserRole.team_member) {
+        // Different content: if caller is Level 5 -> locked unless agent_can_edit_synced is enabled (Decision C2)
+        if (user.role === UserRole.team_member && !agentCanEditSynced) {
           results[idx] = {
             id: rec.id,
             status: 'locked',
             code: 'RECORD_LOCKED',
             message: 'Confirmed records cannot be modified by Level 5 agents',
+          };
+          continue;
+        }
+
+        // Optimistic concurrency check: reject stale edits so offline edits don't overwrite newer server corrections
+        if (
+          rec.base_version !== undefined &&
+          rec.base_version !== null &&
+          rec.base_version !== existing.serverVersion
+        ) {
+          results[idx] = {
+            id: rec.id,
+            status: 'stale',
+            code: 'STALE_VERSION',
+            message: 'Record has been updated on the server',
+            server_version: existing.serverVersion,
           };
           continue;
         }
@@ -1033,6 +1065,22 @@ export class SyncService {
             message: 'Record updated by another user concurrently',
           };
         }
+      }
+
+      const updatedItems = toUpsert.filter(
+        (item) => item.isUpdate && returnedMap.has(item.id),
+      );
+      if (updatedItems.length > 0 && this.prisma.clientAudit?.createMany) {
+        await this.prisma.clientAudit.createMany({
+          data: updatedItems.map((item) => ({
+            clientId: item.id,
+            actorId: user.userId,
+            action: 'sync_update',
+            reason: 'sync_push',
+            before: { serverVersion: item.currentServerVersion },
+            after: { serverVersion: returnedMap.get(item.id) },
+          })),
+        });
       }
 
       if (this.duplicatesService && returnedRows.length > 0) {

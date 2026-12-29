@@ -309,7 +309,11 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Add pending email and dispatch 6-digit OTP code' })
   async addEmail(@CurrentUser() user: ScopeContext, @Body() dto: AddEmailDto) {
-    return this.authService.addPendingEmail(user.userId, dto.email);
+    return this.authService.addPendingEmail(
+      user.userId,
+      dto.email,
+      dto.currentPassword,
+    );
   }
 
   @Post('email/verify')
