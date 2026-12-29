@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Removed
+- Dashboard: the separate **Records & Corrections** menu entry and `/records` page. Records are on the
+  GN and houses screen, which CG users can now open (view-only for houses).
+
 ### Fixed
 - Area corrections: sync and duplicate reasons were shown as internal codes, including in Sinhala and Tamil.
 - Area corrections: a duplicate across two DS divisions could be listed for the wrong SDA, or missed.

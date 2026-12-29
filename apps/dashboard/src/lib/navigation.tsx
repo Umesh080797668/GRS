@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  BarChart3, ChartNoAxesCombined, CalendarClock, CalendarDays, ClipboardCheck, ClipboardList, CopyCheck,
+  BarChart3, ChartNoAxesCombined, CalendarClock, CalendarDays, ClipboardList, CopyCheck,
   Database, FilePenLine, FileSpreadsheet, Home, Lock, Map, MapPin, MapPinCheck, Megaphone, Package,
   Radio, ScrollText, ShieldAlert, ShieldCheck, Sparkles, TextCursorInput, Users, FileBarChart,
 } from 'lucide-react';
@@ -32,9 +32,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     key: 'nav.group.field',
     items: [
-      { key: 'nav.houses', href: '/houses', icon: icon(Home), roles: ['super_admin', 'admin', 'dc', 'sda', 'cdc_secretary'] },
-      // CG uses standalone /records. Other roles are routed to /houses#records on the unified single page.
-      { key: 'nav.records', href: '/records', icon: icon(ClipboardCheck), roles: ALL },
+      { key: 'nav.houses', href: '/houses', icon: icon(Home), roles: ALL },
       // Decision C19: Super admin disabled by default, available to Level 4/3/Admin
       { key: 'nav.data_entry', href: '/data-entry', icon: icon(FilePenLine), roles: ['admin', 'sda', 'cdc_secretary'] },
       { key: 'nav.assignments', href: '/assignments', icon: icon(MapPin), roles: ['super_admin', 'admin', 'cg', 'dc', 'sda'] },
@@ -96,10 +94,4 @@ export function canSee(item: NavItem, role?: string): boolean {
   // Super admin can access data-entry for the C19 override
   if (role === 'super_admin' && item.href === '/data-entry') return true;
   return item.roles.includes(role);
-}
-
-/** Which menu entry is the current one, given the path and URL hash. */
-export function activeHref(path: string, hash: string, role?: string): string {
-  if (path === '/houses' && hash === '#records' && role !== 'cg') return '/records';
-  return path;
 }

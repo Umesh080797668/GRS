@@ -35,7 +35,6 @@ export interface RecordsPanelProps {
   onClearHouseholdFilter?: () => void;
   hideAreaSelectors?: boolean;
   showHeader?: boolean;
-  standalone?: boolean;
   onRecordCountChange?: (count: number) => void;
   /** Narrow card list for a side panel or a row under a household. */
   compact?: boolean;

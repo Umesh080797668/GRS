@@ -82,9 +82,6 @@ export default function HousesPage() {
     } catch {
       // Storage is unavailable; keep the default.
     }
-    if (window.location.hash === '#records' || new URLSearchParams(window.location.search).get('tab') === 'records') {
-      openRecords();
-    }
   }, []);
 
   // Geographic selectors

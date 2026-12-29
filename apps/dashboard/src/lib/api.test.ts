@@ -32,9 +32,9 @@ describe('ApiClient - Single-flight refresh (Bug 4)', () => {
     // Mock global window and location
     (globalThis as any).window = {
       location: {
-        pathname: '/records',
+        pathname: '/houses',
         hostname: 'localhost',
-        href: '/records',
+        href: '/houses',
       },
     };
 

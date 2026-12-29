@@ -35,7 +35,7 @@ Configure the following in the Cloudflare Pages **Settings → Environment varia
 | **`NODE_VERSION`** | `20.18.0` (or `22.x`) | Node runtime for build step |
 
 ### 3. Client Routing & SPA Deep-Linking
-- Cloudflare Pages utilizes `public/_redirects` which redirects all non-file requests (`/* /index.html 200`) to the client-side router, preventing 404 errors on browser page reloads or deep links (e.g. `/progress`, `/users`, `/records`).
+- Cloudflare Pages utilizes `public/_redirects` which redirects all non-file requests (`/* /index.html 200`) to the client-side router, preventing 404 errors on browser page reloads or deep links (e.g. `/progress`, `/users`, `/houses`).
 - Caching policies and security headers (Content-Security-Policy, X-Frame-Options, HSTS) are declared in `public/_headers` and automatically exported into `out/_headers`.
 
 ---

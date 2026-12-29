@@ -13,7 +13,7 @@ import {
   writeSidebarCollapsed,
 } from '../lib/sidebar-state';
 import CommandPalette from './CommandPalette';
-import { NAV_GROUPS, NAV_ITEMS, activeHref, canSee } from '../lib/navigation';
+import { NAV_GROUPS, NAV_ITEMS, canSee } from '../lib/navigation';
 import { api } from '../lib/api';
 import type { Language } from '../lib/translations';
 
@@ -130,16 +130,11 @@ export function Shell({ children, activePath }: ShellProps) {
 
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const [hash, setHash] = useState('');
 
-  // Close overlays on route change and follow the URL hash for the active menu entry
+  // Close overlays on route change
   useEffect(() => {
     setMobileMenuOpen(false);
     setUserMenuOpen(false);
-    const readHash = () => setHash(window.location.hash);
-    readHash();
-    window.addEventListener('hashchange', readHash);
-    return () => window.removeEventListener('hashchange', readHash);
   }, [pathname]);
 
   useEffect(() => {
@@ -168,13 +163,11 @@ export function Shell({ children, activePath }: ShellProps) {
   const groups = NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => canSee(i, user?.role)) })).filter(
     (g) => g.items.length > 0,
   );
-  const current = activeHref(currentPath, hash, user?.role);
 
   const go = (href: string) => {
     setPaletteOpen(false);
     setMobileMenuOpen(false);
     setUserMenuOpen(false);
-    setHash(href.includes('#') ? href.slice(href.indexOf('#')) : '');
     router.push(href);
   };
 
@@ -212,7 +205,7 @@ export function Shell({ children, activePath }: ShellProps) {
             <div key={group.key} className="nav-group">
               {!collapsed && <p className="nav-group-label">{t(group.key)}</p>}
               {group.items.map((item) => {
-                const isActive = item.href === current;
+                const isActive = item.href === currentPath;
                 const badge = item.key === 'nav.duplicates' && openDuplicatesCount > 0;
                 return (
                   <button
