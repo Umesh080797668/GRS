@@ -105,6 +105,7 @@ export default function HousesPage() {
   const [matching, setMatching] = useState(0);
   const [viewingHouse, setViewingHouse] = useState<any>(null);
   const fetchSeq = useRef(0);
+  const gnSeq = useRef(0);
 
   // Selection for team assignment
   const [selectedHouseIds, setSelectedHouseIds] = useState<string[]>([]);
@@ -192,11 +193,14 @@ export default function HousesPage() {
   }
 
   async function loadGnData(gnId: string, currentGnList?: any[], reset?: { search: string; status: typeof statusFilter }) {
+    const seq = ++gnSeq.current;
     setSelectedGn(gnId);
     setSelectedHouseIds([]);
     setSelectedHouseholdFilter(null);
     try {
       const teamList = await api.getTeams(gnId);
+      // Another GN division was chosen while this one was loading.
+      if (seq !== gnSeq.current) return;
       setTeams(teamList);
       if (user?.role === 'cdc_secretary' && user.teamId) {
         setTargetTeamId(user.teamId);
@@ -477,6 +481,12 @@ export default function HousesPage() {
       setNewHeadName('');
       setNewAddress('');
       setNewVillageName('');
+      setNewIsEpf(false);
+      setNewIsEtf(false);
+      setNewIsAswesuma(false);
+      setNewIsSamurdhi(false);
+      setNewIsNonBeneficiary(false);
+      setNewHasSpecialNeeds(false);
       fetchHouseholds(selectedGn);
     } catch (err: any) {
       setErrorBanner(`Failed to add household: ${err.message}`);
@@ -511,6 +521,10 @@ export default function HousesPage() {
   async function handleUpdateHousehold(e: React.FormEvent) {
     e.preventDefault();
     if (!editingHouse) return;
+    if (editExtra?.missing.length) {
+      setModalError(`${formText('pleaseAnswer', language)}: ${editExtra.missing.join(', ')}`);
+      return;
+    }
     setActionLoading(true);
     setModalError(null);
     setErrorBanner(null);

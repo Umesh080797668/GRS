@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Record corrections: blank education, qualification, stream, job and "information provided by" fields were
+  filled with default values and saved. The household address was also copied into the person's record.
+- Record corrections: clearing the name reported success but kept the old name.
+- Add house: welfare and special-needs ticks carried over to the next house.
+- Edit house: required extra questions were not checked.
+- Houses: switching GN division quickly could show the previous division's teams and houses.
+
 ### Removed
 - Dashboard: the separate **Records & Corrections** menu entry and `/records` page. Records are on the
   GN and houses screen, which CG users can now open (view-only for houses).

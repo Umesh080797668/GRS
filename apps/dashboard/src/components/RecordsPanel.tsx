@@ -128,7 +128,7 @@ export default function RecordsPanel({
   const [editIsAswesuma, setEditIsAswesuma] = useState<boolean>(false);
   const [editIsSamurdhi, setEditIsSamurdhi] = useState<boolean>(false);
   const [editHasSpecialNeeds, setEditHasSpecialNeeds] = useState<boolean>(false);
-  const [editInfoProvidedBy, setEditInfoProvidedBy] = useState<'self' | 'mother' | 'father' | 'sister' | 'other'>('self');
+  const [editInfoProvidedBy, setEditInfoProvidedBy] = useState<'' | 'self' | 'mother' | 'father' | 'sister' | 'other'>('');
   const [editInfoProvidedByOther, setEditInfoProvidedByOther] = useState<string>('');
   const [lookups, setLookups] = useState<Record<string, any[]>>({});
   const fetchSeqRef = useRef(0);
@@ -294,20 +294,20 @@ export default function RecordsPanel({
     setEditName(record.name || '');
     setEditAge(record.age || 25);
     setEditGender(record.gender || 'M');
-    setEditAddress(record.address || record.household?.address || '');
+    setEditAddress(record.address || '');
     setEditPhone(record.phoneE164 || record.phoneRaw || '');
     setEditWhatsapp(record.whatsappE164 || record.whatsappRaw || '');
-    setEditHighestEducation(record.highestEducation || 'EDU_OL_PASSED');
-    setEditHighestVocational(record.highestVocational || 'VOC_NONE');
-    setEditInterestedStream(record.interestedVocationalStream || 'STREAM_AGRICULTURE_FOOD_NATURAL');
-    setEditInterestedJob(record.interestedJob || 'JOB_SOFTWARE_DEV');
+    setEditHighestEducation(record.highestEducation || '');
+    setEditHighestVocational(record.highestVocational || '');
+    setEditInterestedStream(record.interestedVocationalStream || '');
+    setEditInterestedJob(record.interestedJob || '');
     setEditFutureHopes(Array.isArray(record.futureHopes) ? record.futureHopes : []);
     setEditIsEpf(record.isEpf || false);
     setEditIsEtf(record.isEtf || false);
     setEditIsAswesuma(record.isAswesuma || false);
     setEditIsSamurdhi(record.isSamurdhi || false);
     setEditHasSpecialNeeds(record.hasSpecialNeeds || false);
-    setEditInfoProvidedBy(record.infoProvidedBy || 'self');
+    setEditInfoProvidedBy(record.infoProvidedBy || '');
     setEditInfoProvidedByOther(record.infoProvidedByOther || '');
     setAuditReason('');
     setAuditError(null);
@@ -318,6 +318,10 @@ export default function RecordsPanel({
     if (!editingRecord) return;
     if (!editAge || editAge < 18 || editAge > 35) {
       setAuditError('Age must be between 18 and 35. Cannot record data outside 18-35.');
+      return;
+    }
+    if (!editName.trim()) {
+      setAuditError(`${formText('pleaseAnswer', language)}: ${t('records.full_name')}`);
       return;
     }
     if (!auditReason.trim()) {
@@ -353,7 +357,7 @@ export default function RecordsPanel({
           isAswesuma: editIsAswesuma,
           isSamurdhi: editIsSamurdhi,
           hasSpecialNeeds: editHasSpecialNeeds,
-          infoProvidedBy: editInfoProvidedBy,
+          infoProvidedBy: editInfoProvidedBy || undefined,
           infoProvidedByOther:
             editInfoProvidedBy === 'other'
               ? editInfoProvidedByOther.trim() || undefined
@@ -1097,6 +1101,7 @@ export default function RecordsPanel({
                     type="text"
                     className="input-field"
                     value={editAddress}
+                    placeholder={editingRecord.household?.address || ''}
                     onChange={(e) => setEditAddress(e.target.value)}
                   />
                 </div>
@@ -1132,6 +1137,7 @@ export default function RecordsPanel({
                     value={editHighestEducation}
                     onChange={(e) => setEditHighestEducation(e.target.value)}
                   >
+                    <option value="">—</option>
                     {lookups.education && lookups.education.length > 0 ? (
                       lookups.education.map((item: any) => (
                         <option key={item.code} value={item.code}>
@@ -1150,6 +1156,7 @@ export default function RecordsPanel({
                     value={editHighestVocational}
                     onChange={(e) => setEditHighestVocational(e.target.value)}
                   >
+                    <option value="">—</option>
                     {lookups.vocational_qualification && lookups.vocational_qualification.length > 0 ? (
                       lookups.vocational_qualification.map((item: any) => (
                         <option key={item.code} value={item.code}>
@@ -1168,6 +1175,7 @@ export default function RecordsPanel({
                     value={editInterestedStream}
                     onChange={(e) => setEditInterestedStream(e.target.value)}
                   >
+                    <option value="">—</option>
                     {lookups.vocational_stream && lookups.vocational_stream.length > 0 ? (
                       lookups.vocational_stream.map((item: any) => (
                         <option key={item.code} value={item.code}>
@@ -1186,6 +1194,7 @@ export default function RecordsPanel({
                     value={editInterestedJob}
                     onChange={(e) => setEditInterestedJob(e.target.value)}
                   >
+                    <option value="">—</option>
                     {lookups.job && lookups.job.length > 0 ? (
                       lookups.job.map((item: any) => (
                         <option key={item.code} value={item.code}>
@@ -1287,6 +1296,7 @@ export default function RecordsPanel({
                     value={editInfoProvidedBy}
                     onChange={(e) => setEditInfoProvidedBy(e.target.value as any)}
                   >
+                    <option value="">—</option>
                     <option value="self">{t('records.self_applicant')}</option>
                     <option value="mother">{t('records.mother')}</option>
                     <option value="father">{t('records.father')}</option>
