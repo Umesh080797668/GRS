@@ -4955,3 +4955,368 @@ fieldset {
 .shell-content .sk-page .dash-table thead th {
   background: #eef4ff;
 }
+
+/* ==========================================================================
+   Houses and GN support
+   ========================================================================== */
+.hs-page .page-hero-icon {
+  background: none;
+  color: #0f5e54;
+}
+
+.hs-page .page-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  align-self: flex-start;
+}
+
+.hs-page .rp-btn.primary {
+  border-color: #047857;
+  color: #fff;
+}
+
+.hs-page a.rp-btn {
+  text-decoration: none;
+}
+
+.hs-page .hs-ok {
+  display: flex;
+  gap: .5rem;
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
+.hs-page .dash-alert.bad {
+  display: flex;
+  gap: .5rem;
+}
+
+.hs-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto auto;
+  align-items: end;
+  gap: .9rem;
+}
+
+.hs-page .rp-btn.hs-apply {
+  border-color: #14294a;
+  background: #14294a;
+  color: #fff;
+}
+
+.hs-tiles {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.sk-tiles.hs-tiles>div {
+  column-gap: .8rem;
+}
+
+.sk-tiles.hs-tiles>div>span {
+  width: 46px;
+  height: 46px;
+}
+
+.sk-tiles .amber {
+  background: linear-gradient(120deg, #fff 20%, #ffedd5);
+}
+
+.sk-tiles .green {
+  background: linear-gradient(120deg, #fff 20%, #d1fae5);
+}
+
+.sk-tiles .amber>span {
+  background: #fed7aa;
+  color: #c2410c;
+}
+
+.sk-tiles .green>span {
+  background: #a7f3d0;
+  color: #047857;
+}
+
+.hs-records-tile {
+  position: relative;
+  cursor: pointer;
+}
+
+.hs-records-tile:focus-within {
+  outline: 2px solid var(--primary-accent);
+}
+
+.hs-records-tile button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* The whole tile is the click target. */
+.hs-records-tile button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.hs-search {
+  min-width: min(320px, 100%);
+}
+
+.hs-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem;
+  margin-bottom: .75rem;
+  padding: .6rem .8rem;
+  border-radius: 10px;
+  background: #eef4ff;
+}
+
+.shell-content .hs-bulk .select-field {
+  width: auto;
+  margin-left: auto;
+}
+
+.hs-table th,
+.hs-table td {
+  border: 1px solid var(--border-subtle);
+  border-left-width: 0;
+  border-right-width: 0;
+  vertical-align: middle;
+}
+
+.hs-table th+th,
+.hs-table td+td {
+  border-left-width: 1px;
+}
+
+.hs-table tr.on {
+  background: #eef4ff;
+}
+
+.hs-table input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #047857;
+}
+
+.hs-pill {
+  display: inline-block;
+  padding: .2rem .65rem;
+  border: 1px solid;
+  border-radius: 6px;
+  font-size: .76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.hs-pill.team,
+.hs-pill.ready,
+.hs-pill.busy {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+}
+
+.hs-pill.none {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #b45309;
+}
+
+.hs-pill.done {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #047857;
+}
+
+.hs-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: .35rem;
+}
+
+.hs-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  min-width: 30px;
+  height: 30px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: #fff;
+  color: #14294a;
+  font-size: .76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hs-icon-btn.wide {
+  padding: 0 .7rem;
+}
+
+.hs-icon-btn.danger {
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+.hs-icon-btn[aria-pressed="true"] {
+  background: #14294a;
+  color: #fff;
+}
+
+.hs-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: .5rem 1rem;
+  font-size: .875rem;
+}
+
+.hs-facts dt {
+  color: var(--text-muted);
+}
+
+.hs-facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.hs-hidden {
+  display: none;
+}
+
+.hs-records-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: .75rem;
+}
+
+.hs-records-head h2 {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.sk-about.hs-support {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) 240px;
+}
+
+.hs-support-icon {
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  flex: none;
+  border-radius: 50%;
+  background: #ccfbf1;
+  color: #0f5e54;
+}
+
+.hs-support li button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.hs-support li button:hover {
+  text-decoration: underline;
+}
+
+.hs-art {
+  width: 100%;
+  align-self: end;
+}
+
+@media (max-width: 1200px) {
+  .hs-tiles {
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  }
+
+  .sk-about.hs-support {
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  }
+
+  .hs-art {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .hs-filters {
+    grid-template-columns: 1fr;
+  }
+}
+
+.hs-page .dash-card-head {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.hs-page .dash-card-head h2 {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.hs-page .dash-tools {
+  flex-wrap: nowrap;
+  max-width: 100%;
+}
+
+.shell-content .hs-page .dash-search input {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: 0;
+  width: 100%;
+}
+
+.hs-page .hs-search {
+  flex: 1;
+  min-width: 0;
+  width: 300px;
+}
+
+.shell-content .hs-page .hs-table th,
+.shell-content .hs-page .hs-table td {
+  padding: .5rem .7rem;
+}
+
+.shell-content .hs-page .hs-table thead th {
+  background: #eef4ff;
+}
+
+/* Keep all nine columns in view on laptop screens. */
+@media (max-width: 1400px) {
+  .shell-content .hs-page .hs-table {
+    font-size: .78rem;
+  }
+
+  .shell-content .hs-page .hs-table th,
+  .shell-content .hs-page .hs-table td {
+    padding: .45rem .4rem;
+    white-space: normal;
+  }
+
+  .hs-page .hs-icon-btn.wide {
+    padding: 0 .45rem;
+  }
+
+  .hs-page .hs-actions {
+    gap: .25rem;
+  }
+
+  .hs-page .hs-icon-btn {
+    min-width: 28px;
+    height: 28px;
+  }
+}

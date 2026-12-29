@@ -2,7 +2,7 @@
 
 import type { FormAnswers } from '../../lib/api';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ExtraQuestions } from '../../components/ExtraQuestions';
 import { formText } from '../../lib/formText';
 import { Shell } from '@/components/Shell';
@@ -13,24 +13,16 @@ import { api } from '@/lib/api';
 import { getAreaScopeLocks, loadScopedAreaLists } from '@/lib/area-scope';
 import { isHouseholdFinished } from '@/lib/utils';
 import {
-  ClipboardCheck,
-  Plus,
-  Settings,
-  CheckCircle,
-  AlertCircle,
-  Loader2,
-  CheckSquare,
-  Square,
-  ArrowRight,
-  RotateCcw,
-  X,
-  Search,
-  Edit2,
-  Trash2,
-  Columns,
-  Rows,
+  AlertCircle, ArrowRight, Check, CheckCircle, ChevronLeft, ChevronRight, CircleCheck, ClipboardCheck,
+  ClipboardList, Eye, Filter, Headset, House, Loader2, Mail, Pencil, Plus, RotateCcw,
+  Search, Settings, Trash2, X, ChartColumn, FilterX,
 } from 'lucide-react';
-import PageHeader from '../../components/PageHeader';
+import PageHero from '../../components/PageHero';
+import { HouseArt } from '../../components/HouseArt';
+
+const PAGE_SIZE = 10;
+const FETCH_SIZE = 30;
+const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'umeshbandara08@gmail.com';
 
 export default function HousesPage() {
   const [newExtra, setNewExtra] = useState<FormAnswers | null>(null);
@@ -61,14 +53,17 @@ export default function HousesPage() {
     finished: 0,
   });
 
-  // Layout mode: 'stacked' (Households above, Records below) or 'split' (Side-by-side on wide screens)
-  const [viewMode, setViewMode] = useState<'stacked' | 'split'>('stacked');
+  // The records panel stays mounted (it supplies the record count) and opens on request.
+  const [showRecords, setShowRecords] = useState(false);
+  const openRecords = () => {
+    setShowRecords(true);
+    // Wait for the section to be shown before scrolling to it.
+    setTimeout(() => document.getElementById('records-section')?.scrollIntoView({ behavior: 'smooth' }), 60);
+  };
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && (window.location.hash === '#records' || new URLSearchParams(window.location.search).get('tab') === 'records')) {
-      setTimeout(() => {
-        document.getElementById('records-section')?.scrollIntoView({ behavior: 'smooth' });
-      }, 250);
+    if (window.location.hash === '#records' || new URLSearchParams(window.location.search).get('tab') === 'records') {
+      openRecords();
     }
   }, []);
 
@@ -88,6 +83,11 @@ export default function HousesPage() {
   const [houseSearch, setHouseSearch] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'assigned' | 'unassigned' | 'finished'>('all');
   const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
+  /** Rows matching the current search and status, including ones not loaded yet. */
+  const [matching, setMatching] = useState(0);
+  const [viewingHouse, setViewingHouse] = useState<any>(null);
+  const fetchSeq = useRef(0);
 
   // Selection for team assignment
   const [selectedHouseIds, setSelectedHouseIds] = useState<string[]>([]);
@@ -152,7 +152,7 @@ export default function HousesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authLoading, user?.id, user?.role, user?.districtId, user?.dsId, user?.gnId]);
 
-  async function loadDistricts() {
+  async function loadDistricts(reset?: { search: string; status: typeof statusFilter }) {
     if (authLoading || !user) return;
     try {
       setLoading(true);
@@ -165,7 +165,7 @@ export default function HousesPage() {
       setSelectedDs(res.selectedDs);
       setSelectedGn(res.selectedGn);
       if (res.selectedGn) {
-        loadGnData(res.selectedGn, res.gnDivisions);
+        loadGnData(res.selectedGn, res.gnDivisions, reset);
       }
     } catch (err: any) {
       setErrorBanner(err.message || 'Failed to load area data.');
@@ -174,7 +174,7 @@ export default function HousesPage() {
     }
   }
 
-  async function loadGnData(gnId: string, currentGnList?: any[]) {
+  async function loadGnData(gnId: string, currentGnList?: any[], reset?: { search: string; status: typeof statusFilter }) {
     setSelectedGn(gnId);
     setSelectedHouseIds([]);
     try {
@@ -197,51 +197,93 @@ export default function HousesPage() {
         setGnSecretaryEmail(curGn.secretaryEmail || '');
       }
 
-      await fetchHouseholds(gnId, true);
+      await fetchHouseholds(gnId, reset?.search, reset?.status);
     } catch (err: any) {
       console.error(err);
     }
   }
 
+  function houseQuery(gnId: string, search: string, status: typeof statusFilter, cursor?: string) {
+    return api.getHouseholds({
+      gnId,
+      search: search.trim() || undefined,
+      limit: FETCH_SIZE,
+      cursor,
+      status: status !== 'all' ? status : undefined,
+    });
+  }
+
+  /** Reloads from the first page. */
   async function fetchHouseholds(
     gnId: string,
-    isReset = false,
-    cursor?: string,
     searchOverride?: string,
-    statusOverride?: 'all' | 'assigned' | 'unassigned' | 'finished',
+    statusOverride?: typeof statusFilter,
   ) {
     if (!gnId) return;
-    const currentSearch = searchOverride !== undefined ? searchOverride : houseSearch;
-    const currentStatus = statusOverride !== undefined ? statusOverride : statusFilter;
+    const seq = ++fetchSeq.current;
     try {
       setLoading(true);
-      const res = await api.getHouseholds({
-        gnId,
-        search: currentSearch.trim() || undefined,
-        limit: 30,
-        cursor: isReset ? undefined : cursor,
-        status: currentStatus !== 'all' ? currentStatus : undefined,
-      });
+      const res = await houseQuery(gnId, searchOverride ?? houseSearch, statusOverride ?? statusFilter);
+      if (seq !== fetchSeq.current) return;
 
       const list = Array.isArray(res) ? res : res?.households || res?.items || [];
-      setHouseholds(isReset ? list : [...households, ...list]);
+      const total = typeof res?.totalCount === 'number' ? res.totalCount : list.length;
+      setHouseholds(list);
+      setPage(0);
+      setMatching(total);
       setNextCursor(res?.nextCursor || null);
-
-      if (res?.stats) {
-        setKpiStats(res.stats);
-      } else {
-        const combined = isReset ? list : [...households, ...list];
-        const total = typeof res?.totalCount === 'number' ? res.totalCount : combined.length;
-        const unassigned = combined.filter((h: any) => !h.teamId).length;
-        const assigned = combined.filter((h: any) => Boolean(h.teamId)).length;
-        const finished = combined.filter((h: any) => isHouseholdFinished(h)).length;
-        setKpiStats({ total, unassigned, assigned, finished });
-      }
+      setKpiStats(res?.stats ?? {
+        total,
+        unassigned: list.filter((h: any) => !h.teamId).length,
+        assigned: list.filter((h: any) => Boolean(h.teamId)).length,
+        finished: list.filter((h: any) => isHouseholdFinished(h)).length,
+      });
     } catch (err: any) {
-      setErrorBanner(err.message || 'Failed to fetch households.');
+      if (seq === fetchSeq.current) setErrorBanner(err.message || 'Failed to fetch households.');
     } finally {
-      setLoading(false);
+      if (seq === fetchSeq.current) setLoading(false);
     }
+  }
+
+  /** Loads as many further batches as the requested page needs. */
+  async function goToPage(target: number) {
+    if (households.length >= (target + 1) * PAGE_SIZE || !nextCursor) {
+      setPage(target);
+      return;
+    }
+    const seq = ++fetchSeq.current;
+    try {
+      setLoading(true);
+      let list = households;
+      let cursor: string | undefined = nextCursor;
+      while (cursor && list.length < (target + 1) * PAGE_SIZE) {
+        const res: any = await houseQuery(selectedGn, houseSearch, statusFilter, cursor);
+        if (seq !== fetchSeq.current) return;
+        list = [...list, ...(res?.households || res?.items || [])];
+        cursor = res?.nextCursor || undefined;
+      }
+      setHouseholds(list);
+      setNextCursor(cursor ?? null);
+      setPage(target);
+    } catch (err: any) {
+      if (seq === fetchSeq.current) setErrorBanner(err.message || 'Failed to fetch households.');
+    } finally {
+      if (seq === fetchSeq.current) setLoading(false);
+    }
+  }
+
+  function chooseStatus(status: typeof statusFilter) {
+    setStatusFilter(status);
+    fetchHouseholds(selectedGn, undefined, status);
+  }
+
+  function clearFilters() {
+    setHouseSearch('');
+    setStatusFilter('all');
+    setSelectedHouseholdFilter(null);
+    setSelectedHouseIds([]);
+    // Returns the area selectors to the caller's default scope.
+    loadDistricts({ search: '', status: 'all' });
   }
 
   async function handleDistrictChange(distId: string) {
@@ -259,6 +301,7 @@ export default function HousesPage() {
         } else {
           setSelectedGn('');
           setHouseholds([]);
+          setMatching(0);
           setTeams([]);
           setKpiStats({ total: 0, unassigned: 0, assigned: 0, finished: 0 });
         }
@@ -267,6 +310,7 @@ export default function HousesPage() {
         setGnDivisions([]);
         setSelectedGn('');
         setHouseholds([]);
+        setMatching(0);
         setTeams([]);
         setKpiStats({ total: 0, unassigned: 0, assigned: 0, finished: 0 });
       }
@@ -286,6 +330,7 @@ export default function HousesPage() {
       } else {
         setSelectedGn('');
         setHouseholds([]);
+        setMatching(0);
         setTeams([]);
         setKpiStats({ total: 0, unassigned: 0, assigned: 0, finished: 0 });
       }
@@ -326,12 +371,12 @@ export default function HousesPage() {
       }
       setSuccessBanner(`Successfully assigned ${assignedCount} house(s) to team.`);
       setSelectedHouseIds([]);
-      fetchHouseholds(selectedGn, true);
+      fetchHouseholds(selectedGn);
     } catch (err: any) {
       setErrorBanner(err.message || 'Failed to assign houses.');
       if (assignedCount > 0) {
         setSelectedHouseIds(selectedHouseIds.slice(assignedCount));
-        fetchHouseholds(selectedGn, true);
+        fetchHouseholds(selectedGn);
       }
     } finally {
       setAssigning(false);
@@ -347,7 +392,7 @@ export default function HousesPage() {
     try {
       await api.unassignHouseFromTeam(house.teamId, house.id);
       setSuccessBanner(`House #${house.houseNo} unassigned from team.`);
-      fetchHouseholds(selectedGn, true);
+      fetchHouseholds(selectedGn);
     } catch (err: any) {
       setErrorBanner(err.message || 'Failed to unassign house.');
     }
@@ -361,7 +406,7 @@ export default function HousesPage() {
     try {
       await api.finishHousehold(house.id);
       setSuccessBanner(`House #${house.houseNo} marked as finished.`);
-      fetchHouseholds(selectedGn, true);
+      fetchHouseholds(selectedGn);
     } catch (err: any) {
       setErrorBanner(err.message || 'Failed to finish house.');
     }
@@ -375,7 +420,7 @@ export default function HousesPage() {
     try {
       await api.reopenHousehold(house.id);
       setSuccessBanner(t('houses.reopened'));
-      fetchHouseholds(selectedGn, true);
+      fetchHouseholds(selectedGn);
     } catch (err: any) {
       setErrorBanner(err.message || 'Failed to reopen house.');
     }
@@ -414,7 +459,7 @@ export default function HousesPage() {
       setNewHeadName('');
       setNewAddress('');
       setNewVillageName('');
-      fetchHouseholds(selectedGn, true);
+      fetchHouseholds(selectedGn);
     } catch (err: any) {
       setErrorBanner(`Failed to add household: ${err.message}`);
     } finally {
@@ -473,7 +518,7 @@ export default function HousesPage() {
       await api.saveFormAnswers('household', editingHouse.id, editExtra);
       setEditingHouse(null);
       setSuccessBanner(`House #${editHouseForm.houseNo.trim()} updated successfully.`);
-      fetchHouseholds(selectedGn, true);
+      fetchHouseholds(selectedGn);
     } catch (err: any) {
       setModalError(err.message || 'Failed to update household.');
     } finally {
@@ -498,7 +543,7 @@ export default function HousesPage() {
       setDeleteHouseReason('');
       setSelectedHouseIds((prev) => prev.filter((id) => id !== removedId));
       setSuccessBanner(`House #${removedNo} deleted successfully.`);
-      fetchHouseholds(selectedGn, true);
+      fetchHouseholds(selectedGn);
     } catch (err: any) {
       setModalError(err.message || 'Failed to delete household.');
     } finally {
@@ -547,820 +592,299 @@ export default function HousesPage() {
     return true;
   });
 
+  const pages = Math.max(1, Math.ceil(matching / PAGE_SIZE));
+  const start = page * PAGE_SIZE;
+  const pageRows = displayedHouseholds.slice(start, start + PAGE_SIZE);
+  const pageNumbers = [...new Set([0, page - 1, page, page + 1, pages - 1])].filter((n) => n >= 0 && n < pages);
+  const unassignedIds = households.filter((h) => !h.teamId).map((h) => h.id);
+  const allSelected = unassignedIds.length > 0 && unassignedIds.every((id) => selectedHouseIds.includes(id));
+
+  const teamLabel = (h: any) => {
+    if (!h.teamId) return t('houses.unassigned');
+    const team = teams.find((x) => x.id === h.teamId);
+    return `Team ${team?.teamNo ?? h.team?.teamNo ?? h.teamId.slice(0, 8)}`;
+  };
+  const statusOf = (h: any): [string, string] => {
+    if (isHouseholdFinished(h)) return ['done', t('houses.finished')];
+    if (h.teamId) return ['busy', t('houses.in_progress')];
+    return ['ready', t('houses.ready')];
+  };
+
+  const tiles = [
+    ['blue', House, t('houses.total'), kpiStats.total, t('houses.total_note')],
+    ['amber', ClipboardList, t('houses.unassigned'), kpiStats.unassigned, t('houses.unassigned_note')],
+    ['green', CircleCheck, t('houses.assigned'), kpiStats.assigned, t('houses.assigned_note')],
+    ['violet', CircleCheck, t('houses.finished'), kpiStats.finished, t('houses.finished_note')],
+  ] as const;
+
+  const quickActions = [
+    [t('houses.quick_gn'), () => setShowGnModal(true)],
+    [t('houses.quick_assign'), () => chooseStatus('unassigned')],
+    [t('houses.quick_finish'), () => chooseStatus('assigned')],
+  ] as const;
+
   return (
     <Shell activePath="/houses">
-      <div className="dash">
-        {/* Title & Top Action Bar */}
-        <PageHeader title={t('houses.title')} description={isReadOnlyHouses
-          ? 'View households and team assignment progress within your assigned scope (View-Only Mode).'
-          : isSdo
-            ? 'Manage households, team assignments, survey completion marking, and GN office contact setup within your assigned DS division (SDA Officer — Level 3).'
-            : 'Field household assignment, unassignment, survey completion marking, and GN office contact setup.'}>
+      <div className="page-container dash hs-page">
+        <PageHero icon={<House size={44} strokeWidth={2.4} />} current={t('nav.houses')} title={t('houses.page_title')} description={t(isReadOnlyHouses ? 'houses.subtitle_view' : 'houses.subtitle')}>
           {!isReadOnlyHouses && (
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                onClick={() => setShowGnModal(true)}
-                className="btn-secondary"
-              >
-                <Settings size={15} style={{ color: 'var(--warning)' }} />
-                <span>{t('houses.gn_setup')}</span>
+            <>
+              <button type="button" onClick={() => setShowGnModal(true)} className="rp-btn page-hero-btn">
+                <Settings size={17} />{t('houses.gn_setup')}
               </button>
+              <button type="button" onClick={() => setShowAddModal(true)} className="rp-btn primary page-hero-btn">
+                <Plus size={18} />{t('houses.add_house')}
+              </button>
+            </>
+          )}
+        </PageHero>
 
-              <button
-                type="button"
-                onClick={() => setShowAddModal(true)}
-                className="btn-primary"
-              >
-                <Plus size={15} />
-                <span>{t('houses.add_house')}</span>
+        {errorBanner && <p role="alert" className="dash-alert bad"><AlertCircle size={16} />{errorBanner}</p>}
+        {successBanner && <p role="status" className="dash-alert hs-ok"><CheckCircle size={16} />{successBanner}</p>}
+
+        <div className="dash-card hs-filters">
+          <div className="dash-field">
+            <label htmlFor="hs-district">{t('houses.district')}</label>
+            <select id="hs-district" className="select-field" value={selectedDistrict} onChange={(e) => handleDistrictChange(e.target.value)} disabled={areaLocks.isDistrictLocked}>
+              {districts.map((d) => <option key={d.id} value={d.id}>{d.nameEn || d.name}</option>)}
+            </select>
+          </div>
+          <div className="dash-field">
+            <label htmlFor="hs-ds">{t('houses.ds')}</label>
+            <select id="hs-ds" className="select-field" value={selectedDs} onChange={(e) => handleDsChange(e.target.value)} disabled={areaLocks.isDsLocked}>
+              {dsDivisions.map((ds) => <option key={ds.id} value={ds.id}>{ds.nameEn || ds.name}</option>)}
+            </select>
+          </div>
+          <div className="dash-field">
+            <label htmlFor="hs-gn">{t('houses.gn')}</label>
+            <select id="hs-gn" className="select-field" value={selectedGn} onChange={(e) => loadGnData(e.target.value)} disabled={areaLocks.isGnLocked}>
+              {gnDivisions.map((gn) => (
+                <option key={gn.id} value={gn.id}>{gn.gnNumber || gn.gnCode} — {gn.gnName || gn.nameEn || gn.name}</option>
+              ))}
+            </select>
+          </div>
+          <button type="button" className="rp-btn hs-apply" disabled={!selectedGn || loading} onClick={() => loadGnData(selectedGn)}>
+            <Filter size={15} />{t('houses.apply')}
+          </button>
+          <button type="button" className="rp-btn" onClick={clearFilters}>
+            <FilterX size={15} />{t('houses.clear')}
+          </button>
+        </div>
+
+        <dl className="sk-tiles hs-tiles">
+          {tiles.map(([tone, Icon, label, value, note]) => (
+            <div key={label} className={tone}>
+              <span aria-hidden="true"><Icon size={26} /></span>
+              <dt>{label}</dt>
+              <dd>{value.toLocaleString()}</dd>
+              <dd className="sk-note">{note}</dd>
+            </div>
+          ))}
+          <div className="blue hs-records-tile">
+            <span aria-hidden="true"><ChartColumn size={26} /></span>
+            <dt><button type="button" aria-expanded={showRecords} aria-controls="records-section" onClick={() => (showRecords ? setShowRecords(false) : openRecords())}>{t('records.title')}</button></dt>
+            <dd>{totalRecordsCount.toLocaleString()}</dd>
+            <dd className="sk-note">{t('houses.records_note')}</dd>
+          </div>
+        </dl>
+
+        <section className="dash-card">
+          <div className="dash-card-head">
+            <h2><House size={20} aria-hidden="true" />{t('houses.list')} <span className="dash-count">{t('houses.count').replace('{count}', matching.toLocaleString())}</span></h2>
+            <div className="dash-tools">
+              <label className="dash-search hs-search">
+                <Search size={15} aria-hidden="true" />
+                <input type="search" value={houseSearch} placeholder={t('houses.search')} aria-label={t('houses.search')}
+                  onChange={(e) => {
+                    setHouseSearch(e.target.value);
+                    fetchHouseholds(selectedGn, e.target.value);
+                  }} />
+              </label>
+              <span className="sk-select">
+                <Filter size={15} aria-hidden="true" />
+                <select value={statusFilter} aria-label={t('houses.filter')} onChange={(e) => chooseStatus(e.target.value as typeof statusFilter)}>
+                  <option value="all">{statusFilter === 'all' ? t('houses.filter') : t('houses.all')}</option>
+                  <option value="unassigned">{t('houses.unassigned')}</option>
+                  <option value="assigned">{t('houses.assigned')}</option>
+                  <option value="finished">{t('houses.finished')}</option>
+                </select>
+              </span>
+            </div>
+          </div>
+
+          {!isReadOnlyHouses && selectedHouseIds.length > 0 && (
+            <div className="hs-bulk">
+              <strong>{t('houses.selected').replace('{count}', String(selectedHouseIds.length))}</strong>
+              <button type="button" className="rp-btn small" onClick={handleClearSelection}>{t('houses.clear')}</button>
+              <select className="select-field" aria-label={t('houses.team_assigned')} value={targetTeamId} onChange={(e) => setTargetTeamId(e.target.value)} disabled={teams.length === 0}>
+                {teams.length === 0 ? (
+                  <option value="">{t('houses.no_teams_in_gn')}</option>
+                ) : (
+                  teams.map((team) => (
+                    <option key={team.id} value={team.id}>
+                      Team {team.teamNo} ({team.activeMembers ?? team.memberLimit ?? 0}/{team.maxMembers} members)
+                    </option>
+                  ))
+                )}
+              </select>
+              <button type="button" className="rp-btn small primary" onClick={handleAssignSelected} disabled={assigning || !targetTeamId}>
+                {assigning ? <Loader2 size={14} className="animate-spin" /> : <ArrowRight size={14} />}
+                {t('houses.assign_btn')}
               </button>
             </div>
           )}
-        </PageHeader>
 
-        {isReadOnlyHouses && (
-          <div
-            style={{
-              background: '#fffbeb',
-              border: '1px solid #fde68a',
-              borderRadius: 'var(--radius-sm)',
-              padding: '10px 14px',
-              color: '#92400e',
-              marginBottom: '1rem',
-              fontSize: '13px',
-            }}
-          >
-            View-Only Mode: Reviewing households within your assigned scope. Household mutations and team assignments are managed by SDA Officers, CDC Secretaries, or Super Admins.
-          </div>
-        )}
-
-        {/* Alerts */}
-        {errorBanner && (
-          <div
-            style={{
-              background: 'var(--danger-bg)',
-              border: '1px solid var(--danger-border)',
-              borderRadius: 'var(--radius-sm)',
-              padding: '12px 16px',
-              color: 'var(--danger-text)',
-              marginBottom: '1.5rem',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-              fontSize: '13.5px',
-            }}
-          >
-            <AlertCircle size={18} style={{ flexShrink: 0 }} />
-            <span>{errorBanner}</span>
-          </div>
-        )}
-
-        {successBanner && (
-          <div
-            style={{
-              background: 'var(--success-bg)',
-              border: '1px solid var(--success-border)',
-              borderRadius: 'var(--radius-sm)',
-              padding: '12px 16px',
-              color: 'var(--success-text)',
-              marginBottom: '1.5rem',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-              fontSize: '13.5px',
-            }}
-          >
-            <CheckCircle size={18} style={{ flexShrink: 0 }} />
-            <span>{successBanner}</span>
-          </div>
-        )}
-
-        {/* Geographic Scope & GN Details Card */}
-        <div className="dash-card">
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-              gap: '1rem',
-              marginBottom: '1rem',
-            }}
-          >
-            <div>
-              <label className="form-label">District</label>
-              <select
-                className="select-field"
-                value={selectedDistrict}
-                onChange={(e) => handleDistrictChange(e.target.value)}
-                disabled={areaLocks.isDistrictLocked}
-              >
-                {districts.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.nameEn || d.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="form-label">DS Division</label>
-              <select
-                className="select-field"
-                value={selectedDs}
-                onChange={(e) => handleDsChange(e.target.value)}
-                disabled={areaLocks.isDsLocked}
-              >
-                {dsDivisions.map((ds) => (
-                  <option key={ds.id} value={ds.id}>
-                    {ds.nameEn || ds.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="form-label">GN Division</label>
-              <select
-                className="select-field"
-                value={selectedGn}
-                onChange={(e) => loadGnData(e.target.value)}
-                disabled={areaLocks.isGnLocked}
-              >
-                {gnDivisions.map((gn) => (
-                  <option key={gn.id} value={gn.id}>
-                    {gn.gnNumber || gn.gnCode} — {gn.gnName || gn.nameEn || gn.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {/* GN Info Summary */}
-          {selectedGn && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                paddingTop: '0.75rem',
-                borderTop: '1px solid var(--slate-100)',
-                fontSize: '12.5px',
-                color: 'var(--slate-500)',
-                flexWrap: 'wrap',
-                gap: '8px',
-              }}
-            >
-              <div>
-                Secretary Contact:{' '}
-                <strong style={{ color: 'var(--slate-800)', fontWeight: 600 }}>
-                  {gnSecretaryName || 'Not configured'} {gnSecretaryContact ? `(${gnSecretaryContact})` : ''}
-                </strong>
-              </div>
-              <div>
-                Active Field Teams:{' '}
-                <strong style={{ color: 'var(--primary)', fontWeight: 600 }}>
-                  {teams.length} teams
-                </strong>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* KPI Metric Strip */}
-        <div className="dash-tiles">
-          <div>
-            <span>
-              Total Households
-            </span>
-            <strong>
-              {(kpiStats.total || households.length).toLocaleString()}
-            </strong>
-          </div>
-          <div>
-            <span>
-              {t('houses.unassigned')}
-            </span>
-            <strong>
-              {(kpiStats.unassigned ?? households.filter((h) => !h.teamId).length).toLocaleString()}
-            </strong>
-          </div>
-          <div>
-            <span>
-              Assigned
-            </span>
-            <strong>
-              {(kpiStats.assigned ?? households.filter((h) => Boolean(h.teamId)).length).toLocaleString()}
-            </strong>
-          </div>
-          <div>
-            <span>
-              {t('houses.finished')}
-            </span>
-            <strong>
-              {(kpiStats.finished ?? households.filter((h) => isHouseholdFinished(h)).length).toLocaleString()}
-            </strong>
-          </div>
-          <div>
-            <span>
-              {t('records.title')}
-            </span>
-            <strong>
-              {totalRecordsCount.toLocaleString()}
-            </strong>
-          </div>
-        </div>
-
-        {/* Unified Toolbar & Layout Toggle */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '12px',
-            marginBottom: '1.25rem',
-          }}
-        >
-          <div>
-            {selectedHouseholdFilter ? (
-              <div
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  background: 'rgba(37, 99, 235, 0.08)',
-                  border: '1px solid rgba(37, 99, 235, 0.25)',
-                  borderRadius: 'var(--radius-sm)',
-                  padding: '6px 12px',
-                  fontSize: '12.5px',
-                  color: 'var(--primary)',
-                  fontWeight: 600,
-                }}
-              >
-                <ClipboardCheck size={14} />
-                <span>
-                  {t('records.filtered_by_house')}: #{selectedHouseholdFilter.houseNo} ({selectedHouseholdFilter.leaderName})
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setSelectedHouseholdFilter(null)}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    color: 'var(--primary)',
-                    display: 'inline-flex',
-                    padding: '2px',
-                    marginLeft: '4px',
-                  }}
-                  title="Show all records in GN"
-                >
-                  <X size={13} />
-                </button>
-              </div>
-            ) : (
-              <div style={{ fontSize: '13px', color: 'var(--slate-500)', fontWeight: 500 }}>
-                Viewing all households and survey records in selected GN division.
-              </div>
-            )}
-          </div>
-
-          {/* View Mode Controls */}
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              background: 'var(--slate-100)',
-              borderRadius: 'var(--radius-sm)',
-              padding: '3px',
-              gap: '2px',
-            }}
-          >
-            <button
-              type="button"
-              onClick={() => setViewMode('stacked')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '5px 10px',
-                fontSize: '12px',
-                fontWeight: viewMode === 'stacked' ? 600 : 500,
-                borderRadius: 'var(--radius-xs)',
-                border: 'none',
-                cursor: 'pointer',
-                background: viewMode === 'stacked' ? '#ffffff' : 'transparent',
-                color: viewMode === 'stacked' ? 'var(--slate-900)' : 'var(--slate-600)',
-                boxShadow: viewMode === 'stacked' ? '0 1px 2px rgba(15, 23, 42, 0.08)' : 'none',
-              }}
-            >
-              <Rows size={13} />
-              <span>{t('houses.stacked_view')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('split')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '5px 10px',
-                fontSize: '12px',
-                fontWeight: viewMode === 'split' ? 600 : 500,
-                borderRadius: 'var(--radius-xs)',
-                border: 'none',
-                cursor: 'pointer',
-                background: viewMode === 'split' ? '#ffffff' : 'transparent',
-                color: viewMode === 'split' ? 'var(--slate-900)' : 'var(--slate-600)',
-                boxShadow: viewMode === 'split' ? '0 1px 2px rgba(15, 23, 42, 0.08)' : 'none',
-              }}
-            >
-              <Columns size={13} />
-              <span>{t('houses.split_view')}</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Main Content Layout (Stacked or Side-by-Side) */}
-        <div
-          style={
-            viewMode === 'split'
-              ? {
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(520px, 1fr))',
-                gap: '1.5rem',
-                alignItems: 'start',
-              }
-              : {
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '1.5rem',
-              }
-          }
-        >
-          {/* Section 1: Households & Team Allocation */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', minWidth: 0 }}>
-            {/* Batch Assignment Action Bar */}
-            {!isReadOnlyHouses && (
-              <div
-                className="panel"
-                style={{
-                  padding: '0.875rem 1.25rem',
-                  marginBottom: '1.5rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  flexWrap: 'wrap',
-                  gap: '12px',
-                  background: 'var(--slate-50)',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--slate-800)' }}>
-                    Selected: <span style={{ color: 'var(--primary)' }}>{selectedHouseIds.length}</span> houses
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleSelectAllUnassigned}
-                    className="btn-secondary"
-                    style={{ padding: '4px 10px', fontSize: '12px' }}
-                  >
-                    Select All Unassigned
-                  </button>
-                  {selectedHouseIds.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={handleClearSelection}
-                      className="btn-ghost"
-                      style={{ padding: '4px 10px', fontSize: '12px' }}
-                    >
-                      Clear Selection
-                    </button>
+          <div className="dash-scroll">
+            <table className="dash-table hs-table">
+              <thead>
+                <tr>
+                  {!isReadOnlyHouses && (
+                    <th>
+                      <input type="checkbox" aria-label={t('houses.select_all')} title={t('houses.select_all')} checked={allSelected} disabled={unassignedIds.length === 0}
+                        onChange={() => (allSelected ? handleClearSelection() : handleSelectAllUnassigned())} />
+                    </th>
                   )}
-                  {selectedHouseIds.length > 200 && (
-                    <span
-                      className="badge badge-warning"
-                      style={{ fontSize: '11px', padding: '3px 8px' }}
-                    >
-                      ⚠️ {selectedHouseIds.length} houses selected (will be chunked in {Math.ceil(selectedHouseIds.length / 200)} batches)
-                    </span>
-                  )}
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', width: 'auto' }}>
-                  <select
-                    className="select-field"
-                    style={{ width: 'auto', minWidth: '220px', padding: '0.45rem 0.75rem', fontSize: '12.5px' }}
-                    value={targetTeamId}
-                    onChange={(e) => setTargetTeamId(e.target.value)}
-                    disabled={teams.length === 0}
-                  >
-                    {teams.length === 0 ? (
-                      <option value="">{t('houses.no_teams_in_gn')}</option>
-                    ) : (
-                      teams.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          Team {t.teamNo} ({t.activeMembers ?? t.memberLimit ?? 0}/{t.maxMembers} members)
-                        </option>
-                      ))
-                    )}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={handleAssignSelected}
-                    disabled={assigning || selectedHouseIds.length === 0 || !targetTeamId}
-                    className="btn-primary"
-                    style={{ padding: '0.45rem 1rem', fontSize: '12.5px' }}
-                  >
-                    {assigning ? (
-                      <Loader2 size={14} className="animate-spin" />
-                    ) : (
-                      <ArrowRight size={14} />
-                    )}
-                    <span>{t('houses.assign_btn')}</span>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Household Table with Status Filters */}
-            <div className="panel" style={{ overflow: 'hidden' }}>
-              <div
-                style={{
-                  padding: '1rem 1.25rem',
-                  borderBottom: '1px solid var(--border-subtle)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  flexWrap: 'wrap',
-                  gap: '12px',
-                }}
-              >
-                <div style={{ position: 'relative', width: '280px' }}>
-                  <Search
-                    size={15}
-                    color="var(--slate-400)"
-                    style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }}
-                  />
-                  <input
-                    type="text"
-                    placeholder="Search house # or name..."
-                    value={houseSearch}
-                    onChange={(e) => {
-                      const query = e.target.value;
-                      setHouseSearch(query);
-                      fetchHouseholds(selectedGn, true, undefined, query);
-                    }}
-                    className="input-field"
-                    style={{ paddingLeft: '32px', padding: '0.45rem 0.75rem 0.45rem 32px', fontSize: '12.5px' }}
-                  />
-                </div>
-
-                {/* Status Tabs */}
-                <div
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    background: 'var(--slate-100)',
-                    borderRadius: 'var(--radius-sm)',
-                    padding: '3px',
-                    gap: '2px',
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStatusFilter('all');
-                      fetchHouseholds(selectedGn, true, undefined, undefined, 'all');
-                    }}
-                    style={{
-                      padding: '4px 10px',
-                      fontSize: '12px',
-                      fontWeight: statusFilter === 'all' ? 600 : 500,
-                      borderRadius: 'var(--radius-xs)',
-                      border: 'none',
-                      cursor: 'pointer',
-                      background: statusFilter === 'all' ? '#ffffff' : 'transparent',
-                      color: statusFilter === 'all' ? 'var(--slate-900)' : 'var(--slate-600)',
-                      boxShadow: statusFilter === 'all' ? '0 1px 2px rgba(15, 23, 42, 0.08)' : 'none',
-                    }}
-                  >
-                    All ({(kpiStats.total || households.length).toLocaleString()})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStatusFilter('unassigned');
-                      fetchHouseholds(selectedGn, true, undefined, undefined, 'unassigned');
-                    }}
-                    style={{
-                      padding: '4px 10px',
-                      fontSize: '12px',
-                      fontWeight: statusFilter === 'unassigned' ? 600 : 500,
-                      borderRadius: 'var(--radius-xs)',
-                      border: 'none',
-                      cursor: 'pointer',
-                      background: statusFilter === 'unassigned' ? '#ffffff' : 'transparent',
-                      color: statusFilter === 'unassigned' ? 'var(--slate-900)' : 'var(--slate-600)',
-                      boxShadow: statusFilter === 'unassigned' ? '0 1px 2px rgba(15, 23, 42, 0.08)' : 'none',
-                    }}
-                  >
-                    {t('houses.unassigned')} ({(kpiStats.unassigned ?? households.filter((h) => !h.teamId).length).toLocaleString()})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStatusFilter('assigned');
-                      fetchHouseholds(selectedGn, true, undefined, undefined, 'assigned');
-                    }}
-                    style={{
-                      padding: '4px 10px',
-                      fontSize: '12px',
-                      fontWeight: statusFilter === 'assigned' ? 600 : 500,
-                      borderRadius: 'var(--radius-xs)',
-                      border: 'none',
-                      cursor: 'pointer',
-                      background: statusFilter === 'assigned' ? '#ffffff' : 'transparent',
-                      color: statusFilter === 'assigned' ? 'var(--slate-900)' : 'var(--slate-600)',
-                      boxShadow: statusFilter === 'assigned' ? '0 1px 2px rgba(15, 23, 42, 0.08)' : 'none',
-                    }}
-                  >
-                    Assigned ({(kpiStats.assigned ?? households.filter((h) => Boolean(h.teamId)).length).toLocaleString()})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStatusFilter('finished');
-                      fetchHouseholds(selectedGn, true, undefined, undefined, 'finished');
-                    }}
-                    style={{
-                      padding: '4px 10px',
-                      fontSize: '12px',
-                      fontWeight: statusFilter === 'finished' ? 600 : 500,
-                      borderRadius: 'var(--radius-xs)',
-                      border: 'none',
-                      cursor: 'pointer',
-                      background: statusFilter === 'finished' ? '#ffffff' : 'transparent',
-                      color: statusFilter === 'finished' ? 'var(--slate-900)' : 'var(--slate-600)',
-                      boxShadow: statusFilter === 'finished' ? '0 1px 2px rgba(15, 23, 42, 0.08)' : 'none',
-                    }}
-                  >
-                    {t('houses.finished')} ({(kpiStats.finished ?? households.filter((h) => isHouseholdFinished(h)).length).toLocaleString()})
-                  </button>
-                </div>
-              </div>
-
-              {/* Table Content */}
-              <div className="table-container" style={{ border: 'none', borderRadius: 0 }}>
-                <table className="data-table dash-table">
-                  <thead>
-                    <tr>
-                      {!isReadOnlyHouses && (
-                        <th style={{ width: '40px', textAlign: 'center' }}>
-                          <span className="sr-only">Select</span>
-                        </th>
-                      )}
-                      <th>{t('houses.house_no')}</th>
-                      <th>{t('houses.head_name')}</th>
-                      <th>{t('houses.village_name')}</th>
-                      <th>{t('houses.team_assigned')}</th>
-                      <th>{t('houses.status')}</th>
-                      <th style={{ textAlign: 'center' }}>{t('houses.view_records')}</th>
-                      {!isReadOnlyHouses && <th style={{ textAlign: 'right' }}>Actions</th>}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {displayedHouseholds.length === 0 ? (
-                      <tr>
-                        <td colSpan={isReadOnlyHouses ? 6 : 8} style={{ textAlign: 'center', color: 'var(--slate-400)', padding: '2.5rem' }}>
-                          {loading ? 'Loading households...' : 'No households matching criteria.'}
+                  <th>#</th>
+                  <th>{t('houses.house_no')}</th>
+                  <th>{t('houses.head_name')}</th>
+                  <th>{t('houses.village_name')}</th>
+                  <th>{t('houses.team_assigned')}</th>
+                  <th>{t('houses.status')}</th>
+                  <th>{t('houses.view_records')}</th>
+                  <th className="numeric">{t('houses.actions')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pageRows.length === 0 ? (
+                  <tr><td colSpan={isReadOnlyHouses ? 8 : 9} className="dash-empty">{t(loading ? 'houses.loading' : 'houses.none')}</td></tr>
+                ) : (
+                  pageRows.map((h, i) => {
+                    const [tone, status] = statusOf(h);
+                    const filtered = selectedHouseholdFilter?.id === h.id;
+                    return (
+                      <tr key={h.id} className={filtered ? 'on' : undefined}>
+                        {!isReadOnlyHouses && (
+                          <td>
+                            <input type="checkbox" aria-label={`${t('houses.house_no')} ${h.houseNo}`} disabled={Boolean(h.teamId)}
+                              checked={selectedHouseIds.includes(h.id)} onChange={() => handleToggleSelectHouse(h.id)} />
+                          </td>
+                        )}
+                        <td><strong>{start + i + 1}</strong></td>
+                        <td><strong>#{h.houseNo}</strong></td>
+                        <td><strong>{h.houseLeaderName}</strong></td>
+                        <td>{h.villageName || h.address || '—'}</td>
+                        <td><span className={`hs-pill ${h.teamId ? 'team' : 'none'}`}>{teamLabel(h)}</span></td>
+                        <td><span className={`hs-pill ${tone}`}>{status}</span></td>
+                        <td>
+                          <button type="button" className="hs-icon-btn wide" aria-pressed={filtered}
+                            onClick={() => {
+                              if (filtered) {
+                                setSelectedHouseholdFilter(null);
+                              } else {
+                                setSelectedHouseholdFilter({ id: h.id, houseNo: h.houseNo, leaderName: h.houseLeaderName });
+                                openRecords();
+                              }
+                            }}>
+                            <ClipboardCheck size={14} />{t('houses.view_records')}
+                          </button>
+                        </td>
+                        <td>
+                          <div className="hs-actions">
+                            <button type="button" className="hs-icon-btn" onClick={() => setViewingHouse(h)} title={t('houses.view')} aria-label={t('houses.view')}>
+                              <Eye size={15} />
+                            </button>
+                            {canMutateHouse && (
+                              <button type="button" className="hs-icon-btn" onClick={() => openEditHouse(h)} title={t('houses.edit_house')} aria-label={t('houses.edit_house')}>
+                                <Pencil size={14} />
+                              </button>
+                            )}
+                            {canDeleteHouse && (
+                              <button type="button" className="hs-icon-btn danger" title={t('houses.delete_house')} aria-label={t('houses.delete_house')}
+                                onClick={() => {
+                                  setModalError(null);
+                                  setDeleteHouseReason('');
+                                  setDeletingHouse(h);
+                                }}>
+                                <Trash2 size={14} />
+                              </button>
+                            )}
+                          </div>
                         </td>
                       </tr>
-                    ) : (
-                      displayedHouseholds.map((h) => {
-                        const isSelected = selectedHouseIds.includes(h.id);
-                        const isAssigned = Boolean(h.teamId);
-                        const isFinished = isHouseholdFinished(h);
-                        const assignedTeam = teams.find((t) => t.id === h.teamId);
-                        const isRecordFiltered = selectedHouseholdFilter?.id === h.id;
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
 
-                        return (
-                          <tr
-                            key={h.id}
-                            style={
-                              isRecordFiltered
-                                ? {
-                                  background: 'rgba(37, 99, 235, 0.05)',
-                                  boxShadow: 'inset 3px 0 0 var(--primary)',
-                                }
-                                : undefined
-                            }
-                          >
-                            {!isReadOnlyHouses && (
-                              <td style={{ textAlign: 'center' }}>
-                                {!isAssigned ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleToggleSelectHouse(h.id)}
-                                    aria-label={`Select house ${h.houseNo}`}
-                                    style={{
-                                      background: 'none',
-                                      border: 'none',
-                                      cursor: 'pointer',
-                                      color: isSelected ? 'var(--primary)' : 'var(--slate-400)',
-                                      display: 'inline-flex',
-                                    }}
-                                  >
-                                    {isSelected ? (
-                                      <CheckSquare size={16} />
-                                    ) : (
-                                      <Square size={16} />
-                                    )}
-                                  </button>
-                                ) : (
-                                  <span style={{ color: 'var(--slate-300)' }}>—</span>
-                                )}
-                              </td>
-                            )}
-                            <td style={{ fontWeight: 600, fontFamily: 'monospace', color: 'var(--slate-900)' }}>
-                              #{h.houseNo}
-                            </td>
-                            <td style={{ fontWeight: 600, color: 'var(--slate-900)' }}>
-                              {h.houseLeaderName}
-                            </td>
-                            <td style={{ fontSize: '12.5px', color: 'var(--slate-500)' }}>
-                              {h.villageName || h.address || '—'}
-                            </td>
-                            <td>
-                              {isAssigned ? (
-                                <span className="badge badge-info">
-                                  Team {assignedTeam ? assignedTeam.teamNo : h.teamId.slice(0, 8)}
-                                </span>
-                              ) : (
-                                <span className="badge badge-warning">
-                                  {t('houses.unassigned')}
-                                </span>
-                              )}
-                            </td>
-                            <td>
-                              {isFinished ? (
-                                <span className="badge badge-success">
-                                  {t('houses.finished')}
-                                </span>
-                              ) : isAssigned ? (
-                                <span className="badge badge-info">
-                                  {t('houses.in_progress')}
-                                </span>
-                              ) : (
-                                <span className="badge badge-neutral">
-                                  Ready
-                                </span>
-                              )}
-                            </td>
-                            <td style={{ textAlign: 'center' }}>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (selectedHouseholdFilter?.id === h.id) {
-                                    setSelectedHouseholdFilter(null);
-                                  } else {
-                                    setSelectedHouseholdFilter({
-                                      id: h.id,
-                                      houseNo: h.houseNo,
-                                      leaderName: h.houseLeaderName,
-                                    });
-                                    if (viewMode === 'stacked') {
-                                      document.getElementById('records-section')?.scrollIntoView({ behavior: 'smooth' });
-                                    }
-                                  }
-                                }}
-                                className={isRecordFiltered ? 'btn-primary' : 'btn-secondary'}
-                                style={{
-                                  padding: '3px 8px',
-                                  fontSize: '11px',
-                                  height: 'auto',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '4px',
-                                }}
-                                title={isRecordFiltered ? 'Click to show all records' : 'Filter records to this house'}
-                              >
-                                <ClipboardCheck size={12} />
-                                <span>{isRecordFiltered ? 'Active' : t('houses.view_records')}</span>
-                              </button>
-                            </td>
-                            {!isReadOnlyHouses && (
-                              <td style={{ textAlign: 'right' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '6px' }}>
-                                  {isAssigned && !isFinished && (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleFinish(h)}
-                                      className="btn-secondary"
-                                      style={{ padding: '4px 8px', fontSize: '11px', color: 'var(--success)' }}
-                                      title={t('houses.finish_house')}
-                                    >
-                                      {t('houses.finish_house')}
-                                    </button>
-                                  )}
-                                  {isFinished && (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleReopen(h)}
-                                      className="btn-secondary"
-                                      style={{ padding: '4px 8px', fontSize: '11px', color: 'var(--warning-text, #d97706)' }}
-                                      title={t('houses.reopen_house')}
-                                    >
-                                      <RotateCcw size={12} />
-                                      <span>{t('houses.reopen_house')}</span>
-                                    </button>
-                                  )}
-                                  {isAssigned && (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleUnassign(h)}
-                                      className="btn-danger"
-                                      style={{ padding: '4px 8px', fontSize: '11px' }}
-                                      title={t('houses.unassign')}
-                                    >
-                                      {t('houses.unassign')}
-                                    </button>
-                                  )}
-                                  {canMutateHouse && (
-                                    <>
-                                      <button
-                                        type="button"
-                                        onClick={() => openEditHouse(h)}
-                                        className="btn-secondary"
-                                        style={{ padding: '4px 8px', fontSize: '11px' }}
-                                        title={t('houses.edit_house')}
-                                        aria-label={t('houses.edit_house')}
-                                      >
-                                        <Edit2 size={12} />
-                                      </button>
-                                      {canDeleteHouse && (
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            setModalError(null);
-                                            setDeleteHouseReason('');
-                                            setDeletingHouse(h);
-                                          }}
-                                          className="btn-secondary"
-                                          style={{
-                                            padding: '4px 8px',
-                                            fontSize: '11px',
-                                            color: 'var(--danger-text)',
-                                            borderColor: 'var(--danger-border)',
-                                          }}
-                                          title={t('houses.delete_house')}
-                                          aria-label={t('houses.delete_house')}
-                                        >
-                                          <Trash2 size={12} />
-                                        </button>
-                                      )}
-                                    </>
-                                  )}
-                                </div>
-                              </td>
-                            )}
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
+          {matching > 0 && (
+            <div className="rp-pager">
+              <span>{t('houses.showing').replace('{from}', String(start + 1)).replace('{to}', String(Math.min(start + PAGE_SIZE, matching))).replace('{total}', matching.toLocaleString())}</span>
+              <nav>
+                <button type="button" onClick={() => goToPage(page - 1)} disabled={loading || page === 0} aria-label={t('houses.prev')}><ChevronLeft size={14} /></button>
+                {pageNumbers.map((n, i) => (
+                  <React.Fragment key={n}>
+                    {i > 0 && n - pageNumbers[i - 1] > 1 && <span>…</span>}
+                    <button type="button" aria-current={n === page ? 'page' : undefined} disabled={loading} onClick={() => goToPage(n)}>{n + 1}</button>
+                  </React.Fragment>
+                ))}
+                <button type="button" onClick={() => goToPage(page + 1)} disabled={loading || page >= pages - 1} aria-label={t('houses.next')}><ChevronRight size={14} /></button>
+              </nav>
+            </div>
+          )}
+        </section>
 
-              {nextCursor && (
-                <div style={{ padding: '1rem', borderTop: '1px solid var(--border-subtle)', textAlign: 'center' }}>
-                  <button
-                    type="button"
-                    onClick={() => fetchHouseholds(selectedGn, false, nextCursor)}
-                    disabled={loading}
-                    className="btn-secondary"
-                  >
-                    {loading ? 'Loading...' : 'Load More Households'}
-                  </button>
-                </div>
+        <div id="records-section" className={showRecords ? undefined : 'hs-hidden'}>
+          <div className="hs-records-head">
+            <h2>{t('records.title')}</h2>
+            <button type="button" className="rp-btn small" onClick={() => setShowRecords(false)}><X size={13} />{t('houses.hide_records')}</button>
+          </div>
+          <RecordsPanel
+            hideAreaSelectors={true}
+            showHeader={false}
+            districtId={selectedDistrict}
+            dsId={selectedDs}
+            gnId={selectedGn}
+            householdFilter={selectedHouseholdFilter}
+            onClearHouseholdFilter={() => setSelectedHouseholdFilter(null)}
+            onRecordCountChange={setTotalRecordsCount}
+          />
+        </div>
+
+        <section className="sk-about hs-support">
+          <div>
+            <span className="hs-support-icon" aria-hidden="true"><Headset size={34} /></span>
+            <div>
+              <h2>{t('houses.support_title')}</h2>
+              <p>{t('houses.support_text')}</p>
+              {selectedGn && (
+                <p>
+                  {t('houses.secretary')}: <strong>{gnSecretaryName || t('houses.not_set')}{gnSecretaryContact ? ` (${gnSecretaryContact})` : ''}</strong>
+                  {' · '}{t('houses.teams')}: <strong>{teams.length}</strong>
+                </p>
               )}
+              <a className="rp-btn primary" href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('GRS support')}`}>
+                <Mail size={15} />{t('houses.contact')}<ArrowRight size={15} />
+              </a>
             </div>
           </div>
-
-          {/* Section 2: Survey Records & Audit Corrections */}
-          <div id="records-section" style={{ minWidth: 0 }}>
-            <RecordsPanel
-              hideAreaSelectors={true}
-              showHeader={false}
-              districtId={selectedDistrict}
-              dsId={selectedDs}
-              gnId={selectedGn}
-              householdFilter={selectedHouseholdFilter}
-              onClearHouseholdFilter={() => setSelectedHouseholdFilter(null)}
-              onRecordCountChange={setTotalRecordsCount}
-            />
+          <div>
+            <span className="sk-tick big" aria-hidden="true"><Check size={15} /></span>
+            <div>
+              <h2>{t('houses.quick')}</h2>
+              <ul>
+                {quickActions.map(([label, run]) => (
+                  <li key={label}>
+                    <span className="sk-tick" aria-hidden="true"><Check size={11} /></span>
+                    {isReadOnlyHouses ? label : <button type="button" onClick={run}>{label}</button>}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
-        </div>
+          <HouseArt />
+        </section>
 
         {/* Add Household Modal */}
         {showAddModal && (
@@ -1509,6 +1033,45 @@ export default function HousesPage() {
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        )}
+
+        {viewingHouse && (
+          <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="house-view-title">
+            <div className="modal-content" style={{ maxWidth: '440px' }}>
+              <div className="modal-header">
+                <h3 id="house-view-title" style={{ fontSize: '16px', fontWeight: 700 }}>
+                  #{viewingHouse.houseNo} — {viewingHouse.houseLeaderName}
+                </h3>
+                <button type="button" className="hs-icon-btn" onClick={() => setViewingHouse(null)} aria-label={t('houses.close')}>
+                  <X size={16} />
+                </button>
+              </div>
+              <div className="modal-body">
+                <dl className="hs-facts">
+                  <dt>{t('houses.village_name')}</dt><dd>{viewingHouse.villageName || '—'}</dd>
+                  <dt>{t('houses.address')}</dt><dd>{viewingHouse.address || '—'}</dd>
+                  <dt>{t('houses.team_assigned')}</dt><dd>{teamLabel(viewingHouse)}</dd>
+                  <dt>{t('houses.status')}</dt><dd>{statusOf(viewingHouse)[1]}</dd>
+                </dl>
+              </div>
+              {!isReadOnlyHouses && viewingHouse.teamId && (
+                <div className="modal-footer">
+                  {isHouseholdFinished(viewingHouse) ? (
+                    <button type="button" className="btn-secondary" onClick={() => { setViewingHouse(null); handleReopen(viewingHouse); }}>
+                      <RotateCcw size={13} />{t('houses.reopen_house')}
+                    </button>
+                  ) : (
+                    <button type="button" className="btn-primary" onClick={() => { setViewingHouse(null); handleFinish(viewingHouse); }}>
+                      <Check size={13} />{t('houses.finish_house')}
+                    </button>
+                  )}
+                  <button type="button" className="btn-danger" onClick={() => { setViewingHouse(null); handleUnassign(viewingHouse); }}>
+                    {t('houses.unassign')}
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         )}
