@@ -227,8 +227,16 @@ export default function RecordsPanel({
     selectedDistrict,
     selectedDs,
     selectedGn,
-    refreshKey,
   ]);
+
+  // After a correction or delete, reload the page being viewed rather than page 1.
+  const seenRefresh = useRef(refreshKey);
+  useEffect(() => {
+    if (seenRefresh.current === refreshKey) return;
+    seenRefresh.current = refreshKey;
+    loadRecords(cursorHistory[cursorHistory.length - 1]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refreshKey]);
 
   async function loadRecords(cursor?: string) {
     if (authLoading || !user) return;
@@ -369,8 +377,8 @@ export default function RecordsPanel({
 
       setSuccessBanner(`Record #${editingRecord.id.slice(0, 8)} updated successfully with audit trail.`);
       setEditingRecord(null);
-      onChanged?.();
-      loadRecords(cursorHistory.length > 0 ? cursorHistory[cursorHistory.length - 1] : undefined);
+      if (onChanged) onChanged();
+      else loadRecords(cursorHistory[cursorHistory.length - 1]);
     } catch (err: any) {
       setAuditError(err.message || 'Failed to update record.');
     } finally {
@@ -388,8 +396,8 @@ export default function RecordsPanel({
       setSuccessBanner(`Record #${deletingRecord.id.slice(0, 8)} deleted successfully.`);
       setDeletingRecord(null);
       setDeleteReason('');
-      onChanged?.();
-      loadRecords(cursorHistory.length > 0 ? cursorHistory[cursorHistory.length - 1] : undefined);
+      if (onChanged) onChanged();
+      else loadRecords(cursorHistory[cursorHistory.length - 1]);
     } catch (err: any) {
       setDeleteError(err.message || 'Failed to delete record.');
     } finally {

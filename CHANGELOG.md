@@ -7,6 +7,13 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Fixed
+- API: the finished-house count for DC and SDA callers could include houses outside their area.
+- API: filtering houses by team and assigned/unassigned status ignored the team.
+- API: a DC account with no district could reopen or finish houses anywhere.
+- API: confirming duplicates could link records in a circle, leaving all of them out of the counts.
+- Records: correcting or deleting a record jumped back to the first page.
+
+### Fixed
 - Record corrections: blank education, qualification, stream, job and "information provided by" fields were
   filled with default values and saved. The household address was also copied into the person's record.
 - Record corrections: clearing the name reported success but kept the old name.

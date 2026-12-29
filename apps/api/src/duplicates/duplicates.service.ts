@@ -617,6 +617,27 @@ export class DuplicatesService {
       });
     }
 
+    // Follow the kept record's links: reaching the other one would make a circle,
+    // and every record in a circle is left out of the counts.
+    const seen = new Set<string>();
+    let next =
+      canonicalClientId === recordA.id ? recordA.duplicateOf : recordB.duplicateOf;
+    while (next && !seen.has(next)) {
+      if (next === duplicateClientId) {
+        throw new ConflictException({
+          code: 'DUPLICATE_CYCLE',
+          message:
+            'Cannot keep this record: it would link the duplicates in a circle. Keep the other record instead.',
+        });
+      }
+      seen.add(next);
+      const linked = await this.prisma.client.findUnique({
+        where: { id: next },
+        select: { duplicateOf: true },
+      });
+      next = linked?.duplicateOf ?? null;
+    }
+
     const now = new Date();
     const auditReason =
       dto.reason?.trim() ||

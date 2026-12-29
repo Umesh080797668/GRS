@@ -300,7 +300,7 @@ export class HouseholdService {
       if (query.teamId) baseUserFilter.teamId = query.teamId;
     }
 
-    Object.assign(userFilter, baseUserFilter);
+    // Kept apart from the caller's filters so it never replaces one of them.
     if (query.unassignedOnly || query.status === 'unassigned') {
       userFilter.teamId = null;
     } else if (query.status === 'assigned') {
@@ -335,6 +335,7 @@ export class HouseholdService {
 
     const whereCondition = this.scopeService.combineConditions(
       scopeFilter,
+      baseUserFilter,
       userFilter,
       searchCondition,
     );
@@ -362,16 +363,15 @@ export class HouseholdService {
           }),
           db.household.count({ where: baseCondition }),
           db.household.count({
-            where: {
-              ...baseCondition,
+            where: this.scopeService.combineConditions(baseCondition, {
               teamId: null,
-            },
+            }),
           }),
           db.household.count({
-            where: {
-              ...baseCondition,
+            // Spreading would replace the scope's own OR and count other areas.
+            where: this.scopeService.combineConditions(baseCondition, {
               OR: [{ visitStatus: 'completed' }, { finishedAt: { not: null } }],
-            },
+            }),
           }),
         ]));
 
@@ -1104,7 +1104,7 @@ export class HouseholdService {
         });
       }
     } else if (caller.role === UserRole.dc) {
-      if (caller.districtId && household.districtId !== caller.districtId) {
+      if (!caller.districtId || household.districtId !== caller.districtId) {
         throw new ForbiddenException({
           code: 'OUT_OF_SCOPE_DISTRICT',
           message: 'Household is outside your district',
@@ -1234,7 +1234,7 @@ export class HouseholdService {
         });
       }
     } else if (caller.role === UserRole.dc) {
-      if (caller.districtId && household.districtId !== caller.districtId) {
+      if (!caller.districtId || household.districtId !== caller.districtId) {
         throw new ForbiddenException({
           code: 'OUT_OF_SCOPE_DISTRICT',
           message: 'Household is outside your district',

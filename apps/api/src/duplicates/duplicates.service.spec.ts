@@ -283,6 +283,28 @@ describe('DuplicatesService (M6.2 & M6.4)', () => {
       );
     });
 
+    it('refuses a confirm that would link records in a circle', async () => {
+      // B is already marked as a duplicate of C, and C of A: keeping B would hide all three.
+      prisma.duplicateCandidate.findUnique.mockResolvedValue(
+        makeCandidate({
+          clientBRecord: {
+            id: clientBId,
+            teamId,
+            gnId,
+            dsId,
+            duplicateOf: 'client-c',
+            createdAt: new Date(),
+          },
+        }),
+      );
+      prisma.client.findUnique = jest.fn().mockResolvedValue({ duplicateOf: clientAId });
+
+      await expect(
+        service.confirmDuplicate(l00Caller, candId, { canonicalClientId: clientBId }),
+      ).rejects.toThrow('circle');
+      expect(prisma.client.update).not.toHaveBeenCalled();
+    });
+
     it('rejects confirm when canonicalClientId is neither clientA nor clientB', async () => {
       prisma.duplicateCandidate.findUnique.mockResolvedValue(makeCandidate());
       await expect(
