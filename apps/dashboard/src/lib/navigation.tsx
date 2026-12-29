@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  BarChart3, CalendarClock, CalendarDays, ClipboardCheck, ClipboardList, Compass, CopyCheck,
+  BarChart3, ChartNoAxesCombined, CalendarClock, CalendarDays, ClipboardCheck, ClipboardList, CopyCheck,
   Database, FilePenLine, FileSpreadsheet, Home, Lock, Map, MapPin, MapPinCheck, Megaphone, Package,
   Radio, ScrollText, ShieldAlert, ShieldCheck, Sparkles, TextCursorInput, Users, FileBarChart,
 } from 'lucide-react';
@@ -26,7 +26,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { key: 'nav.progress', href: '/progress', icon: icon(BarChart3), roles: ALL },
       { key: 'nav.reports', href: '/reports', icon: icon(FileBarChart), roles: ALL },
-      { key: 'nav.skills', href: '/skills', icon: icon(Compass), roles: ['super_admin', 'admin', 'cg', 'dc', 'sda'] },
+      { key: 'nav.skills', href: '/skills', icon: icon(ChartNoAxesCombined), roles: ['super_admin', 'admin', 'cg', 'dc', 'sda'] },
     ],
   },
   {

@@ -14,17 +14,21 @@ export interface Column<T> {
 }
 
 /** Searchable, sortable table that renders one page of rows at a time. */
-export default function DataTable<T>({ rows, columns, rowKey, empty, title, initialSort, pageSize = 25, layout = 'table', searchLabel, children }: {
+export default function DataTable<T>({ rows, columns, rowKey, empty, title, initialSort, pageSize = 25, layout = 'table', searchLabel, icon, countLabel, children }: {
   rows: T[];
   columns: Column<T>[];
   rowKey: (row: T) => string;
-  empty: string;
+  empty: ReactNode;
   title: string;
   initialSort?: { key: string; desc: boolean };
   pageSize?: number;
   /** 'grid' shows each row as a card. */
   layout?: 'table' | 'grid';
   searchLabel?: string;
+  /** Shown before the title. */
+  icon?: ReactNode;
+  /** Text of the row count badge; the bare number by default. */
+  countLabel?: (count: number) => string;
   /** Extra filters shown beside the search box. */
   children?: ReactNode;
 }) {
@@ -55,7 +59,7 @@ export default function DataTable<T>({ rows, columns, rowKey, empty, title, init
   return (
     <section className="dash-card">
       <div className="dash-card-head">
-        <h2>{title} <span className="dash-count">{shown.length}</span></h2>
+        <h2>{icon}{title} <span className="dash-count">{countLabel ? countLabel(shown.length) : shown.length}</span></h2>
         <div className="dash-tools">
           {children}
           <label className="dash-search">

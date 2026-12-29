@@ -6,14 +6,12 @@ import {
   BarChart3,
   Building2,
   CheckCircle2,
-  ChevronRight,
   Clock,
   Compass,
   CopyCheck,
   Download,
   FileSpreadsheet,
   Globe,
-  House,
   KeyRound,
   MapPin,
   HandHeart,
@@ -31,7 +29,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { api } from '../../lib/api';
 import SdaReportView from '../../components/sda/SdaReportView';
-import PageHeader from '../../components/PageHeader';
+import PageHero from '../../components/PageHero';
 import { ProgressReport, ReportHighlights, ReportKpis } from '../../components/ReportWidgets';
 
 type ExportKind =
@@ -434,26 +432,19 @@ export default function ReportsPage() {
   return (
     <Shell activePath="/reports">
       <div className="page-container dash">
-        <nav className="rp-crumbs no-print" aria-label="Breadcrumb">
-          <House size={15} />
-          <span>{t('nav.group.overview')}</span>
-          <ChevronRight size={14} />
-          <strong>{t('nav.reports')}</strong>
-        </nav>
-
-        <PageHeader title={<span className="cp-heading"><BarChart3 size={38} />{t('reports.title')}</span>} description={t('reports.subtitle')}>
+        <PageHero icon={<BarChart3 size={40} strokeWidth={3} />} current={t('nav.reports')} title={t('reports.title')} description={t('reports.subtitle')}>
           {tab === 'preview' && kind !== 'clients' && kind !== 'sda' && (
             <button
               type="button"
               onClick={handlePrintPdf}
               disabled={previewLoading || !preview}
-              className="rp-btn"
+              className="rp-btn page-hero-btn"
             >
-              <Printer size={16} />
+              <Printer size={18} />
               {t('reports.btn_print_pdf')}
             </button>
           )}
-        </PageHeader>
+        </PageHero>
 
         {/* Report Configuration Form */}
         <form
