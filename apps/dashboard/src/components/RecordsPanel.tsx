@@ -37,6 +37,12 @@ export interface RecordsPanelProps {
   showHeader?: boolean;
   standalone?: boolean;
   onRecordCountChange?: (count: number) => void;
+  /** Narrow card list for a side panel or a row under a household. */
+  compact?: boolean;
+  /** Changing this reloads the list. */
+  refreshKey?: number;
+  /** Called after a record is corrected or deleted. */
+  onChanged?: () => void;
 }
 
 export default function RecordsPanel({
@@ -48,6 +54,9 @@ export default function RecordsPanel({
   hideAreaSelectors = false,
   showHeader = true,
   onRecordCountChange,
+  compact = false,
+  refreshKey = 0,
+  onChanged,
 }: RecordsPanelProps = {}) {
   const { t, language } = useLanguage();
   const { user, isLoading: authLoading } = useAuth();
@@ -58,6 +67,15 @@ export default function RecordsPanel({
     if (language === 'ta' && item.labelTa) return item.labelTa;
     return item.labelEn || item.name || item.code;
   };
+
+  /** Name of a stored code in the current language; the code itself if it is unknown. */
+  const lookupName = (category: string, code?: string | null) => {
+    if (!code) return '—';
+    const item = lookups[category]?.find((entry: any) => entry.code === code);
+    return item ? getLookupLabel(item) : code;
+  };
+  const genderName = (gender?: string) =>
+    gender === 'M' ? t('records.male') : gender === 'F' ? t('records.female') : gender || '—';
 
   const [records, setRecords] = useState<any[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
@@ -210,6 +228,7 @@ export default function RecordsPanel({
     selectedDistrict,
     selectedDs,
     selectedGn,
+    refreshKey,
   ]);
 
   async function loadRecords(cursor?: string) {
@@ -347,6 +366,7 @@ export default function RecordsPanel({
 
       setSuccessBanner(`Record #${editingRecord.id.slice(0, 8)} updated successfully with audit trail.`);
       setEditingRecord(null);
+      onChanged?.();
       loadRecords(cursorHistory.length > 0 ? cursorHistory[cursorHistory.length - 1] : undefined);
     } catch (err: any) {
       setAuditError(err.message || 'Failed to update record.');
@@ -365,6 +385,7 @@ export default function RecordsPanel({
       setSuccessBanner(`Record #${deletingRecord.id.slice(0, 8)} deleted successfully.`);
       setDeletingRecord(null);
       setDeleteReason('');
+      onChanged?.();
       loadRecords(cursorHistory.length > 0 ? cursorHistory[cursorHistory.length - 1] : undefined);
     } catch (err: any) {
       setDeleteError(err.message || 'Failed to delete record.');
@@ -378,434 +399,504 @@ export default function RecordsPanel({
 
   return (
     <>
-      {/* Title & Info Bar */}
-      {showHeader ? (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: '1.5rem',
-            flexWrap: 'wrap',
-            gap: '1rem',
-          }}
-        >
-          <div>
-            <h1
-              style={{
-                fontSize: '22px',
-                fontWeight: 700,
-                color: 'var(--slate-900)',
-                letterSpacing: '-0.02em',
-                margin: 0,
-              }}
-            >
-              {t('records.title')}
-            </h1>
-            <p style={{ fontSize: '13px', color: 'var(--slate-500)', marginTop: '4px' }}>
-              Inspect enumerator survey submissions and execute supervisor audit corrections with mandatory reason logging.
-            </p>
-          </div>
-
-          <div className="badge badge-neutral" style={{ fontSize: '13px', padding: '6px 12px' }}>
-            Total Registered: <strong style={{ color: 'var(--primary)', marginLeft: '4px' }}>{totalCount.toLocaleString()}</strong>
-          </div>
-        </div>
-      ) : (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: '1rem',
-            flexWrap: 'wrap',
-            gap: '10px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <ClipboardCheck size={20} style={{ color: 'var(--primary)' }} />
-            <h2
-              style={{
-                fontSize: '17px',
-                fontWeight: 700,
-                color: 'var(--slate-900)',
-                letterSpacing: '-0.02em',
-                margin: 0,
-              }}
-            >
-              {t('records.title')}
-            </h2>
-            {householdFilter && (
-              <span className="badge badge-info" style={{ fontSize: '11px' }}>
-                House #{householdFilter.houseNo}
-              </span>
+      {compact ? (
+        <div className="rc">
+          <div className="rc-head">
+            <div>
+              <h3>{householdFilter ? t('records.house').replace('{house}', householdFilter.houseNo) : t('records.all_house')}</h3>
+              <p>{householdFilter ? householdFilter.leaderName : t('records.pick')}</p>
+            </div>
+            <span className="dash-count">{totalCount.toLocaleString()}</span>
+            {householdFilter && onClearHouseholdFilter && (
+              <button type="button" className="hs-icon-btn" onClick={onClearHouseholdFilter} aria-label={t('records.close')} title={t('records.close')}>
+                <X size={14} />
+              </button>
             )}
           </div>
-
-          <div className="badge badge-neutral" style={{ fontSize: '12px', padding: '5px 10px' }}>
-            {totalCount.toLocaleString()} {totalCount === 1 ? 'record' : 'records'}
-          </div>
-        </div>
-      )}
-
-      {/* Household Filter Focus Banner */}
-      {householdFilter && (
-        <div
-          style={{
-            background: 'rgba(37, 99, 235, 0.08)',
-            border: '1px solid rgba(37, 99, 235, 0.25)',
-            borderRadius: 'var(--radius-sm)',
-            padding: '10px 14px',
-            marginBottom: '1rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '12px',
-            fontSize: '13px',
-            color: 'var(--primary)',
-            fontWeight: 500,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Home size={16} />
-            <span>
-              {t('records.filtered_by_house')}: <strong>#{householdFilter.houseNo}</strong> ({householdFilter.leaderName})
-            </span>
-          </div>
-          {onClearHouseholdFilter && (
-            <button
-              type="button"
-              onClick={onClearHouseholdFilter}
-              className="btn-secondary"
-              style={{
-                padding: '4px 10px',
-                fontSize: '11.5px',
-                height: 'auto',
-                background: '#ffffff',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-              }}
-            >
-              <X size={12} />
-              <span>{t('records.all_in_gn')}</span>
-            </button>
+          {successBanner && <p role="status" className="dash-alert rc-ok">{successBanner}</p>}
+          {!householdFilter && (
+            <input type="search" className="input-field" placeholder={t('records.search')} aria-label={t('records.search')} value={search} onChange={(e) => setSearch(e.target.value)} />
+          )}
+          {loading ? (
+            <p className="rc-state"><Loader2 size={16} className="animate-spin" />{t('records.loading')}</p>
+          ) : error ? (
+            <p role="alert" className="rc-state bad"><AlertCircle size={16} />{error}</p>
+          ) : records.length === 0 ? (
+            <p className="rc-state">{t(householdFilter ? 'records.none_house' : 'records.no_records')}</p>
+          ) : (
+            <ul className="rc-list">
+              {records.map((r) => (
+                <li key={r.id}>
+                  <div className="rc-person">
+                    <strong>{r.name}</strong>
+                    <span>{!householdFilter && `#${r.household?.houseNo || '—'} • `}{r.age} {t('records.years')} • {genderName(r.gender)} • {r.phoneE164 || r.phoneRaw || '—'}</span>
+                    <span>{lookupName('education', r.highestEducation)} • {lookupName('job', r.interestedJob)}</span>
+                    <span className="rc-tags">
+                      {r.isAswesuma && <i>Aswesuma</i>}
+                      {r.isSamurdhi && <i>Samurdhi</i>}
+                      {r.isEpf && <i>EPF</i>}
+                      {r.isEtf && <i>ETF</i>}
+                      {r.hasSpecialNeeds && <i>Special Needs</i>}
+                    </span>
+                  </div>
+                  <div className="hs-actions">
+                    <button type="button" className="hs-icon-btn" onClick={() => setSelectedRecord(r)} aria-label={t('records.view')} title={t('records.view')}>
+                      <Eye size={14} />
+                    </button>
+                    {canEditRecords && (
+                      <button type="button" className="hs-icon-btn" onClick={() => openEditModal(r)} aria-label={t('records.edit_record')} title={t('records.edit_record')}>
+                        <Edit3 size={14} />
+                      </button>
+                    )}
+                    {canDeleteRecords && (
+                      <button type="button" className="hs-icon-btn danger" aria-label={t('records.delete_record')} title={t('records.delete_record')}
+                        onClick={() => { setDeleteError(null); setDeleteReason(''); setDeletingRecord(r); }}>
+                        <Trash2 size={14} />
+                      </button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {(cursorHistory.length > 0 || nextCursor) && (
+            <div className="rc-pager">
+              <button type="button" className="btn-secondary" onClick={handlePrevPage} disabled={cursorHistory.length === 0 || loading}><ChevronLeft size={14} />{t('common.previous')}</button>
+              <button type="button" className="btn-secondary" onClick={handleNextPage} disabled={!nextCursor || loading}>{t('common.next')}<ChevronRight size={14} /></button>
+            </div>
           )}
         </div>
-      )}
-
-      {/* Success Notification */}
-      {successBanner && (
-        <div
-          style={{
-            background: 'var(--success-bg)',
-            border: '1px solid var(--success-border)',
-            borderRadius: 'var(--radius-sm)',
-            padding: '12px 16px',
-            color: 'var(--success-text)',
-            marginBottom: '1.5rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '10px',
-            fontSize: '13.5px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <CheckCircle size={18} />
-            <span>{successBanner}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setSuccessBanner(null)}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--success-text)' }}
-          >
-            <X size={16} />
-          </button>
-        </div>
-      )}
-
-      {/* Search & Multi-Filter Card */}
-      <div className="panel" style={{ padding: '1.25rem', marginBottom: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
-          <div style={{ position: 'relative', flex: 1, minWidth: '240px' }}>
-            <Search
-              size={15}
-              color="var(--slate-400)"
-              style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)' }}
-            />
-            <input
-              type="text"
-              className="input-field"
-              placeholder={t('records.search')}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              style={{ paddingLeft: '34px' }}
-            />
-          </div>
-
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <select
-              className="select-field"
-              style={{ width: 'auto', minWidth: '150px' }}
-              value={filterBeneficiary}
-              onChange={(e) => setFilterBeneficiary(e.target.value)}
-            >
-              <option value="all">{t('records.all_beneficiaries')}</option>
-              <option value="aswesuma">Aswesuma</option>
-              <option value="samurdhi">Samurdhi</option>
-              <option value="epf">EPF/ETF</option>
-              <option value="special_needs">Special Needs</option>
-            </select>
-
-            <select
-              className="select-field"
-              style={{ width: 'auto', minWidth: '120px' }}
-              value={filterGender}
-              onChange={(e) => setFilterGender(e.target.value)}
-            >
-              <option value="all">{t('records.all_genders')}</option>
-              <option value="M">Male</option>
-              <option value="F">Female</option>
-            </select>
-
-            <select
-              className="select-field"
-              style={{ width: 'auto', minWidth: '130px' }}
-              value={filterLanguage}
-              onChange={(e) => setFilterLanguage(e.target.value)}
-            >
-              <option value="all">{t('records.all_languages')}</option>
-              <option value="si">Sinhala</option>
-              <option value="ta">Tamil</option>
-              <option value="en">English</option>
-            </select>
-          </div>
-        </div>
-
-        {/* Geographic Cascade Dropdowns (hidden when embedded in Houses page) */}
-        {!hideAreaSelectors && (
+      ) : (<>
+        {/* Title & Info Bar */}
+        {showHeader ? (
           <div
             style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-              gap: '10px',
-              paddingTop: '0.75rem',
-              borderTop: '1px solid var(--slate-100)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginBottom: '1.5rem',
+              flexWrap: 'wrap',
+              gap: '1rem',
             }}
           >
-            <select
-              className="select-field"
-              value={selectedDistrict}
-              onChange={(e) => handleDistrictChange(e.target.value)}
-              disabled={areaLocks.isDistrictLocked}
-            >
-              <option value="">{areaLocks.isDistrictLocked ? 'Assigned District' : 'All Districts'}</option>
-              {districts.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.nameEn || d.name}
-                </option>
-              ))}
-            </select>
+            <div>
+              <h1
+                style={{
+                  fontSize: '22px',
+                  fontWeight: 700,
+                  color: 'var(--slate-900)',
+                  letterSpacing: '-0.02em',
+                  margin: 0,
+                }}
+              >
+                {t('records.title')}
+              </h1>
+              <p style={{ fontSize: '13px', color: 'var(--slate-500)', marginTop: '4px' }}>
+                Inspect enumerator survey submissions and execute supervisor audit corrections with mandatory reason logging.
+              </p>
+            </div>
 
-            <select
-              className="select-field"
-              value={selectedDs}
-              onChange={(e) => handleDsChange(e.target.value)}
-              disabled={!selectedDistrict || dsDivisions.length === 0 || areaLocks.isDsLocked}
-            >
-              <option value="">{areaLocks.isDsLocked ? 'Assigned DS Division' : 'All DS Divisions'}</option>
-              {dsDivisions.map((ds) => (
-                <option key={ds.id} value={ds.id}>
-                  {ds.nameEn || ds.name}
-                </option>
-              ))}
-            </select>
-
-            <select
-              className="select-field"
-              value={selectedGn}
-              onChange={(e) => setSelectedGn(e.target.value)}
-              disabled={!selectedDs || gnDivisions.length === 0 || areaLocks.isGnLocked}
-            >
-              <option value="">{areaLocks.isGnLocked ? 'Assigned GN Division' : 'All GN Divisions'}</option>
-              {gnDivisions.map((gn) => (
-                <option key={gn.id} value={gn.id}>
-                  {gn.gnNumber || gn.gnCode} — {gn.gnName || gn.nameEn || gn.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-      </div>
-
-      {/* Survey Records Table */}
-      <div className="panel" style={{ overflow: 'hidden' }}>
-        {loading ? (
-          <div style={{ padding: '3rem 1.5rem', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '10px', color: 'var(--slate-500)' }}>
-            <Loader2 size={24} className="animate-spin" style={{ color: 'var(--primary)' }} />
-            <span style={{ fontSize: '13.5px' }}>{t('records.loading')}</span>
-          </div>
-        ) : error ? (
-          <div style={{ padding: '2.5rem 1.5rem', textAlign: 'center', color: 'var(--danger-text)' }}>
-            <AlertCircle size={24} style={{ margin: '0 auto 8px auto' }} />
-            <p style={{ fontSize: '13.5px' }}>{error}</p>
-          </div>
-        ) : records.length === 0 ? (
-          <div style={{ padding: '3rem 1.5rem', textAlign: 'center', color: 'var(--slate-400)' }}>
-            <p style={{ fontSize: '13.5px' }}>{t('records.no_records')}</p>
+            <div className="badge badge-neutral" style={{ fontSize: '13px', padding: '6px 12px' }}>
+              Total Registered: <strong style={{ color: 'var(--primary)', marginLeft: '4px' }}>{totalCount.toLocaleString()}</strong>
+            </div>
           </div>
         ) : (
-          <div className="table-container" style={{ border: 'none', borderRadius: 0 }}>
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>{t('records.col_house')}</th>
-                  <th>{t('records.col_individual')}</th>
-                  <th>{t('records.col_demographics')}</th>
-                  <th>{t('records.col_contact')}</th>
-                  <th>{t('records.col_welfare')}</th>
-                  <th>{t('records.col_collector')}</th>
-                  <th style={{ textAlign: 'right' }}>{t('records.col_actions')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {records.map((r) => (
-                  <tr key={r.id}>
-                    <td>
-                      <div style={{ fontWeight: 600, color: 'var(--slate-900)', fontFamily: 'monospace' }}>
-                        #{r.household?.houseNo || 'N/A'}
-                      </div>
-                      <div style={{ fontSize: '11px', color: 'var(--slate-400)', marginTop: '1px' }}>
-                        Serial: {r.household?.serialNo || '—'}
-                      </div>
-                    </td>
-                    <td>
-                      <div style={{ fontWeight: 600, color: 'var(--slate-900)' }}>{r.name}</div>
-                      <div style={{ fontSize: '12px', color: 'var(--slate-500)', maxWidth: '240px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {r.address || r.household?.address || 'No address registered'}
-                      </div>
-                    </td>
-                    <td>
-                      <span className="tabular-nums" style={{ fontSize: '12.5px', color: 'var(--slate-700)' }}>
-                        {r.age} yrs • {r.gender}
-                      </span>
-                    </td>
-                    <td>
-                      <span className="tabular-nums" style={{ fontSize: '12.5px', color: 'var(--slate-700)', fontFamily: 'monospace' }}>
-                        {r.phoneE164 || r.phoneRaw || '—'}
-                      </span>
-                    </td>
-                    <td>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '3px' }}>
-                        {r.isAswesuma && <span className="badge badge-info" style={{ fontSize: '9px', padding: '1px 4px' }}>Aswesuma</span>}
-                        {r.isSamurdhi && <span className="badge badge-info" style={{ fontSize: '9px', padding: '1px 4px' }}>Samurdhi</span>}
-                        {r.isEpf && <span className="badge badge-success" style={{ fontSize: '9px', padding: '1px 4px' }}>EPF</span>}
-                        {r.hasSpecialNeeds && (
-                          <span className="badge badge-warning" style={{ fontSize: '9px', padding: '1px 4px' }}>Special</span>
-                        )}
-                        {!r.isAswesuma && !r.isSamurdhi && !r.isEpf && !r.hasSpecialNeeds && (
-                          <span style={{ color: 'var(--slate-400)', fontSize: '12px' }}>—</span>
-                        )}
-                      </div>
-                    </td>
-                    <td>
-                      <span style={{ fontSize: '12.5px', color: 'var(--slate-700)' }}>
-                        {r.collector?.fullName || r.collector?.userCode || 'System'}
-                      </span>
-                    </td>
-                    <td style={{ textAlign: 'right' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '6px' }}>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedRecord(r)}
-                          className="btn-secondary"
-                          style={{ padding: '5px 8px', fontSize: '11px' }}
-                          title="Inspect Record Details"
-                          aria-label="Inspect Record Details"
-                        >
-                          <Eye size={13} />
-                        </button>
-                        {canEditRecords && (
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(r)}
-                            className="btn-secondary"
-                            style={{ padding: '5px 8px', fontSize: '11px', color: 'var(--warning-text)' }}
-                            title={t('records.edit_record')}
-                            aria-label={t('records.edit_record')}
-                          >
-                            <Edit3 size={13} />
-                          </button>
-                        )}
-                        {canDeleteRecords && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setDeleteError(null);
-                              setDeleteReason('');
-                              setDeletingRecord(r);
-                            }}
-                            className="btn-secondary"
-                            style={{
-                              padding: '5px 8px',
-                              fontSize: '11px',
-                              color: 'var(--danger-text)',
-                              borderColor: 'var(--danger-border)',
-                            }}
-                            title={t('records.delete_record')}
-                            aria-label={t('records.delete_record')}
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginBottom: '1rem',
+              flexWrap: 'wrap',
+              gap: '10px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <ClipboardCheck size={20} style={{ color: 'var(--primary)' }} />
+              <h2
+                style={{
+                  fontSize: '17px',
+                  fontWeight: 700,
+                  color: 'var(--slate-900)',
+                  letterSpacing: '-0.02em',
+                  margin: 0,
+                }}
+              >
+                {t('records.title')}
+              </h2>
+              {householdFilter && (
+                <span className="badge badge-info" style={{ fontSize: '11px' }}>
+                  House #{householdFilter.houseNo}
+                </span>
+              )}
+            </div>
+
+            <div className="badge badge-neutral" style={{ fontSize: '12px', padding: '5px 10px' }}>
+              {totalCount.toLocaleString()} {totalCount === 1 ? 'record' : 'records'}
+            </div>
           </div>
         )}
 
-        {/* Keyset Pagination Controls */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '0.875rem 1.25rem',
-            borderTop: '1px solid var(--border-subtle)',
-            background: 'var(--slate-50)',
-          }}
-        >
-          <span style={{ fontSize: '12px', color: 'var(--slate-500)' }}>
-            Showing {records.length} records
-          </span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        {/* Household Filter Focus Banner */}
+        {householdFilter && (
+          <div
+            style={{
+              background: 'rgba(37, 99, 235, 0.08)',
+              border: '1px solid rgba(37, 99, 235, 0.25)',
+              borderRadius: 'var(--radius-sm)',
+              padding: '10px 14px',
+              marginBottom: '1rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+              fontSize: '13px',
+              color: 'var(--primary)',
+              fontWeight: 500,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Home size={16} />
+              <span>
+                {t('records.filtered_by_house')}: <strong>#{householdFilter.houseNo}</strong> ({householdFilter.leaderName})
+              </span>
+            </div>
+            {onClearHouseholdFilter && (
+              <button
+                type="button"
+                onClick={onClearHouseholdFilter}
+                className="btn-secondary"
+                style={{
+                  padding: '4px 10px',
+                  fontSize: '11.5px',
+                  height: 'auto',
+                  background: '#ffffff',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                }}
+              >
+                <X size={12} />
+                <span>{t('records.all_in_gn')}</span>
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Success Notification */}
+        {successBanner && (
+          <div
+            style={{
+              background: 'var(--success-bg)',
+              border: '1px solid var(--success-border)',
+              borderRadius: 'var(--radius-sm)',
+              padding: '12px 16px',
+              color: 'var(--success-text)',
+              marginBottom: '1.5rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '10px',
+              fontSize: '13.5px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <CheckCircle size={18} />
+              <span>{successBanner}</span>
+            </div>
             <button
               type="button"
-              onClick={handlePrevPage}
-              disabled={cursorHistory.length === 0 || loading}
-              className="btn-secondary"
-              style={{ padding: '4px 10px', fontSize: '12px' }}
+              onClick={() => setSuccessBanner(null)}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--success-text)' }}
             >
-              <ChevronLeft size={14} />
-              <span>{t('common.previous')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleNextPage}
-              disabled={!nextCursor || loading}
-              className="btn-secondary"
-              style={{ padding: '4px 10px', fontSize: '12px' }}
-            >
-              <span>{t('common.next')}</span>
-              <ChevronRight size={14} />
+              <X size={16} />
             </button>
           </div>
+        )}
+
+        {/* Search & Multi-Filter Card */}
+        <div className="panel" style={{ padding: '1.25rem', marginBottom: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+            <div style={{ position: 'relative', flex: 1, minWidth: '240px' }}>
+              <Search
+                size={15}
+                color="var(--slate-400)"
+                style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)' }}
+              />
+              <input
+                type="text"
+                className="input-field"
+                placeholder={t('records.search')}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                style={{ paddingLeft: '34px' }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <select
+                className="select-field"
+                style={{ width: 'auto', minWidth: '150px' }}
+                value={filterBeneficiary}
+                onChange={(e) => setFilterBeneficiary(e.target.value)}
+              >
+                <option value="all">{t('records.all_beneficiaries')}</option>
+                <option value="aswesuma">Aswesuma</option>
+                <option value="samurdhi">Samurdhi</option>
+                <option value="epf">EPF/ETF</option>
+                <option value="special_needs">Special Needs</option>
+              </select>
+
+              <select
+                className="select-field"
+                style={{ width: 'auto', minWidth: '120px' }}
+                value={filterGender}
+                onChange={(e) => setFilterGender(e.target.value)}
+              >
+                <option value="all">{t('records.all_genders')}</option>
+                <option value="M">Male</option>
+                <option value="F">Female</option>
+              </select>
+
+              <select
+                className="select-field"
+                style={{ width: 'auto', minWidth: '130px' }}
+                value={filterLanguage}
+                onChange={(e) => setFilterLanguage(e.target.value)}
+              >
+                <option value="all">{t('records.all_languages')}</option>
+                <option value="si">Sinhala</option>
+                <option value="ta">Tamil</option>
+                <option value="en">English</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Geographic Cascade Dropdowns (hidden when embedded in Houses page) */}
+          {!hideAreaSelectors && (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                gap: '10px',
+                paddingTop: '0.75rem',
+                borderTop: '1px solid var(--slate-100)',
+              }}
+            >
+              <select
+                className="select-field"
+                value={selectedDistrict}
+                onChange={(e) => handleDistrictChange(e.target.value)}
+                disabled={areaLocks.isDistrictLocked}
+              >
+                <option value="">{areaLocks.isDistrictLocked ? 'Assigned District' : 'All Districts'}</option>
+                {districts.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.nameEn || d.name}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                className="select-field"
+                value={selectedDs}
+                onChange={(e) => handleDsChange(e.target.value)}
+                disabled={!selectedDistrict || dsDivisions.length === 0 || areaLocks.isDsLocked}
+              >
+                <option value="">{areaLocks.isDsLocked ? 'Assigned DS Division' : 'All DS Divisions'}</option>
+                {dsDivisions.map((ds) => (
+                  <option key={ds.id} value={ds.id}>
+                    {ds.nameEn || ds.name}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                className="select-field"
+                value={selectedGn}
+                onChange={(e) => setSelectedGn(e.target.value)}
+                disabled={!selectedDs || gnDivisions.length === 0 || areaLocks.isGnLocked}
+              >
+                <option value="">{areaLocks.isGnLocked ? 'Assigned GN Division' : 'All GN Divisions'}</option>
+                {gnDivisions.map((gn) => (
+                  <option key={gn.id} value={gn.id}>
+                    {gn.gnNumber || gn.gnCode} — {gn.gnName || gn.nameEn || gn.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
-      </div>
+
+        {/* Survey Records Table */}
+        <div className="panel" style={{ overflow: 'hidden' }}>
+          {loading ? (
+            <div style={{ padding: '3rem 1.5rem', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '10px', color: 'var(--slate-500)' }}>
+              <Loader2 size={24} className="animate-spin" style={{ color: 'var(--primary)' }} />
+              <span style={{ fontSize: '13.5px' }}>{t('records.loading')}</span>
+            </div>
+          ) : error ? (
+            <div style={{ padding: '2.5rem 1.5rem', textAlign: 'center', color: 'var(--danger-text)' }}>
+              <AlertCircle size={24} style={{ margin: '0 auto 8px auto' }} />
+              <p style={{ fontSize: '13.5px' }}>{error}</p>
+            </div>
+          ) : records.length === 0 ? (
+            <div style={{ padding: '3rem 1.5rem', textAlign: 'center', color: 'var(--slate-400)' }}>
+              <p style={{ fontSize: '13.5px' }}>{t('records.no_records')}</p>
+            </div>
+          ) : (
+            <div className="table-container" style={{ border: 'none', borderRadius: 0 }}>
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>{t('records.col_house')}</th>
+                    <th>{t('records.col_individual')}</th>
+                    <th>{t('records.col_demographics')}</th>
+                    <th>{t('records.col_contact')}</th>
+                    <th>{t('records.col_welfare')}</th>
+                    <th>{t('records.col_collector')}</th>
+                    <th style={{ textAlign: 'right' }}>{t('records.col_actions')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {records.map((r) => (
+                    <tr key={r.id}>
+                      <td>
+                        <div style={{ fontWeight: 600, color: 'var(--slate-900)', fontFamily: 'monospace' }}>
+                          #{r.household?.houseNo || 'N/A'}
+                        </div>
+                        <div style={{ fontSize: '11px', color: 'var(--slate-400)', marginTop: '1px' }}>
+                          Serial: {r.household?.serialNo || '—'}
+                        </div>
+                      </td>
+                      <td>
+                        <div style={{ fontWeight: 600, color: 'var(--slate-900)' }}>{r.name}</div>
+                        <div style={{ fontSize: '12px', color: 'var(--slate-500)', maxWidth: '240px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {r.address || r.household?.address || 'No address registered'}
+                        </div>
+                      </td>
+                      <td>
+                        <span className="tabular-nums" style={{ fontSize: '12.5px', color: 'var(--slate-700)' }}>
+                          {r.age} {t('records.years')} • {genderName(r.gender)}
+                        </span>
+                      </td>
+                      <td>
+                        <span className="tabular-nums" style={{ fontSize: '12.5px', color: 'var(--slate-700)', fontFamily: 'monospace' }}>
+                          {r.phoneE164 || r.phoneRaw || '—'}
+                        </span>
+                      </td>
+                      <td>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '3px' }}>
+                          {r.isAswesuma && <span className="badge badge-info" style={{ fontSize: '9px', padding: '1px 4px' }}>Aswesuma</span>}
+                          {r.isSamurdhi && <span className="badge badge-info" style={{ fontSize: '9px', padding: '1px 4px' }}>Samurdhi</span>}
+                          {r.isEpf && <span className="badge badge-success" style={{ fontSize: '9px', padding: '1px 4px' }}>EPF</span>}
+                          {r.hasSpecialNeeds && (
+                            <span className="badge badge-warning" style={{ fontSize: '9px', padding: '1px 4px' }}>Special</span>
+                          )}
+                          {!r.isAswesuma && !r.isSamurdhi && !r.isEpf && !r.hasSpecialNeeds && (
+                            <span style={{ color: 'var(--slate-400)', fontSize: '12px' }}>—</span>
+                          )}
+                        </div>
+                      </td>
+                      <td>
+                        <span style={{ fontSize: '12.5px', color: 'var(--slate-700)' }}>
+                          {r.collector?.fullName || r.collector?.userCode || 'System'}
+                        </span>
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '6px' }}>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedRecord(r)}
+                            className="btn-secondary"
+                            style={{ padding: '5px 8px', fontSize: '11px' }}
+                            title="Inspect Record Details"
+                            aria-label="Inspect Record Details"
+                          >
+                            <Eye size={13} />
+                          </button>
+                          {canEditRecords && (
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(r)}
+                              className="btn-secondary"
+                              style={{ padding: '5px 8px', fontSize: '11px', color: 'var(--warning-text)' }}
+                              title={t('records.edit_record')}
+                              aria-label={t('records.edit_record')}
+                            >
+                              <Edit3 size={13} />
+                            </button>
+                          )}
+                          {canDeleteRecords && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDeleteError(null);
+                                setDeleteReason('');
+                                setDeletingRecord(r);
+                              }}
+                              className="btn-secondary"
+                              style={{
+                                padding: '5px 8px',
+                                fontSize: '11px',
+                                color: 'var(--danger-text)',
+                                borderColor: 'var(--danger-border)',
+                              }}
+                              title={t('records.delete_record')}
+                              aria-label={t('records.delete_record')}
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* Keyset Pagination Controls */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '0.875rem 1.25rem',
+              borderTop: '1px solid var(--border-subtle)',
+              background: 'var(--slate-50)',
+            }}
+          >
+            <span style={{ fontSize: '12px', color: 'var(--slate-500)' }}>
+              Showing {records.length} records
+            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <button
+                type="button"
+                onClick={handlePrevPage}
+                disabled={cursorHistory.length === 0 || loading}
+                className="btn-secondary"
+                style={{ padding: '4px 10px', fontSize: '12px' }}
+              >
+                <ChevronLeft size={14} />
+                <span>{t('common.previous')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleNextPage}
+                disabled={!nextCursor || loading}
+                className="btn-secondary"
+                style={{ padding: '4px 10px', fontSize: '12px' }}
+              >
+                <span>{t('common.next')}</span>
+                <ChevronRight size={14} />
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </>)}
 
       {/* Record Inspection Modal */}
       {selectedRecord && (
@@ -846,7 +937,7 @@ export default function RecordsPanel({
                 <div>
                   <span style={{ fontSize: '11px', color: 'var(--slate-500)', display: 'block' }}>{t('records.age_gender')}</span>
                   <span style={{ color: 'var(--slate-800)' }}>
-                    {selectedRecord.age} years • {selectedRecord.gender}
+                    {selectedRecord.age} {t('records.years')} • {genderName(selectedRecord.gender)}
                   </span>
                 </div>
                 <div>
@@ -879,12 +970,12 @@ export default function RecordsPanel({
               <div>
                 <span style={{ fontSize: '11.5px', color: 'var(--slate-500)', display: 'block', marginBottom: '4px' }}>{t('records.education_career')}</span>
                 <div style={{ background: 'var(--slate-50)', padding: '10px 12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-subtle)', display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px' }}>
-                  <div>{t('records.highest_education')}: <strong style={{ color: 'var(--slate-800)' }}>{selectedRecord.highestEducation || 'None'}</strong></div>
-                  <div>{t('records.vocational_qual')}: <strong style={{ color: 'var(--slate-800)' }}>{selectedRecord.highestVocational || 'None'}</strong></div>
-                  <div>{t('records.interested_stream')}: <strong style={{ color: 'var(--slate-800)' }}>{selectedRecord.interestedVocationalStream || 'None'}</strong></div>
-                  <div>{t('records.interested_job')}: <strong style={{ color: 'var(--slate-800)' }}>{selectedRecord.interestedJob || 'None'}</strong></div>
-                  <div>{t('records.future_hopes')}: <strong style={{ color: 'var(--slate-800)' }}>{Array.isArray(selectedRecord.futureHopes) ? selectedRecord.futureHopes.join(', ') : (selectedRecord.futureHopes || 'None')}</strong></div>
-                  <div>{t('records.info_provided_by')}: <strong style={{ color: 'var(--slate-800)' }}>{selectedRecord.infoProvidedBy || 'self'}{selectedRecord.infoProvidedByOther ? ` (${selectedRecord.infoProvidedByOther})` : ''}</strong></div>
+                  <div>{t('records.highest_education')}: <strong style={{ color: 'var(--slate-800)' }}>{lookupName('education', selectedRecord.highestEducation)}</strong></div>
+                  <div>{t('records.vocational_qual')}: <strong style={{ color: 'var(--slate-800)' }}>{lookupName('vocational_qualification', selectedRecord.highestVocational)}</strong></div>
+                  <div>{t('records.interested_stream')}: <strong style={{ color: 'var(--slate-800)' }}>{lookupName('vocational_stream', selectedRecord.interestedVocationalStream)}</strong></div>
+                  <div>{t('records.interested_job')}: <strong style={{ color: 'var(--slate-800)' }}>{lookupName('job', selectedRecord.interestedJob)}</strong></div>
+                  <div>{t('records.future_hopes')}: <strong style={{ color: 'var(--slate-800)' }}>{(Array.isArray(selectedRecord.futureHopes) ? selectedRecord.futureHopes : [selectedRecord.futureHopes].filter(Boolean)).map((code: string) => lookupName('future_hope', code)).join(', ') || '—'}</strong></div>
+                  <div>{t('records.info_provided_by')}: <strong style={{ color: 'var(--slate-800)' }}>{lookupName('info_provided_by', selectedRecord.infoProvidedBy || 'self')}{selectedRecord.infoProvidedByOther ? ` (${selectedRecord.infoProvidedByOther})` : ''}</strong></div>
                 </div>
               </div>
 
@@ -1086,117 +1177,6 @@ export default function RecordsPanel({
                       ))
                     ) : (
                       <option value="STREAM_AGRICULTURE_FOOD_NATURAL">Agriculture, Food and Natural Resource Sector</option>
-                    )}
-                  </select>
-                </div>
-                <div>
-                  <label className="form-label">Interested Job</label>
-                  <select
-                    className="select-field"
-                    value={editInterestedJob}
-                    onChange={(e) => setEditInterestedJob(e.target.value)}
-                  >
-                    {lookups.job && lookups.job.length > 0 ? (
-                      lookups.job.map((item: any) => (
-                        <option key={item.code} value={item.code}>
-                          {getLookupLabel(item)}
-                        </option>
-                      ))
-                    ) : (
-                      <option value="JOB_SOFTWARE_DEV">Software Developer</option>
-                    )}
-                  </select>
-                </div>
-
-                <div style={{ gridColumn: 'span 2' }}>
-                  <label className="form-label">Future Hopes / Aspirations</label>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '6px', marginTop: '4px' }}>
-                    {(lookups.future_hope && lookups.future_hope.length > 0
-                      ? lookups.future_hope
-                      : [
-                        { code: 'HOPE_GOV_JOB', labelEn: 'Government Job' },
-                        { code: 'HOPE_PRIVATE_JOB', labelEn: 'Private Sector' },
-                        { code: 'HOPE_OWN_BIZ', labelEn: 'Own Business' },
-                        { code: 'HOPE_HIGHER_EDU', labelEn: 'Higher Education' },
-                        { code: 'HOPE_FOREIGN_EMPLOYMENT', labelEn: 'Foreign Employment' },
-                      ]
-                    ).map((item: any) => {
-                      const isChecked = editFutureHopes.includes(item.code);
-                      return (
-                        <label key={item.code} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', cursor: 'pointer' }}>
-                          <input
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={(e) => {
-                              if (e.target.checked) {
-                                setEditFutureHopes([...editFutureHopes, item.code]);
-                              } else {
-                                setEditFutureHopes(editFutureHopes.filter((c) => c !== item.code));
-                              }
-                            }}
-                          />
-                          <span>{getLookupLabel(item)}</span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Welfare & Social Indicators */}
-                <div style={{ gridColumn: 'span 2', paddingTop: '0.5rem', borderTop: '1px solid var(--slate-100)' }}>
-                  <span className="form-label">{t('records.education_career')}</span>
-                </div>
-                <div>
-                  <label className="form-label">Highest Education</label>
-                  <select
-                    className="select-field"
-                    value={editHighestEducation}
-                    onChange={(e) => setEditHighestEducation(e.target.value)}
-                  >
-                    {lookups.education && lookups.education.length > 0 ? (
-                      lookups.education.map((item: any) => (
-                        <option key={item.code} value={item.code}>
-                          {getLookupLabel(item)}
-                        </option>
-                      ))
-                    ) : (
-                      <option value="EDU_OL_PASSED">G.C.E. O/L passed</option>
-                    )}
-                  </select>
-                </div>
-                <div>
-                  <label className="form-label">Highest Vocational Qualification</label>
-                  <select
-                    className="select-field"
-                    value={editHighestVocational}
-                    onChange={(e) => setEditHighestVocational(e.target.value)}
-                  >
-                    {lookups.vocational_qualification && lookups.vocational_qualification.length > 0 ? (
-                      lookups.vocational_qualification.map((item: any) => (
-                        <option key={item.code} value={item.code}>
-                          {getLookupLabel(item)}
-                        </option>
-                      ))
-                    ) : (
-                      <option value="VOC_NONE">None</option>
-                    )}
-                  </select>
-                </div>
-                <div>
-                  <label className="form-label">Interested Vocational Stream</label>
-                  <select
-                    className="select-field"
-                    value={editInterestedStream}
-                    onChange={(e) => setEditInterestedStream(e.target.value)}
-                  >
-                    {lookups.vocational_stream && lookups.vocational_stream.length > 0 ? (
-                      lookups.vocational_stream.map((item: any) => (
-                        <option key={item.code} value={item.code}>
-                          {getLookupLabel(item)}
-                        </option>
-                      ))
-                    ) : (
-                      <option value="STREAM_IT_COMPUTING">IT & Computing</option>
                     )}
                   </select>
                 </div>

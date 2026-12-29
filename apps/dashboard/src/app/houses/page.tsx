@@ -13,9 +13,9 @@ import { api } from '@/lib/api';
 import { getAreaScopeLocks, loadScopedAreaLists } from '@/lib/area-scope';
 import { isHouseholdFinished } from '@/lib/utils';
 import {
-  AlertCircle, ArrowRight, Check, CheckCircle, ChevronLeft, ChevronRight, CircleCheck, ClipboardCheck,
+  AlertCircle, ArrowRight, Check, CheckCircle, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, ClipboardCheck,
   ClipboardList, Eye, Filter, Headset, House, Loader2, Mail, Pencil, Plus, RotateCcw,
-  Search, Settings, Trash2, X, ChartColumn, FilterX,
+  Search, Settings, Trash2, X, ChartColumn, FilterX, Columns2, Rows3,
 } from 'lucide-react';
 import PageHero from '../../components/PageHero';
 import { HouseArt } from '../../components/HouseArt';
@@ -53,15 +53,35 @@ export default function HousesPage() {
     finished: 0,
   });
 
-  // The records panel stays mounted (it supplies the record count) and opens on request.
+  // 'stacked' opens a household's records under its row; 'split' shows them beside the list.
+  const [viewMode, setViewMode] = useState<'stacked' | 'split'>('stacked');
+  // The all-records panel stays mounted (it supplies the record count) and opens on request.
   const [showRecords, setShowRecords] = useState(false);
+  const [recordsVersion, setRecordsVersion] = useState(0);
+  const recordsChanged = () => setRecordsVersion((v) => v + 1);
+  const scrollTo = (id: string) => {
+    // Wait for the section to be shown before scrolling to it.
+    setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60);
+  };
   const openRecords = () => {
     setShowRecords(true);
-    // Wait for the section to be shown before scrolling to it.
-    setTimeout(() => document.getElementById('records-section')?.scrollIntoView({ behavior: 'smooth' }), 60);
+    scrollTo('records-section');
+  };
+  const chooseView = (mode: 'stacked' | 'split') => {
+    setViewMode(mode);
+    try {
+      localStorage.setItem('grs:houses:view', mode);
+    } catch {
+      // The choice then lasts until the page is left.
+    }
   };
 
   useEffect(() => {
+    try {
+      if (localStorage.getItem('grs:houses:view') === 'split') setViewMode('split');
+    } catch {
+      // Storage is unavailable; keep the default.
+    }
     if (window.location.hash === '#records' || new URLSearchParams(window.location.search).get('tab') === 'records') {
       openRecords();
     }
@@ -177,6 +197,7 @@ export default function HousesPage() {
   async function loadGnData(gnId: string, currentGnList?: any[], reset?: { search: string; status: typeof statusFilter }) {
     setSelectedGn(gnId);
     setSelectedHouseIds([]);
+    setSelectedHouseholdFilter(null);
     try {
       const teamList = await api.getTeams(gnId);
       setTeams(teamList);
@@ -599,6 +620,19 @@ export default function HousesPage() {
   const unassignedIds = households.filter((h) => !h.teamId).map((h) => h.id);
   const allSelected = unassignedIds.length > 0 && unassignedIds.every((id) => selectedHouseIds.includes(id));
 
+  const split = viewMode === 'split';
+  const columnCount = split ? (isReadOnlyHouses ? 4 : 5) : (isReadOnlyHouses ? 8 : 9);
+
+  const toggleHouseRecords = (h: any) => {
+    if (selectedHouseholdFilter?.id === h.id) {
+      setSelectedHouseholdFilter(null);
+      return;
+    }
+    setSelectedHouseholdFilter({ id: h.id, houseNo: h.houseNo, leaderName: h.houseLeaderName });
+    // Below this width the side panel sits under the list.
+    if (split && window.innerWidth <= 1100) scrollTo('house-records-panel');
+  };
+
   const teamLabel = (h: any) => {
     if (!h.teamId) return t('houses.unassigned');
     const team = teams.find((x) => x.id === h.teamId);
@@ -688,156 +722,209 @@ export default function HousesPage() {
           </div>
         </dl>
 
-        <section className="dash-card">
-          <div className="dash-card-head">
-            <h2><House size={20} aria-hidden="true" />{t('houses.list')} <span className="dash-count">{t('houses.count').replace('{count}', matching.toLocaleString())}</span></h2>
-            <div className="dash-tools">
-              <label className="dash-search hs-search">
-                <Search size={15} aria-hidden="true" />
-                <input type="search" value={houseSearch} placeholder={t('houses.search')} aria-label={t('houses.search')}
-                  onChange={(e) => {
-                    setHouseSearch(e.target.value);
-                    fetchHouseholds(selectedGn, e.target.value);
-                  }} />
-              </label>
-              <span className="sk-select">
-                <Filter size={15} aria-hidden="true" />
-                <select value={statusFilter} aria-label={t('houses.filter')} onChange={(e) => chooseStatus(e.target.value as typeof statusFilter)}>
-                  <option value="all">{statusFilter === 'all' ? t('houses.filter') : t('houses.all')}</option>
-                  <option value="unassigned">{t('houses.unassigned')}</option>
-                  <option value="assigned">{t('houses.assigned')}</option>
-                  <option value="finished">{t('houses.finished')}</option>
-                </select>
-              </span>
+        <div className={split ? 'hs-split' : undefined}>
+          <section className="dash-card">
+            <div className="dash-card-head">
+              <h2><House size={20} aria-hidden="true" />{t('houses.list')} <span className="dash-count">{t('houses.count').replace('{count}', matching.toLocaleString())}</span></h2>
+              <div className="dash-tools">
+                <div className="hs-views" role="group">
+                  <button type="button" aria-pressed={!split} onClick={() => chooseView('stacked')}><Rows3 size={14} />{t('houses.stacked_view')}</button>
+                  <button type="button" aria-pressed={split} onClick={() => chooseView('split')}><Columns2 size={14} />{t('houses.split_view')}</button>
+                </div>
+                <label className="dash-search hs-search">
+                  <Search size={15} aria-hidden="true" />
+                  <input type="search" value={houseSearch} placeholder={t('houses.search')} aria-label={t('houses.search')}
+                    onChange={(e) => {
+                      setHouseSearch(e.target.value);
+                      fetchHouseholds(selectedGn, e.target.value);
+                    }} />
+                </label>
+                <span className="sk-select">
+                  <Filter size={15} aria-hidden="true" />
+                  <select value={statusFilter} aria-label={t('houses.filter')} onChange={(e) => chooseStatus(e.target.value as typeof statusFilter)}>
+                    <option value="all">{statusFilter === 'all' ? t('houses.filter') : t('houses.all')}</option>
+                    <option value="unassigned">{t('houses.unassigned')}</option>
+                    <option value="assigned">{t('houses.assigned')}</option>
+                    <option value="finished">{t('houses.finished')}</option>
+                  </select>
+                </span>
+              </div>
             </div>
-          </div>
 
-          {!isReadOnlyHouses && selectedHouseIds.length > 0 && (
-            <div className="hs-bulk">
-              <strong>{t('houses.selected').replace('{count}', String(selectedHouseIds.length))}</strong>
-              <button type="button" className="rp-btn small" onClick={handleClearSelection}>{t('houses.clear')}</button>
-              <select className="select-field" aria-label={t('houses.team_assigned')} value={targetTeamId} onChange={(e) => setTargetTeamId(e.target.value)} disabled={teams.length === 0}>
-                {teams.length === 0 ? (
-                  <option value="">{t('houses.no_teams_in_gn')}</option>
-                ) : (
-                  teams.map((team) => (
-                    <option key={team.id} value={team.id}>
-                      Team {team.teamNo} ({team.activeMembers ?? team.memberLimit ?? 0}/{team.maxMembers} members)
-                    </option>
-                  ))
-                )}
-              </select>
-              <button type="button" className="rp-btn small primary" onClick={handleAssignSelected} disabled={assigning || !targetTeamId}>
-                {assigning ? <Loader2 size={14} className="animate-spin" /> : <ArrowRight size={14} />}
-                {t('houses.assign_btn')}
-              </button>
-            </div>
-          )}
-
-          <div className="dash-scroll">
-            <table className="dash-table hs-table">
-              <thead>
-                <tr>
-                  {!isReadOnlyHouses && (
-                    <th>
-                      <input type="checkbox" aria-label={t('houses.select_all')} title={t('houses.select_all')} checked={allSelected} disabled={unassignedIds.length === 0}
-                        onChange={() => (allSelected ? handleClearSelection() : handleSelectAllUnassigned())} />
-                    </th>
+            {!isReadOnlyHouses && selectedHouseIds.length > 0 && (
+              <div className="hs-bulk">
+                <strong>{t('houses.selected').replace('{count}', String(selectedHouseIds.length))}</strong>
+                <button type="button" className="rp-btn small" onClick={handleClearSelection}>{t('houses.clear')}</button>
+                <select className="select-field" aria-label={t('houses.team_assigned')} value={targetTeamId} onChange={(e) => setTargetTeamId(e.target.value)} disabled={teams.length === 0}>
+                  {teams.length === 0 ? (
+                    <option value="">{t('houses.no_teams_in_gn')}</option>
+                  ) : (
+                    teams.map((team) => (
+                      <option key={team.id} value={team.id}>
+                        Team {team.teamNo} ({team.activeMembers ?? team.memberLimit ?? 0}/{team.maxMembers} members)
+                      </option>
+                    ))
                   )}
-                  <th>#</th>
-                  <th>{t('houses.house_no')}</th>
-                  <th>{t('houses.head_name')}</th>
-                  <th>{t('houses.village_name')}</th>
-                  <th>{t('houses.team_assigned')}</th>
-                  <th>{t('houses.status')}</th>
-                  <th>{t('houses.view_records')}</th>
-                  <th className="numeric">{t('houses.actions')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pageRows.length === 0 ? (
-                  <tr><td colSpan={isReadOnlyHouses ? 8 : 9} className="dash-empty">{t(loading ? 'houses.loading' : 'houses.none')}</td></tr>
-                ) : (
-                  pageRows.map((h, i) => {
-                    const [tone, status] = statusOf(h);
-                    const filtered = selectedHouseholdFilter?.id === h.id;
-                    return (
-                      <tr key={h.id} className={filtered ? 'on' : undefined}>
-                        {!isReadOnlyHouses && (
-                          <td>
-                            <input type="checkbox" aria-label={`${t('houses.house_no')} ${h.houseNo}`} disabled={Boolean(h.teamId)}
-                              checked={selectedHouseIds.includes(h.id)} onChange={() => handleToggleSelectHouse(h.id)} />
-                          </td>
-                        )}
-                        <td><strong>{start + i + 1}</strong></td>
-                        <td><strong>#{h.houseNo}</strong></td>
-                        <td><strong>{h.houseLeaderName}</strong></td>
-                        <td>{h.villageName || h.address || '—'}</td>
-                        <td><span className={`hs-pill ${h.teamId ? 'team' : 'none'}`}>{teamLabel(h)}</span></td>
-                        <td><span className={`hs-pill ${tone}`}>{status}</span></td>
-                        <td>
-                          <button type="button" className="hs-icon-btn wide" aria-pressed={filtered}
-                            onClick={() => {
-                              if (filtered) {
-                                setSelectedHouseholdFilter(null);
-                              } else {
-                                setSelectedHouseholdFilter({ id: h.id, houseNo: h.houseNo, leaderName: h.houseLeaderName });
-                                openRecords();
-                              }
-                            }}>
-                            <ClipboardCheck size={14} />{t('houses.view_records')}
-                          </button>
-                        </td>
-                        <td>
-                          <div className="hs-actions">
-                            <button type="button" className="hs-icon-btn" onClick={() => setViewingHouse(h)} title={t('houses.view')} aria-label={t('houses.view')}>
-                              <Eye size={15} />
-                            </button>
-                            {canMutateHouse && (
-                              <button type="button" className="hs-icon-btn" onClick={() => openEditHouse(h)} title={t('houses.edit_house')} aria-label={t('houses.edit_house')}>
-                                <Pencil size={14} />
-                              </button>
-                            )}
-                            {canDeleteHouse && (
-                              <button type="button" className="hs-icon-btn danger" title={t('houses.delete_house')} aria-label={t('houses.delete_house')}
-                                onClick={() => {
-                                  setModalError(null);
-                                  setDeleteHouseReason('');
-                                  setDeletingHouse(h);
-                                }}>
-                                <Trash2 size={14} />
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
+                </select>
+                <button type="button" className="rp-btn small primary" onClick={handleAssignSelected} disabled={assigning || !targetTeamId}>
+                  {assigning ? <Loader2 size={14} className="animate-spin" /> : <ArrowRight size={14} />}
+                  {t('houses.assign_btn')}
+                </button>
+              </div>
+            )}
 
-          {matching > 0 && (
-            <div className="rp-pager">
-              <span>{t('houses.showing').replace('{from}', String(start + 1)).replace('{to}', String(Math.min(start + PAGE_SIZE, matching))).replace('{total}', matching.toLocaleString())}</span>
-              <nav>
-                <button type="button" onClick={() => goToPage(page - 1)} disabled={loading || page === 0} aria-label={t('houses.prev')}><ChevronLeft size={14} /></button>
-                {pageNumbers.map((n, i) => (
-                  <React.Fragment key={n}>
-                    {i > 0 && n - pageNumbers[i - 1] > 1 && <span>…</span>}
-                    <button type="button" aria-current={n === page ? 'page' : undefined} disabled={loading} onClick={() => goToPage(n)}>{n + 1}</button>
-                  </React.Fragment>
-                ))}
-                <button type="button" onClick={() => goToPage(page + 1)} disabled={loading || page >= pages - 1} aria-label={t('houses.next')}><ChevronRight size={14} /></button>
-              </nav>
+            <div className="dash-scroll">
+              <table className="dash-table hs-table">
+                <thead>
+                  <tr>
+                    {!isReadOnlyHouses && (
+                      <th>
+                        <input type="checkbox" aria-label={t('houses.select_all')} title={t('houses.select_all')} checked={allSelected} disabled={unassignedIds.length === 0}
+                          onChange={() => (allSelected ? handleClearSelection() : handleSelectAllUnassigned())} />
+                      </th>
+                    )}
+                    {!split && <th>#</th>}
+                    <th>{t('houses.house_no')}</th>
+                    <th>{t('houses.head_name')}</th>
+                    {!split && <th>{t('houses.village_name')}</th>}
+                    {!split && <th>{t('houses.team_assigned')}</th>}
+                    <th>{t('houses.status')}</th>
+                    {!split && <th>{t('houses.view_records')}</th>}
+                    <th className="numeric">{t('houses.actions')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pageRows.length === 0 ? (
+                    <tr><td colSpan={columnCount} className="dash-empty">{t(loading ? 'houses.loading' : 'houses.none')}</td></tr>
+                  ) : (
+                    pageRows.map((h, i) => {
+                      const [tone, status] = statusOf(h);
+                      const filtered = selectedHouseholdFilter?.id === h.id;
+                      return (
+                        <React.Fragment key={h.id}>
+                          <tr
+                            className={filtered ? 'on' : split ? 'pick' : undefined}
+                            onClick={split ? (e) => {
+                              // Buttons and checkboxes in the row keep their own action.
+                              if (!(e.target as HTMLElement).closest('button, input')) toggleHouseRecords(h);
+                            } : undefined}>
+                            {!isReadOnlyHouses && (
+                              <td>
+                                <input type="checkbox" aria-label={`${t('houses.house_no')} ${h.houseNo}`} disabled={Boolean(h.teamId)}
+                                  checked={selectedHouseIds.includes(h.id)} onChange={() => handleToggleSelectHouse(h.id)} />
+                              </td>
+                            )}
+                            {!split && <td><strong>{start + i + 1}</strong></td>}
+                            <td><strong>#{h.houseNo}</strong></td>
+                            <td>
+                              <strong>{h.houseLeaderName}</strong>
+                              {split && <small>{h.villageName || h.address || '—'}</small>}
+                            </td>
+                            {!split && <td>{h.villageName || h.address || '—'}</td>}
+                            {!split && <td><span className={`hs-pill ${h.teamId ? 'team' : 'none'}`}>{teamLabel(h)}</span></td>}
+                            <td>
+                              <span className={`hs-pill ${tone}`}>{status}</span>
+                              {split && <small>{teamLabel(h)}</small>}
+                            </td>
+                            {!split && (
+                              <td>
+                                <button type="button" className="hs-icon-btn wide" aria-expanded={filtered} aria-pressed={filtered} onClick={() => toggleHouseRecords(h)}>
+                                  <ClipboardCheck size={14} />{t('houses.view_records')}
+                                  <ChevronDown size={13} className={filtered ? 'hs-turn' : undefined} />
+                                </button>
+                              </td>
+                            )}
+                            <td>
+                              <div className="hs-actions">
+                                {split && (
+                                  <button type="button" className="hs-icon-btn" aria-pressed={filtered} title={t('houses.view_records')} aria-label={t('houses.view_records')} onClick={() => toggleHouseRecords(h)}>
+                                    <ClipboardCheck size={14} />
+                                  </button>
+                                )}
+                                <button type="button" className="hs-icon-btn" onClick={() => setViewingHouse(h)} title={t('houses.view')} aria-label={t('houses.view')}>
+                                  <Eye size={15} />
+                                </button>
+                                {canMutateHouse && (
+                                  <button type="button" className="hs-icon-btn" onClick={() => openEditHouse(h)} title={t('houses.edit_house')} aria-label={t('houses.edit_house')}>
+                                    <Pencil size={14} />
+                                  </button>
+                                )}
+                                {canDeleteHouse && (
+                                  <button type="button" className="hs-icon-btn danger" title={t('houses.delete_house')} aria-label={t('houses.delete_house')}
+                                    onClick={() => {
+                                      setModalError(null);
+                                      setDeleteHouseReason('');
+                                      setDeletingHouse(h);
+                                    }}>
+                                    <Trash2 size={14} />
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                          {!split && filtered && selectedHouseholdFilter && (
+                            <tr className="hs-inline">
+                              <td colSpan={columnCount}>
+                                <RecordsPanel
+                                  key={h.id}
+                                  compact
+                                  hideAreaSelectors
+                                  districtId={selectedDistrict}
+                                  dsId={selectedDs}
+                                  gnId={selectedGn}
+                                  householdFilter={selectedHouseholdFilter}
+                                  onClearHouseholdFilter={() => setSelectedHouseholdFilter(null)}
+                                  refreshKey={recordsVersion}
+                                  onChanged={recordsChanged}
+                                />
+                              </td>
+                            </tr>
+                          )}
+                        </React.Fragment>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
             </div>
+
+            {matching > 0 && (
+              <div className="rp-pager">
+                <span>{t('houses.showing').replace('{from}', String(start + 1)).replace('{to}', String(Math.min(start + PAGE_SIZE, matching))).replace('{total}', matching.toLocaleString())}</span>
+                <nav>
+                  <button type="button" onClick={() => goToPage(page - 1)} disabled={loading || page === 0} aria-label={t('houses.prev')}><ChevronLeft size={14} /></button>
+                  {pageNumbers.map((n, i) => (
+                    <React.Fragment key={n}>
+                      {i > 0 && n - pageNumbers[i - 1] > 1 && <span>…</span>}
+                      <button type="button" aria-current={n === page ? 'page' : undefined} disabled={loading} onClick={() => goToPage(n)}>{n + 1}</button>
+                    </React.Fragment>
+                  ))}
+                  <button type="button" onClick={() => goToPage(page + 1)} disabled={loading || page >= pages - 1} aria-label={t('houses.next')}><ChevronRight size={14} /></button>
+                </nav>
+              </div>
+            )}
+          </section>
+
+          {split && (
+            <aside id="house-records-panel" className="dash-card hs-side">
+              <RecordsPanel
+                key={selectedHouseholdFilter?.id ?? 'all'}
+                compact
+                hideAreaSelectors
+                districtId={selectedDistrict}
+                dsId={selectedDs}
+                gnId={selectedGn}
+                householdFilter={selectedHouseholdFilter}
+                onClearHouseholdFilter={() => setSelectedHouseholdFilter(null)}
+                refreshKey={recordsVersion}
+                onChanged={recordsChanged}
+              />
+            </aside>
           )}
-        </section>
+        </div>
 
         <div id="records-section" className={showRecords ? undefined : 'hs-hidden'}>
           <div className="hs-records-head">
-            <h2>{t('records.title')}</h2>
             <button type="button" className="rp-btn small" onClick={() => setShowRecords(false)}><X size={13} />{t('houses.hide_records')}</button>
           </div>
           <RecordsPanel
@@ -846,9 +933,9 @@ export default function HousesPage() {
             districtId={selectedDistrict}
             dsId={selectedDs}
             gnId={selectedGn}
-            householdFilter={selectedHouseholdFilter}
-            onClearHouseholdFilter={() => setSelectedHouseholdFilter(null)}
             onRecordCountChange={setTotalRecordsCount}
+            refreshKey={recordsVersion}
+            onChanged={recordsChanged}
           />
         </div>
 

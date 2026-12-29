@@ -3325,3 +3325,37 @@ Object.assign(TRANSLATIONS.ta, {
   'houses.quick_finish': 'கணக்கெடுப்பு நிறைவைக் குறிக்கவும்',
   'houses.hide_records': 'கணக்கெடுப்புப் பதிவுகளை மறை',
 });
+
+Object.assign(TRANSLATIONS.en, {
+  'records.male': 'Male',
+  'records.female': 'Female',
+  'records.years': 'years',
+  'records.all_house': 'Records in this GN division',
+  'records.house': 'House #{house}',
+  'records.pick': 'Select a household to see only its records.',
+  'records.none_house': 'No survey records for this household yet.',
+  'records.view': 'View details',
+  'records.close': 'Close',
+});
+Object.assign(TRANSLATIONS.si, {
+  'records.male': 'පුරුෂ',
+  'records.female': 'ස්ත්‍රී',
+  'records.years': 'වයස අවුරුදු',
+  'records.all_house': 'මෙම වසමේ වාර්තා',
+  'records.house': 'නිවස #{house}',
+  'records.pick': 'එක් නිවසක වාර්තා පමණක් බැලීමට නිවසක් තෝරන්න.',
+  'records.none_house': 'මෙම නිවසට තවම සමීක්ෂණ වාර්තා නැත.',
+  'records.view': 'විස්තර බලන්න',
+  'records.close': 'වසන්න',
+});
+Object.assign(TRANSLATIONS.ta, {
+  'records.male': 'ஆண்',
+  'records.female': 'பெண்',
+  'records.years': 'வயது',
+  'records.all_house': 'இப்பிரிவின் பதிவுகள்',
+  'records.house': 'வீடு #{house}',
+  'records.pick': 'ஒரு வீட்டின் பதிவுகளை மட்டும் பார்க்க வீட்டைத் தேர்ந்தெடுக்கவும்.',
+  'records.none_house': 'இந்த வீட்டுக்கு இன்னும் பதிவுகள் இல்லை.',
+  'records.view': 'விவரங்களைப் பார்',
+  'records.close': 'மூடு',
+});
