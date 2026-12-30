@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:grs_core/grs_core.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'install_id_service.dart';
 
@@ -19,7 +22,27 @@ class DeviceCommandService {
     required this.installId,
     required this.eraseLocalData,
     required this.endSession,
-  });
+    Future<String?> Function()? readWipedCommand,
+    Future<void> Function(String id)? saveWipedCommand,
+  }) : _readWipedCommand = readWipedCommand ?? _readMarker,
+       _saveWipedCommand = saveWipedCommand ?? _saveMarker;
+
+  /// Id of the last wipe carried out. A plain file, because the wipe clears the keystore.
+  final Future<String?> Function() _readWipedCommand;
+  final Future<void> Function(String id) _saveWipedCommand;
+
+  static Future<File> _marker() async => File(
+    '${(await getApplicationSupportDirectory()).path}/last_wipe_command',
+  );
+
+  static Future<String?> _readMarker() async {
+    final file = await _marker();
+    return await file.exists() ? (await file.readAsString()).trim() : null;
+  }
+
+  static Future<void> _saveMarker(String id) async {
+    await (await _marker()).writeAsString(id, flush: true);
+  }
 
   final GrsApiClient api;
   final InstallIdService installId;
@@ -66,6 +89,18 @@ class DeviceCommandService {
   }
 
   Future<void> _runWipe(DeviceCommand command, String id) async {
+    String? wiped;
+    try {
+      wiped = await _readWipedCommand();
+    } catch (_) {
+      // Unreadable marker: wiping again is safer than skipping a wipe.
+    }
+    if (wiped == command.id) {
+      // Already carried out; only the acknowledgement is missing.
+      await api.acknowledgeDeviceCommand(command.id, deviceId: id);
+      return;
+    }
+
     await eraseLocalData();
     try {
       await api.acknowledgeDeviceCommand(command.id, deviceId: id);
@@ -73,6 +108,11 @@ class DeviceCommandService {
       // The data is already gone; the server will re-deliver after the next sign-in and the ack will succeed then.
     }
     await endSession(wiped: true);
+    try {
+      await _saveWipedCommand(command.id);
+    } catch (_) {
+      // The data is gone either way.
+    }
   }
 
   Future<void> _runLock(DeviceCommand command, String id) async {

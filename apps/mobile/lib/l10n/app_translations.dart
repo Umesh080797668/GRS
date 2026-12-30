@@ -722,7 +722,8 @@ class AppTranslations {
         "Too many incorrect attempts. Please request a new code.",
     "apiError_CODE_EXPIRED_OR_NOT_FOUND":
         "Verification code has expired. Please request a new code.",
-    "apiError_INVALID_CODE": "Incorrect verification code. Please try again.",
+    "apiError_INVALID_CODE":
+        "Incorrect verification code. After several wrong tries, request a new code.",
     "apiError_SCOPE_RESTRICTED": "You do not have access to this area.",
     "apiError_OUT_OF_SCOPE": "You do not have access to this area.",
     "apiError_OUT_OF_SCOPE_HOUSEHOLD":
@@ -1692,7 +1693,7 @@ class AppTranslations {
     "apiError_CODE_EXPIRED_OR_NOT_FOUND":
         "සත්‍යාපන කේතය කල් ඉකුත් වී ඇත. කරුණාකර නව කේතයක් ඉල්ලන්න.",
     "apiError_INVALID_CODE":
-        "සත්‍යාපන කේතය වැරදියි. කරුණාකර නැවත උත්සාහ කරන්න.",
+        "සත්‍යාපන කේතය වැරදියි. වාර කිහිපයක් වැරදුණහොත් නව කේතයක් ඉල්ලන්න.",
     "apiError_SCOPE_RESTRICTED": "ඔබට මෙම ප්‍රදේශයට ප්‍රවේශය නොමැත.",
     "apiError_OUT_OF_SCOPE": "ඔබට මෙම ප්‍රදේශයට ප්‍රවේශය නොමැත.",
     "apiError_OUT_OF_SCOPE_HOUSEHOLD": "මෙම වාර්තාව ඔබේ කණ්ඩායමට පවරා නැත.",
@@ -2679,7 +2680,7 @@ class AppTranslations {
     "apiError_CODE_EXPIRED_OR_NOT_FOUND":
         "சரிபார்ப்புக் குறியீடு காலாவதியாகிவிட்டது. புதிய குறியீட்டைக் கோரவும்.",
     "apiError_INVALID_CODE":
-        "சரிபார்ப்புக் குறியீடு தவறு. மீண்டும் முயற்சிக்கவும்.",
+        "சரிபார்ப்புக் குறியீடு தவறு. பலமுறை தவறினால் புதிய குறியீட்டைக் கோரவும்.",
     "apiError_SCOPE_RESTRICTED": "இந்தப் பகுதிக்கு உங்களுக்கு அணுகல் இல்லை.",
     "apiError_OUT_OF_SCOPE": "இந்தப் பகுதிக்கு உங்களுக்கு அணுகல் இல்லை.",
     "apiError_OUT_OF_SCOPE_HOUSEHOLD":

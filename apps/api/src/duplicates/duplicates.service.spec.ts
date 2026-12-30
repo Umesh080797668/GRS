@@ -65,6 +65,7 @@ describe('DuplicatesService (M6.2 & M6.4)', () => {
     prisma = {
       client: {
         findMany: jest.fn(),
+        findUnique: jest.fn().mockResolvedValue(null),
         update: jest.fn(),
       },
       duplicateCandidate: {

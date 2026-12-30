@@ -593,6 +593,14 @@ export class AuthService {
 
     const newHash = await this.credentialService.hashUserPassword(cleanNew);
 
+    // A forced change happens on a token that never passed the second factor. For an
+    // enrolled user nothing is saved until the code is verified, so the temporary
+    // password alone cannot replace the password and lock the owner out.
+    if (profile.mustChangePassword) {
+      const gate = await this.mfaService?.challengeFor(profile, newHash);
+      if (gate && 'mfaRequired' in gate) return gate;
+    }
+
     const updated = await this.prisma.profile.update({
       where: { id: userId },
       data: {
@@ -651,6 +659,50 @@ export class AuthService {
       }),
     );
     return session;
+  }
+
+  /** Saves a first-sign-in password that was held back until the second factor passed. */
+  async applyPendingPassword(
+    userId: string,
+    passwordHash: string,
+    tokenVersion: number,
+    ctx?: ClientContext,
+  ): Promise<void> {
+    const { count } = await this.prisma.profile.updateMany({
+      where: { id: userId, tokenVersion },
+      data: {
+        passwordHash,
+        mustChangePassword: false,
+        passwordExpiresAt: null,
+        passwordChangedAt: new Date(),
+        failedLoginCount: 0,
+        lockedUntil: null,
+        tokenVersion: tokenVersion + 1,
+      },
+    });
+    if (count !== 1) {
+      throw new UnauthorizedException({
+        code: 'MFA_TOKEN_INVALID',
+        message_key: 'errors.auth.mfa_token_invalid',
+      });
+    }
+    await this.prisma.refreshToken.updateMany({
+      where: { profileId: userId },
+      data: { revokedAt: new Date(), replacedBy: null },
+    });
+    await this.runActivitySafe('endSessionsOnPasswordChange', () =>
+      this.sessionActivityService?.endSessions({
+        profileId: userId,
+        reason: 'password_reset',
+        all: true,
+      }),
+    );
+    await this.securityEvents?.record({
+      type: 'password_changed',
+      profileId: userId,
+      ip: ctx?.ip,
+      userAgent: ctx?.userAgent,
+    });
   }
 
   /** Owner of a refresh token (by hash); used by the cookie sign-out endpoint. */
@@ -1436,7 +1488,7 @@ export class AuthService {
       throw new UnauthorizedException({
         code: 'INVALID_CODE',
         message_key: 'errors.auth.invalid_reset_code',
-        message: 'Invalid email or verification code',
+        message: 'Invalid email or code. After several wrong tries, request a new code.',
       });
     }
 
@@ -1454,7 +1506,7 @@ export class AuthService {
         throw new UnauthorizedException({
           code: 'INVALID_CODE',
           message_key: 'errors.auth.invalid_reset_code',
-          message: 'Invalid email or verification code',
+          message: 'Invalid email or code. After several wrong tries, request a new code.',
         });
       }
       throw err;
@@ -1476,7 +1528,7 @@ export class AuthService {
       throw new UnauthorizedException({
         code: 'INVALID_CODE',
         message_key: 'errors.auth.invalid_reset_code',
-        message: 'Invalid email or verification code',
+        message: 'Invalid email or code. After several wrong tries, request a new code.',
       });
     }
 

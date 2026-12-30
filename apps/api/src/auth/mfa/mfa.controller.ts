@@ -47,6 +47,9 @@ export class MfaController {
     const m = meta(req);
     const subject = await this.mfa.resolveToken(dto.mfaToken);
     await this.mfa.verifyLogin(subject.id, { code: dto.code, recoveryCode: dto.recoveryCode }, m);
+    if (subject.pendingPasswordHash) {
+      await this.auth.applyPendingPassword(subject.id, subject.pendingPasswordHash, subject.tokenVersion, m);
+    }
     const session = await this.auth.issueSessionAfterMfa(subject.id, {
       ...m,
       deviceId: dto.deviceId || m.deviceId,
@@ -91,7 +94,11 @@ export class MfaController {
   @ApiOperation({ summary: 'Confirm the new authenticator, receive recovery codes and the session' })
   async replaceConfirm(@Body() dto: MfaReplaceConfirmDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const m = meta(req);
-    const { profileId, recoveryCodes } = await this.mfa.confirmReplacement(dto.replaceToken, dto.code, m);
+    const { profileId, recoveryCodes, pendingPasswordHash, tokenVersion } =
+      await this.mfa.confirmReplacement(dto.replaceToken, dto.code, m);
+    if (pendingPasswordHash) {
+      await this.auth.applyPendingPassword(profileId, pendingPasswordHash, tokenVersion, m);
+    }
     // Sign out everything opened before the authenticator changed.
     await this.sessions?.revokeOthers(profileId);
     const session = await this.auth.issueSessionAfterMfa(profileId, { ...m, deviceId: dto.deviceId || m.deviceId });

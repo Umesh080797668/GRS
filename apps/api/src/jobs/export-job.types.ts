@@ -7,6 +7,8 @@ import { UserRole } from '../common/scope/scope.types';
 import { ExportFormat, ReportLanguage } from './export-formatters';
 
 export interface ExportFilterParams {
+  /** Set by the server from the signed-in caller, never taken from the request. */
+  callerRole?: UserRole;
   districtId?: string;
   dsId?: string;
   gnId?: string;
@@ -32,7 +34,6 @@ export interface CreateExportDto {
 export interface StoredExportFilters extends ExportFilterParams {
   lang: ReportLanguage;
   format: ExportFormat;
-  callerRole?: UserRole;
 }
 
 export interface ExportJobView {

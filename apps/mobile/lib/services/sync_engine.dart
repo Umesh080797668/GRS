@@ -190,6 +190,8 @@ class SyncEngine {
     GrsApiClient apiClient,
     String id,
   ) async {
+    // Stays queued: the sync loop sends it after the records.
+    if ((await db.getHouseholdIdsAwaitingRecords()).contains(id)) return;
     final age = (await _finishAges(db, apiClient, [id]))[id];
     final house = await apiClient
         .finishHousehold(id, ageSeconds: age)
@@ -253,38 +255,7 @@ class SyncEngine {
           .take(batchSize)
           .toList();
 
-      final pendingFinishedIds = await db.getPendingFinishedHouseholdIds();
-
-      if (pendingRows.isEmpty && pendingFinishedIds.isEmpty) {
-        break;
-      }
-
-      if (pendingRows.isEmpty) {
-        // Only finished households pending push
-        final finishedList = pendingFinishedIds.toList();
-        final request = SyncPushRequest(
-          deviceId: deviceId,
-          appVersion: AppEnv.appVersion,
-          schemaVersion: AppDatabase.currentSchemaVersion,
-          records: const [],
-          finishedHouseholdIds: finishedList,
-          finishedHouseholdAges: await _finishAges(db, apiClient, finishedList),
-        );
-        final response = await apiClient.pushSync(request);
-        if (response.finishedHouseholds != null) {
-          final sentSet = finishedList.toSet();
-          for (final f in response.finishedHouseholds!) {
-            if (sentSet.contains(f.id)) {
-              if (f.isOk) {
-                await db.removePendingFinishedHouseholdIds([f.id]);
-              } else if (f.isForbidden || f.isNotFound || f.isSuperseded) {
-                await db.revertHouseholdFinish(f.id);
-              }
-            }
-          }
-        }
-        break;
-      }
+      if (pendingRows.isEmpty) break;
 
       final localRevisions = <String, int>{};
       for (final row in pendingRows) {
@@ -295,9 +266,8 @@ class SyncEngine {
       }
 
       Future<SyncPushResponse> sendPush(
-        List<Map<String, dynamic>> batch, {
-        List<String>? finishedHouseholdIds,
-      }) async {
+        List<Map<String, dynamic>> batch,
+      ) async {
         final payloads = _buildPayloads(batch);
         for (final payload in payloads) {
           final gps = await db.getRecordLocation(payload.id);
@@ -308,21 +278,14 @@ class SyncEngine {
           appVersion: AppEnv.appVersion,
           schemaVersion: AppDatabase.currentSchemaVersion,
           records: payloads,
-          finishedHouseholdIds: finishedHouseholdIds,
-          finishedHouseholdAges: await _finishAges(
-            db,
-            apiClient,
-            finishedHouseholdIds ?? const [],
-          ),
         );
         return await apiClient.pushSync(request);
       }
 
       Future<void> processResponse(
         SyncPushResponse response,
-        List<String> subBatchIds, {
-        List<String>? sentFinishedIds,
-      }) async {
+        List<String> subBatchIds,
+      ) async {
         var batchSynced = 0;
         var batchRejected = 0;
         var batchFailed = 0;
@@ -385,21 +348,6 @@ class SyncEngine {
           }
         }
 
-        if (response.finishedHouseholds != null &&
-            sentFinishedIds != null &&
-            sentFinishedIds.isNotEmpty) {
-          final sentSet = sentFinishedIds.toSet();
-          for (final f in response.finishedHouseholds!) {
-            if (sentSet.contains(f.id)) {
-              if (f.isOk) {
-                await db.removePendingFinishedHouseholdIds([f.id]);
-              } else if (f.isForbidden || f.isNotFound || f.isSuperseded) {
-                await db.revertHouseholdFinish(f.id);
-              }
-            }
-          }
-        }
-
         totalSynced += batchSynced;
         totalRejected += batchRejected;
         totalFailed += batchFailed;
@@ -421,20 +369,9 @@ class SyncEngine {
         if (subBatch.isEmpty) return;
 
         final subBatchIds = subBatch.map((r) => r['id'] as String).toList();
-        final finishedToSend = depth == 0 && pendingFinishedIds.isNotEmpty
-            ? pendingFinishedIds.toList()
-            : null;
-
         try {
-          final response = await sendPush(
-            subBatch,
-            finishedHouseholdIds: finishedToSend,
-          );
-          await processResponse(
-            response,
-            subBatchIds,
-            sentFinishedIds: finishedToSend,
-          );
+          final response = await sendPush(subBatch);
+          await processResponse(response, subBatchIds);
           return;
         } on GrsApiException catch (e) {
           // System-level responses: 426 (Version Gate), 401 (Auth/Deactivated), 429/503 (Pacing).
@@ -582,6 +519,9 @@ class SyncEngine {
       await pushSubBatch(pendingRows);
     }
 
+    // Finishes go last, and only for houses whose records have all arrived.
+    await _pushHouseFinishes(db, apiClient, deviceId);
+
     final remaining = await db.getPendingClientsBatch(limit: 100);
 
     return SyncPushExecutionResult(
@@ -593,6 +533,38 @@ class SyncEngine {
           (await db.getPendingFinishedHouseholdIds()).length +
           (await db.getPendingReopenedHouseholdIds()).length,
     );
+  }
+
+  static Future<void> _pushHouseFinishes(
+    AppDatabase db,
+    GrsApiClient apiClient,
+    String deviceId,
+  ) async {
+    final waiting = await db.getHouseholdIdsAwaitingRecords();
+    final ready = (await db.getPendingFinishedHouseholdIds())
+        .difference(waiting)
+        .toList();
+    if (ready.isEmpty) return;
+
+    final response = await apiClient.pushSync(
+      SyncPushRequest(
+        deviceId: deviceId,
+        appVersion: AppEnv.appVersion,
+        schemaVersion: AppDatabase.currentSchemaVersion,
+        records: const [],
+        finishedHouseholdIds: ready,
+        finishedHouseholdAges: await _finishAges(db, apiClient, ready),
+      ),
+    );
+    final sent = ready.toSet();
+    for (final f in response.finishedHouseholds ?? const []) {
+      if (!sent.contains(f.id)) continue;
+      if (f.isOk) {
+        await db.removePendingFinishedHouseholdIds([f.id]);
+      } else if (f.isForbidden || f.isNotFound || f.isSuperseded) {
+        await db.revertHouseholdFinish(f.id);
+      }
+    }
   }
 
   static List<SyncRecordPayload> _buildPayloads(

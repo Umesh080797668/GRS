@@ -1502,6 +1502,22 @@ class AppDatabase {
     return rows.map((r) => r['id'] as String).toSet();
   }
 
+  /// Houses with records that have never reached the server. Finishing one of
+  /// these waits, so it is not marked finished with its records missing.
+  Future<Set<String>> getHouseholdIdsAwaitingRecords() async {
+    final rows = await _executor.runSelect(
+      'SELECT DISTINCT household_id FROM clients '
+      'WHERE (sync_status IN (?, ?) OR (sync_status = ? AND base_version IS NULL)) '
+      "AND COALESCE(last_error_code, '') NOT IN ('HOUSE_DELETED', 'HOUSE_UNASSIGNED');",
+      [
+        SyncStatus.pending.name,
+        SyncStatus.failed.name,
+        SyncStatus.rejected.name,
+      ],
+    );
+    return rows.map((r) => r['household_id'] as String).toSet();
+  }
+
   Future<List<Map<String, dynamic>>> getPendingClientsBatch({
     int limit = 50,
   }) async {

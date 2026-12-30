@@ -1067,7 +1067,7 @@ Colombo,Thimbirigasyaya,514Z,ZeroTeamGN,0
 
       // CDC Secretary can create team in their GN
       const cdcTeam = await service.createTeam(
-        { gnId: gn1.id, teamNo: 1, maxMembers: 12 },
+        { gnId: gn1.id, teamNo: 1, maxMembers: 8 },
         cdcScope,
       );
       expect(cdcTeam.gnId).toBe(gn1.id);
@@ -1076,10 +1076,18 @@ Colombo,Thimbirigasyaya,514Z,ZeroTeamGN,0
       // CDC Secretary can update team in their GN
       const updated = await service.updateTeam(
         cdcTeam.id,
-        { teamNo: 2, maxMembers: 15 },
+        { teamNo: 2, maxMembers: 8 },
         cdcScope,
       );
       expect(updated.teamNo).toBe(2);
+
+      // A secretary cannot raise the member limit, or start a team above the default
+      await expect(
+        service.updateTeam(cdcTeam.id, { maxMembers: 100 }, cdcScope),
+      ).rejects.toThrow('raise the team member limit');
+      await expect(
+        service.createTeam({ gnId: gn1.id, teamNo: 3, maxMembers: 100 }, cdcScope),
+      ).rejects.toThrow('raise the team member limit');
 
       // CDC Secretary cannot create team in another GN
       await expect(

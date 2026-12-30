@@ -1462,7 +1462,7 @@
   "@apiError_TOO_MANY_ATTEMPTS": {},
   "apiError_CODE_EXPIRED_OR_NOT_FOUND": "சரிபார்ப்புக் குறியீடு காலாவதியாகிவிட்டது. புதிய குறியீட்டைக் கோரவும்.",
   "@apiError_CODE_EXPIRED_OR_NOT_FOUND": {},
-  "apiError_INVALID_CODE": "சரிபார்ப்புக் குறியீடு தவறு. மீண்டும் முயற்சிக்கவும்.",
+  "apiError_INVALID_CODE": "சரிபார்ப்புக் குறியீடு தவறு. பலமுறை தவறினால் புதிய குறியீட்டைக் கோரவும்.",
   "@apiError_INVALID_CODE": {},
   "apiError_SCOPE_RESTRICTED": "இந்தப் பகுதிக்கு உங்களுக்கு அணுகல் இல்லை.",
   "@apiError_SCOPE_RESTRICTED": {},

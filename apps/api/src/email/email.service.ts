@@ -148,19 +148,25 @@ export class EmailService {
       },
     });
 
-    // Dispatch email via nodemailer using Vercel's waitUntil without blocking the HTTP response (Invariant 14)
-    const emailPromise = this.dispatchEmail(cleanEmail, rawCode, purpose).catch(
-      (err) => {
-        this.logger.warn(
-          `Failed to dispatch email to profile ${profileId}: ${err.message}`,
-        );
-      },
-    );
+    const stored = this.dispatchEmail(cleanEmail, rawCode, purpose).catch(async (err) => {
+      this.logger.warn(`Failed to dispatch email to profile ${profileId}: ${err.message}`);
+      // An undelivered code must not start the resend cooldown.
+      await this.prisma.emailCode.deleteMany({ where: { profileId, purpose, codeHash } });
+      throw err;
+    });
 
-    try {
-      waitUntil(emailPromise);
-    } catch (_) {
-      // In non-Vercel runtimes (e.g. tests or local standard Node), waitUntil is safe to ignore
+    if (purpose === 'verify') {
+      // The signed-in user is waiting: only say "sent" once it has been.
+      await stored;
+    } else {
+      // Password reset answers the same way whether or not the account exists
+      // (Invariant 14), so it neither waits for nor reports the delivery.
+      const background = stored.catch(() => undefined);
+      try {
+        waitUntil(background);
+      } catch (_) {
+        // In non-Vercel runtimes (e.g. tests or local standard Node), waitUntil is safe to ignore
+      }
     }
 
     return {

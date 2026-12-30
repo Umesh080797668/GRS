@@ -761,6 +761,8 @@ export class AreaService {
       });
     }
 
+    if ((dto.maxMembers ?? 10) > 10) this.assertMayRaiseMemberLimit(caller);
+
     return this.prisma.team.create({
       data: {
         gnId: dto.gnId,
@@ -798,6 +800,10 @@ export class AreaService {
           message: `Team ${dto.teamNo} already exists in this GN division`,
         });
       }
+    }
+
+    if (dto.maxMembers !== undefined && dto.maxMembers > team.maxMembers) {
+      this.assertMayRaiseMemberLimit(caller);
     }
 
     if (dto.maxMembers !== undefined && dto.maxMembers < team.maxMembers) {
@@ -903,6 +909,16 @@ export class AreaService {
       throw new ForbiddenException({
         code: 'OUT_OF_SCOPE_DS',
         message: 'Cannot modify resources outside your assigned DS division',
+      });
+    }
+  }
+
+  /** A secretary must not lift their own team's capacity rule. */
+  private assertMayRaiseMemberLimit(caller?: ScopeContext): void {
+    if (caller?.role === UserRole.cdc_secretary) {
+      throw new ForbiddenException({
+        code: 'TEAM_LIMIT_FORBIDDEN',
+        message: 'Ask your SDA or an administrator to raise the team member limit',
       });
     }
   }

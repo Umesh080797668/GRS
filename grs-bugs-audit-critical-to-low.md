@@ -10,13 +10,13 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 | :--- | :---: | :---: | :---: |
 | **Critical** | 1 | 1 | 0 |
 | **High** | 31 | 31 | 0 |
-| **Medium** | 43 | 42 | 1 |
-| **Low** | 24 | 15 | 9 |
-| **Total** | **99** | **89** | **10** |
+| **Medium** | 43 | 43 | 0 |
+| **Low** | 24 | 24 | 0 |
+| **Total** | **99** | **99** | **0** |
 
 ---
 
-**Fix status:** 89 fixed (✅), 0 partly fixed, 10 open.
+**Fix status:** 99 fixed (✅), 0 partly fixed, 0 open.
 
 ---
 
@@ -295,7 +295,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     If the server dies during an immediate export, the job has no lock time, so no worker reclaims it. The same request then keeps returning the stuck job.\
     *(Files: `export-job.service.ts`)*
 
-32. **Duplicate review can show another area's personal data.**\
+32. ✅ **[FIXED] Duplicate review can show another area's personal data.**\
     If either record in a pair is in your area, you get both names and phone numbers, including in the CSV/Excel export. This may be intentional for review, so check it against your privacy rules.\
     *(Files: `duplicates.service.ts`, `export-job.service.ts`)*
 
@@ -350,7 +350,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
  1. ✅ **[FIXED] Web corrections replace the typed phone number with the +94 form, even if you didn't touch it.**\
     *(Files: `RecordsPanel.tsx`)*
 
- 2. **Too many wrong reset codes shows "invalid code", so the user isn't told to request a new one.**\
+ 2. ✅ **[FIXED] Too many wrong reset codes shows "invalid code", so the user isn't told to request a new one.**\
     *(Files: `auth.service.ts`)*
 
  3. ✅ **[FIXED] Two accounts verifying the same email can cause a server error for the second one, after its code is already used up.**\
@@ -359,11 +359,11 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
  4. ✅ **[FIXED] Switching months quickly on SDA activities or upcoming programmes can show the earlier month's list.**\
     *(Files: `ProgrammeEntryManager.tsx`)*
 
- 5. **A house can be marked finished before its records arrive.**\
+ 5. ✅ **[FIXED] A house can be marked finished before its records arrive.**\
     The finish goes with the first batch of 50, even if later batches fail.\
     *(Files: `sync_engine.dart`)*
 
- 6. **Two reviewers can create a duplicate loop.**\
+ 6. ✅ **[FIXED] Two reviewers can create a duplicate loop.**\
     The "still open" and cycle checks run outside the transaction, so opposite confirmations made together can both pass.\
     *(Files: `duplicates.service.ts`)*
 
@@ -371,7 +371,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     Download checks only who requested the file, not their current scope, until it expires.\
     *(Files: `export-job.service.ts`)*
 
- 8. **Web drafts keep personal data unencrypted in the browser after logout.**\
+ 8. ✅ **[FIXED] Web drafts keep personal data unencrypted in the browser after logout.**\
     An old shared draft key also moves to whichever user opens the page first.\
     *(Files: `data-entry/page.tsx`)*
 
@@ -382,7 +382,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     It isn't saved to the database, so later reads return `false`.\
     *(Files: `releases.service.ts`)*
 
-11. **"Code sent" appears even when the email fails.**\
+11. ✅ **[FIXED] "Code sent" appears even when the email fails.**\
     The send error is caught and only logged, and the 60-second resend cooldown still applies.\
     *(Files: `email.service.ts`, `sendCode`)*
 
@@ -402,19 +402,19 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     Each new code allows 5 more tries, a new one can be requested every minute, and the other limits are per IP. An attacker using many IPs gets about 7,200 guesses a day, roughly a 0.8% daily chance of success.\
     *(Files: `email.service.ts`, `auth.service.ts`)*
 
-16. **A temporary password can be replaced before the MFA check.**\
+16. ✅ **[FIXED] A temporary password can be replaced before the MFA check.**\
     For an enrolled user after a reissue, the new password is saved first and the code is requested afterwards. Someone with only the temporary password can't get in, but can lock the owner out.\
     *(Files: `auth.service.ts`, `login` / `changePassword`)*
 
-17. **A secretary can raise their own team's member limit to 100, which gets around the capacity rule.**\
+17. ✅ **[FIXED] A secretary can raise their own team's member limit to 100, which gets around the capacity rule.**\
     Skip this if it's intended.\
     *(Files: `area.controller.ts`, `updateTeam`)*
 
-18. **Remote wipe can repeat after the user signs back in.**\
+18. ✅ **[FIXED] Remote wipe can repeat after the user signs back in.**\
     If the acknowledgement fails to send, the command stays pending. The next check erases the phone again, including anything collected since.\
     *(Files: `device_command_service.dart`, `_runWipe`)*
 
-19. **Required extra questions aren't enforced by the server for person and household answers.**\
+19. ✅ **[FIXED] Required extra questions aren't enforced by the server for person and household answers.**\
     Missing or invalid answers are dropped and the save still reports "ok".\
     *(Files: `form.service.ts`, `form-rules.ts`)*
 

@@ -1,6 +1,7 @@
 'use client';
 
 import type { FormAnswers } from '../../lib/api';
+import { importDraftKey, isSealed, openDrafts, sealDrafts } from '../../lib/draft-crypto';
 
 import React, { useState, useRef, useEffect } from 'react';
 import { ExtraQuestions } from '../../components/ExtraQuestions';
@@ -202,25 +203,37 @@ export default function DataEntryPage() {
     ? `grs_web_data_entry_drafts_${user.id}`
     : 'grs_web_data_entry_drafts';
 
+  // Null until the stored drafts have been read, so they are never overwritten unread.
+  const draftCryptoKey = useRef<CryptoKey | null>(null);
+  const draftWrites = useRef<Promise<void>>(Promise.resolve());
+
   useEffect(() => {
-    try {
+    draftCryptoKey.current = null;
+    setDrafts([]);
+    if (!user?.id) return;
+    let cancelled = false;
+    (async () => {
+      // The old shared list has no owner, so it is removed rather than given to whoever signs in.
+      localStorage.removeItem('grs_web_data_entry_drafts');
+      const key = await importDraftKey((await api.getDraftKey()).key);
       const stored = localStorage.getItem(draftsStorageKey);
+      let list: WebDraft[] = [];
       if (stored) {
-        setDrafts(JSON.parse(stored));
-      } else {
-        // Fallback: check legacy global key if user has drafts saved under old key
-        const legacy = localStorage.getItem('grs_web_data_entry_drafts');
-        if (legacy && user?.id) {
-          setDrafts(JSON.parse(legacy));
-          localStorage.setItem(draftsStorageKey, legacy);
-          localStorage.removeItem('grs_web_data_entry_drafts');
-        } else {
-          setDrafts([]);
+        try {
+          list = await openDrafts<WebDraft>(key, stored);
+          if (!isSealed(stored)) localStorage.setItem(draftsStorageKey, await sealDrafts(key, list));
+        } catch {
+          // The server key changed or the data is damaged: set it aside, do not destroy it.
+          localStorage.setItem(`${draftsStorageKey}_unreadable`, stored);
         }
       }
-    } catch (e) {
-      console.error('Failed to read drafts from localStorage', e);
-    }
+      if (cancelled) return;
+      draftCryptoKey.current = key;
+      setDrafts(list);
+    })().catch((e) => console.error('Failed to load drafts', e));
+    return () => {
+      cancelled = true;
+    };
   }, [draftsStorageKey, user?.id]);
 
   useEffect(() => {
@@ -611,15 +624,20 @@ export default function DataEntryPage() {
   }
 
   const saveDraftsToStorage = (updatedDrafts: WebDraft[]) => {
+    const key = draftCryptoKey.current;
+    if (!key) return;
     setDrafts(updatedDrafts);
-    try {
-      localStorage.setItem(draftsStorageKey, JSON.stringify(updatedDrafts));
-    } catch (e) {
-      console.error('Failed to write drafts to localStorage', e);
-    }
+    // Chained, so an earlier save can never finish after a later one.
+    draftWrites.current = draftWrites.current
+      .then(async () => localStorage.setItem(draftsStorageKey, await sealDrafts(key, updatedDrafts)))
+      .catch((e) => console.error('Failed to write drafts to localStorage', e));
   };
 
   const handleSaveDraft = () => {
+    if (!draftCryptoKey.current) {
+      setSubmitError('Drafts are not ready. Check your connection and reload the page.');
+      return;
+    }
     if (!selectedGn) {
       setSubmitError('Please select District, DS, and GN Division before saving a draft.');
       return;

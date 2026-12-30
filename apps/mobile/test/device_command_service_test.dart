@@ -46,7 +46,10 @@ void main() {
   setUp(() {
     api = _FakeApi();
     events = [];
+    String? wipedCommand;
     service = DeviceCommandService(
+      readWipedCommand: () async => wipedCommand,
+      saveWipedCommand: (id) async => wipedCommand = id,
       api: api,
       installId: _FixedInstallId(),
       eraseLocalData: () async {
@@ -69,6 +72,17 @@ void main() {
     api.pending = [const DeviceCommand(id: 'c1', command: 'wipe')];
     await service.checkIfDue();
     expect(api.log, ['fetch:install-1', 'erase', 'ack:c1', 'end:true']);
+  });
+
+  test('a wipe whose ack failed is acknowledged later, not repeated', () async {
+    api.pending = [const DeviceCommand(id: 'c1', command: 'wipe')];
+    api.failAck = true;
+    await service.checkIfDue();
+    api.failAck = false;
+    events.clear();
+    await service.checkIfDue(force: true);
+    expect(events, isEmpty);
+    expect(api.log.last, 'ack:c1');
   });
 
   test(

@@ -863,6 +863,10 @@ export class ApiClient {
     }
   }
 
+  async getDraftKey(): Promise<{ key: string }> {
+    return this.request('/v1/auth/draft-key');
+  }
+
   async sendHeartbeat(): Promise<{ ok: boolean; lastActiveAt?: string }> {
     return this.request<{ ok: boolean; lastActiveAt?: string }>(
       '/v1/auth/heartbeat',

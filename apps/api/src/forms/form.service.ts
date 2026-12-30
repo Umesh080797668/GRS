@@ -111,6 +111,11 @@ export class FormService {
       }
       const questions = form.questions as unknown as Question[];
       const next = cleanAnswers(questions, answers);
+      // cleanAnswers drops invalid values, so this covers missing and invalid ones.
+      if (questions.some((q) => q.required && next[q.key] === undefined)) {
+        results.push({ subjectId, formVersionId, status: 'rejected' });
+        continue;
+      }
       // A phone may still hold typed answers about a house that has since been emptied
       // by erasure. They must not be written back.
       if (target === 'household' && await this.emptiedByErasure(subjectId)) {

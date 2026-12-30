@@ -367,6 +367,22 @@ export const ROLE_ENDPOINT_POLICIES: EndpointPolicy[] = [
   },
   {
     method: 'GET',
+    path: '/auth/draft-key',
+    category: 'auth',
+    allowedRoles: [
+      'team_member',
+      'cdc_secretary',
+      'sda',
+      'dc',
+      'cg',
+      'admin',
+      'super_admin',
+    ],
+    scopeEnforcement: 'own_only',
+    description: 'Per-user key that encrypts web drafts',
+  },
+  {
+    method: 'GET',
     path: '/auth/assignments',
     category: 'auth',
     allowedRoles: [

@@ -1462,7 +1462,7 @@
   "@apiError_TOO_MANY_ATTEMPTS": {},
   "apiError_CODE_EXPIRED_OR_NOT_FOUND": "Verification code has expired. Please request a new code.",
   "@apiError_CODE_EXPIRED_OR_NOT_FOUND": {},
-  "apiError_INVALID_CODE": "Incorrect verification code. Please try again.",
+  "apiError_INVALID_CODE": "Incorrect verification code. After several wrong tries, request a new code.",
   "@apiError_INVALID_CODE": {},
   "apiError_SCOPE_RESTRICTED": "You do not have access to this area.",
   "@apiError_SCOPE_RESTRICTED": {},

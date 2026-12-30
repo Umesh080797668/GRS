@@ -19,6 +19,7 @@ import {
   classifyDuplicateScore,
   scoreDuplicatePair,
 } from './duplicate-scoring';
+import { maskDuplicateClient } from './duplicate-privacy';
 import {
   ConfirmDuplicateDto,
   DismissDuplicateDto,
@@ -63,6 +64,24 @@ export class DuplicatesService {
     if (caller.gnId && record.gnId === caller.gnId) return true;
     if (caller.teamId && record.teamId === caller.teamId) return true;
     return false;
+  }
+
+  /** Whether the caller may see this side's personal details. */
+  private isInCallerArea(caller: ScopeContext, record: any): boolean {
+    switch (caller.role) {
+      case UserRole.super_admin:
+      case UserRole.admin:
+      case UserRole.cg:
+        return true;
+      case UserRole.dc:
+        return !!caller.districtId && record.districtId === caller.districtId;
+      case UserRole.sda:
+        return !!caller.dsId && record.dsId === caller.dsId;
+      case UserRole.cdc_secretary:
+        return this.isInSecretaryScope(caller, record);
+      default:
+        return false;
+    }
   }
 
   /** A decided pair stays decided: dismissing a confirmed one would leave duplicate_of set. */
@@ -285,8 +304,14 @@ export class DuplicatesService {
       nextCursor = rows[rows.length - 1]?.id;
     }
 
-    const items = rows.map((row) => ({
+    const visible = (record: any) =>
+      record && !this.isInCallerArea(caller, record)
+        ? maskDuplicateClient(record)
+        : record;
+    const items = rows.map((row: any) => ({
       ...row,
+      clientARecord: visible(row.clientARecord),
+      clientBRecord: visible(row.clientBRecord),
       classification: classifyDuplicateScore(row.score),
     }));
 
@@ -671,33 +696,42 @@ export class DuplicatesService {
       });
     }
 
-    // Follow the kept record's links: reaching the other one would make a circle,
-    // and every record in a circle is left out of the counts.
-    const seen = new Set<string>();
-    let next =
-      canonicalClientId === recordA.id ? recordA.duplicateOf : recordB.duplicateOf;
-    while (next && !seen.has(next)) {
-      if (next === duplicateClientId) {
-        throw new ConflictException({
-          code: 'DUPLICATE_CYCLE',
-          message:
-            'Cannot keep this record: it would link the duplicates in a circle. Keep the other record instead.',
-        });
-      }
-      seen.add(next);
-      const linked = await this.prisma.client.findUnique({
-        where: { id: next },
-        select: { duplicateOf: true },
-      });
-      next = linked?.duplicateOf ?? null;
-    }
-
     const now = new Date();
     const auditReason =
       dto.reason?.trim() ||
       `Duplicate confirmed against canonical client ${canonicalClientId} (candidate ${candidate.id})`;
 
     return this.prisma.$transaction(async (tx) => {
+      // One confirmation at a time: two opposite ones made together would otherwise
+      // both pass the checks and leave the records pointing at each other.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('grs.duplicate_confirm'))`;
+      const current = await tx.duplicateCandidate.findUnique({
+        where: { id: candidateId },
+        select: { status: true },
+      });
+      this.assertStillOpen(current?.status);
+
+      // Follow the kept record's links: reaching the other one would make a circle,
+      // and every record in a circle is left out of the counts.
+      const seen = new Set<string>();
+      let next: string | null = canonicalClientId!;
+      while (next && !seen.has(next)) {
+        seen.add(next);
+        const linked: { duplicateOf: string | null } | null =
+          await tx.client.findUnique({
+            where: { id: next },
+            select: { duplicateOf: true },
+          });
+        next = linked?.duplicateOf ?? null;
+        if (next === duplicateClientId) {
+          throw new ConflictException({
+            code: 'DUPLICATE_CYCLE',
+            message:
+              'Cannot keep this record: it would link the duplicates in a circle. Keep the other record instead.',
+          });
+        }
+      }
+
       // The history entry below carries the reason; the trigger must not add another.
       await tx.$executeRaw`SELECT set_config('grs.audit_by_service', '1', true)`;
       const updatedDuplicateClient = await tx.client.update({

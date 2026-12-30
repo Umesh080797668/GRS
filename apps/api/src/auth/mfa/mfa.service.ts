@@ -71,9 +71,18 @@ export class MfaService {
     return Number.isNaN(at) || Date.now() >= at;
   }
 
-  private signMfaToken(profile: { id: string; role: string; tokenVersion: number }): string {
+  private signMfaToken(
+    profile: { id: string; role: string; tokenVersion: number },
+    pendingPasswordHash?: string,
+  ): string {
     return this.jwtService.sign(
-      { sub: profile.id, role: profile.role, scope: 'mfa', tokenVersion: profile.tokenVersion },
+      {
+        sub: profile.id,
+        role: profile.role,
+        scope: 'mfa',
+        tokenVersion: profile.tokenVersion,
+        ...(pendingPasswordHash ? { pending: this.crypto.encrypt(pendingPasswordHash) } : {}),
+      },
       { expiresIn: MFA_TOKEN_TTL } as JwtSignOptions,
     );
   }
@@ -89,8 +98,10 @@ export class MfaService {
   }
 
   /** Subject of a valid, unexpired mfa-scope token. */
-  async resolveToken(mfaToken: string): Promise<{ id: string; userCode: string; role: string; tokenVersion: number }> {
-    const claims = this.verifyClaims<{ sub: string; scope: string; tokenVersion: number }>(mfaToken);
+  async resolveToken(
+    mfaToken: string,
+  ): Promise<{ id: string; userCode: string; role: string; tokenVersion: number; pendingPasswordHash?: string }> {
+    const claims = this.verifyClaims<{ sub: string; scope: string; tokenVersion: number; pending?: string }>(mfaToken);
     if (!claims || claims.scope !== 'mfa') {
       throw new UnauthorizedException({ code: 'MFA_TOKEN_INVALID', message_key: 'errors.auth.mfa_token_invalid' });
     }
@@ -101,15 +112,18 @@ export class MfaService {
     if (!profile || !profile.isActive || profile.tokenVersion !== claims.tokenVersion) {
       throw new UnauthorizedException({ code: 'MFA_TOKEN_INVALID', message_key: 'errors.auth.mfa_token_invalid' });
     }
-    return profile;
+    return claims.pending ? { ...profile, pendingPasswordHash: this.crypto.decrypt(claims.pending) } : profile;
   }
 
   /** Called after the password is verified. Returns a challenge, or null to continue. */
-  async challengeFor(profile: { id: string; role: string; tokenVersion: number }): Promise<MfaChallenge | null> {
+  async challengeFor(
+    profile: { id: string; role: string; tokenVersion: number },
+    pendingPasswordHash?: string,
+  ): Promise<MfaChallenge | null> {
     if (this.enforcement === 'off') return null;
     const factor = await this.prisma.mfaFactor.findUnique({ where: { profileId: profile.id } });
     if (factor?.confirmedAt) {
-      return { mfaRequired: true, mfaToken: this.signMfaToken(profile), methods: ['totp', 'recovery'] };
+      return { mfaRequired: true, mfaToken: this.signMfaToken(profile, pendingPasswordHash), methods: ['totp', 'recovery'] };
     }
     if (this.isRoleRequired(profile.role) && this.hardNow()) {
       return { mfaSetupRequired: true, mfaToken: this.signMfaToken(profile) };
@@ -244,7 +258,7 @@ export class MfaService {
    * in force until confirmReplacement() receives a code generated from the new secret.
    */
   async startReplacement(
-    profile: { id: string; userCode: string; tokenVersion: number },
+    profile: { id: string; userCode: string; tokenVersion: number; pendingPasswordHash?: string },
     recoveryCode: string,
     ctx?: { ip?: string; userAgent?: string },
   ): Promise<{ secret: string; otpauthUri: string; replaceToken: string }> {
@@ -258,6 +272,7 @@ export class MfaService {
         tokenVersion: profile.tokenVersion,
         next: this.crypto.encrypt(secret),
         previous: factor.secretEnc,
+        ...(profile.pendingPasswordHash ? { pending: this.crypto.encrypt(profile.pendingPasswordHash) } : {}),
       },
       { expiresIn: MFA_REPLACE_TTL } as JwtSignOptions,
     );
@@ -269,10 +284,15 @@ export class MfaService {
     replaceToken: string,
     code: string,
     ctx?: { ip?: string; userAgent?: string },
-  ): Promise<{ profileId: string; recoveryCodes: string[] }> {
+  ): Promise<{
+    profileId: string;
+    recoveryCodes: string[];
+    tokenVersion: number;
+    pendingPasswordHash?: string;
+  }> {
     const invalid = () =>
       new UnauthorizedException({ code: 'MFA_TOKEN_INVALID', message_key: 'errors.auth.mfa_token_invalid' });
-    const claims = this.verifyClaims<{ sub: string; scope: string; tokenVersion: number; next: string; previous: string }>(replaceToken);
+    const claims = this.verifyClaims<{ sub: string; scope: string; tokenVersion: number; next: string; previous: string; pending?: string }>(replaceToken);
     if (!claims || claims.scope !== 'mfa_replace') throw invalid();
     const profile = await this.prisma.profile.findUnique({
       where: { id: claims.sub },
@@ -294,7 +314,12 @@ export class MfaService {
     if (swapped.count !== 1) throw invalid();
     const recoveryCodes = await this.issueRecoveryCodes(claims.sub);
     await this.events.record({ type: 'mfa_enrolled', profileId: claims.sub, ip: ctx?.ip, userAgent: ctx?.userAgent, meta: { replaced: true } });
-    return { profileId: claims.sub, recoveryCodes };
+    return {
+      profileId: claims.sub,
+      recoveryCodes,
+      tokenVersion: claims.tokenVersion,
+      ...(claims.pending ? { pendingPasswordHash: this.crypto.decrypt(claims.pending) } : {}),
+    };
   }
 
   /** Administrative reset (lost device and recovery codes). */

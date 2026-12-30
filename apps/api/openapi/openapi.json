@@ -244,6 +244,10 @@
         "properties": {},
         "type": "object"
       },
+      "MfaCodeDto": {
+        "properties": {},
+        "type": "object"
+      },
       "MfaEnrollStartDto": {
         "properties": {
           "currentPassword": {
@@ -254,10 +258,6 @@
         "required": [
           "currentPassword"
         ],
-        "type": "object"
-      },
-      "MfaCodeDto": {
-        "properties": {},
         "type": "object"
       },
       "MfaReplaceConfirmDto": {
@@ -1660,6 +1660,26 @@
           }
         ],
         "summary": "Change password on first sign-in or user profile update",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/draft-key": {
+      "get": {
+        "operationId": "DraftKeyController_draftKey",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Key that encrypts this user's web drafts",
         "tags": [
           "auth"
         ]

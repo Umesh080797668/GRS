@@ -1,3 +1,4 @@
+import { maskDuplicateClient } from '../duplicates/duplicate-privacy';
 import { DUPLICATE_THRESHOLDS } from '../duplicates/duplicate-scoring';
 import {
   BadRequestException,
@@ -429,7 +430,11 @@ export class ExportJobService {
     }
 
     // R5 Duplicates summary preview (bounded top 100 items, zero OFFSET)
-    const duplicates = await this.fetchDuplicateBatch(scope, undefined, 100);
+    const duplicates = await this.fetchDuplicateBatch(
+      { ...scope, callerRole: caller.role },
+      undefined,
+      100,
+    );
     return {
       kind: 'duplicates',
       lang,
@@ -1044,7 +1049,7 @@ export class ExportJobService {
       }
       : baseWhere;
 
-    return this.prisma.duplicateCandidate.findMany({
+    const rows = await this.prisma.duplicateCandidate.findMany({
       where,
       orderBy: { id: 'asc' },
       take,
@@ -1058,6 +1063,7 @@ export class ExportJobService {
             phoneE164: true,
             household: {
               select: {
+                gnId: true,
                 houseNo: true,
                 gn: { select: { gnNumber: true, gnName: true } },
               },
@@ -1073,6 +1079,7 @@ export class ExportJobService {
             phoneE164: true,
             household: {
               select: {
+                gnId: true,
                 houseNo: true,
                 gn: { select: { gnNumber: true, gnName: true } },
               },
@@ -1082,6 +1089,18 @@ export class ExportJobService {
         reviewer: { select: { userCode: true } },
       },
     });
+
+    // A secretary's report must not carry another GN division's personal details.
+    if (filters.callerRole !== UserRole.cdc_secretary) return rows;
+    const visible = (record: any) =>
+      record && record.household?.gnId !== filters.gnId
+        ? maskDuplicateClient(record)
+        : record;
+    return rows.map((row: any) => ({
+      ...row,
+      clientARecord: visible(row.clientARecord),
+      clientBRecord: visible(row.clientBRecord),
+    }));
   }
 
   // ---------------------------------------------------------------------------

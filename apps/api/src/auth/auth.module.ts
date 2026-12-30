@@ -1,3 +1,4 @@
+import { DraftKeyController } from './draft-key.controller';
 import { Module } from '@nestjs/common';
 import { PassportModule } from '@nestjs/passport';
 import { JwtModule } from '@nestjs/jwt';
@@ -29,7 +30,7 @@ import { SessionActivityService } from './session-activity.service';
       inject: [JwtKeyService],
     }),
   ],
-  controllers: [AuthController, MfaController, SecurityAdminController, DeviceController],
+  controllers: [DraftKeyController, AuthController, MfaController, SecurityAdminController, DeviceController],
   providers: [
     AuthService,
     CredentialService,

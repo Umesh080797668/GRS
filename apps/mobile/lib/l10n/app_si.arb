@@ -1464,7 +1464,7 @@
   "@apiError_TOO_MANY_ATTEMPTS": {},
   "apiError_CODE_EXPIRED_OR_NOT_FOUND": "සත්‍යාපන කේතය කල් ඉකුත් වී ඇත. කරුණාකර නව කේතයක් ඉල්ලන්න.",
   "@apiError_CODE_EXPIRED_OR_NOT_FOUND": {},
-  "apiError_INVALID_CODE": "සත්‍යාපන කේතය වැරදියි. කරුණාකර නැවත උත්සාහ කරන්න.",
+  "apiError_INVALID_CODE": "සත්‍යාපන කේතය වැරදියි. වාර කිහිපයක් වැරදුණහොත් නව කේතයක් ඉල්ලන්න.",
   "@apiError_INVALID_CODE": {},
   "apiError_SCOPE_RESTRICTED": "ඔබට මෙම ප්‍රදේශයට ප්‍රවේශය නොමැත.",
   "@apiError_SCOPE_RESTRICTED": {},
