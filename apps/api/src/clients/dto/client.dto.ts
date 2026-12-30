@@ -214,6 +214,7 @@ export class UpdateClientDto {
 
   @IsString()
   @IsOptional()
+  @MaxLength(255)
   correctionReason?: string;
 }
 

@@ -1340,6 +1340,7 @@ export default function RecordsPanel({
                     className="input-field"
                     placeholder="Enter reason for modifying this survey record (e.g. Corrected spelling per verified national ID)"
                     value={auditReason}
+                    maxLength={255}
                     onChange={(e) => setAuditReason(e.target.value)}
                   />
                   <span style={{ fontSize: '11px', color: 'var(--slate-400)', marginTop: '4px', display: 'block' }}>

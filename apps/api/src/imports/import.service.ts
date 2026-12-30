@@ -596,8 +596,6 @@ export class ImportService {
             rowErrors.push(
               `Duplicate House Number "${rawHouseNo}" (normalized: "${houseNoNorm}") detected within file.`,
             );
-          } else {
-            seenNormsInFile.add(houseNoNorm);
           }
 
           // Duplicate check against database
@@ -708,6 +706,8 @@ export class ImportService {
       if (!numMembersRes.isValid) rowErrors.push(numMembersRes.error!);
 
       const isValid = rowErrors.length === 0;
+      // Only a row that will be imported takes its house number.
+      if (isValid) seenNormsInFile.add(houseNoNorm);
       if (isValid) {
         rowsOk++;
       } else {

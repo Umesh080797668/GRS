@@ -699,6 +699,8 @@ export class AccountService {
             mustChangePassword: true,
             passwordExpiresAt: expiresAt,
             tokenVersion: { increment: 1 },
+            failedLoginCount: 0,
+            lockedUntil: null,
           },
         });
 
@@ -1183,6 +1185,8 @@ export class AccountService {
               mustChangePassword: true,
               passwordExpiresAt: expiresAt,
               tokenVersion: { increment: 1 },
+              failedLoginCount: 0,
+              lockedUntil: null,
             },
           });
 

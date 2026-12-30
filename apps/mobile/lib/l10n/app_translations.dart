@@ -468,6 +468,7 @@ class AppTranslations {
     "epfContributor": "EPF Contributor",
     "etfContributor": "ETF Contributor",
     "ifOtherDescribe": "If Other, describe",
+    "correctionReasonMaxChars": "Reason must be 255 characters or fewer",
     "correctionReasonMinChars":
         "Please provide a valid correction reason (min 5 chars)",
     "householdRemovedClientRetained":
@@ -1423,6 +1424,7 @@ class AppTranslations {
     "epfContributor": "සේ.අ.අ. දායකයා",
     "etfContributor": "සේ.සේ.භා. දායකයා",
     "ifOtherDescribe": "වෙනත් නම්, විස්තර කරන්න",
+    "correctionReasonMaxChars": "හේතුව අක්ෂර 255 ට නොවැඩි විය යුතුය",
     "correctionReasonMinChars":
         "කරුණාකර වලංගු සංශෝධන හේතුවක් ලබා දෙන්න (අවම අකුරු 5)",
     "householdRemovedClientRetained":
@@ -2390,6 +2392,7 @@ class AppTranslations {
     "epfContributor": "ஈ.பி.எஃப் பங்களிப்பாளர்",
     "etfContributor": "ஈ.டி.எஃப் பங்களிப்பாளர்",
     "ifOtherDescribe": "மற்றவை எனில், விவரிக்கவும்",
+    "correctionReasonMaxChars": "காரணம் 255 எழுத்துகளுக்கு மேல் இருக்கக்கூடாது",
     "correctionReasonMinChars":
         "தயவுசெய்து சரியான திருத்தக் காரணத்தை வழங்கவும் (குறைந்தது 5 எழுத்துக்கள்)",
     "householdRemovedClientRetained":

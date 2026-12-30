@@ -668,6 +668,15 @@ Colombo,Thimbirigasyaya,514Z,ZeroTeamGN,0
       expect(inMemoryDs).toHaveLength(1);
     });
 
+    it('refuses to create the same DS division twice in a district', async () => {
+      await service.createDivisionalSecretariat({ districtId, nameEn: 'Homagama' });
+
+      await expect(
+        service.createDivisionalSecretariat({ districtId, nameEn: ' homagama ' }),
+      ).rejects.toMatchObject({ response: { code: 'DS_EXISTS' } });
+      expect(inMemoryDs).toHaveLength(1);
+    });
+
     it('creates a DS division preserving explicit Sinhala/Tamil names', async () => {
       const ds = await service.createDivisionalSecretariat({
         districtId,

@@ -1618,6 +1618,9 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
                     if (val == null || val.trim().length < 5) {
                       return l10n.get('correctionReasonMinChars');
                     }
+                    if (val.trim().length > 255) {
+                      return l10n.get('correctionReasonMaxChars');
+                    }
                     return null;
                   },
                 ),

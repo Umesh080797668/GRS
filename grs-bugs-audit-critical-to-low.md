@@ -16,7 +16,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 
 ---
 
-**Fix status:** 29 fixed (✅), 70 open.
+**Fix status:** 37 fixed (✅), 62 open.
 
 ---
 
@@ -257,7 +257,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     Keys are validated and written one at a time, so a bad later value returns an error after earlier ones have changed.\
     *(Files: `app-config.controller.ts`)*
 
-26. **Password reissue doesn't unlock the account.**\
+26. ✅ **[FIXED] Password reissue doesn't unlock the account.**\
     `lockedUntil` and the failed count stay, so the new password is rejected until the lock expires.\
     *(Files: `account.service.ts`, `reissuePassword`)*
 
@@ -309,7 +309,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     Enrolling an authenticator needs no password, so another person can enrol their own on an account that has none.\
     *(Files: `mfa.controller.ts`, `enroll/start`)*
 
-39. **The same DS division can be created twice.**\
+39. ✅ **[FIXED] The same DS division can be created twice.**\
     Editing checks for a duplicate name, but creating doesn't, and the schema has no unique rule for it.\
     *(Files: `area.service.ts`, `createDivisionalSecretariat`)*
 
@@ -321,7 +321,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     Its filter says "≥85" and "70–84", which matches neither of the above. Reviewers may misjudge how strong a match is.\
     *(Files: `duplicates/page.tsx`)*
 
-42. **A long correction reason makes the whole correction fail.**\
+42. ✅ **[FIXED] A long correction reason makes the whole correction fail.**\
     The history column holds 255 characters, but the API doesn't check the length and the web and mobile correction boxes don't limit it. Voice typing could easily go over.\
     *(Files: `client.dto.ts`, `client.service.ts`)*
 
@@ -342,7 +342,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
  3. **Two accounts verifying the same email can cause a server error for the second one, after its code is already used up.**\
     *(Files: `auth.service.ts`)*
 
- 4. **Switching months quickly on SDA activities or upcoming programmes can show the earlier month's list.**\
+ 4. ✅ **[FIXED] Switching months quickly on SDA activities or upcoming programmes can show the earlier month's list.**\
     *(Files: `ProgrammeEntryManager.tsx`)*
 
  5. **A house can be marked finished before its records arrive.**\
@@ -372,7 +372,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     The send error is caught and only logged, and the 60-second resend cooldown still applies.\
     *(Files: `email.service.ts`, `sendCode`)*
 
-12. **An invalid import row reserves its house number.**\
+12. ✅ **[FIXED] An invalid import row reserves its house number.**\
     A later, correct row with the same number is rejected as a duplicate.\
     *(Files: `import.service.ts`)*
 
@@ -404,7 +404,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     Missing or invalid answers are dropped and the save still reports "ok".\
     *(Files: `form.service.ts`, `form-rules.ts`)*
 
-20. **Deactivating through account edit leaves the person as team leader.**\
+20. ✅ **[FIXED] Deactivating through account edit leaves the person as team leader.**\
     The Deactivate action clears this, but editing the account to inactive doesn't.\
     *(Files: `account.service.ts`, `updateAccount`)*
 
@@ -412,13 +412,13 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     People using the template can't set it.\
     *(Files: `utils.ts`, `import.service.ts`)*
 
-22. **A mistyped `MFA_ENFORCE_AFTER` date turns off mandatory MFA enrolment without any error.**\
+22. ✅ **[FIXED] A mistyped `MFA_ENFORCE_AFTER` date turns off mandatory MFA enrolment without any error.**\
     *(Files: `mfa.service.ts`)*
 
 23. **Progress and beneficiary reports ignore the gender and date filters.**\
     The API accepts them and returns unfiltered figures without saying so.\
     *(Files: `export-report-queries.ts`)*
 
-24. **Account search can show results for an earlier search.**\
+24. ✅ **[FIXED] Account search can show results for an earlier search.**\
     A slow older request can overwrite the newer one while you type.\
     *(Files: `users/page.tsx`)*

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Shell from '../../components/Shell';
 import PrintableSlipsModal, { CredentialSlipItem } from '../../components/PrintableSlipsModal';
 import { useLanguage } from '../../context/LanguageContext';
@@ -179,7 +179,11 @@ export default function UsersPage() {
     return `${t('acc.team_option').replace('{no}', String(team.teamNo))}${gnPart}${dsPart} (${t('acc.max').replace('{n}', String(team.maxMembers))})${leaderPart}`;
   };
 
+  // Only the newest request may update the list, so a slow earlier search cannot replace it.
+  const fetchIdRef = useRef(0);
+
   const fetchAccounts = async (cursor?: string, isReset = false) => {
+    const fetchId = ++fetchIdRef.current;
     try {
       setLoading(true);
       const res = await api.getAccounts({
@@ -189,15 +193,17 @@ export default function UsersPage() {
         role: roleFilter || undefined,
       });
 
+      if (fetchId !== fetchIdRef.current) return;
       const items = res.items || [];
       setAccounts(isReset ? items : [...accounts, ...items]);
       setNextCursor(res.nextCursor || res.next_cursor || null);
       setHasMore(!!(res.nextCursor || res.next_cursor));
       setError(null);
     } catch (err: any) {
+      if (fetchId !== fetchIdRef.current) return;
       setError(err.message || t('acc.fetch_failed'));
     } finally {
-      setLoading(false);
+      if (fetchId === fetchIdRef.current) setLoading(false);
     }
   };
 

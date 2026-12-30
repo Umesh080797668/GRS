@@ -65,7 +65,10 @@ export class MfaService {
   private hardNow(): boolean {
     if (this.enforcement !== 'hard') return false;
     const after = process.env.MFA_ENFORCE_AFTER;
-    return !after || Date.now() >= new Date(after).getTime();
+    if (!after) return true;
+    const at = new Date(after).getTime();
+    // A mistyped date must not switch enforcement off.
+    return Number.isNaN(at) || Date.now() >= at;
   }
 
   private signMfaToken(profile: { id: string; role: string; tokenVersion: number }): string {

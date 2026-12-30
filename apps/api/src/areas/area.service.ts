@@ -124,6 +124,19 @@ export class AreaService {
     const nameTa = dto.nameTa?.trim() || nameEn;
     const sdoName = dto.sdoName?.trim() || undefined;
 
+    const existing = await this.prisma.divisionalSecretariat.findFirst({
+      where: {
+        districtId: dto.districtId,
+        nameEn: { equals: nameEn, mode: 'insensitive' },
+      },
+    });
+    if (existing) {
+      throw new ConflictException({
+        code: 'DS_EXISTS',
+        message: `DS division '${nameEn}' already exists in this district`,
+      });
+    }
+
     return this.prisma.divisionalSecretariat.create({
       data: {
         districtId: dto.districtId,

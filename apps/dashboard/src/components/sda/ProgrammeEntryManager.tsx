@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, Ban, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { api, extraBody, type FormAnswers } from '../../lib/api';
@@ -79,16 +79,22 @@ export default function ProgrammeEntryManager({ mode, context, programmes, group
   const byCode = useMemo(() => Object.fromEntries(programmes.map((p) => [p.code, p])), [programmes]);
   const programme = form.programmeCode ? byCode[form.programmeCode] : undefined;
 
+  // Only the newest request may update the list, so a slow earlier month cannot replace it.
+  const loadIdRef = useRef(0);
+
   const load = useCallback(async () => {
+    const loadId = ++loadIdRef.current;
     setLoading(true);
     setError(null);
     try {
       const res = await api.listSdaEntries(mode, month);
-      setItems(res.items);
+      if (loadId === loadIdRef.current) setItems(res.items);
     } catch (err: any) {
+      if (loadId !== loadIdRef.current) return;
+      setItems([]);
       setError(err?.message || 'Failed to load');
     } finally {
-      setLoading(false);
+      if (loadId === loadIdRef.current) setLoading(false);
     }
   }, [mode, month]);
 
