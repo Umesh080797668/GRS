@@ -406,6 +406,10 @@
             "description": "Device unique identifier",
             "type": "string"
           },
+          "finishedHouseholdAges": {
+            "description": "Seconds since each finish was tapped, by household ID",
+            "type": "object"
+          },
           "finishedHouseholdIds": {
             "description": "Array of household IDs marked finished on device",
             "items": {
@@ -3286,6 +3290,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "ageSeconds",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -3305,6 +3317,14 @@
           {
             "in": "path",
             "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ageSeconds",
             "required": true,
             "schema": {
               "type": "string"
