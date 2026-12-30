@@ -9,6 +9,19 @@ import type {
 } from './sync-push.types';
 
 /** Phone fields as stored: plaintext or ciphertext, plus the blind indexes and last-4 used for search and display. */
+const MAX_OFFLINE_DAYS = 180;
+
+/**
+ * When the record was taken on the phone, not when it was uploaded: the earlier of the
+ * consent and last-edit times. A time in the future or implausibly old means a wrong
+ * phone clock, so the server time is used instead.
+ */
+export function collectionTime(now: Date, consentAt: Date, updatedAt: Date): Date {
+  const taken = Math.min(consentAt.getTime(), updatedAt.getTime());
+  const oldest = now.getTime() - MAX_OFFLINE_DAYS * 24 * 60 * 60 * 1000;
+  return taken >= oldest && taken < now.getTime() ? new Date(taken) : now;
+}
+
 export interface SealedPhones {
   phoneRaw: string | null;
   phoneE164: string | null;
@@ -120,7 +133,7 @@ export function buildBulkUpsertStatement(
       norm.consentAt.toISOString(),
       norm.consentVersion,
       ctx.userId,
-      now.toISOString(),
+      collectionTime(now, norm.consentAt, norm.clientUpdatedAt).toISOString(),
       ctx.deviceId,
       norm.clientUpdatedAt.toISOString(),
       u.isUpdate ? u.currentServerVersion + 1 : 1,

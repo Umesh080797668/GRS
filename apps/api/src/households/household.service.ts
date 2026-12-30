@@ -223,6 +223,13 @@ export class HouseholdService {
             },
           });
 
+          if (resolvedTeamId) {
+            await tx.$executeRawUnsafe(
+              `UPDATE teams SET stats_dirty_at = now() WHERE id = $1::uuid`,
+              resolvedTeamId,
+            );
+          }
+
           return household;
         },
         { maxWait: 20000, timeout: 60000 },
@@ -642,9 +649,9 @@ export class HouseholdService {
 
     return this.prisma.$transaction(
       async (tx) => {
-        // Decision C6 check: Are any clients attached to this household?
+        // Decision C6 check: only active clients block deletion.
         const clientCount = await tx.client.count({
-          where: { householdId: id },
+          where: { householdId: id, deletedAt: null },
         });
 
         if (clientCount > 0) {
@@ -655,8 +662,10 @@ export class HouseholdService {
             attachedClientsCount: clientCount,
           });
         }
+        // Deleted clients still point at the house, so it cannot be removed outright.
+        const deletedClients = await tx.client.count({ where: { householdId: id } });
 
-        // Permanent deletion. Only IDs are kept, so phones can drop their copy.
+        // Only IDs are kept, so phones can drop their copy.
         await tx.deletedRecord.create({
           data: {
             id,
@@ -669,7 +678,27 @@ export class HouseholdService {
             deletedBy: caller.userId,
           },
         });
-        await tx.household.delete({ where: { id } });
+        if (deletedClients > 0) {
+          // Hidden everywhere, with the personal details removed as a permanent delete would.
+          await tx.household.update({
+            where: { id },
+            data: {
+              deletedAt: new Date(),
+              houseLeaderName: '[deleted]',
+              address: null,
+              version: { increment: 1 },
+              updatedBy: caller.userId,
+            },
+          });
+        } else {
+          await tx.household.delete({ where: { id } });
+        }
+        if (household.teamId) {
+          await tx.$executeRawUnsafe(
+            `UPDATE teams SET stats_dirty_at = now() WHERE id = $1::uuid`,
+            household.teamId,
+          );
+        }
 
         return { success: true, id };
       },

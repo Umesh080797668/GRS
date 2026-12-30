@@ -985,6 +985,13 @@ export class ImportService {
           await tx.household.createMany({
             data: householdsToCreate,
           });
+          const importTeamId = householdsToCreate[0].teamId;
+          if (importTeamId) {
+            await tx.$executeRawUnsafe(
+              `UPDATE teams SET stats_dirty_at = now() WHERE id = $1::uuid`,
+              importTeamId,
+            );
+          }
         }
         committedCount = householdsToCreate.length;
 

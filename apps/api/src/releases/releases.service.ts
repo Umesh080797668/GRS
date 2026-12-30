@@ -242,6 +242,7 @@ export class ReleasesService {
               apkUrl,
               checksum,
               releaseNotes,
+              mandatory,
               releasedAt,
             },
             create: {
@@ -251,6 +252,7 @@ export class ReleasesService {
               apkUrl,
               checksum,
               releaseNotes,
+              mandatory,
               releasedAt,
             },
           });
@@ -330,7 +332,7 @@ export class ReleasesService {
         checksum: dbRelease.checksum,
         releaseNotes: dbRelease.releaseNotes,
         releasedAt: dbRelease.releasedAt,
-        mandatory: false,
+        mandatory: dbRelease.mandatory ?? false,
       };
       this.setCached(flavor, latestManifest);
     }
@@ -445,6 +447,7 @@ export class ReleasesService {
         apkUrl: data.apkUrl,
         checksum: hash,
         releaseNotes: data.releaseNotes,
+        mandatory: data.mandatory ?? false,
       },
     });
 
@@ -458,7 +461,7 @@ export class ReleasesService {
       fileSize: data.fileSize,
       releaseNotes: created.releaseNotes,
       releasedAt: created.releasedAt,
-      mandatory: data.mandatory ?? false,
+      mandatory: created.mandatory,
     };
   }
 }

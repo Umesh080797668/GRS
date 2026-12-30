@@ -55,6 +55,13 @@ export class ExportReportQueries {
       targetId = filters.districtId;
     }
 
+    // Gender and date narrow the people counted. The cached totals cannot do that,
+    // so filtered reports are counted live. House counts describe houses, not people.
+    const people: Prisma.ClientWhereInput | undefined =
+      filters.gender || filters.dateFrom || filters.dateTo
+        ? this.buildClientWhere({ gender: filters.gender, dateFrom: filters.dateFrom, dateTo: filters.dateTo } as ExportFilterParams)
+        : undefined;
+
     let summaryStat: any = null;
     if (targetType === 'team') {
       summaryStat = await this.prisma.teamStat.findUnique({
@@ -66,7 +73,9 @@ export class ExportReportQueries {
       });
     }
 
-    if (
+    if (people) {
+      summaryStat = await this.fetchLiveSummaryStat(targetType, targetId, people);
+    } else if (
       !summaryStat ||
       (summaryStat.housesAssigned === 0 && summaryStat.clientsCount === 0)
     ) {
@@ -117,13 +126,13 @@ export class ExportReportQueries {
       ]);
       const statMap = new Map(stats.map((s) => [s.areaId, s]));
       const liveMap =
-        !stats.length ||
+        people || !stats.length ||
           stats.every((s) => s.housesAssigned === 0 && s.clientsCount === 0)
-          ? await this.fetchLiveBreakdownMaps('districtId', {})
+          ? await this.fetchLiveBreakdownMaps('districtId', {}, people)
           : new Map<string, any>();
 
       for (const d of districts) {
-        const s = liveMap.get(d.id) ?? statMap.get(d.id);
+        const s = liveMap.get(d.id) ?? (people ? undefined : statMap.get(d.id));
         rows.push({
           scopeLevel: formatScopeLevelLabel('district', lang),
           areaId: d.id,
@@ -157,13 +166,13 @@ export class ExportReportQueries {
       });
       const statMap = new Map(stats.map((s) => [s.areaId, s]));
       const liveMap =
-        !stats.length ||
+        people || !stats.length ||
           stats.every((s) => s.housesAssigned === 0 && s.clientsCount === 0)
-          ? await this.fetchLiveBreakdownMaps('dsId', { districtId: targetId })
+          ? await this.fetchLiveBreakdownMaps('dsId', { districtId: targetId }, people)
           : new Map<string, any>();
 
       for (const ds of dsList) {
-        const s = liveMap.get(ds.id) ?? statMap.get(ds.id);
+        const s = liveMap.get(ds.id) ?? (people ? undefined : statMap.get(ds.id));
         rows.push({
           scopeLevel: formatScopeLevelLabel('ds', lang),
           areaId: ds.id,
@@ -197,13 +206,13 @@ export class ExportReportQueries {
       });
       const statMap = new Map(stats.map((s) => [s.areaId, s]));
       const liveMap =
-        !stats.length ||
+        people || !stats.length ||
           stats.every((s) => s.housesAssigned === 0 && s.clientsCount === 0)
-          ? await this.fetchLiveBreakdownMaps('gnId', { dsId: targetId })
+          ? await this.fetchLiveBreakdownMaps('gnId', { dsId: targetId }, people)
           : new Map<string, any>();
 
       for (const gn of gnList) {
-        const s = liveMap.get(gn.id) ?? statMap.get(gn.id);
+        const s = liveMap.get(gn.id) ?? (people ? undefined : statMap.get(gn.id));
         rows.push({
           scopeLevel: formatScopeLevelLabel('gn', lang),
           areaId: gn.id,
@@ -237,13 +246,13 @@ export class ExportReportQueries {
       ]);
       const statMap = new Map(teamStats.map((s) => [s.teamId, s]));
       const liveMap =
-        !teamStats.length ||
+        people || !teamStats.length ||
           teamStats.every((s) => s.housesAssigned === 0 && s.clientsCount === 0)
-          ? await this.fetchLiveBreakdownMaps('teamId', { gnId: targetId })
+          ? await this.fetchLiveBreakdownMaps('teamId', { gnId: targetId }, people)
           : new Map<string, any>();
       const teamWord = formatScopeLevelLabel('team', lang);
       for (const t of teams) {
-        const s = liveMap.get(t.id) ?? statMap.get(t.id);
+        const s = liveMap.get(t.id) ?? (people ? undefined : statMap.get(t.id));
         rows.push({
           scopeLevel: teamWord,
           areaId: t.id,
@@ -275,6 +284,7 @@ export class ExportReportQueries {
   async fetchLiveSummaryStat(
     targetType: 'national' | 'district' | 'ds' | 'gn' | 'team',
     targetId: string,
+    people?: Prisma.ClientWhereInput,
   ): Promise<Record<string, any> | null> {
     if (!this.prisma.household?.count) return null;
 
@@ -282,6 +292,7 @@ export class ExportReportQueries {
     const whereClients: Record<string, any> = {
       deletedAt: null,
       duplicateOf: null,
+      ...people,
     };
 
     if (targetType === 'team') {
@@ -374,7 +385,8 @@ export class ExportReportQueries {
         specialNeedsCount,
         refreshedAt: new Date(),
       };
-    } catch {
+    } catch (err) {
+      if (people) throw err;
       return null;
     }
   }
@@ -382,6 +394,7 @@ export class ExportReportQueries {
   async fetchLiveBreakdownMaps(
     groupField: 'districtId' | 'dsId' | 'gnId' | 'teamId',
     scopeWhere: Record<string, any>,
+    people?: Prisma.ClientWhereInput,
   ): Promise<Map<string, Record<string, any>>> {
     const result = new Map<string, Record<string, any>>();
     if (!this.prisma.household?.groupBy) return result;
@@ -408,7 +421,7 @@ export class ExportReportQueries {
 
     try {
       const hhBase = { ...scopeWhere, deletedAt: null };
-      const clBase = { ...scopeWhere, deletedAt: null, duplicateOf: null };
+      const clBase = { ...scopeWhere, deletedAt: null, duplicateOf: null, ...people };
 
       const [
         assignedGroups,
@@ -518,8 +531,9 @@ export class ExportReportQueries {
         if (g[groupField])
           ensure(g[groupField]).specialNeedsCount = g._count.id;
       }
-    } catch {
-      // Ignore fallback errors cleanly
+    } catch (err) {
+      if (people) throw err;
+      // Otherwise the cached figures are used.
     }
 
     return result;

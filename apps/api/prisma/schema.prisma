@@ -601,6 +601,7 @@ model AppRelease {
   checksum            String   @db.VarChar(64)
   releaseNotes        String?  @map("release_notes") @db.Text
   releasedAt          DateTime @default(now()) @map("released_at") @db.Timestamptz(6)
+  mandatory           Boolean  @default(false)
 
   @@unique([version, flavor])
   @@map("app_releases")

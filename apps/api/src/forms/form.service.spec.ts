@@ -11,7 +11,7 @@ const form = {
   questions: [{ key: 'note', type: 'text', label: { en: 'Note' } }],
 };
 
-function setup(saved: string | null) {
+function setup(saved: string | null, role?: string) {
   const tx = {
     formAnswer: { findUnique: jest.fn().mockResolvedValue(saved ? { answers: saved } : null), upsert: jest.fn() },
     clientAudit: { create: jest.fn() },
@@ -23,7 +23,7 @@ function setup(saved: string | null) {
     $transaction: (fn: (t: typeof tx) => unknown) => fn(tx),
   };
   const service = new FormService(prisma as never, { getClientScopeFilter: () => ({}), getHouseholdScopeFilter: () => ({}) } as never);
-  const save = (note: string, more: object = {}) => service.saveAnswers({ userId: 'u1' } as never, {
+  const save = (note: string, more: object = {}) => service.saveAnswers({ userId: 'u1', role } as never, {
     items: [{ target: 'client', subjectId: 'c1', formVersionId: 'f1', answers: { note }, ...more }],
   });
   return { tx, save };
@@ -50,5 +50,11 @@ describe('extra answer audit', () => {
     const res = await save('b', { base: { note: 'a' } });
     expect(res.results[0].status).toBe('conflict');
     expect(tx.formAnswer.upsert).not.toHaveBeenCalled();
+  });
+  it('stops a field agent changing saved answers but accepts a resend', async () => {
+    const { tx, save } = setup('sealed:{"note":"a"}', 'team_member');
+    expect((await save('b')).results[0].status).toBe('rejected');
+    expect(tx.formAnswer.upsert).not.toHaveBeenCalled();
+    expect((await save('a')).results[0].status).toBe('ok');
   });
 });

@@ -244,6 +244,18 @@
         "properties": {},
         "type": "object"
       },
+      "MfaEnrollStartDto": {
+        "properties": {
+          "currentPassword": {
+            "description": "Current password, so an unlocked session alone cannot enrol an authenticator",
+            "type": "string"
+          }
+        },
+        "required": [
+          "currentPassword"
+        ],
+        "type": "object"
+      },
       "MfaCodeDto": {
         "properties": {},
         "type": "object"
@@ -1860,6 +1872,16 @@
       "post": {
         "operationId": "MfaController_enrollStart",
         "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaEnrollStartDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": ""

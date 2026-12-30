@@ -65,6 +65,14 @@ export class FormService {
     return this.prisma.formVersion.update({ where: { id }, data: { status: 'retired' } });
   }
 
+  /** True when the only people recorded in the house have been erased. */
+  private async emptiedByErasure(householdId: string) {
+    const count = await this.prisma.household.count({
+      where: { id: householdId, clients: { some: { name: '[erased]' }, none: { deletedAt: null } } },
+    });
+    return count > 0;
+  }
+
   /** Which of these ids the caller may see and that are not deleted or erased. */
   private async visible(user: ScopeContext, target: 'client' | 'household', ids: string[]) {
     const id = { in: ids };
@@ -103,6 +111,11 @@ export class FormService {
       }
       const questions = form.questions as unknown as Question[];
       const next = cleanAnswers(questions, answers);
+      // A phone may still hold typed answers about a house that has since been emptied
+      // by erasure. They must not be written back.
+      if (target === 'household' && await this.emptiedByErasure(subjectId)) {
+        for (const q of questions) if (q.type === 'text') delete next[q.key];
+      }
       const data = { answers: sealAnswers(next), answeredBy: user.userId };
       const subject = target === 'client' ? { clientId: subjectId } : { householdId: subjectId };
       const where: Prisma.FormAnswerWhereUniqueInput = target === 'client'
@@ -114,6 +127,8 @@ export class FormService {
           const before = row ? openAnswers(row.answers) : {};
           const changed = changedKeys(before, next);
           if (base && changed.length && changedKeys(before, cleanAnswers(questions, base)).length) return 'conflict' as const;
+          // Field agents cannot edit after sync (Decision C2). Re-sending the same answers is fine.
+          if (user.role === UserRole.team_member && (row || reason) && changed.length) return 'rejected' as const;
           // The first upload of a new record is not a change. A reason marks a correction.
           if ((row || reason) && changed.length) {
             // Field names stay readable for the audit feed; the values stay encrypted.
@@ -130,6 +145,10 @@ export class FormService {
               },
             });
           }
+        }
+        if (target === 'household' && user.role === UserRole.team_member) {
+          const row = await tx.formAnswer.findUnique({ where });
+          if (row && changedKeys(openAnswers(row.answers), next).length) return 'rejected' as const;
         }
         await tx.formAnswer.upsert({ where, create: { ...subject, formVersionId, ...data }, update: data });
         return 'ok' as const;

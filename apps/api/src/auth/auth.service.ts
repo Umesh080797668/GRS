@@ -475,6 +475,26 @@ export class AuthService {
    * Forces password change on first sign-in or user-requested change.
    * Clears must_change_password and increments token_version to kill stale sessions.
    */
+  /** Re-checks the password of a signed-in user. Wrong guesses count toward the sign-in lockout. */
+  async assertPassword(userId: string, password: string, ctx?: { ip?: string; userAgent?: string }): Promise<void> {
+    const profile = await this.prisma.profile.findUnique({ where: { id: userId } });
+    if (!profile || !profile.isActive) {
+      throw new UnauthorizedException({ code: 'AUTH_INVALID', message_key: 'errors.auth.invalid_user' });
+    }
+    const now = new Date();
+    if (profile.lockedUntil && profile.lockedUntil > now) {
+      throw new BadRequestException({
+        code: 'ACCOUNT_LOCKED',
+        message_key: 'errors.auth.account_locked',
+        message: 'Too many incorrect attempts. Please try again later.',
+      });
+    }
+    if (await this.credentialService.verifyPassword(profile.passwordHash, (password || '').trim())) return;
+    await this.countFailedPassword(profile, now, Boolean(profile.lockedUntil), ctx?.ip ?? '', ctx?.userAgent);
+    // 400, not 401, so the signed-in client is not logged out.
+    throw new BadRequestException({ code: 'VALIDATION_FAILED', message_key: 'errors.auth.wrong_current_password' });
+  }
+
   async changePassword(
     userId: string,
     dto: ChangePasswordDto,
@@ -881,10 +901,23 @@ export class AuthService {
       });
     }
 
+    // Never carry a team over from another GN. Older assignments may lack a team, so
+    // fall back to the current or led team only when it belongs to this GN.
+    let teamId: string | null = assignment.teamId || assignment.team?.id || null;
+    if (!teamId) {
+      const own = await this.prisma.team.findFirst({
+        where: {
+          gnId: assignment.gnId,
+          OR: [{ leaderId: userId }, ...(profile.teamId ? [{ id: profile.teamId }] : [])],
+        },
+        select: { id: true },
+      });
+      teamId = own?.id ?? null;
+    }
+
     const activeArea = {
       gnId: assignment.gnId,
-      teamId:
-        assignment.teamId || assignment.team?.id || profile.teamId || undefined,
+      teamId,
       dsId: assignment.gn.dsId,
       districtId: assignment.gn.ds.districtId,
     };
@@ -894,7 +927,7 @@ export class AuthService {
       where: { id: userId },
       data: {
         gnId: activeArea.gnId,
-        ...(activeArea.teamId ? { teamId: activeArea.teamId } : {}),
+        teamId: activeArea.teamId,
       },
     });
 
@@ -910,9 +943,9 @@ export class AuthService {
     } catch { }
 
     const session = await this.generateAuthSession(
-      profile,
+      { ...profile, teamId: activeArea.teamId },
       dto.deviceId,
-      activeArea,
+      { ...activeArea, teamId: activeArea.teamId ?? undefined },
       { clientType },
     );
     await this.runActivitySafe('touchActivityOnSwitchArea', () =>

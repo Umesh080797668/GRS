@@ -22,6 +22,8 @@ export class EmailService {
   private static readonly CODE_TTL_MINUTES = 15;
   private static readonly MAX_ATTEMPTS = 5;
   private static readonly COOLDOWN_SECONDS = 60;
+  /** Wrong reset-code guesses allowed per account in 24 hours, across all codes and IPs. */
+  private static readonly MAX_DAILY_RESET_ATTEMPTS = 20;
 
   private transporter: nodemailer.Transporter;
 
@@ -200,6 +202,21 @@ export class EmailService {
         message_key: 'errors.auth.code_expired',
         message: 'Verification code has expired or was not requested',
       });
+    }
+
+    // A new code brings 5 new tries, so reset codes also share a daily budget.
+    if (purpose === 'reset') {
+      const used = await this.prisma.emailCode.aggregate({
+        where: { profileId, purpose, createdAt: { gt: new Date(now.getTime() - 24 * 60 * 60 * 1000) } },
+        _sum: { attempts: true },
+      });
+      if ((used._sum.attempts ?? 0) >= EmailService.MAX_DAILY_RESET_ATTEMPTS) {
+        throw new UnauthorizedException({
+          code: 'TOO_MANY_ATTEMPTS',
+          message_key: 'errors.auth.too_many_attempts',
+          message: 'Too many incorrect attempts today. Try again tomorrow or ask your administrator.',
+        });
+      }
     }
 
     // Atomically increment attempts conditionally if under MAX_ATTEMPTS to prevent concurrency race

@@ -38,6 +38,14 @@ export class MfaSetupConfirmDto extends MfaSetupStartDto {
   deviceId?: string;
 }
 
+export class MfaEnrollStartDto {
+  @ApiProperty({ description: 'Current password, so an unlocked session alone cannot enrol an authenticator' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(128)
+  currentPassword!: string;
+}
+
 export class MfaCodeDto {
   @Matches(/^\d{6}$/)
   code!: string;

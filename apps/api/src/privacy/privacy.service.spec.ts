@@ -59,6 +59,35 @@ describe('PrivacyService', () => {
     expect(data).not.toHaveProperty('address');
   });
 
+  const eraseWithHouse = async (leader: string, others: { id: string }[]) => {
+    const { svc, prisma } = make(true);
+    prisma.client.findUnique.mockResolvedValue({ id: 'c1', name: 'K. Perera', householdId: 'h1', duplicateOf: 'c0' });
+    prisma.household = {
+      findMany: jest.fn().mockResolvedValue([{ id: 'h1', houseLeaderName: leader, clients: others, formAnswers: [] }]),
+      update: jest.fn((a: any) => ({ op: 'house.update', a })),
+    };
+    await svc.eraseSubject('c1', 'admin-1', 'request');
+    return prisma.household;
+  };
+
+  it('removes the address and matches the head despite honorifics and punctuation', async () => {
+    const house = await eraseWithHouse('Mr. K.Perera', []);
+    expect(house.update.mock.calls[0][0].data).toMatchObject({ houseLeaderName: '[erased]', address: null });
+  });
+
+  it('keeps the head name of a different person and leaves an occupied house alone', async () => {
+    const house = await eraseWithHouse('S. Silva', [{ id: 'c2' }]);
+    expect(house.update).not.toHaveBeenCalled();
+  });
+
+  it('does not count copies of the erased person as other residents', async () => {
+    const house = await eraseWithHouse('S. Silva', []);
+    expect(house.findMany.mock.calls[0][0].select.clients.where).toMatchObject({
+      id: { notIn: ['c1', 'c0'] },
+      OR: [{ duplicateOf: null }, { duplicateOf: { notIn: ['c1', 'c0'] } }],
+    });
+  });
+
   it('404s for unknown subjects without touching anything', async () => {
     const { svc, prisma } = make(false);
     await expect(svc.eraseSubject('nope', 'a', 'r')).rejects.toBeInstanceOf(NotFoundException);

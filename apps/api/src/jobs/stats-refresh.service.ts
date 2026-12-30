@@ -79,28 +79,15 @@ export class StatsRefreshService {
    */
   private async rollupAreaStats(refreshedAt: Date): Promise<void> {
     await this.prisma.$executeRawUnsafe(`
-      WITH unassigned_gn AS (
-        SELECT "gn_id", COUNT(*)::int AS cnt
+      -- Team totals plus houses with no team, so an area without teams is still listed.
+      WITH source AS (
+        SELECT "gn_id", "ds_id", "district_id", "houses_assigned", "houses_started", "houses_done", "clients_count", "epf_count", "etf_count", "aswesuma_count", "samurdhi_count", "special_needs_count"
+        FROM "team_stats"
+        UNION ALL
+        SELECT "gn_id", "ds_id", "district_id", COUNT(*)::int, 0, 0, 0, 0, 0, 0, 0, 0
         FROM "households"
         WHERE "deleted_at" IS NULL AND "team_id" IS NULL
-        GROUP BY "gn_id"
-      ),
-      unassigned_ds AS (
-        SELECT "ds_id", COUNT(*)::int AS cnt
-        FROM "households"
-        WHERE "deleted_at" IS NULL AND "team_id" IS NULL
-        GROUP BY "ds_id"
-      ),
-      unassigned_district AS (
-        SELECT "district_id", COUNT(*)::int AS cnt
-        FROM "households"
-        WHERE "deleted_at" IS NULL AND "team_id" IS NULL
-        GROUP BY "district_id"
-      ),
-      unassigned_national AS (
-        SELECT COUNT(*)::int AS cnt
-        FROM "households"
-        WHERE "deleted_at" IS NULL AND "team_id" IS NULL
+        GROUP BY "gn_id", "ds_id", "district_id"
       )
       INSERT INTO "area_stats" (
         "id",
@@ -121,7 +108,7 @@ export class StatsRefreshService {
         gen_random_uuid(),
         'gn' AS "area_type",
         ts."gn_id"::text AS "area_id",
-        (COALESCE(SUM(ts."houses_assigned"), 0) + COALESCE(MAX(u.cnt), 0))::int,
+        COALESCE(SUM(ts."houses_assigned"), 0)::int,
         COALESCE(SUM(ts."houses_started"), 0)::int,
         COALESCE(SUM(ts."houses_done"), 0)::int,
         COALESCE(SUM(ts."clients_count"), 0)::int,
@@ -131,15 +118,14 @@ export class StatsRefreshService {
         COALESCE(SUM(ts."samurdhi_count"), 0)::int,
         COALESCE(SUM(ts."special_needs_count"), 0)::int,
         CURRENT_TIMESTAMP
-      FROM "team_stats" ts
-      LEFT JOIN unassigned_gn u ON u."gn_id" = ts."gn_id"
+      FROM source ts
       GROUP BY ts."gn_id"
       UNION ALL
       SELECT
         gen_random_uuid(),
         'ds' AS "area_type",
         ts."ds_id"::text AS "area_id",
-        (COALESCE(SUM(ts."houses_assigned"), 0) + COALESCE(MAX(u.cnt), 0))::int,
+        COALESCE(SUM(ts."houses_assigned"), 0)::int,
         COALESCE(SUM(ts."houses_started"), 0)::int,
         COALESCE(SUM(ts."houses_done"), 0)::int,
         COALESCE(SUM(ts."clients_count"), 0)::int,
@@ -149,15 +135,14 @@ export class StatsRefreshService {
         COALESCE(SUM(ts."samurdhi_count"), 0)::int,
         COALESCE(SUM(ts."special_needs_count"), 0)::int,
         CURRENT_TIMESTAMP
-      FROM "team_stats" ts
-      LEFT JOIN unassigned_ds u ON u."ds_id" = ts."ds_id"
+      FROM source ts
       GROUP BY ts."ds_id"
       UNION ALL
       SELECT
         gen_random_uuid(),
         'district' AS "area_type",
         ts."district_id"::text AS "area_id",
-        (COALESCE(SUM(ts."houses_assigned"), 0) + COALESCE(MAX(u.cnt), 0))::int,
+        COALESCE(SUM(ts."houses_assigned"), 0)::int,
         COALESCE(SUM(ts."houses_started"), 0)::int,
         COALESCE(SUM(ts."houses_done"), 0)::int,
         COALESCE(SUM(ts."clients_count"), 0)::int,
@@ -167,15 +152,14 @@ export class StatsRefreshService {
         COALESCE(SUM(ts."samurdhi_count"), 0)::int,
         COALESCE(SUM(ts."special_needs_count"), 0)::int,
         CURRENT_TIMESTAMP
-      FROM "team_stats" ts
-      LEFT JOIN unassigned_district u ON u."district_id" = ts."district_id"
+      FROM source ts
       GROUP BY ts."district_id"
       UNION ALL
       SELECT
         gen_random_uuid(),
         'national' AS "area_type",
         'national' AS "area_id",
-        (COALESCE(SUM(ts."houses_assigned"), 0) + COALESCE((SELECT cnt FROM unassigned_national), 0))::int,
+        COALESCE(SUM(ts."houses_assigned"), 0)::int,
         COALESCE(SUM(ts."houses_started"), 0)::int,
         COALESCE(SUM(ts."houses_done"), 0)::int,
         COALESCE(SUM(ts."clients_count"), 0)::int,
@@ -185,7 +169,7 @@ export class StatsRefreshService {
         COALESCE(SUM(ts."samurdhi_count"), 0)::int,
         COALESCE(SUM(ts."special_needs_count"), 0)::int,
         CURRENT_TIMESTAMP
-      FROM "team_stats" ts
+      FROM source ts
       HAVING COUNT(*) > 0
       ON CONFLICT ("area_type", "area_id") DO UPDATE SET
         "houses_assigned" = EXCLUDED."houses_assigned",
@@ -200,16 +184,19 @@ export class StatsRefreshService {
         "refreshed_at" = EXCLUDED."refreshed_at";
     `);
 
-    // The upsert never removes rows, so drop areas that no longer have team stats.
+    // The upsert never removes rows, so drop areas with no teams and no unassigned houses.
     await this.prisma.$executeRawUnsafe(`
+      WITH live AS (
+        SELECT "gn_id", "ds_id", "district_id" FROM "team_stats"
+        UNION ALL
+        SELECT "gn_id", "ds_id", "district_id" FROM "households"
+        WHERE "deleted_at" IS NULL AND "team_id" IS NULL
+      )
       DELETE FROM "area_stats" a
-      WHERE (a."area_type" = 'gn' AND NOT EXISTS (
-              SELECT 1 FROM "team_stats" t WHERE t."gn_id"::text = a."area_id"))
-         OR (a."area_type" = 'ds' AND NOT EXISTS (
-              SELECT 1 FROM "team_stats" t WHERE t."ds_id"::text = a."area_id"))
-         OR (a."area_type" = 'district' AND NOT EXISTS (
-              SELECT 1 FROM "team_stats" t WHERE t."district_id"::text = a."area_id"))
-         OR (a."area_type" = 'national' AND NOT EXISTS (SELECT 1 FROM "team_stats"));
+      WHERE (a."area_type" = 'gn' AND NOT EXISTS (SELECT 1 FROM live l WHERE l."gn_id"::text = a."area_id"))
+         OR (a."area_type" = 'ds' AND NOT EXISTS (SELECT 1 FROM live l WHERE l."ds_id"::text = a."area_id"))
+         OR (a."area_type" = 'district' AND NOT EXISTS (SELECT 1 FROM live l WHERE l."district_id"::text = a."area_id"))
+         OR (a."area_type" = 'national' AND NOT EXISTS (SELECT 1 FROM live));
     `);
   }
 

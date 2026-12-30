@@ -6,6 +6,24 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed (erasure and audit follow-ups)
+- Erasure matches the head of household despite honorifics, punctuation, word order and invisible characters; duplicates of the erased person no longer count as other residents.
+- Typed household answers removed by erasure can no longer be uploaded again by a phone.
+- Subject export includes the house address (and head name when the subject is the head).
+- SDA offline saves are retried after platform lock, required update or an in-progress request instead of being marked failed.
+- Starting MFA enrolment from a signed-in session now requires `currentPassword` (API change).
+- Field agents can no longer change extra answers that are already saved.
+- Switching GN area no longer carries the old team into the new area.
+- Offline records are dated by when they were taken on the phone, not when they were uploaded (new uploads only).
+- A house whose clients were all deleted can now be deleted.
+- Signing out of one browser no longer signs out the others.
+- Password reset codes allow 20 wrong guesses per account per day.
+- A release's "mandatory" flag is saved (apply migration `41_release_mandatory.sql` before deploying).
+- Progress and beneficiary reports apply the gender and date filters to people counts.
+- Areas with unassigned houses but no teams now appear in the stats rollup.
+- A team leader must be an active CDC secretary of that team.
+- Creating, importing or deleting a team's houses refreshes its dashboard counts.
+
 ### Fixed
 - API: the finished-house count for DC and SDA callers could include houses outside their area.
 - API: filtering houses by team and assigned/unassigned status ignored the team.

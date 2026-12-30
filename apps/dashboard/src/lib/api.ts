@@ -845,11 +845,13 @@ export class ApiClient {
     try {
       // Works even when the access token has expired: revokes the cookie session
       // and clears the cookie.
-      await this.request('/v1/auth/web/signout', {
+      const signedOut = await this.request<{ revoked?: boolean }>('/v1/auth/web/signout', {
         method: 'POST',
         body: JSON.stringify({}),
       }, false).catch(() => undefined);
-      if (this.getToken()) {
+      // /logout without a device ID ends every browser session, so it is only the
+      // fallback for when this browser's own session could not be ended.
+      if (!signedOut?.revoked && this.getToken()) {
         await this.request('/v1/auth/logout', {
           method: 'POST',
         }, false);

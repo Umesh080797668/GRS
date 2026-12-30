@@ -12,6 +12,13 @@ describe('EmailService (Spike S6 & Task M1.15)', () => {
 
   const mockPrisma = {
     emailCode: {
+      aggregate: jest.fn().mockImplementation(({ where }) => Promise.resolve({
+        _sum: {
+          attempts: inMemoryCodes
+            .filter((c) => c.profileId === where.profileId && c.purpose === where.purpose)
+            .reduce((n, c) => n + c.attempts, 0),
+        },
+      })),
       findFirst: jest.fn().mockImplementation(({ where }) => {
         let matches = inMemoryCodes.filter(
           (c) => c.profileId === where.profileId,
@@ -203,5 +210,12 @@ describe('EmailService (Spike S6 & Task M1.15)', () => {
     }
     expect(inMemoryCodes).toHaveLength(1);
     expect(inMemoryCodes[0].attempts).toBe(0);
+  });
+
+  it('refuses reset codes once the daily guess budget is used, even with a fresh code', async () => {
+    inMemoryCodes.push({ id: 'old', profileId: 'budget', email: 'a@b.lk', purpose: 'reset', attempts: 20, codeHash: 'x', createdAt: new Date(), expiresAt: new Date(Date.now() + 60000) });
+    await expect(service.verifyCode('budget', 'a@b.lk', '123456', 'reset')).rejects.toMatchObject({
+      response: { code: 'TOO_MANY_ATTEMPTS' },
+    });
   });
 });

@@ -87,7 +87,10 @@ class SdaStore {
       e.statusCode >= 400 &&
       e.statusCode < 500 &&
       e.statusCode != 401 &&
-      e.statusCode != 429;
+      e.statusCode != 423 && // platform locked
+      e.statusCode != 426 && // app must be updated
+      e.statusCode != 429 &&
+      e.code != 'IDEMPOTENCY_IN_PROGRESS'; // first attempt still running
 
   Future<void> flush() =>
       _running ??= _flush().whenComplete(() => _running = null);

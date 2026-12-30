@@ -816,6 +816,20 @@ export class AreaService {
       }
     }
 
+    // A leader must be an active CDC secretary who already belongs to this team.
+    if (dto.leaderId) {
+      const leader = await this.prisma.profile.findFirst({
+        where: { id: dto.leaderId, teamId, role: UserRole.cdc_secretary, isActive: true },
+        select: { id: true },
+      });
+      if (!leader) {
+        throw new BadRequestException({
+          code: 'INVALID_TEAM_LEADER',
+          message: 'Team leader must be an active CDC secretary of this team',
+        });
+      }
+    }
+
     return this.prisma.team.update({
       where: { id: teamId },
       data: {

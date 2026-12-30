@@ -135,7 +135,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     Their offline cache and queue are in a plain `sda_<userId>.json` file, and the wipe only removes the database files and secure storage.\
     *(Files: `sda_offline.dart`, `database_provider.dart`)*
 
-27. **A temporary error can permanently fail an SDA/DC save.**\
+27. ✅ **[FIXED] A temporary error can permanently fail an SDA/DC save.**\
     Any 4xx except 401 and 429 counts as final, including platform lock (423), update required (426) and "still processing" (409). The write isn't retried, and the failed list only offers delete.\
     *(Files: `sda_offline.dart`, `sda_screens.dart`)*
 
@@ -203,11 +203,11 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 11. ✅ **[FIXED] Editing a record overwrites the consent date with the time of the edit.**\
     *(Files: `client_form_screen.dart`, `sync-push-sql.ts`)*
 
-12. **Offline records are dated by upload time.**\
+12. ✅ **[FIXED] Offline records are dated by upload time.**\
     `collected_at` is set when the server receives them, so reports by collection date can be off by days.\
     *(Files: `sync-push-sql.ts`)*
 
-13. **Switching GN area can keep the old team.**\
+13. ✅ **[PARTLY FIXED] Switching GN area can keep the old team.**\
     If the new assignment has no team, the previous `teamId` stays. The switch also changes the profile itself, so the user's other devices change area too.\
     *(Files: `auth.service.ts`, `switchArea`)*
 
@@ -219,7 +219,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     Re-scoring adds or updates pairs but never closes an open pair that no longer matches after a correction.\
     *(Files: `duplicates.service.ts`)*
 
-16. **Areas with no teams are missing from the stats rollup, even if they have unassigned houses.**\
+16. ✅ **[FIXED] Areas with no teams are missing from the stats rollup, even if they have unassigned houses.**\
     *(Files: `stats-refresh.service.ts`)*
 
 17. **Audit history is noisy and sometimes blames the wrong person.**\
@@ -249,7 +249,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     The review queue excludes them, but random sampling and completion don't.\
     *(Files: `back-check.service.ts`)*
 
-24. **Team leader can be set to any account ID.**\
+24. ✅ **[FIXED] Team leader can be set to any account ID.**\
     Role, area and active status aren't checked, and assignments aren't updated to match.\
     *(Files: `area.service.ts`, `updateTeam`)*
 
@@ -265,7 +265,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     Change-password never records failures or locks the account.\
     *(Files: `auth.service.ts`, `changePassword`)*
 
-28. **A house whose clients were all deleted still can't be deleted.**\
+28. ✅ **[FIXED] A house whose clients were all deleted still can't be deleted.**\
     The check counts soft-deleted clients, although the code comment says they shouldn't block.\
     *(Files: `household.service.ts`, `deleteHousehold`)*
 
@@ -285,11 +285,11 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     If either record in a pair is in your area, you get both names and phone numbers, including in the CSV/Excel export. This may be intentional for review, so check it against your privacy rules.\
     *(Files: `duplicates.service.ts`, `export-job.service.ts`)*
 
-33. **Dashboard counts can go stale.**\
+33. ✅ **[FIXED] Dashboard counts can go stale.**\
     Creating, importing or deleting houses doesn't mark the team's stats for refresh.\
     *(Files: `household.service.ts`, `import.service.ts`)*
 
-34. **Agents can change extra answers on locked records.**\
+34. ✅ **[FIXED] Agents can change extra answers on locked records.**\
     `PUT /v1/forms/answers` allows team members and has no synced-record lock. Client changes are audited, but the reason is optional. Household answers can be overwritten with no audit at all.\
     *(Files: `form.controller.ts`, `form.service.ts`)*
 
@@ -301,11 +301,11 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     With field encryption on, the client is decrypted on read and then copied into `client_audit.before` and `after`, which the encryption layer doesn't cover.\
     *(Files: `client.service.ts` `updateClient`, `pii-codec.ts`)*
 
-37. **Signing out of one browser signs you out of all of them.**\
+37. ✅ **[FIXED] Signing out of one browser signs you out of all of them.**\
     After ending the current session, the dashboard also calls `/v1/auth/logout` with no device ID. That revokes every token without one, which includes your other web sessions.\
     *(Files: `api.ts` `logout`, `auth.service.ts` `logout`)*
 
-38. **Someone using an unlocked session can lock the owner out with MFA.**\
+38. ✅ **[FIXED] Someone using an unlocked session can lock the owner out with MFA.**\
     Enrolling an authenticator needs no password, so another person can enrol their own on an account that has none.\
     *(Files: `mfa.controller.ts`, `enroll/start`)*
 
@@ -364,7 +364,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
  9. ✅ **[FIXED] A platform lock shows "Please update the app" on records waiting to sync, because HTTP 423 is treated as an app compatibility error.**\
     *(Files: `sync_engine.dart`)*
 
-10. **A release's "mandatory" flag is lost.**\
+10. ✅ **[FIXED] A release's "mandatory" flag is lost.**\
     It isn't saved to the database, so later reads return `false`.\
     *(Files: `releases.service.ts`)*
 
@@ -384,7 +384,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     The rollup only inserts or updates rows, so an area with no team stats left keeps its last numbers.\
     *(Files: `stats-refresh.service.ts`)*
 
-15. **Reset-code guessing has no per-account limit.**\
+15. ✅ **[FIXED] Reset-code guessing has no per-account limit.**\
     Each new code allows 5 more tries, a new one can be requested every minute, and the other limits are per IP. An attacker using many IPs gets about 7,200 guesses a day, roughly a 0.8% daily chance of success.\
     *(Files: `email.service.ts`, `auth.service.ts`)*
 
@@ -415,7 +415,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 22. ✅ **[FIXED] A mistyped `MFA_ENFORCE_AFTER` date turns off mandatory MFA enrolment without any error.**\
     *(Files: `mfa.service.ts`)*
 
-23. **Progress and beneficiary reports ignore the gender and date filters.**\
+23. ✅ **[FIXED] Progress and beneficiary reports ignore the gender and date filters.**\
     The API accepts them and returns unfiltered figures without saying so.\
     *(Files: `export-report-queries.ts`)*
 

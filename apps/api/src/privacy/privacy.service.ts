@@ -1,4 +1,5 @@
 import { openAnswers, sealAnswers } from '../forms/form-answers';
+import { normalizeDuplicateName } from '../duplicates/duplicate-scoring';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecurityEventsService } from '../common/security/security-events.service';
@@ -35,6 +36,14 @@ export class PrivacyService {
     });
     const extra = (await this.prisma.formAnswer?.findMany({ where: { clientId }, include: { form: true } })) ?? [];
     const location = await this.prisma.clientLocation.findUnique({ where: { clientId } });
+    // The house holds the subject's address, and their name if they head it. Another
+    // head's name is that person's data, so it is left out.
+    const house = client.householdId
+      ? await this.prisma.household.findUnique({
+        where: { id: client.householdId },
+        select: { houseNo: true, villageName: true, address: true, houseLeaderName: true },
+      })
+      : null;
     await this.events.record({
       type: 'dsar_export',
       profileId: actorId,
@@ -46,6 +55,12 @@ export class PrivacyService {
       generatedAt: new Date().toISOString(),
       format: 'grs-subject-export/1',
       record: client,
+      household: house && {
+        houseNo: house.houseNo,
+        villageName: house.villageName,
+        address: house.address,
+        ...(PrivacyService.sameName(client.name, house.houseLeaderName) ? { houseLeaderName: house.houseLeaderName } : {}),
+      },
       location,
       extraAnswers: extra.map((a) => ({
         version: a.form.version,
@@ -79,6 +94,7 @@ export class PrivacyService {
         collectedBy: true,
         name: true,
         householdId: true,
+        duplicateOf: true,
       },
     });
     if (!client) throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
@@ -167,6 +183,7 @@ export class PrivacyService {
           collectedBy: true,
           name: true,
           householdId: true,
+          duplicateOf: true,
         },
         take: batchSize,
       });
@@ -215,32 +232,48 @@ export class PrivacyService {
   }
 
   /**
-   * Personal data on the house. The head's name is blanked when an erased person is the
-   * head. When nobody else is recorded in that house, its address and free-text answers
-   * go too; otherwise they still describe the remaining residents.
+   * Names match regardless of case, spacing, punctuation, word order, honorifics and
+   * invisible Unicode joiners ("Mr. K.Perera" is "perera k").
+   */
+  private static sameName(a?: string | null, b?: string | null) {
+    const left = normalizeDuplicateName(a);
+    return left !== '' && left === normalizeDuplicateName(b);
+  }
+
+  /**
+   * Personal data on the house. The head's name becomes "[erased]" when an erased person
+   * is the head (matched by name). The address and typed household answers are removed
+   * only when nobody else is recorded in the house, so other residents' details stay.
+   * A record confirmed as a duplicate of an erased one is the same person, not somebody else.
    */
   private async householdWrites(
-    erased: { id: string; name?: string | null; householdId?: string | null }[],
+    erased: { id: string; name?: string | null; householdId?: string | null; duplicateOf?: string | null }[],
     actorId: string,
   ) {
     const houseIds = [...new Set(erased.map((c) => c.householdId).filter((v): v is string => !!v))];
     if (houseIds.length === 0) return [];
-    const same = (a?: string | null, b?: string | null) => {
-      const norm = (v?: string | null) => (v ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
-      return norm(a) !== '' && norm(a) === norm(b);
-    };
     const ids = erased.map((c) => c.id);
+    // Records the erased ones were marked as copies of.
+    const originals = erased.map((c) => c.duplicateOf).filter((v): v is string => !!v);
     const houses = await this.prisma.household.findMany({
       where: { id: { in: houseIds } },
       select: {
         id: true,
         houseLeaderName: true,
-        clients: { where: { deletedAt: null, id: { notIn: ids } }, select: { id: true }, take: 1 },
+        clients: {
+          where: {
+            deletedAt: null,
+            id: { notIn: [...ids, ...originals] },
+            OR: [{ duplicateOf: null }, { duplicateOf: { notIn: [...ids, ...originals] } }],
+          },
+          select: { id: true },
+          take: 1,
+        },
         formAnswers: { include: { form: true } },
       },
     });
     return houses.flatMap((house) => {
-      const isHead = erased.some((c) => c.householdId === house.id && same(c.name, house.houseLeaderName));
+      const isHead = erased.some((c) => c.householdId === house.id && PrivacyService.sameName(c.name, house.houseLeaderName));
       const empty = house.clients.length === 0;
       if (!isHead && !empty) return [];
       return [

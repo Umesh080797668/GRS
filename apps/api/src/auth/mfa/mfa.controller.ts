@@ -10,7 +10,7 @@ import { bindSessionToDevice } from '../device-binding';
 import type { ScopeContext } from '../../common/scope/scope.types';
 import { MfaService } from './mfa.service';
 import { EmailService } from '../../email/email.service';
-import { MfaCodeDto, MfaReplaceConfirmDto, MfaReplaceStartDto, MfaSetupConfirmDto, MfaSetupStartDto, MfaVerifyDto } from './mfa.dto';
+import { MfaCodeDto, MfaEnrollStartDto, MfaReplaceConfirmDto, MfaReplaceStartDto, MfaSetupConfirmDto, MfaSetupStartDto, MfaVerifyDto } from './mfa.dto';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { Request, Response } from 'express';
 
@@ -122,7 +122,9 @@ export class MfaController {
   @ApiBearerAuth()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Voluntary enrolment: get a secret and otpauth URI' })
-  async enrollStart(@CurrentUser() user: ScopeContext) {
+  async enrollStart(@CurrentUser() user: ScopeContext, @Body() dto: MfaEnrollStartDto, @Req() req: Request) {
+    const m = meta(req);
+    await this.auth.assertPassword(user.userId, dto.currentPassword, m);
     const profile = await this.prisma.profile.findUnique({
       where: { id: user.userId },
       select: { userCode: true },

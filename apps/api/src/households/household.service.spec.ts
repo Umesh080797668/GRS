@@ -433,6 +433,24 @@ describe('HouseholdService (M4.1, M4.2, Milestone 4 Invariants)', () => {
       });
     });
 
+    it('hides a house whose clients were all deleted and removes its personal details', async () => {
+      const house = await service.createHousehold(cdcSecretaryScope, {
+        gnId: mockGnId,
+        houseNo: '102',
+        houseLeaderName: 'Leader Gone',
+      });
+      mockClients.push({ id: 'client-gone', householdId: house.id, deletedAt: new Date() });
+
+      const res = await service.deleteHousehold(sdaScope, house.id);
+
+      expect(res.success).toBe(true);
+      expect(mockHouseholds.find((h) => h.id === house.id)).toMatchObject({
+        houseLeaderName: '[deleted]',
+        address: null,
+        deletedAt: expect.any(Date),
+      });
+    });
+
     it('validates hierarchy (district, DS, team) against GN division', async () => {
       // Invalid district
       await expect(

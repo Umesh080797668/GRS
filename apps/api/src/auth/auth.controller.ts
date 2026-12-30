@@ -184,16 +184,18 @@ export class AuthController {
   async webSignOut(@Req() req?: Request, @Res({ passthrough: true }) res?: Response) {
     assertCookieRequestOrigin(req);
     const raw = readCookie(req, refreshCookieName());
+    let revoked = false;
     if (raw && this.sessionsService) {
       const hash = crypto.createHash('sha256').update(raw).digest('hex');
       const family = await this.sessionsService.familyOfToken(hash);
       if (family) {
         const owner = await this.authService.profileIdOfRefreshHash(hash);
-        if (owner) await this.sessionsService.revoke(owner, family).catch(() => undefined);
+        if (owner) revoked = await this.sessionsService.revoke(owner, family).then(() => true, () => false);
       }
     }
     if (res) clearRefreshCookie(res);
-    return { success: true };
+    // False tells the web app that nothing was ended, so it falls back to /logout.
+    return { success: true, revoked };
   }
 
   /**
