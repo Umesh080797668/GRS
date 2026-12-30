@@ -29,5 +29,5 @@
 2. **Formula Injection Defense (Invariant 9):**
    Every exported cell passes through `sanitizeSpreadsheetCell`, which normalizes Unicode to NFC (`String.prototype.normalize('NFC')`) and prepends `'` whenever the trimmed/untrimmed text starts with `=`, `+`, `-`, `@`, `\t`, or `\r`. Confirmed on phone numbers (`+94771234567` -> `'+94771234567`) and injected household/client strings.
 3. **Supabase Free Tier 50 MB Storage Ceiling:**
-   A 200,000-row × 47-column `.xlsx` workbook produces a **47.12 MB** artifact, close to Supabase Free Tier's 50 MB per-object Storage upload limit. For national-scale extracts exceeding ~200,000 rows, the API and dashboard support `format: "csv"` (streamed UTF-8 with `\uFEFF` BOM), which reduces object size significantly for the same dataset.
+   A 200,000-row × 47-column `.xlsx` workbook produces a **47.12 MB** artifact, close to Supabase Free Tier's 50 MB per-object Storage upload limit. For national-scale extracts exceeding ~200,000 rows, the API and dashboard support `format: "csv"` (streamed UTF-8 with `\uFEFF` BOM). CSV is not smaller: at 5,000,000 rows it was about twice the size of the `.xlsx` (see `m7_5m_export.md`).
 

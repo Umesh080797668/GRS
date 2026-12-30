@@ -131,6 +131,7 @@ Authentication, scoped authorisation, sync engine, background jobs, audit ledger
 | --- | --- | --- |
 | Argon2id password hash / verify | **34–88 ms / 31–78 ms** (SLA < 500 ms) | M0.4 |
 | Bulk generation of 100 credentials | **1.3–2.0 s** (well inside serverless timeout) | M0.4 |
+| 5,000,000-row client export (CSV / XLSX) | **612 s / 760 s**, 633 MB / 1,236 MB peak RSS ([details](docs/benchmarks/m7_5m_export.md)) | M7 |
 | 50,000-row household export (XLSX) | **0.88 s**, ~56,800 rows/s, 28.5 MB peak heap | M0.9 |
 | 3.39 MB / 50,000-row XLSX import parse | **548 ms**, no UI freeze at 60 FPS | M0.7 |
 | 4.45 MB JSON payload parse | **16 ms** | M0.3 |
