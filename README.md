@@ -158,6 +158,7 @@ Full methodology and raw outputs: [`docs/spikes`](docs/spikes) and [`docs/benchm
 - **Level 4 tools** — GN-division setup, house entry and selection, bulk team-member creation with one-time credential display, team progress.
 - **Resilient networking** — batching, jitter, exponential back-off, `Retry-After`, background sync, user-switch wipe, forced-update gate (HTTP 426).
 - **App lock**, OTA update checks, MFA step for privileged roles.
+- **House finishing** is sent only after the house's records have reached the server.
 - **Visit outcomes & revisits** — record what happened at each house, plan an evening, weekend or weekday return, and get a phone reminder 30 minutes before.
 - **Voice input** — on-device speech to text in English, Sinhala and Tamil, reviewed before it enters a field ([details](docs/VOICE_INPUT.md)).
 - **Area announcements** — corrections from the SDA on the home screen, with read receipts.
@@ -176,7 +177,8 @@ Full methodology and raw outputs: [`docs/spikes`](docs/spikes) and [`docs/benchm
 - **Accounts & credentials** — single and bulk creation (chunks of ≤ 100), printable credential slips, formula-injection-safe CSV.
 - **Geographic hierarchy** — District → DS Division → GN Division → Field Team, with pilot-area CSV import.
 - **Household import** from Excel/CSV through a staging and validation pipeline.
-- **Progress, activity and records** monitoring; **duplicate review queue**.
+- **Progress, activity and records** monitoring; **duplicate review queue**. A record from outside the reviewer's area shows initials and the last 3 phone digits only.
+- **Encrypted web drafts** — unsent data entry is stored in the browser under a per-user key that only the API hands out.
 - **Back-checks** — records ranked by rule-based risk with every reason shown, verification rounds with an accuracy estimate (95 % interval) from a random sample, and the most common return reasons with a suggested fix. Ranks records, never agents.
 - **Coverage** — totals of households interviewed, to be revisited or not yet visited, with answer rates by time of day.
 - **Survey map** — people surveyed by district, DS division and GN division, within the viewer's area.
@@ -395,7 +397,7 @@ node scripts/generate-security-keys.cjs
 | `DIRECT_URL` | Direct/session connection — Prisma migrations only |
 | `JWT_SIGNING_KEY` · `JWT_ALGORITHM` · `JWT_SIGNING_KID` | Asymmetric token signing and rotation |
 | `JWT_ACCESS_EXPIRES_IN` · `JWT_REFRESH_EXPIRES_IN` | Defaults `15m` / `30d` |
-| `DATA_ENCRYPTION_KEYS` · `BLIND_INDEX_KEY` | Envelope field encryption and searchable blind index |
+| `DATA_ENCRYPTION_KEYS` · `BLIND_INDEX_KEY` | Envelope field encryption and searchable blind index. `BLIND_INDEX_KEY` also derives the web draft key (falls back to the JWT secret), so changing it makes saved drafts unreadable |
 | `MFA_ENFORCEMENT` · `MFA_REQUIRED_ROLES` | `hard` \| `soft` \| `off`; privileged roles |
 | `SUPABASE_SERVICE_ROLE_KEY` | **Server-only.** Never ship to a client |
 | `SMTP_*` · `EMAIL_FROM` | Verification and password-reset email |
@@ -413,7 +415,7 @@ node scripts/generate-security-keys.cjs
 pnpm --filter api exec prisma generate
 node scripts/check-migrations.mjs --from 17     # migration safety lint
 
-# Apply every SQL migration (01 → 39) in numeric order
+# Apply every SQL migration (01 → 43) in numeric order
 for f in apps/api/prisma/migrations/*.sql; do
   psql "$DIRECT_URL" -v ON_ERROR_STOP=1 -f "$f" || break
 done
