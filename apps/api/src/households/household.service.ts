@@ -1046,7 +1046,7 @@ export class HouseholdService {
         // 2. Build Plan §8.4: Update those clients' denormalized team_id in the same transaction
         const clientUpdate = await tx.client.updateMany({
           where: { householdId: houseId, deletedAt: null },
-          data: { teamId: targetTeamId },
+          data: { teamId: targetTeamId, updatedBy: caller.userId },
         });
 
         // 3. If it had a previous team, record unassignment so the previous team's phones get notified via /sync/changes

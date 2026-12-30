@@ -1755,6 +1755,26 @@ class _Level4Hub extends ConsumerWidget {
                         onChanged: (newGnId) async {
                           if (newGnId != null && newGnId != profile?.gnId) {
                             try {
+                              // Send this area's work first: it would be
+                              // refused once another area is selected.
+                              await ref.read(syncProvider.notifier).sync();
+                              final db = await ref.read(
+                                databaseProvider.future,
+                              );
+                              if (await db.hasUnsentAreaWork()) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        l10n.translate(
+                                          'areaSwitchBlockedUnsent',
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                }
+                                return;
+                              }
                               await ref
                                   .read(authProvider.notifier)
                                   .switchArea(newGnId);

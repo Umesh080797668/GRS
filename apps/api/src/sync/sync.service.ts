@@ -795,6 +795,7 @@ export class SyncService {
     const validRecords: ValidPushRecord[] = [];
     const ctx = {
       activeLookups: await this.lookupService.getActiveLookupCodesByCategory(),
+      retiredLookups: await this.lookupService.getRetiredLookupCodes(),
       currentConsentVersion: await this.configService.getConsentVersion(),
     };
 

@@ -378,6 +378,8 @@
   "@recordSyncedNotice": {},
   "userSwitchBlockedUnsynced": "පෙර පරිශීලකයාගේ සමමුහුර්ත නොකළ දත්ත මෙම උපාංගයේ පවතී. ගිණුම් මාරු කිරීමට පෙර එම පරිශීලකයා ලෙස ඇතුළු වී දත්ත සමමුහුර්ත කරන්න.",
   "@userSwitchBlockedUnsynced": {},
+  "areaSwitchBlockedUnsent": "මෙම ප්‍රදේශයේ නොයැවූ සංචාර හෝ වෙනස්කම් තවම ඇත. ප්‍රදේශය මාරු කිරීමට පෙර අන්තර්ජාලයට සම්බන්ධ වී සමමුහුර්ත කරන්න.",
+  "@areaSwitchBlockedUnsent": {},
   "recordLockedNotice": "මෙම දත්ත සමමුහුර්ත කර ඇති අතර සංස්කරණය සඳහා අගුළු දමා ඇත. තහවුරු කළ දත්ත වෙනස් කළ හැක්කේ අධීක්ෂකවරුන්ට පමණි.",
   "@recordLockedNotice": {},
   "level4Management": "4 වන මට්ටමේ කළමනාකරණය",

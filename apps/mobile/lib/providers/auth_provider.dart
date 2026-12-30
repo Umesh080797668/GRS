@@ -407,15 +407,18 @@ class AuthNotifier extends StateNotifier<AuthState> {
         userId: lastUserId,
         storage: _storage,
       );
-      if (hasUnsynced) {
+      if (hasUnsynced == true) {
         state = const AuthState(
           status: AuthStatus.unauthenticated,
           errorMessage: 'userSwitchBlockedUnsynced',
         );
         return;
       }
-      // All previous user data was synced: wipe previous user's database and key
-      await wipeUserDatabase(userId: lastUserId, storage: _storage);
+      // Wipe only when it is certain nothing is waiting to be sent. Each user has
+      // a separate database, so an unreadable one can safely stay.
+      if (hasUnsynced == false) {
+        await wipeUserDatabase(userId: lastUserId, storage: _storage);
+      }
     }
     await _storage.saveLastUserId(res.profile.id);
 

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,7 @@ import 'auth_provider.dart';
 import 'config_provider.dart';
 import 'connectivity_provider.dart';
 import 'database_provider.dart';
+import '../data/local/database.dart';
 import '../services/background_sync_service.dart';
 import '../services/sync_engine.dart';
 
@@ -182,11 +184,25 @@ class SyncNotifier extends StateNotifier<SyncState> {
       // One full pull after this update, to correct houses that were reopened
       // on the server while the phone still showed them as completed.
       final repaired = await db.getMeta('house_status_resync_v1') == 'done';
-      final lastSyncTime = repaired ? await db.getMeta('last_sync_time') : null;
+      // Each area keeps its own cursor, so a new one is pulled in full and a
+      // revisited one still receives what was deleted in the meantime.
+      final profile = _ref.read(authProvider).profile;
+      final area = '${profile?.gnId}|${profile?.teamId}';
+      final lastArea = await db.getMeta('last_sync_area');
+      final cursorKey = lastArea == null || lastArea == area
+          ? 'last_sync_time'
+          : 'last_sync_time:$area';
+      final lastSyncTime = repaired ? await db.getMeta(cursorKey) : null;
       final apiClient = _ref.read(apiClientProvider);
 
       String? currentCursor;
       String? latestServerTime;
+
+      // Server copies held back because the phone had an unsent edit. The cursor
+      // moves past them, so they are kept here until they can be applied.
+      final deferred = Map<String, dynamic>.from(
+        jsonDecode(await db.getMeta(_deferredPullKey) ?? '{}') as Map,
+      );
 
       while (true) {
         final changes = await apiClient.getChanges(
@@ -246,7 +262,11 @@ class SyncNotifier extends StateNotifier<SyncState> {
         for (final c in rawClients) {
           final clientMap = c as Map<String, dynamic>;
           final client = Client.fromJson(clientMap);
-          if (unsyncedIds.contains(client.id)) continue;
+          if (unsyncedIds.contains(client.id)) {
+            deferred[client.id] = clientMap;
+            continue;
+          }
+          deferred.remove(client.id);
           await db.saveClient(
             client: client,
             status: SyncStatus.synced,
@@ -259,6 +279,7 @@ class SyncNotifier extends StateNotifier<SyncState> {
             changes['deletedClients'] as List<dynamic>? ?? [];
         if (deletedClients.isNotEmpty) {
           await db.deleteClientsByIds(deletedClients.cast<String>());
+          deletedClients.cast<String>().forEach(deferred.remove);
         }
 
         final hasMore = changes['hasMore'] as bool? ?? false;
@@ -270,14 +291,50 @@ class SyncNotifier extends StateNotifier<SyncState> {
         }
       }
 
+      await _applyDeferred(db, deferred);
+      // Saved before the cursor, so a crash in between cannot lose a held copy.
+      await db.setMeta(_deferredPullKey, jsonEncode(deferred));
+
       if (latestServerTime != null) {
         await db.setMeta('last_sync_time', latestServerTime);
+        await db.setMeta('last_sync_time:$area', latestServerTime);
+        await db.setMeta('last_sync_area', area);
       }
       await db.setMeta('house_status_resync_v1', 'done');
       await db.saveClockAnchor();
       _ref.read(recordsRevisionProvider.notifier).increment();
     } catch (_) {
       // Delta pull errors are non-blocking
+    }
+  }
+
+  static const _deferredPullKey = 'deferred_server_clients';
+
+  /// Applies held server copies whose record no longer has an unsent edit.
+  /// A copy the phone has since caught up with or overtaken is dropped.
+  Future<void> _applyDeferred(
+    AppDatabase db,
+    Map<String, dynamic> deferred,
+  ) async {
+    if (deferred.isEmpty) return;
+    final unsyncedIds = await db.getUnsyncedClientIds();
+    for (final id in deferred.keys.toList()) {
+      if (unsyncedIds.contains(id)) continue;
+      final clientMap = deferred.remove(id) as Map<String, dynamic>;
+      final client = Client.fromJson(clientMap);
+      final version = clientMap['serverVersion'] as int? ?? 1;
+      final local = await db.getClientById(id);
+      if (local != null && (local['base_version'] as int? ?? 0) >= version) {
+        continue;
+      }
+      // The house has since left this phone; do not bring its people back.
+      if (await db.getHouseholdById(client.householdId) == null) continue;
+      await db.saveClient(
+        client: client,
+        status: SyncStatus.synced,
+        baseVersion: version,
+        consentVersion: clientMap['consentVersion'] as String?,
+      );
     }
   }
 

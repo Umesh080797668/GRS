@@ -33,6 +33,8 @@ function PlanEditor({ allProgrammes, allGroups }: { allProgrammes: SdaProgramme[
   const L = lang === 'ta' ? 'en' : lang;
   const [year, setYear] = useState(new Date().getFullYear());
   const [grid, setGrid] = useState<Grid>({});
+  // The figures as last read from the server, to send only what this editor changed.
+  const [baseline, setBaseline] = useState<Grid>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -53,6 +55,7 @@ function PlanEditor({ allProgrammes, allGroups }: { allProgrammes: SdaProgramme[
     setLoadFailed(false);
     setSaved(false);
     setGrid({});
+    setBaseline({});
     setExtra(null);
     setExtraSaved(undefined);
     setDirty(false);
@@ -60,6 +63,7 @@ function PlanEditor({ allProgrammes, allGroups }: { allProgrammes: SdaProgramme[
       const res = await api.getSdaPlan(year);
       if (reqId !== loadIdRef.current) return;
       setGrid(toGrid(res.cells));
+      setBaseline(toGrid(res.cells));
       setExtra(null);
       setExtraSaved(res.extra);
       setDirty(false);
@@ -119,23 +123,53 @@ function PlanEditor({ allProgrammes, allGroups }: { allProgrammes: SdaProgramme[
           const c = grid[`${p.code}:${m}`];
           const count = Number(c?.count || 0);
           const target = Number(c?.target || 0);
-          // Send cells that have data, plus cleared cells so the server can remove them
+          const previousCount = Number(baseline[`${p.code}:${m}`]?.count || 0);
+          const previousTarget = Number(baseline[`${p.code}:${m}`]?.target || 0);
+          // Only changed cells are sent, so other people's edits are left alone.
+          if (count === previousCount && target === previousTarget) continue;
           cells.push({
             programmeCode: p.code,
             month: m,
             programmesCount: count,
             ...(p.hasTarget ? { beneficiaries: target || null } : {}),
+            previousCount,
+            previousBeneficiaries: previousTarget || null,
           });
         }
       }
       const res = await api.saveSdaPlan(year, cells, extraBody(extra));
       if (loadId !== loadIdRef.current) return; // another year was opened meanwhile
       setGrid(toGrid(res.cells));
+      setBaseline(toGrid(res.cells));
       setDirty(false);
       setSaved(true);
     } catch (err: any) {
       if (loadId !== loadIdRef.current) return;
       setError(err?.message || 'Failed to save');
+      if (err?.code === 'PLAN_CONFLICT') {
+        // Show the latest figures but keep this editor's own changes; saving again applies them.
+        try {
+          const latest = toGrid((await api.getSdaPlan(year)).cells);
+          if (loadId !== loadIdRef.current) return;
+          setGrid((current) => {
+            const merged: Grid = { ...latest };
+            for (const key of Object.keys(current)) {
+              const mine = current[key];
+              const before = baseline[key];
+              if (
+                Number(mine.count || 0) !== Number(before?.count || 0) ||
+                Number(mine.target || 0) !== Number(before?.target || 0)
+              ) {
+                merged[key] = mine;
+              }
+            }
+            return merged;
+          });
+          setBaseline(latest);
+        } catch {
+          // Keep the message above; the editor can reload the page.
+        }
+      }
     } finally {
       setSaving(false);
     }

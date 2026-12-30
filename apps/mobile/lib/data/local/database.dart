@@ -328,9 +328,13 @@ class AppDatabase {
       'CREATE TABLE IF NOT EXISTS client_extra (client_id TEXT PRIMARY KEY, form TEXT, answers TEXT NOT NULL, '
       'base TEXT, reason TEXT, pending INTEGER NOT NULL DEFAULT 0, error TEXT);',
     );
+    // Replaced so that phones with the older trigger also keep unsent answers.
     await _executor.runCustom(
-      'CREATE TRIGGER IF NOT EXISTS form_answers_house_cleanup AFTER DELETE ON households '
-      'BEGIN DELETE FROM form_answers WHERE client_id = OLD.id; END;',
+      'DROP TRIGGER IF EXISTS form_answers_house_cleanup;',
+    );
+    await _executor.runCustom(
+      'CREATE TRIGGER form_answers_house_cleanup AFTER DELETE ON households '
+      'BEGIN DELETE FROM form_answers WHERE client_id = OLD.id AND synced != 0; END;',
     );
     await _executor.runCustom(
       'CREATE TRIGGER IF NOT EXISTS form_answers_cleanup AFTER DELETE ON clients '
@@ -446,6 +450,14 @@ class AppDatabase {
       [],
     );
     return (rows.first['n'] as num).toInt();
+  }
+
+  /// Work the server accepts only while its GN division is the selected one.
+  Future<bool> hasUnsentAreaWork() async {
+    if ((await getUnsentVisits()).isNotEmpty) return true;
+    if ((await getPendingCorrections()).isNotEmpty) return true;
+    if ((await getPendingFinishedHouseholdIds()).isNotEmpty) return true;
+    return (await getPendingReopenedHouseholdIds()).isNotEmpty;
   }
 
   Future<void> saveActiveForms(String body) async {

@@ -698,6 +698,8 @@ export class DuplicatesService {
       `Duplicate confirmed against canonical client ${canonicalClientId} (candidate ${candidate.id})`;
 
     return this.prisma.$transaction(async (tx) => {
+      // The history entry below carries the reason; the trigger must not add another.
+      await tx.$executeRaw`SELECT set_config('grs.audit_by_service', '1', true)`;
       const updatedDuplicateClient = await tx.client.update({
         where: { id: duplicateClientId },
         data: {

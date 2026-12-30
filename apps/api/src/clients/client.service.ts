@@ -932,6 +932,8 @@ export class ClientService {
     });
 
     const updated = await this.prisma.$transaction(async (tx) => {
+      // This method writes the history entry itself (step 2).
+      await tx.$executeRaw`SELECT set_config('grs.audit_by_service', '1', true)`;
       // 1. Apply field updates
       const updated = await tx.client.update({
         where: { id },

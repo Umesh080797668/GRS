@@ -142,14 +142,51 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       });
     }
 
+    const area = await this.sessionArea(profile, payload);
+
     return {
       userId: profile.id,
       role: profile.role,
+      ...area,
+      scope: payload.scope,
+    };
+  }
+
+  /**
+   * The area this session works in. A secretary with several GN divisions picks one per
+   * sign-in (carried in the signed token), so switching on one device leaves the others
+   * alone. The assignment is checked on every request: once it ends, the account's own
+   * area applies again.
+   */
+  private async sessionArea(
+    profile: {
+      id: string;
+      districtId: string | null;
+      dsId: string | null;
+      gnId: string | null;
+      teamId: string | null;
+    },
+    payload: JwtPayload,
+  ) {
+    if (payload.gnId && payload.gnId !== profile.gnId) {
+      const assignment = await this.prisma.profileAssignment.findFirst({
+        where: { profileId: profile.id, gnId: payload.gnId, validTo: null },
+        select: { teamId: true },
+      });
+      if (assignment) {
+        return {
+          districtId: payload.districtId ?? profile.districtId,
+          dsId: payload.dsId ?? profile.dsId,
+          gnId: payload.gnId,
+          teamId: assignment.teamId ?? payload.teamId ?? null,
+        };
+      }
+    }
+    return {
       districtId: profile.districtId,
       dsId: profile.dsId,
       gnId: profile.gnId,
       teamId: profile.teamId,
-      scope: payload.scope,
     };
   }
 

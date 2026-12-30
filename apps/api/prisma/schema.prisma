@@ -337,6 +337,7 @@ model Household {
   isSamurdhi       Boolean   @default(false) @map("is_samurdhi")
   isNonBeneficiary Boolean   @default(false) @map("is_non_beneficiary")
   hasSpecialNeeds  Boolean   @default(false) @map("has_special_needs")
+  numMembers       Int?      @map("num_members")
   targetFemale     Int       @default(0) @map("target_female")
   targetMale       Int       @default(0) @map("target_male")
   ageGroupMin      Int?      @map("age_group_min")
@@ -524,14 +525,16 @@ model AreaStat {
 }
 
 model LookupValue {
-  id       String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  category String  @db.VarChar(50) // education, vocational_qualification, vocational_stream, job, future_hope, info_provided_by
-  code     String  @unique @db.VarChar(50)
-  labelSi  String  @map("label_si") @db.VarChar(255)
-  labelTa  String  @map("label_ta") @db.VarChar(255)
-  labelEn  String  @map("label_en") @db.VarChar(255)
-  sort     Int     @default(100)
-  isActive Boolean @default(true) @map("is_active")
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  category  String    @db.VarChar(50) // education, vocational_qualification, vocational_stream, job, future_hope, info_provided_by
+  code      String    @unique @db.VarChar(50)
+  labelSi   String    @map("label_si") @db.VarChar(255)
+  labelTa   String    @map("label_ta") @db.VarChar(255)
+  labelEn   String    @map("label_en") @db.VarChar(255)
+  sort      Int       @default(100)
+  isActive  Boolean   @default(true) @map("is_active")
+  /// Set by a database trigger when the code is retired.
+  retiredAt DateTime? @map("retired_at") @db.Timestamptz(6)
 
   @@index([category, sort])
   @@map("lookup_values")

@@ -86,6 +86,7 @@ describe('SyncController & SyncService (M2.7 Area Download)', () => {
       count: 10,
       categories: { gender: [{ code: 'M', labelEn: 'Male' }] },
     }),
+    getRetiredLookupCodes: jest.fn().mockResolvedValue(new Map()),
     getActiveLookupCodesByCategory: jest.fn().mockResolvedValue(new Map()),
   };
 

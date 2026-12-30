@@ -44,7 +44,12 @@ export class SdaEntriesService {
    * Applies the per-programme place rules and verifies referenced GN divisions /
    * schools belong to the SDA's DS. Unused place fields are cleared.
    */
-  private async resolvePlace(dsId: string, programme: SdaProgramme, input: PlaceInput) {
+  private async resolvePlace(
+    dsId: string,
+    programme: SdaProgramme,
+    input: PlaceInput,
+    schoolDeleted = false,
+  ) {
     const text = input.placeText?.trim() || null;
     let gnId = input.gnId ?? null;
     let schoolId = input.schoolId ?? null;
@@ -56,14 +61,14 @@ export class SdaEntriesService {
         if (!gnId) badRequest('GN_REQUIRED', `Programme ${programme.code} needs a GN division`);
         break;
       case 'school_gn':
-        if (!gnId && !schoolId) {
+        if (!gnId && !schoolId && !schoolDeleted) {
           badRequest('PLACE_REQUIRED', `Programme ${programme.code} needs a school and/or a GN division`);
         }
         break;
       case 'school':
         gnId = null;
         placeText = null;
-        if (!schoolId) badRequest('SCHOOL_REQUIRED', `Programme ${programme.code} needs a school`);
+        if (!schoolId && !schoolDeleted) badRequest('SCHOOL_REQUIRED', `Programme ${programme.code} needs a school`);
         break;
       case 'ds_office':
       case 'district_secretariat':
@@ -169,22 +174,25 @@ export class SdaEntriesService {
     const place = await this.resolvePlace(dsId, programme, dto);
 
     const writeExtra = await this.extra.prepare(dsId, user.userId, kind === 'activity' ? 'sda_activity' : 'sda_upcoming', dto.extra);
-    const row = await this.prisma.sdaProgrammeEntry.create({
-      data: {
-        dsId,
-        kind,
-        entryDate: toDate(date)!,
-        programmeCode: programme.code,
-        beneficiariesCount: this.resolveBeneficiaries(programme, dto.beneficiariesCount),
-        ...place,
-        activityText: this.resolveText(programme, dto.activityText),
-        remarks: dto.remarks?.trim() || null,
-        status: kind === 'activity' ? 'done' : 'planned',
-        createdBy: user.userId,
-      },
-      include: this.include,
+    const row = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.sdaProgrammeEntry.create({
+        data: {
+          dsId,
+          kind,
+          entryDate: toDate(date)!,
+          programmeCode: programme.code,
+          beneficiariesCount: this.resolveBeneficiaries(programme, dto.beneficiariesCount),
+          ...place,
+          activityText: this.resolveText(programme, dto.activityText),
+          remarks: dto.remarks?.trim() || null,
+          status: kind === 'activity' ? 'done' : 'planned',
+          createdBy: user.userId,
+        },
+        include: this.include,
+      });
+      await writeExtra(created.id, tx);
+      return created;
     });
-    await writeExtra(row.id);
     return this.shape(row);
   }
 
@@ -210,7 +218,11 @@ export class SdaEntriesService {
       gnId: dto.gnId !== undefined ? dto.gnId : existing.gnId,
       schoolId: dto.schoolId !== undefined ? dto.schoolId : existing.schoolId,
       placeText: dto.placeText !== undefined ? dto.placeText : existing.placeText,
-    });
+    },
+      // A school programme always starts with a school, so an empty one on the
+      // same programme means the school was deleted later.
+      programme.code === existing.programmeCode && !existing.schoolId,
+    );
 
     // Upcoming programmes: cancellation requires a reason
     let status = existing.status;

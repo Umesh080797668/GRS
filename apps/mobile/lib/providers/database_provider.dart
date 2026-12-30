@@ -80,8 +80,9 @@ Future<void> wipeUserDatabase({
   await storage.clearDatabaseKey(userId: userId);
 }
 
-/// Checks if the specified user has unsynced local records in their isolated database file (Build Plan §8.2 #7).
-Future<bool> hasUnsyncedRecordsForUser({
+/// Checks if the specified user has unsent work in their isolated database file (Build Plan §8.2 #7).
+/// Returns null when the file exists but cannot be checked: it must then be left in place.
+Future<bool?> hasUnsyncedRecordsForUser({
   required String userId,
   required SecureStorageService storage,
   bool requireCipher = true,
@@ -95,7 +96,7 @@ Future<bool> hasUnsyncedRecordsForUser({
     }
     final cipherKey = await storage.getDatabaseKey(userId: userId);
     if (cipherKey == null) {
-      return false;
+      return null;
     }
     final db = await AppDatabase.open(
       file: dbFile,
@@ -105,11 +106,15 @@ Future<bool> hasUnsyncedRecordsForUser({
     final allClients = await db.getAllClients();
     final unsentVisits = await db.getUnsentVisits();
     final unsentExtra = await db.countUnsentExtra();
+    final finishes = await db.getPendingFinishedHouseholdIds();
+    final reopens = await db.getPendingReopenedHouseholdIds();
     await db.close();
     return unsentVisits.isNotEmpty ||
         unsentExtra > 0 ||
+        finishes.isNotEmpty ||
+        reopens.isNotEmpty ||
         allClients.any((c) => c['sync_status'] != 'synced');
   } catch (_) {
-    return false;
+    return null;
   }
 }

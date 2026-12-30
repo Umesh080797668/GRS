@@ -6,6 +6,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed (mobile safety, SDA, audit and import follow-ups)
+- Apply migration `43_audit_once_and_member_count.sql` before deploying the API.
+- Mobile: unsent or unreadable data from a previous user is never wiped.
+- Mobile: a new area is pulled in full, and switching area is blocked while work is unsent.
+- Mobile: a late server reply no longer affects a newer edit, and unsent household answers survive house removal.
+- SDA entries stay editable after their school is deleted, and failed extra answers no longer create duplicates.
+- Corrections and duplicate confirmations write one audit entry.
+- Web data entry can retry extra answers that failed to save.
+- CSV import saves the household member count.
+
+### Fixed (area, plan and sync follow-ups)
+- Switching GN area applies to that sign-in only; other devices keep their area.
+- Saving the SDA plan sends only changed cells and refuses to overwrite someone else's change.
+- Offline records using a since-retired lookup code still sync (apply migration `42_lookup_retired_at.sql` before deploying).
+- Mobile: a server change skipped because of an unsent edit is kept and applied later.
+
 ### Fixed (erasure and audit follow-ups)
 - Erasure matches the head of household despite honorifics, punctuation, word order and invisible characters; duplicates of the erased person no longer count as other residents.
 - Typed household answers removed by erasure can no longer be uploaded again by a phone.

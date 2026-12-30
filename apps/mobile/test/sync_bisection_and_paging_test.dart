@@ -324,10 +324,7 @@ void main() {
 
         // Fail repeatedly
         for (var i = 1; i <= 8; i++) {
-          await db.markClientsFailed(
-            [clientId],
-            errorCode: 'TRANSIENT_ERR',
-          );
+          await db.markClientsFailed([clientId], errorCode: 'TRANSIENT_ERR');
           final row = await db.getClientById(clientId);
           expect(row!['sync_status'], 'failed');
           expect(row['retry_count'], i);
@@ -336,6 +333,55 @@ void main() {
         // Still queued for the next sync
         final pending = await db.getPendingClientsBatch(limit: 50);
         expect(pending.any((r) => r['id'] == clientId), isTrue);
+      },
+    );
+
+    test(
+      'a server change skipped for an unsent edit is applied once the edit is gone',
+      () async {
+        const id = 'c0000000-0000-0000-0000-000000000009';
+        Client person(String name) => Client(
+          id: id,
+          householdId: houseId,
+          name: name,
+          age: 25,
+          gender: 'M',
+          infoProvidedBy: 'self',
+          consentGiven: true,
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        );
+        await db.saveClient(
+          client: person('Phone edit'),
+          status: SyncStatus.rejected,
+          baseVersion: 1,
+        );
+
+        var first = true;
+        fakeApi.onGetChanges = ({since, cursor, limit}) async {
+          final clients = first
+              ? [
+                  {...person('Server name').toJson(), 'serverVersion': 2},
+                ]
+              : <Map<String, dynamic>>[];
+          first = false;
+          return {
+            'serverTime': '2026-11-01T12:00:00Z',
+            'households': [],
+            'deletedHouseholds': [],
+            'clients': clients,
+            'hasMore': false,
+            'nextCursor': null,
+          };
+        };
+
+        final syncNotifier = container.read(syncProvider.notifier);
+        await syncNotifier.pullChanges();
+        expect((await db.getClientById(id))!['name'], 'Phone edit');
+
+        await db.updateClientSyncStatus(id, status: SyncStatus.synced);
+        await syncNotifier.pullChanges();
+        expect((await db.getClientById(id))!['name'], 'Server name');
       },
     );
 

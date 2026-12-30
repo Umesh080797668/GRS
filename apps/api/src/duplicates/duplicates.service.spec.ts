@@ -81,6 +81,7 @@ describe('DuplicatesService (M6.2 & M6.4)', () => {
       },
       $queryRawUnsafe: jest.fn(),
       $executeRawUnsafe: jest.fn(),
+      $executeRaw: jest.fn(),
       $transaction: jest.fn(async (cb: any) => cb(prisma)),
     };
     scopeService = new ScopeService();

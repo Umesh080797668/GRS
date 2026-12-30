@@ -805,7 +805,15 @@ export class AuthService {
       | undefined = undefined;
     const activeGnId = (tokenRecord as any).activeGnId;
     const activeTeamId = (tokenRecord as any).activeTeamId;
-    if (activeGnId) {
+    // Only a GN this account still holds is restored; otherwise the account's own area applies.
+    if (
+      activeGnId &&
+      activeGnId !== profile.gnId &&
+      (await this.prisma.profileAssignment.findFirst({
+        where: { profileId: profile.id, gnId: activeGnId, validTo: null },
+        select: { id: true },
+      }))
+    ) {
       const gn = await this.prisma.gnDivision.findUnique({
         where: { id: activeGnId },
         include: { ds: true },
@@ -813,7 +821,7 @@ export class AuthService {
       if (gn) {
         activeAreaOverride = {
           gnId: gn.id,
-          teamId: activeTeamId ?? profile.teamId ?? undefined,
+          teamId: activeTeamId ?? undefined,
           dsId: gn.dsId,
           districtId: gn.ds?.districtId,
         };
@@ -922,15 +930,6 @@ export class AuthService {
       districtId: assignment.gn.ds.districtId,
     };
 
-    // Update active GN on profile so default queries stay in sync
-    await this.prisma.profile.update({
-      where: { id: userId },
-      data: {
-        gnId: activeArea.gnId,
-        teamId: activeArea.teamId,
-      },
-    });
-
     // Audit log area switch
     try {
       await this.prisma.accountAudit.create({
@@ -943,7 +942,7 @@ export class AuthService {
     } catch { }
 
     const session = await this.generateAuthSession(
-      { ...profile, teamId: activeArea.teamId },
+      profile,
       dto.deviceId,
       { ...activeArea, teamId: activeArea.teamId ?? undefined },
       { clientType },
@@ -1057,7 +1056,8 @@ export class AuthService {
     },
   ) {
     const effectiveGnId = activeArea?.gnId ?? profile.gnId;
-    const effectiveTeamId = activeArea?.teamId ?? profile.teamId;
+    // A selected area with no team must not borrow the team of the account's own area.
+    const effectiveTeamId = activeArea ? (activeArea.teamId ?? null) : profile.teamId;
     const effectiveDsId = activeArea?.dsId ?? profile.dsId;
     const effectiveDistrictId = activeArea?.districtId ?? profile.districtId;
 

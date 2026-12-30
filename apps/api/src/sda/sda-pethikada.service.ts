@@ -162,11 +162,12 @@ export class SdaPethikadaService {
   async createSchool(user: ScopeContext, dto: CreateSchoolDto) {
     const dsId = requireSdaDs(user);
     const writeExtra = await this.extra.prepare(dsId, user.userId, 'sda_school', dto.extra);
-    const school = await this.prisma.sdaSchool.create({
-      data: { dsId, createdBy: user.userId, ...this.normalizeSchool(dto) },
+    const data = { dsId, createdBy: user.userId, ...this.normalizeSchool(dto) };
+    return this.prisma.$transaction(async (tx) => {
+      const school = await tx.sdaSchool.create({ data });
+      await writeExtra(school.id, tx);
+      return school;
     });
-    await writeExtra(school.id);
-    return school;
   }
 
   async updateSchool(user: ScopeContext, id: string, dto: UpdateSchoolDto) {
@@ -236,21 +237,23 @@ export class SdaPethikadaService {
     const dsId = requireSdaDs(user);
     await this.assertInstitutesAllowed(dsId);
     const writeExtra = await this.extra.prepare(dsId, user.userId, 'sda_institute', dto.extra);
-    const institute = await this.prisma.sdaVocationalInstitute.create({
-      data: {
-        dsId,
-        createdBy: user.userId,
-        instituteType: dto.instituteType,
-        name: dto.name.trim(),
-        tvecRegNo: dto.tvecRegNo?.trim() || null,
-        medium: dto.medium,
-        dropoutsLastYear: dto.dropoutsLastYear ?? null,
-        courses: { create: this.courseRows(dto.courses ?? []) },
-      },
-      include: { courses: true },
+    return this.prisma.$transaction(async (tx) => {
+      const institute = await tx.sdaVocationalInstitute.create({
+        data: {
+          dsId,
+          createdBy: user.userId,
+          instituteType: dto.instituteType,
+          name: dto.name.trim(),
+          tvecRegNo: dto.tvecRegNo?.trim() || null,
+          medium: dto.medium,
+          dropoutsLastYear: dto.dropoutsLastYear ?? null,
+          courses: { create: this.courseRows(dto.courses ?? []) },
+        },
+        include: { courses: true },
+      });
+      await writeExtra(institute.id, tx);
+      return institute;
     });
-    await writeExtra(institute.id);
-    return institute;
   }
 
   async updateInstitute(user: ScopeContext, id: string, dto: UpdateInstituteDto) {

@@ -132,6 +132,7 @@ describe('ClientService (M4.4 Team Records & Decision C2/C13 Corrections)', () =
     deletedRecord: {
       create: jest.fn().mockResolvedValue({}),
     },
+    $executeRaw: jest.fn(),
     $transaction: jest.fn().mockImplementation(async (cb) => {
       return cb(mockPrisma);
     }),

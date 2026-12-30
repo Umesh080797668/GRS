@@ -239,6 +239,8 @@ class AppTranslations {
         "Synced with server. Any new edits will be marked pending sync.",
     "userSwitchBlockedUnsynced":
         "Unsynced records from the previous user exist on this device. Please sign in as the previous user to sync before switching accounts.",
+    "areaSwitchBlockedUnsent":
+        "This area still has unsent visits or changes. Connect to the internet and sync before switching areas.",
     "appLockSetTitle": "Create a 6-digit app PIN",
     "appLockConfirmTitle": "Enter the PIN again",
     "appLockEnterTitle": "Enter your app PIN",
@@ -1188,6 +1190,8 @@ class AppTranslations {
         "සේවාදායකය සමඟ සමමුහුර්ත කර ඇත. නව සංස්කරණයන් නැවත සමමුහුර්ත කිරීම සඳහා අපේක්ෂිත ලෙස සලකුණු කෙරේ.",
     "userSwitchBlockedUnsynced":
         "පෙර පරිශීලකයාගේ සමමුහුර්ත නොකළ දත්ත මෙම උපාංගයේ පවතී. ගිණුම් මාරු කිරීමට පෙර එම පරිශීලකයා ලෙස ඇතුළු වී දත්ත සමමුහුර්ත කරන්න.",
+    "areaSwitchBlockedUnsent":
+        "මෙම ප්‍රදේශයේ නොයැවූ සංචාර හෝ වෙනස්කම් තවම ඇත. ප්‍රදේශය මාරු කිරීමට පෙර අන්තර්ජාලයට සම්බන්ධ වී සමමුහුර්ත කරන්න.",
     "appLockSetTitle": "ඉලක්කම් 6ක යෙදුම් PIN අංකයක් සාදන්න",
     "appLockConfirmTitle": "PIN අංකය නැවත ඇතුළත් කරන්න",
     "appLockEnterTitle": "ඔබගේ යෙදුම් PIN අංකය ඇතුළත් කරන්න",
@@ -2156,6 +2160,8 @@ class AppTranslations {
         "சேவையகத்துடன் ஒத்திசைக்கப்பட்டது. புதிய திருத்தங்கள் மீண்டும் ஒத்திசைக்க நிலுவையில் உள்ளதாக குறிக்கப்படும்.",
     "userSwitchBlockedUnsynced":
         "முந்தைய பயனரின் ஒத்திசைக்கப்படாத தரவு இந்த சாதனத்தில் உள்ளது. கணக்கை மாற்றுவதற்கு முன் முந்தைய பயனராக உள்நுழைந்து ஒத்திசைக்கவும்.",
+    "areaSwitchBlockedUnsent":
+        "இந்தப் பகுதியில் அனுப்பப்படாத வருகைகள் அல்லது மாற்றங்கள் இன்னும் உள்ளன. பகுதியை மாற்றுவதற்கு முன் இணையத்துடன் இணைத்து ஒத்திசைக்கவும்.",
     "appLockSetTitle": "6 இலக்க செயலி PIN ஒன்றை உருவாக்கவும்",
     "appLockConfirmTitle": "PIN ஐ மீண்டும் உள்ளிடவும்",
     "appLockEnterTitle": "உங்கள் செயலி PIN ஐ உள்ளிடவும்",

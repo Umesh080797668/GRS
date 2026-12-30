@@ -83,6 +83,35 @@ const houseTakenMessage = (house: { houseNo?: string; houseLeaderName?: string }
 export default function DataEntryPage() {
   const [extraHouse, setExtraHouse] = useState<FormAnswers | null>(null);
   const [extraClient, setExtraClient] = useState<FormAnswers | null>(null);
+  // Extra answers the server did not take, kept so they can be sent again.
+  const [unsavedAnswers, setUnsavedAnswers] = useState<
+    { target: 'household' | 'client'; subjectId: string; extra: FormAnswers; label: string }[]
+  >([]);
+
+  const saveAnswers = async (
+    target: 'household' | 'client',
+    subjectId: string,
+    extra: FormAnswers | null | undefined,
+    label: string,
+  ) => {
+    if (!extra) return;
+    try {
+      await api.saveFormAnswers(target, subjectId, extra);
+    } catch {
+      setUnsavedAnswers((list) => [...list, { target, subjectId, extra, label }]);
+    }
+  };
+
+  const retryAnswers = async () => {
+    for (const item of unsavedAnswers) {
+      try {
+        await api.saveFormAnswers(item.target, item.subjectId, item.extra);
+        setUnsavedAnswers((list) => list.filter((other) => other !== item));
+      } catch {
+        // Stays in the list for another try.
+      }
+    }
+  };
   const { t, language } = useLanguage();
   const { user, isLoading: authLoading } = useAuth();
   const areaLocks = getAreaScopeLocks(user?.role);
@@ -476,7 +505,7 @@ export default function DataEntryPage() {
             hasSpecialNeeds,
           });
           householdId = houseRes.id;
-          await api.saveFormAnswers('household', houseRes.id, extraHouse).catch(() => setSubmitError(formText('houseNotSaved', language)));
+          await saveAnswers('household', houseRes.id, extraHouse, houseNo.trim());
         } catch (err: any) {
           // If household already exists, attach to it instead of failing with duplicate error
           if (
@@ -534,7 +563,7 @@ export default function DataEntryPage() {
         consentVersion,
       });
 
-      await api.saveFormAnswers('client', created.id, extraClient).catch(() => setSubmitError(formText('recordNotSaved', language)));
+      await saveAnswers('client', created.id, extraClient, clientName.trim());
       setExtraClient(null);
       setExtraHouse(null);
 
@@ -820,7 +849,7 @@ export default function DataEntryPage() {
             hasSpecialNeeds: draft.hasSpecialNeeds,
           });
           householdId = houseRes.id;
-          await api.saveFormAnswers('household', houseRes.id, draft.extraHouse).catch(console.error);
+          await saveAnswers('household', houseRes.id, draft.extraHouse, draft.houseNo);
         } catch (err: any) {
           if (
             err.message?.includes('already exists') ||
@@ -876,7 +905,7 @@ export default function DataEntryPage() {
       });
 
       // The record exists now, so a failure here must not make the draft create it twice.
-      await api.saveFormAnswers('client', created.id, draft.extraClient).catch(() => alert(`${draft.clientName}: ${formText('recordNotSaved', language)}`));
+      await saveAnswers('client', created.id, draft.extraClient, draft.clientName);
       return { success: true };
     } catch (err: any) {
       return {
@@ -1052,6 +1081,16 @@ export default function DataEntryPage() {
         {!loadingConfig && webEntryEnabled && (
           <form onSubmit={handleSubmit} className="de-form-stack">
             {/* Status alerts */}
+            {unsavedAnswers.length > 0 && (
+              <div role="alert" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', color: '#b91c1c', marginBottom: 12, fontSize: 13 }}>
+                <span>
+                  {formText('answersNotSaved', language)}: {unsavedAnswers.map((u) => u.label).join(', ')}
+                </span>
+                <button type="button" className="btn-primary" onClick={retryAnswers}>
+                  {formText('retrySave', language)}
+                </button>
+              </div>
+            )}
             {submitError && (
               <div className="de-alert de-alert-danger">
                 <AlertCircle size={18} style={{ flexShrink: 0, marginTop: '2px', color: 'var(--danger)' }} />

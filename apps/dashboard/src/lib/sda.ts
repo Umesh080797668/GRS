@@ -70,6 +70,8 @@ export interface SdaPlanCell {
   month: number;
   programmesCount: number;
   beneficiaries?: number | null;
+  previousCount?: number;
+  previousBeneficiaries?: number | null;
 }
 
 export const SDA_MEDIUMS = [

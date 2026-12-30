@@ -378,6 +378,8 @@
   "@recordSyncedNotice": {},
   "userSwitchBlockedUnsynced": "Unsynced records from the previous user exist on this device. Please sign in as the previous user to sync before switching accounts.",
   "@userSwitchBlockedUnsynced": {},
+  "areaSwitchBlockedUnsent": "This area still has unsent visits or changes. Connect to the internet and sync before switching areas.",
+  "@areaSwitchBlockedUnsent": {},
   "recordLockedNotice": "This record is synced and locked for editing. Only supervisors may modify confirmed records.",
   "@recordLockedNotice": {},
   "level4Management": "Level 4 Management",

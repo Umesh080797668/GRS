@@ -25,6 +25,8 @@ const VALID_INFO_PROVIDED_BY = new Set([
 export interface PushValidationContext {
   /** Active lookup codes by category (education, job, ...). */
   activeLookups: Map<string, Set<string>>;
+  /** Retired codes by `category:code`, with when each was retired. */
+  retiredLookups?: Map<string, Date>;
   /** Consent version currently required by app settings. */
   currentConsentVersion: string;
 }
@@ -240,10 +242,18 @@ export function validatePushRecord(
     };
   }
 
-  // Validate lookup codes against active lookup_values
+  // A code is valid if it is active, or was still active when the record was collected.
+  const collectedAt = new Date(data.consent_at || data.consentAt || Date.now());
+  const isAllowed = (category: string, code: string) => {
+    if (ctx.activeLookups.get(category)?.has(code)) return true;
+    const retiredAt = ctx.retiredLookups?.get(`${category}:${code}`);
+    return !!retiredAt && collectedAt < retiredAt;
+  };
+
+  // Validate lookup codes
   const highestEdu =
     data.highest_education || data.highestEducation || data.education;
-  if (highestEdu && !ctx.activeLookups.get('education')?.has(highestEdu)) {
+  if (highestEdu && !isAllowed('education', highestEdu)) {
     return {
       rejected: {
         id: record.id,
@@ -262,7 +272,7 @@ export function validatePushRecord(
     data.highestVocationalQualification;
   if (
     highestVoc &&
-    !ctx.activeLookups.get('vocational_qualification')?.has(highestVoc)
+    !isAllowed('vocational_qualification', highestVoc)
   ) {
     return {
       rejected: {
@@ -279,7 +289,7 @@ export function validatePushRecord(
     data.interestedVocationalStream ||
     data.vocational_stream ||
     data.vocationalStream;
-  if (stream && !ctx.activeLookups.get('vocational_stream')?.has(stream)) {
+  if (stream && !isAllowed('vocational_stream', stream)) {
     return {
       rejected: {
         id: record.id,
@@ -291,7 +301,7 @@ export function validatePushRecord(
   }
 
   const job = data.interested_job || data.interestedJob || data.job;
-  if (job && !ctx.activeLookups.get('job')?.has(job)) {
+  if (job && !isAllowed('job', job)) {
     return {
       rejected: {
         id: record.id,

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { scopedRead } from '../prisma/rls-context';
 import { PrismaService } from '../prisma/prisma.service';
 import { ScopeContext } from '../common/scope/scope.types';
@@ -68,6 +68,30 @@ export class SdaPlanService {
 
     const writeExtra = await this.extra.prepare(dsId, user.userId, 'sda_plan', dto.extra);
     await this.prisma.$transaction(async (tx) => {
+      // One save at a time per plan, so the check below cannot race another save.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`sda_plan:${dsId}:${dto.year}`}))`;
+
+      const current = await tx.sdaPlanEntry.findMany({ where: { dsId, year: dto.year } });
+      const stored = new Map(current.map((r) => [`${r.programmeCode}:${r.month}`, r]));
+      const conflicts = dto.cells.filter((cell) => {
+        if (cell.previousCount === undefined) return false;
+        const row = stored.get(`${cell.programmeCode}:${cell.month}`);
+        const count = row?.programmesCount ?? 0;
+        const target = row?.beneficiaries ?? 0;
+        const unchanged =
+          count === cell.previousCount && target === (cell.previousBeneficiaries ?? 0);
+        const alreadySame =
+          count === cell.programmesCount && target === (cell.beneficiaries ?? 0);
+        return !unchanged && !alreadySame;
+      });
+      if (conflicts.length > 0) {
+        const list = conflicts.map((c) => `${c.programmeCode} (month ${c.month})`).join(', ');
+        throw new ConflictException({
+          code: 'PLAN_CONFLICT',
+          message: `Someone else changed these cells: ${list}`,
+        });
+      }
+
       for (const cell of dto.cells) {
         const where = {
           dsId_year_month_programmeCode: {

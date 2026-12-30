@@ -124,6 +124,15 @@ export class LookupService implements OnModuleInit {
     return map;
   }
 
+  /** Retired codes by `category:code`, so records collected before retirement still sync. */
+  async getRetiredLookupCodes(): Promise<Map<string, Date>> {
+    const rows = await this.prisma.lookupValue.findMany({
+      where: { isActive: false, retiredAt: { not: null } },
+      select: { category: true, code: true, retiredAt: true },
+    });
+    return new Map(rows.map((r) => [`${r.category}:${r.code}`, r.retiredAt!]));
+  }
+
   private async loadActiveCodes(
     markDegraded: () => void,
   ): Promise<{ category: string; code: string }[]> {

@@ -348,6 +348,7 @@ class SyncEngine {
               errorCode:
                   result.code ??
                   'RECORD_LOCKED: Confirmed record cannot be edited by field agents (Decision C2)',
+              expectedLocalRevision: expectedRevision,
             );
           } else if (result.code == 'RECORD_DELETED') {
             // Deleted on the server: this device must not keep a copy.
@@ -359,6 +360,7 @@ class SyncEngine {
               result.id,
               status: SyncStatus.rejected,
               errorCode: result.code ?? 'REJECTED_BY_SERVER',
+              expectedLocalRevision: expectedRevision,
             );
           } else if (result.status == 'stale') {
             // The server copy changed. Retrying as is can never succeed, so stop
@@ -378,6 +380,7 @@ class SyncEngine {
               result.id,
               status: SyncStatus.failed,
               errorCode: result.code ?? 'UNKNOWN_STATUS_${result.status}',
+              expectedLocalRevision: expectedRevision,
             );
           }
         }

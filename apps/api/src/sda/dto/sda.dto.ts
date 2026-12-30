@@ -213,6 +213,13 @@ export class PlanCellDto {
 
   @IsOptional() @IsInt() @Min(0) @Max(10000000) @Type(() => Number)
   beneficiaries?: number | null;
+
+  /** What the editor saw before changing this cell (0 / null for an empty cell). */
+  @IsOptional() @IsInt() @Min(0) @Type(() => Number)
+  previousCount?: number;
+
+  @IsOptional() @IsInt() @Min(0) @Type(() => Number)
+  previousBeneficiaries?: number | null;
 }
 
 export class SavePlanDto extends WithExtraDto {

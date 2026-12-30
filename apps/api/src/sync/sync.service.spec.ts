@@ -82,6 +82,7 @@ describe('SyncService — M3.1 Contract & Scaling Tests (§8.3 & §8.5)', () => 
 
     const mockLookupService = {
       getCategorizedLookups: jest.fn(),
+      getRetiredLookupCodes: jest.fn().mockResolvedValue(new Map()),
       getActiveLookupCodesByCategory: jest
         .fn()
         .mockResolvedValue(mockActiveLookups),

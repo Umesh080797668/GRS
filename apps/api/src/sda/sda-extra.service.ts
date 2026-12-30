@@ -26,13 +26,14 @@ export class SdaExtraService {
    * Returns the write to run once the record id is known.
    */
   async prepare(dsId: string, userId: string, target: SdaTarget, extra?: ExtraDto) {
-    if (!extra) return async (_subject: string) => { };
+    if (!extra) return async (_subject: string, _db?: Pick<PrismaService, 'sdaFormAnswer'>) => { };
     const form = await this.prisma.formVersion.findUnique({ where: { id: extra.formVersionId } });
     if (!form || form.target !== target || form.status === 'draft') badRequest('INVALID_FORM', 'Unknown form version');
     const answers = sealAnswers(cleanAnswers(form.questions as unknown as Question[], extra.answers));
-    return async (subject: string) => {
+    // Pass the transaction that creates the record, so neither is saved without the other.
+    return async (subject: string, db: Pick<PrismaService, 'sdaFormAnswer'> = this.prisma) => {
       const data = { answers, answeredBy: userId, dsId };
-      await this.prisma.sdaFormAnswer.upsert({
+      await db.sdaFormAnswer.upsert({
         where: { target_subject_formVersionId: { target, subject, formVersionId: form.id } },
         create: { target, subject, formVersionId: form.id, ...data },
         update: data,

@@ -968,6 +968,7 @@ export class ImportService {
             isSamurdhi: Boolean(d.isSamurdhi),
             isNonBeneficiary: Boolean(d.isNonBeneficiary),
             hasSpecialNeeds: Boolean(d.hasSpecialNeeds),
+            numMembers: d.numMembers ?? null,
             targetFemale: Number(d.targetFemale) || 0,
             targetMale: Number(d.targetMale) || 0,
             ageGroupMin: d.ageGroupMin ?? null,
