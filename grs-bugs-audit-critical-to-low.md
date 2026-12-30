@@ -9,14 +9,14 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 | Severity | Total | Fixed | Open |
 | :--- | :---: | :---: | :---: |
 | **Critical** | 1 | 1 | 0 |
-| **High** | 31 | 31 | 0 |
-| **Medium** | 52 | 43 | 9 |
-| **Low** | 31 | 24 | 7 |
-| **Total** | **115** | **99** | **16** |
+| **High** | 34 | 31 | 3 |
+| **Medium** | 66 | 43 | 23 |
+| **Low** | 34 | 24 | 10 |
+| **Total** | **135** | **99** | **36** |
 
 ---
 
-**Fix status:** 99 fixed (✅), 0 partly fixed, 16 open (⬜).
+**Fix status:** 99 fixed (✅), 0 partly fixed, 36 open (⬜).
 
 ---
 
@@ -28,7 +28,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 
 ---
 
-## High (31)
+## High (34)
 
  1. ✅ **\[FIXED\] A weak connection can get good records rejected.**\
     Each network error, 429 or 503 raises the record's retry count, and at 5 it becomes "rejected" and stops syncing. A server 5xx does the same at 3, counting those earlier failures.\
@@ -162,9 +162,21 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     The area dropdowns stay enabled while a file uploads. If you change GN then, the old GN's preview appears under the new selection, and Confirm imports into the old one.\
     *(Files: `import/page.tsx`)*
 
+32. ⬜ **\[OPEN\] A super admin often can't send announcements.**\
+    The area dropdown is required for them, but the API lists only areas that have repeated mistakes. With no repeated mistakes, the dropdown is empty and nothing can be sent.\
+    *(Files: `announcement.service.ts` `suggestions`, `announcements/page.tsx`)*
+
+33. ⬜ **\[OPEN\] Finished houses can still count as unfinished.**\
+    "Finish house" doesn't create a visit record, but coverage and forecasting look only at visits. A house finished without a recorded visit stays `no_visit`, which can cause false "at risk" warnings and wrong redeployment suggestions.\
+    *(Files: `household.service.ts` `finishHousehold`, `33_visit_stats.sql`, `visit.service.ts`)*
+
+34. ⬜ **\[OPEN\] An SDA or DC can strip the area from accounts outside their own.**\
+    If the source account has no open assignment row, transfer clears its area and signs it out without checking where it is. It checks only rank. Older non-secretary accounts may have no row, because migration 07 backfilled only from the legacy secretary assignments.\
+    *(Files: `assignment.service.ts` `transfer`)*
+
 ---
 
-## Medium (52)
+## Medium (66)
 
  1. ✅ **\[FIXED\] Mobile corrections invent "Self" for a blank "information provided by" field and save it.**\
     This is the same kind of bug fixed on the web.\
@@ -379,9 +391,65 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     Each tab reads the draft list once, when the page opens. Saving, syncing or deleting a draft then overwrites the whole stored list with that tab's own copy. If you save a draft in tab A and then another in tab B, A's draft is gone with no warning. It can also work the other way, where a stale tab brings back a draft you already sent, so it gets submitted twice.\
     *(Files: `data-entry/page.tsx`, `saveDraftsToStorage`)*
 
+53. ⬜ **\[OPEN\] Background sync ignores unsent visits, corrections and extra answers.**\
+    It counts only records, finishes and reopens as outstanding, and cancels the retry task when those reach zero. The other items wait for a later sync.\
+    *(Files: `sync_provider.dart`, `sync_engine.dart`, `background_sync_service.dart`)*
+
+54. ⬜ **\[OPEN\] Household extra answers can be silently overwritten.**\
+    The conflict check using base runs only for person answers. If two supervisors edit the same house, the later save wins, with no audit entry for the change.\
+    *(Files: `form.service.ts` `saveAnswers`)*
+
+55. ⬜ **\[OPEN\] SDA edits can half-save.**\
+    Creating uses a transaction, but updating a programme entry, school, institute or DS profile writes the extra answers separately. If that second write fails, you get an error although the main record has already changed.\
+    *(Files: `sda-entries.service.ts`, `sda-pethikada.service.ts`)*
+
+56. ⬜ **\[OPEN\] Team member limits can be bypassed.**\
+    Account creation checks `maxMembers`, but account assignment and transfer never do, so a team can be overfilled.\
+    *(Files: `assignment.service.ts`)*
+
+57. ⬜ **\[OPEN\] Retention anonymisation misses houses with no person records.**\
+    It finds houses only through client records. Refused or empty houses keep the head's name and address indefinitely.\
+    *(Files: `privacy.service.ts` `anonymiseCreatedBefore`)*
+
+58. ⬜ **\[OPEN\] Transfer can mix two areas (direct API use).**\
+    New territory fields are merged with the old ones. A new `gnId` keeps the old `teamId`, and a new `teamId` is ignored in favour of the old GN.\
+    *(Files: `assignment.service.ts`)*
+
+59. ⬜ **\[OPEN\] An SDA can assign staff at district level (direct API use).**\
+    A request with only their own `districtId` passes the check, although an SDA should be limited to one DS division. Nothing checks that the level suits the role.\
+    *(Files: `assignment.service.ts` `assertCanAssign`)*
+
+60. ⬜ **\[OPEN\] Records at houses with no team are missing from dashboard totals.**\
+    The rollup adds those houses but puts zero for their people and benefit counts.\
+    *(Files: `stats-refresh.service.ts`)*
+
+61. ⬜ **\[OPEN\] Erasure doesn't refresh statistics.**\
+    Erasing or anonymising records never marks the team as changed, so old counts remain until something else updates that team.\
+    *(Files: `privacy.service.ts`)*
+
+62. ⬜ **\[OPEN\] Report date filters use the upload date.**\
+    They filter on `createdAt` rather than `collectedAt`, so records collected offline can land in the wrong period.\
+    *(Files: `export-report-queries.ts` `buildClientWhere`)*
+
+63. ⬜ **\[OPEN\] Export files can outlive their 24-hour expiry.**\
+    A file is deleted only when someone lists or opens that job. There is no scheduled cleanup, although the retention policy mentions an expiry job.\
+    *(Files: `export-job.service.ts` `expireIfStale`)*
+
+64. ⬜ **\[OPEN\] Dismiss can overwrite a confirmed duplicate.**\
+    `dismiss` takes no lock and doesn't recheck the status when writing. If it races with confirm, the pair shows dismissed while the record stays marked as a duplicate.\
+    *(Files: `duplicates.service.ts`)*
+
+65. ⬜ **\[OPEN\] The assignments list stops at 200.**\
+    It has no next page, and `total` reports only the number returned, so older assignments are silently hidden.\
+    *(Files: `assignment.service.ts` `listActive`)*
+
+66. ⬜ **\[OPEN\] A mistyped area lock reports success but locks nothing.**\
+    The lock form takes the area ID as free text, and the API saves it without checking that the area exists. If a super admin types a GN number such as 123A instead of the internal ID, or pastes a wrong ID, the dashboard says the lock was set while people in that area carry on working.\
+    *(Files: `app-config.controller.ts` `updateAreaLock`, `platform-lock/page.tsx`)*
+
 ---
 
-## Low (31)
+## Low (34)
 
  1. ✅ **\[FIXED\] Web corrections replace the typed phone number with the +94 form, even if you didn't touch it.**\
     *(Files: `RecordsPanel.tsx`)*
@@ -500,3 +568,15 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 31. ⬜ **\[OPEN\] The old "Other" informant text stays after a correction.**\
     If "information provided by" changes from Other to Self or Mother, the form leaves the text field out of the request, so the server keeps the old text, which may be someone's name.\
     *(Files: `RecordsPanel.tsx`, `client.service.ts`)*
+
+32. ⬜ **\[OPEN\] Duplicate mistakes are counted under two names.**\
+    Duplicate detection uses `duplicate` and back-checks use `duplicate_record`. Two of each won't reach the threshold of 3.\
+    *(Files: `announcement.service.ts`, `back-check.dto.ts`)*
+
+33. ⬜ **\[OPEN\] Finished houses can still trigger revisit reminders.**\
+    The revisit query doesn't check whether the house has since been finished.\
+    *(Files: `database.dart` `getRevisits`)*
+
+34. ⬜ **\[OPEN\] Clearing an age limit can be wrongly rejected (direct API use).**\
+    Sending `ageGroupMin: null` with a new maximum still validates against the old minimum, because of `??`.\
+    *(Files: `household.service.ts` `updateHousehold`)*
