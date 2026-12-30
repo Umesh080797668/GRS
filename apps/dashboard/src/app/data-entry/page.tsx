@@ -11,8 +11,20 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import { getAreaScopeLocks, loadScopedAreaLists } from '@/lib/area-scope';
-import PageHeader from '../../components/PageHeader';
+import PageHero from '../../components/PageHero';
+import { Field, Stepper, SectionHead, dx } from '../../components/DataEntryChrome';
 import {
+  Calendar,
+  Info,
+  GraduationCap,
+  Briefcase,
+  RefreshCw,
+  Send,
+  ArrowRight,
+  Building2,
+  Users,
+  Phone,
+  MessageCircle,
   ShieldAlert,
   CheckCircle,
   AlertCircle,
@@ -21,11 +33,9 @@ import {
   Unlock,
   Home,
   User,
-  Sparkles,
   Search,
   MapPin,
   HeartHandshake,
-  Compass,
   FileCheck,
   FileText,
   Save,
@@ -185,6 +195,11 @@ export default function DataEntryPage() {
   const [infoProvidedBy, setInfoProvidedBy] = useState<'self' | 'mother' | 'father' | 'sister' | 'other' | ''>('');
   const [infoProvidedByOther, setInfoProvidedByOther] = useState('');
   const [consentGiven, setConsentGiven] = useState(false);
+  const [activeStep, setActiveStep] = useState(1);
+  const [loadedAt, setLoadedAt] = useState('');
+  useEffect(() => {
+    setLoadedAt(new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }));
+  }, []);
   const [consentVersion, setConsentVersion] = useState('consent.v1');
 
   // Submission state
@@ -814,6 +829,13 @@ export default function DataEntryPage() {
     setSubmitSuccess('Editing cancelled. Form cleared.');
   };
 
+  const handleReset = () => {
+    if (!window.confirm('Clear everything entered in this form?')) return;
+    handleCancelEdit();
+    setSubmitSuccess('');
+    setSubmitError('');
+  };
+
   const handleDeleteDraft = (draftId: string) => {
     const updated = drafts.filter((d) => d.id !== draftId);
     saveDraftsToStorage(updated);
@@ -989,12 +1011,23 @@ export default function DataEntryPage() {
 
   return (
     <Shell activePath="/data-entry">
-      <div className="de-page">
+      <div className="de-page dx">
         {/* Page Header */}
-        <PageHeader
-          title={t('entry.title')}
-          description="Manual paper census entry fallback for official enumerator forms DD/S/001 (Household) and DD/S/002 (Individual)."
+        <PageHero
+          icon={<Edit3 size={34} />}
+          title={dx('title', language)}
+          current={dx('title', language)}
+          description={dx('subtitle', language)}
         >
+          <div className="dx-campaign">
+            <Calendar size={18} />
+            <div>
+              <strong>Campaign: Skills Census 2026</strong>
+              <span>Last Updated: {loadedAt}</span>
+            </div>
+          </div>
+        </PageHero>
+        <div className="dx-tools">
           <button
             type="button"
             onClick={() => setShowDraftsModal(true)}
@@ -1041,7 +1074,7 @@ export default function DataEntryPage() {
               )}
             </button>
           )}
-        </PageHeader>
+        </div>
 
         {/* Loading authorization state */}
         {loadingConfig && (
@@ -1164,26 +1197,12 @@ export default function DataEntryPage() {
               </div>
             )}
 
-            <nav className="dash-tabs de-jump">
-              <a href="#entry-household">{t('entry.section_household')}</a>
-              <a href="#entry-individual">{t('entry.section_individual')}</a>
-            </nav>
+            <Stepper active={activeStep} onSelect={setActiveStep} language={language} />
 
             {/* Section 1: Household Information (DD/S/001) */}
-            <div id="entry-household" className="panel de-anchor" style={{ overflow: 'hidden' }}>
-              <div className="de-section-header de-section-header-between">
-                <div className="de-section-title-group">
-                  <div className="de-icon-badge">
-                    <Home size={18} />
-                  </div>
-                  <div>
-                    <h2 className="de-section-title">{t('entry.section_household')}</h2>
-                    <p className="de-section-subtitle">
-                      Physical dwelling unit, geographic hierarchy, and welfare indicators
-                    </p>
-                  </div>
-                </div>
-
+            <div id="entry-household" className="panel de-anchor dx-panel" onFocusCapture={() => setActiveStep(1)}>
+              <SectionHead n={1} icon={<Home size={22} />} title={dx('s1', language)} />
+              <div className="dx-mode">
                 {/* Mode Switcher */}
                 <div className="de-segmented">
                   {canCreateHousehold && (
@@ -1292,66 +1311,70 @@ export default function DataEntryPage() {
 
                 {/* Geographic Cascade Dropdowns */}
                 <div>
-                  <div className="de-subsection-heading">
-                    <MapPin size={15} style={{ color: 'var(--primary)' }} />
-                    <span>{t('entry.sec_boundaries')}</span>
-                  </div>
                   <div className="de-grid-3">
                     <div>
                       <label className="form-label">
-                        1.1. District <span className="de-req">*</span>
+                        District <span className="de-req">*</span>
                       </label>
-                      <select
-                        className="select-field"
-                        value={selectedDistrict}
-                        onChange={(e) => handleDistrictChange(e.target.value)}
-                        disabled={areaLocks.isDistrictLocked}
-                      >
-                        {districts.map((d) => (
-                          <option key={d.id} value={d.id}>
-                            {d.nameEn}
-                          </option>
-                        ))}
-                      </select>
+                      <Field icon={<MapPin size={17} />}>
+                        <select
+                          className="select-field"
+                          value={selectedDistrict}
+                          onChange={(e) => handleDistrictChange(e.target.value)}
+                          disabled={areaLocks.isDistrictLocked}
+                        >
+                          {districts.map((d) => (
+                            <option key={d.id} value={d.id}>
+                              {d.nameEn}
+                            </option>
+                          ))}
+                        </select>
+                      </Field>
                     </div>
 
                     <div>
                       <label className="form-label">
-                        1.2. DS Division <span className="de-req">*</span>
+                        DS Division <span className="de-req">*</span>
                       </label>
-                      <select
-                        className="select-field"
-                        value={selectedDs}
-                        onChange={(e) => handleDsChange(e.target.value)}
-                        disabled={areaLocks.isDsLocked}
-                      >
-                        {dsDivisions.map((ds) => (
-                          <option key={ds.id} value={ds.id}>
-                            {ds.nameEn}
-                          </option>
-                        ))}
-                      </select>
+                      <Field icon={<Building2 size={17} />}>
+                        <select
+                          className="select-field"
+                          value={selectedDs}
+                          onChange={(e) => handleDsChange(e.target.value)}
+                          disabled={areaLocks.isDsLocked}
+                        >
+                          {dsDivisions.map((ds) => (
+                            <option key={ds.id} value={ds.id}>
+                              {ds.nameEn}
+                            </option>
+                          ))}
+                        </select>
+                      </Field>
                     </div>
 
                     <div>
                       <label className="form-label">
-                        1.3. GN Division <span className="de-req">*</span>
+                        GN Division <span className="de-req">*</span>
                       </label>
-                      <select
-                        className="select-field"
-                        value={selectedGn}
-                        onChange={(e) => handleGnChange(e.target.value)}
-                        disabled={areaLocks.isGnLocked}
-                      >
-                        {gnDivisions.map((gn) => (
-                          <option key={gn.id} value={gn.id}>
-                            {gn.gnNumber} — {gn.gnName}
-                          </option>
-                        ))}
-                      </select>
+                      <Field icon={<MapPin size={17} />}>
+                        <select
+                          className="select-field"
+                          value={selectedGn}
+                          onChange={(e) => handleGnChange(e.target.value)}
+                          disabled={areaLocks.isGnLocked}
+                        >
+                          {gnDivisions.map((gn) => (
+                            <option key={gn.id} value={gn.id}>
+                              {gn.gnNumber} — {gn.gnName}
+                            </option>
+                          ))}
+                        </select>
+                      </Field>
                     </div>
                   </div>
                 </div>
+
+                <div className="dx-info"><Info size={18} />{dx('areaHint', language)}</div>
 
                 {/* Physical Household Unit Fields */}
                 <div className="de-divider-top">
@@ -1364,54 +1387,62 @@ export default function DataEntryPage() {
                       <label className="form-label">
                         2.1. House Number (DD/S/001 #1) <span className="de-req">*</span>
                       </label>
-                      <input
-                        type="text"
-                        className="input-field"
-                        placeholder="e.g. 102/B or 45"
-                        value={houseNo}
-                        disabled={householdMode === 'existing'}
-                        onChange={(e) => setHouseNo(e.target.value)}
-                        required
-                      />
+                      <Field icon={<Home size={17} />}>
+                        <input
+                          type="text"
+                          className="input-field"
+                          placeholder="e.g. 102/B or 45"
+                          value={houseNo}
+                          disabled={householdMode === 'existing'}
+                          onChange={(e) => setHouseNo(e.target.value)}
+                          required
+                        />
+                      </Field>
                     </div>
 
                     <div>
                       <label className="form-label">
                         2.2. Head of Household Name <span className="de-req">*</span>
                       </label>
-                      <input
-                        type="text"
-                        className="input-field"
-                        placeholder="e.g. Sunil Perera"
-                        value={headName}
-                        disabled={householdMode === 'existing'}
-                        onChange={(e) => setHeadName(e.target.value)}
-                        required
-                      />
+                      <Field icon={<User size={17} />}>
+                        <input
+                          type="text"
+                          className="input-field"
+                          placeholder="e.g. Sunil Perera"
+                          value={headName}
+                          disabled={householdMode === 'existing'}
+                          onChange={(e) => setHeadName(e.target.value)}
+                          required
+                        />
+                      </Field>
                     </div>
 
                     <div>
                       <label className="form-label">{t('entry.village_street')}</label>
-                      <input
-                        type="text"
-                        className="input-field"
-                        placeholder="e.g. Pallekele North"
-                        value={villageName}
-                        disabled={householdMode === 'existing'}
-                        onChange={(e) => setVillageName(e.target.value)}
-                      />
+                      <Field icon={<MapPin size={17} />}>
+                        <input
+                          type="text"
+                          className="input-field"
+                          placeholder="e.g. Pallekele North"
+                          value={villageName}
+                          disabled={householdMode === 'existing'}
+                          onChange={(e) => setVillageName(e.target.value)}
+                        />
+                      </Field>
                     </div>
 
                     <div className="de-col-span-full">
                       <label className="form-label">{t('entry.postal_address')}</label>
-                      <input
-                        type="text"
-                        className="input-field"
-                        placeholder="e.g. No. 102/B, Kandy Road, Pallekele"
-                        value={address}
-                        disabled={householdMode === 'existing'}
-                        onChange={(e) => setAddress(e.target.value)}
-                      />
+                      <Field icon={<MapPin size={17} />}>
+                        <input
+                          type="text"
+                          className="input-field"
+                          placeholder="e.g. No. 102/B, Kandy Road, Pallekele"
+                          value={address}
+                          disabled={householdMode === 'existing'}
+                          onChange={(e) => setAddress(e.target.value)}
+                        />
+                      </Field>
                     </div>
                   </div>
                 </div>
@@ -1527,188 +1558,198 @@ export default function DataEntryPage() {
             </div>
 
             {/* Section 2: Individual Survey Details (DD/S/002) */}
-            <div id="entry-individual" className="panel de-anchor" style={{ overflow: 'hidden' }}>
-              <div className="de-section-header">
-                <div className="de-section-title-group">
-                  <div className="de-icon-badge">
-                    <User size={18} />
-                  </div>
-                  <div>
-                    <h2 className="de-section-title">{t('entry.section_individual')}</h2>
-                    <p className="de-section-subtitle">
-                      Citizen demographic profiling, vocational qualifications, and career aspirations
-                    </p>
-                  </div>
-                </div>
-              </div>
+            <div id="entry-individual" className="panel de-anchor dx-panel" onFocusCapture={() => setActiveStep(2)}>
+              <SectionHead n={2} icon={<User size={22} />} title={dx('s2', language)} />
 
               <div className="de-section-body">
-                <div className="de-subsection-heading">
-                  <User size={15} style={{ color: 'var(--primary)' }} />
-                  <span>{t('entry.personal_demographics')}</span>
-                </div>
                 <div className="de-grid-3">
                   <div>
                     <label className="form-label">
-                      1.1. Full Name of Individual <span className="de-req">*</span>
+                      Full Name <span className="de-req">*</span>
                     </label>
-                    <input
-                      type="text"
-                      className="input-field"
-                      placeholder="e.g. Kasun Chamara Perera"
-                      value={clientName}
-                      onChange={(e) => setClientName(e.target.value)}
-                      required
-                    />
+                    <Field icon={<User size={17} />}>
+                      <input
+                        type="text"
+                        className="input-field"
+                        placeholder="e.g. Kasun Chamara Perera"
+                        value={clientName}
+                        onChange={(e) => setClientName(e.target.value)}
+                        required
+                      />
+                    </Field>
                   </div>
 
                   <div>
                     <label className="form-label">
-                      1.2. Age (only 18-35) <span className="de-req">*</span>
+                      Age (only 18-35) <span className="de-req">*</span>
                     </label>
-                    <input
-                      type="number"
-                      min={18}
-                      max={35}
-                      className="input-field"
-                      placeholder="18 - 35"
-                      value={clientAge || ''}
-                      onChange={(e) => setClientAge(parseInt(e.target.value, 10) || '')}
-                      required
-                    />
+                    <Field icon={<Calendar size={17} />}>
+                      <input
+                        type="number"
+                        min={18}
+                        max={35}
+                        className="input-field"
+                        placeholder="18 - 35"
+                        value={clientAge || ''}
+                        onChange={(e) => setClientAge(parseInt(e.target.value, 10) || '')}
+                        required
+                      />
+                    </Field>
                   </div>
 
                   <div>
                     <label className="form-label">
-                      1.3. Gender (only 18-35) <span className="de-req">*</span>
+                      Gender (only 18-35) <span className="de-req">*</span>
                     </label>
-                    <select
-                      className="select-field"
-                      value={clientGender}
-                      onChange={(e) => setClientGender(e.target.value as 'M' | 'F')}
-                      required
-                    >
-                      <option value="">— Select —</option>
-                      <option value="M">Male</option>
-                      <option value="F">Female</option>
-                    </select>
+                    <Field icon={<Users size={17} />}>
+                      <select
+                        className="select-field"
+                        value={clientGender}
+                        onChange={(e) => setClientGender(e.target.value as 'M' | 'F')}
+                        required
+                      >
+                        <option value="">— Select —</option>
+                        <option value="M">Male</option>
+                        <option value="F">Female</option>
+                      </select>
+                    </Field>
                   </div>
 
                   <div>
                     <label className="form-label">{t('entry.phone_number')}</label>
-                    <input
-                      type="tel"
-                      className="input-field"
-                      placeholder="e.g. 0771234567"
-                      value={clientPhone}
-                      onChange={(e) => setClientPhone(e.target.value)}
-                    />
+                    <Field icon={<Phone size={17} />}>
+                      <input
+                        type="tel"
+                        className="input-field"
+                        placeholder="e.g. 0771234567"
+                        value={clientPhone}
+                        onChange={(e) => setClientPhone(e.target.value)}
+                      />
+                    </Field>
                   </div>
 
                   <div>
                     <label className="form-label">{t('entry.whatsapp_number')}</label>
-                    <input
-                      type="tel"
-                      className="input-field"
-                      placeholder="e.g. 0771234567"
-                      value={clientWhatsapp}
-                      onChange={(e) => setClientWhatsapp(e.target.value)}
-                    />
+                    <Field icon={<MessageCircle size={17} />}>
+                      <input
+                        type="tel"
+                        className="input-field"
+                        placeholder="e.g. 0771234567"
+                        value={clientWhatsapp}
+                        onChange={(e) => setClientWhatsapp(e.target.value)}
+                      />
+                    </Field>
                   </div>
                 </div>
 
-                <div className="de-divider-top">
+              </div>
+            </div>
+
+            <div id="entry-education" className="panel de-anchor dx-panel" onFocusCapture={() => setActiveStep(3)}>
+              <SectionHead n={3} icon={<GraduationCap size={22} />} title={dx('s3', language)} />
+              <div className="de-section-body">
+                <div>
                   <div className="de-grid-3">
                     <div>
                       <label className="form-label">
-                        2. Highest Education Level <span className="de-req">*</span>
+                        Highest Education Level <span className="de-req">*</span>
                       </label>
-                      <select
-                        className="select-field"
-                        value={highestEducation}
-                        onChange={(e) => setHighestEducation(e.target.value)}
-                      >
-                        <option value="">— Select —</option>
-                        {lookups.education.length > 0 ? (
-                          lookups.education.map((item) => (
-                            <option key={item.code} value={item.code}>
-                              {getLookupLabel(item)}
-                            </option>
-                          ))
-                        ) : null}
-                      </select>
+                      <Field icon={<User size={17} />}>
+                        <select
+                          className="select-field"
+                          value={highestEducation}
+                          onChange={(e) => setHighestEducation(e.target.value)}
+                        >
+                          <option value="">— Select —</option>
+                          {lookups.education.length > 0 ? (
+                            lookups.education.map((item) => (
+                              <option key={item.code} value={item.code}>
+                                {getLookupLabel(item)}
+                              </option>
+                            ))
+                          ) : null}
+                        </select>
+                      </Field>
                     </div>
 
                     <div>
-                      <label className="form-label">3. Vocational Qualification</label>
-                      <select
-                        className="select-field"
-                        value={highestVocational}
-                        onChange={(e) => setHighestVocational(e.target.value)}
-                      >
-                        <option value="">— Select —</option>
-                        {lookups.vocational_qualification.length > 0 ? (
-                          lookups.vocational_qualification.map((item) => (
-                            <option key={item.code} value={item.code}>
-                              {getLookupLabel(item)}
-                            </option>
-                          ))
-                        ) : null}
-                      </select>
+                      <label className="form-label">Vocational Qualification</label>
+                      <Field icon={<Calendar size={17} />}>
+                        <select
+                          className="select-field"
+                          value={highestVocational}
+                          onChange={(e) => setHighestVocational(e.target.value)}
+                        >
+                          <option value="">— Select —</option>
+                          {lookups.vocational_qualification.length > 0 ? (
+                            lookups.vocational_qualification.map((item) => (
+                              <option key={item.code} value={item.code}>
+                                {getLookupLabel(item)}
+                              </option>
+                            ))
+                          ) : null}
+                        </select>
+                      </Field>
                     </div>
 
                     <div>
-                      <label className="form-label">4. Interested Vocational Stream</label>
-                      <select
-                        className="select-field"
-                        value={interestedStream}
-                        onChange={(e) => setInterestedStream(e.target.value)}
-                      >
-                        <option value="">— Select —</option>
-                        {lookups.vocational_stream.length > 0 ? (
-                          lookups.vocational_stream.map((item) => (
-                            <option key={item.code} value={item.code}>
-                              {getLookupLabel(item)}
-                            </option>
-                          ))
-                        ) : null}
-                      </select>
+                      <label className="form-label">Interested Vocational Stream</label>
+                      <Field icon={<Calendar size={17} />}>
+                        <select
+                          className="select-field"
+                          value={interestedStream}
+                          onChange={(e) => setInterestedStream(e.target.value)}
+                        >
+                          <option value="">— Select —</option>
+                          {lookups.vocational_stream.length > 0 ? (
+                            lookups.vocational_stream.map((item) => (
+                              <option key={item.code} value={item.code}>
+                                {getLookupLabel(item)}
+                              </option>
+                            ))
+                          ) : null}
+                        </select>
+                      </Field>
                     </div>
 
                     <div>
-                      <label className="form-label">5. Interested Job / Career Role</label>
-                      <select
-                        className="select-field"
-                        value={interestedJob}
-                        onChange={(e) => setInterestedJob(e.target.value)}
-                      >
-                        <option value="">— Select —</option>
-                        {lookups.job.length > 0 ? (
-                          lookups.job.map((item) => (
-                            <option key={item.code} value={item.code}>
-                              {getLookupLabel(item)}
-                            </option>
-                          ))
-                        ) : null}
-                      </select>
+                      <label className="form-label">Interested Job / Career Role</label>
+                      <Field icon={<Briefcase size={17} />}>
+                        <select
+                          className="select-field"
+                          value={interestedJob}
+                          onChange={(e) => setInterestedJob(e.target.value)}
+                        >
+                          <option value="">— Select —</option>
+                          {lookups.job.length > 0 ? (
+                            lookups.job.map((item) => (
+                              <option key={item.code} value={item.code}>
+                                {getLookupLabel(item)}
+                              </option>
+                            ))
+                          ) : null}
+                        </select>
+                      </Field>
                     </div>
 
                     <div>
                       <label className="form-label">
-                        6. Information Provided By <span className="de-req">*</span>
+                        Information Provided By <span className="de-req">*</span>
                       </label>
-                      <select
-                        className="select-field"
-                        value={infoProvidedBy}
-                        onChange={(e) => setInfoProvidedBy(e.target.value as any)}
-                      >
-                        <option value="">— Select —</option>
-                        <option value="self">Self (Surveyed Individual)</option>
-                        <option value="mother">Mother</option>
-                        <option value="father">Father</option>
-                        <option value="sister">Sister</option>
-                        <option value="other">Other</option>
-                      </select>
+                      <Field icon={<Users size={17} />}>
+                        <select
+                          className="select-field"
+                          value={infoProvidedBy}
+                          onChange={(e) => setInfoProvidedBy(e.target.value as any)}
+                        >
+                          <option value="">— Select —</option>
+                          <option value="self">Self (Surveyed Individual)</option>
+                          <option value="mother">Mother</option>
+                          <option value="father">Father</option>
+                          <option value="sister">Sister</option>
+                          <option value="other">Other</option>
+                        </select>
+                      </Field>
                     </div>
 
                     {infoProvidedBy === 'other' && (
@@ -1729,27 +1770,13 @@ export default function DataEntryPage() {
                   </div>
                 </div>
 
-                {/* Future Aspirations (DD/S/002 #13) */}
-                <div className="de-divider-top">
-                  <div className="de-subsection-heading" style={{ alignItems: 'flex-start' }}>
-                    <Compass size={15} style={{ color: 'var(--primary)', marginTop: '2px', flexShrink: 0 }} />
-                    <div>
-                      <div>{t('entry.future_aspirations')}</div>
-                      <div
-                        style={{
-                          fontSize: '12px',
-                          fontWeight: 400,
-                          textTransform: 'none',
-                          letterSpacing: 'normal',
-                          color: 'var(--slate-400)',
-                          marginTop: '2px',
-                        }}
-                      >
-                        Select all pathways identified during enumeration
-                      </div>
-                    </div>
-                  </div>
+              </div>
+            </div>
 
+            <div id="entry-aspirations" className="panel de-anchor dx-panel" onFocusCapture={() => setActiveStep(4)}>
+              <SectionHead n={4} icon={<Briefcase size={22} />} title={dx('s4', language)} />
+              <div className="de-section-body">
+                <div>
                   <div className="de-grid-cards">
                     {[
                       { id: 'higher_education', label: '7.1. Higher Education' },
@@ -1789,7 +1816,7 @@ export default function DataEntryPage() {
                 <ExtraQuestions target="client" gnId={selectedGn} value={extraClient} onChange={setExtraClient} />
 
                 {/* Invariant B2: Mandatory Consent Gate */}
-                <div className="de-divider-top">
+                <div className="dx-consent">
                   <label className={`de-consent-card ${consentGiven ? 'is-checked' : ''}`}>
                     <input
                       type="checkbox"
@@ -1811,7 +1838,7 @@ export default function DataEntryPage() {
                             gap: '6px',
                           }}
                         >
-                          <FileCheck size={16} style={{ color: 'var(--primary)' }} />
+                          <FileCheck size={16} className="dx-doc" style={{ color: 'var(--primary)' }} />
                           <span>{t('entry.citizen_consent')}</span>
                         </strong>
                         <span className="badge badge-success" style={{ fontSize: '10.5px', fontFamily: 'monospace' }}>
@@ -1822,15 +1849,20 @@ export default function DataEntryPage() {
                         The surveyed citizen has granted explicit, voluntary consent for this profile data to be indexed and processed for national vocational career matching and skill development opportunities under the National Skills Census 2026.
                       </p>
                     </div>
+                    <span className="dx-recorded">
+                      <CheckCircle size={20} />
+                      {dx(consentGiven ? 'consentOn' : 'consentOff', language)}
+                    </span>
                   </label>
                 </div>
               </div>
 
               {/* Form Submission Footer */}
               <div className="de-actionbar de-form-footer">
-                <div style={{ fontSize: '12px', color: 'var(--slate-500)' }}>
-                  All submissions are immutably signed with operator identity and territorial hierarchy.
-                </div>
+                <button type="button" className="btn-secondary dx-reset" onClick={handleReset} disabled={submitting || syncingDrafts}>
+                  <RefreshCw size={16} />
+                  <span>{dx('reset', language)}</span>
+                </button>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   {editingDraftId && (
                     <button
@@ -1867,8 +1899,9 @@ export default function DataEntryPage() {
                       </>
                     ) : (
                       <>
-                        <Sparkles size={16} />
+                        <Send size={16} />
                         <span>{t('entry.submit')}</span>
+                        <ArrowRight size={16} />
                       </>
                     )}
                   </button>
