@@ -11,7 +11,7 @@ Powering the *Door-to-Door National Skills Census 2026*
 <br />
 
 [![Version](https://img.shields.io/badge/release-v2.0.2-C9A227?style=flat-square&labelColor=0B1F3A)](#-project-status)
-[![Milestones](https://img.shields.io/badge/milestones-M0%E2%80%93M6%20complete-2E9E5B?style=flat-square&labelColor=0B1F3A)](#-project-status)
+[![Milestones](https://img.shields.io/badge/milestones-M0%E2%80%93M7%20complete-2E9E5B?style=flat-square&labelColor=0B1F3A)](#-project-status)
 [![Security](https://img.shields.io/badge/security-RLS%20%C2%B7%20MFA%20%C2%B7%20audit%20ledger-2E9E5B?style=flat-square&labelColor=0B1F3A)](#-security--compliance)
 [![License](https://img.shields.io/badge/license-proprietary-C9A227?style=flat-square&labelColor=0B1F3A)](#-license)
 
@@ -532,9 +532,9 @@ pnpm ci:local
 
 ## 🗺 Project Status
 
-**Overall delivery:** 7 of 8 milestones signed off
+**Overall delivery:** 8 of 8 milestones signed off
 
-`██████████████████████░░░` &nbsp;**M0 → M6 complete** · M7 in progress
+`█████████████████████████` &nbsp;**M0 → M7 complete**
 
 | Milestone | Scope | Status |
 | --- | --- | :-: |
@@ -545,7 +545,7 @@ pnpm ci:local
 | **M4** | Level 4 features & pilot readiness | ✅ Done |
 | **M5** | District & national web dashboard | ✅ Done |
 | **M6** | Duplicate detection | ✅ Done |
-| **M7** | Reports & exports | 🚧 In progress — v1 templates awaiting sign-off |
+| **M7** | Reports & exports | ✅ Done |
 
 Evidence for every task (commands, counts, benchmarks) lives in [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
