@@ -92,6 +92,7 @@ describe('AuthService (Task M1.3 & Invariant 14)', () => {
               .fn()
               .mockResolvedValue({ message: 'Verification code sent' }),
             verifyCode: jest.fn().mockResolvedValue(true),
+            consumeCode: jest.fn().mockResolvedValue(true),
             sendOtp: jest.fn().mockResolvedValue(true),
             sendPasswordReset: jest.fn().mockResolvedValue(true),
           },
@@ -672,6 +673,22 @@ describe('AuthService (Task M1.3 & Invariant 14)', () => {
           code: 'INVALID_CODE',
         },
       });
+    });
+
+    it('resetPassword keeps the code when the password is rejected', async () => {
+      prisma.profile.findFirst.mockResolvedValue(mockProfile);
+      await expect(
+        service.resetPassword('user@grs.gov.lk', '123456', mockProfile.userCode),
+      ).rejects.toMatchObject({ response: { code: 'VALIDATION_FAILED' } });
+      expect(emailService.consumeCode).not.toHaveBeenCalled();
+    });
+
+    it('resetPassword refuses a code another request already used', async () => {
+      prisma.profile.findFirst.mockResolvedValue(mockProfile);
+      jest.spyOn(emailService, 'consumeCode').mockResolvedValue(false);
+      await expect(
+        service.resetPassword('user@grs.gov.lk', '123456', 'NewPassword123!'),
+      ).rejects.toMatchObject({ response: { code: 'INVALID_CODE' } });
     });
   });
 });

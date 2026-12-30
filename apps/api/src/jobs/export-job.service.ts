@@ -162,6 +162,20 @@ export class ExportJobService {
       .createHash('sha256')
       .update(`${caller.userId}|${kind}|${stableStringify(storedFilters)}`)
       .digest('hex');
+    // Close a dead "running" job so it does not block the same request forever.
+    const staleBefore = new Date(Date.now() - STALE_RUNNING_MS);
+    await this.prisma.exportJob.updateMany?.({
+      where: {
+        requestedBy: caller.userId,
+        dedupeKey,
+        status: JobStatus.running,
+        OR: [
+          { lockedAt: { lt: staleBefore } },
+          { lockedAt: null, createdAt: { lt: staleBefore } },
+        ],
+      },
+      data: { status: JobStatus.failed, error: 'Export timed out', lockedAt: null },
+    });
     const active = await this.prisma.exportJob.findFirst?.({
       where: {
         requestedBy: caller.userId,
@@ -298,7 +312,9 @@ export class ExportJobService {
     const items = await Promise.all(
       page.map(async (job) => {
         const refreshed = await this.expireIfStale(job, now);
-        const signedUrl = await this.maybeCreateSignedUrl(refreshed, now);
+        const signedUrl = this.stillInScope(caller, refreshed)
+          ? await this.maybeCreateSignedUrl(refreshed, now)
+          : null;
         return this.toJobView(refreshed, signedUrl);
       }),
     );
@@ -345,7 +361,9 @@ export class ExportJobService {
 
     const now = Date.now();
     const refreshed = await this.expireIfStale(job, now);
-    const signedUrl = await this.maybeCreateSignedUrl(refreshed, now);
+    const signedUrl = this.stillInScope(caller, refreshed)
+      ? await this.maybeCreateSignedUrl(refreshed, now)
+      : null;
     return this.toJobView(refreshed, signedUrl);
   }
 
@@ -463,7 +481,8 @@ export class ExportJobService {
 
     await this.prisma.exportJob.update({
       where: { id: jobId },
-      data: { status: JobStatus.running, error: null },
+      // The lock time lets a job whose server died be recognised as stale.
+      data: { status: JobStatus.running, lockedAt: new Date(), error: null },
     });
 
     const tmpFilePath = path.join(os.tmpdir(), `grs-export-${jobId}.${format}`);
@@ -1259,6 +1278,21 @@ export class ExportJobService {
       return updated;
     }
     return job;
+  }
+
+  /** False once the requester's role or area no longer covers what the file holds. */
+  private stillInScope(caller: ScopeContext, job: any): boolean {
+    if (caller.role === UserRole.super_admin) return true;
+    const filters = (job.filters || {}) as Record<string, any>;
+    if (filters.callerRole && filters.callerRole !== caller.role) return false;
+    if (caller.role === UserRole.cdc_secretary) {
+      return filters.gnId === caller.gnId;
+    }
+    if (caller.role === UserRole.sda) return filters.dsId === caller.dsId;
+    if (caller.role === UserRole.dc) {
+      return filters.districtId === caller.districtId;
+    }
+    return true;
   }
 
   private async maybeCreateSignedUrl(

@@ -1395,11 +1395,12 @@ class AppDatabase {
     }
     if (address != null) {
       sets.add('address = ?');
-      args.add(address);
+      args.add(address.isEmpty ? null : address);
     }
     if (phoneRaw != null) {
       sets.add('phone_raw = ?');
-      args.add(phoneRaw);
+      args.add(phoneRaw.isEmpty ? null : phoneRaw);
+      if (phoneRaw.isEmpty) sets.add('phone_e164 = NULL');
     }
     if (phoneE164 != null) {
       sets.add('phone_e164 = ?');
@@ -1407,7 +1408,8 @@ class AppDatabase {
     }
     if (whatsappRaw != null) {
       sets.add('whatsapp_raw = ?');
-      args.add(whatsappRaw);
+      args.add(whatsappRaw.isEmpty ? null : whatsappRaw);
+      if (whatsappRaw.isEmpty) sets.add('whatsapp_e164 = NULL');
     }
     if (whatsappE164 != null) {
       sets.add('whatsapp_e164 = ?');
@@ -1415,19 +1417,21 @@ class AppDatabase {
     }
     if (highestEducation != null) {
       sets.add('highest_education = ?');
-      args.add(highestEducation);
+      args.add(highestEducation.isEmpty ? null : highestEducation);
     }
     if (highestVocational != null) {
       sets.add('highest_vocational = ?');
-      args.add(highestVocational);
+      args.add(highestVocational.isEmpty ? null : highestVocational);
     }
     if (interestedVocationalStream != null) {
       sets.add('interested_vocational_stream = ?');
-      args.add(interestedVocationalStream);
+      args.add(
+        interestedVocationalStream.isEmpty ? null : interestedVocationalStream,
+      );
     }
     if (interestedJob != null) {
       sets.add('interested_job = ?');
-      args.add(interestedJob);
+      args.add(interestedJob.isEmpty ? null : interestedJob);
     }
     if (futureHopes != null) {
       sets.add('future_hopes = ?');
@@ -1459,7 +1463,7 @@ class AppDatabase {
     }
     if (infoProvidedByOther != null) {
       sets.add('info_provided_by_other = ?');
-      args.add(infoProvidedByOther);
+      args.add(infoProvidedByOther.isEmpty ? null : infoProvidedByOther);
     }
 
     if (sets.isEmpty) return;

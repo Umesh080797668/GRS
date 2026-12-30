@@ -2,7 +2,7 @@
 
 import type { FormAnswers } from '../../lib/api';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { ExtraQuestions } from '../../components/ExtraQuestions';
 import { formText } from '../../lib/formText';
 import { Shell } from '@/components/Shell';
@@ -248,7 +248,11 @@ export default function DataEntryPage() {
     }
   }
 
+  // Only the newest request may update the list (GN switches and typing overlap).
+  const houseSeqRef = useRef(0);
+
   async function loadHouseholdsForGn(gnId: string, reset = true, search = houseSearch) {
+    const seq = ++houseSeqRef.current;
     if (!gnId) {
       setExistingHouseholds([]);
       return;
@@ -261,6 +265,7 @@ export default function DataEntryPage() {
         limit: 30,
         cursor: reset ? undefined : (houseCursor || undefined),
       });
+      if (seq !== houseSeqRef.current) return;
       const list = Array.isArray(res) ? res : res?.households || res?.items || [];
       setExistingHouseholds((prev) => (reset ? list : [...prev, ...list]));
       setHouseCursor(res?.nextCursor || null);
@@ -268,7 +273,7 @@ export default function DataEntryPage() {
     } catch (err) {
       console.error('Failed to load households for GN:', err);
     } finally {
-      setLoadingHouses(false);
+      if (seq === houseSeqRef.current) setLoadingHouses(false);
     }
   }
 
@@ -354,6 +359,8 @@ export default function DataEntryPage() {
   async function handleGnChange(gnId: string) {
     setSelectedGn(gnId);
     setSelectedHouseholdId('');
+    // Don't leave the previous GN's houses selectable while the new ones load.
+    setExistingHouseholds([]);
     if (gnId) {
       loadHouseholdsForGn(gnId);
     } else {

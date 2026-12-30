@@ -1110,10 +1110,10 @@ describe('SyncService — M3.1 Contract & Scaling Tests (§8.3 & §8.5)', () => 
       2,
     );
 
-    // Verify safeServerTime is buffered backward by ~5 seconds
+    // Verify safeServerTime is buffered backward by ~2 minutes (longer than the slowest write)
     const serverTimeMs = new Date(page1.serverTime).getTime();
-    expect(serverTimeMs).toBeLessThanOrEqual(nowBefore - 4000);
-    expect(serverTimeMs).toBeGreaterThanOrEqual(nowBefore - 10000);
+    expect(serverTimeMs).toBeLessThanOrEqual(nowBefore - 119_000);
+    expect(serverTimeMs).toBeGreaterThanOrEqual(nowBefore - 130_000);
 
     // Verify pagination metadata
     expect(page1.households.length).toBe(2);

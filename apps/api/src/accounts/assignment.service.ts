@@ -48,6 +48,7 @@ export class AssignmentService {
 
     const target = await this.requireActiveProfile(profileId);
     this.assertCanManage(actor, target);
+    await this.assertTargetInScope(actor, target);
 
     // Resolve the full territory chain from the specified leaf so that
     // assertCanAssign has the full districtId/dsId populated for containment.
@@ -193,6 +194,7 @@ export class AssignmentService {
 
     this.assertCanManage(actor, fromProfile);
     this.assertCanManage(actor, toProfile);
+    await this.assertTargetInScope(actor, toProfile);
 
     return this.prisma.$transaction(
       async (tx) => {
@@ -498,6 +500,34 @@ export class AssignmentService {
       case UserRole.team_member:
       default:
         throw forbidden();
+    }
+  }
+
+  /**
+   * A DC or SDA may only move staff who are unassigned or already work in their
+   * area (current profile or any open assignment).
+   */
+  private async assertTargetInScope(
+    actor: ScopeContext,
+    target: { id: string; districtId?: string | null; dsId?: string | null },
+  ) {
+    if (actor.role !== UserRole.dc && actor.role !== UserRole.sda) return;
+    const open: Territory[] =
+      (await (this.prisma as any).accountAssignment.findMany?.({
+        where: { profileId: target.id, validTo: null },
+      })) ?? [];
+    const places = [target, ...open].filter((p) => p.districtId || p.dsId);
+    if (places.length === 0) return;
+    const inScope = places.some((p) =>
+      actor.role === UserRole.dc
+        ? p.districtId === actor.districtId
+        : p.dsId === actor.dsId,
+    );
+    if (!inScope) {
+      throw new ForbiddenException({
+        code: 'TARGET_OUT_OF_SCOPE',
+        message: 'This account currently works outside your area',
+      });
     }
   }
 

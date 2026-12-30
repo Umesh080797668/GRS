@@ -199,6 +199,18 @@ export class StatsRefreshService {
         "special_needs_count" = EXCLUDED."special_needs_count",
         "refreshed_at" = EXCLUDED."refreshed_at";
     `);
+
+    // The upsert never removes rows, so drop areas that no longer have team stats.
+    await this.prisma.$executeRawUnsafe(`
+      DELETE FROM "area_stats" a
+      WHERE (a."area_type" = 'gn' AND NOT EXISTS (
+              SELECT 1 FROM "team_stats" t WHERE t."gn_id"::text = a."area_id"))
+         OR (a."area_type" = 'ds' AND NOT EXISTS (
+              SELECT 1 FROM "team_stats" t WHERE t."ds_id"::text = a."area_id"))
+         OR (a."area_type" = 'district' AND NOT EXISTS (
+              SELECT 1 FROM "team_stats" t WHERE t."district_id"::text = a."area_id"))
+         OR (a."area_type" = 'national' AND NOT EXISTS (SELECT 1 FROM "team_stats"));
+    `);
   }
 
   /**

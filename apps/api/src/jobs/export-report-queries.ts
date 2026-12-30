@@ -535,10 +535,11 @@ export class ExportReportQueries {
       includeDuplicates: false,
     });
 
-    const totalClients = await this.getScopedActiveClientTotal(
-      filters,
-      baseWhere,
-    );
+    // Count live, like the groups below: a cached total can lag and give shares above 100%.
+    const totalClients =
+      typeof this.prisma.client?.count === 'function'
+        ? await this.prisma.client.count({ where: baseWhere })
+        : await this.getScopedActiveClientTotal(filters, baseWhere);
     const rows: InterestRow[] = [];
 
     const appendGroupRows = (

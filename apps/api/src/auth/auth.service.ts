@@ -251,17 +251,14 @@ export class AuthService {
     return session;
   }
 
-  /**
-   * Counts a wrong password, applies the progressive lock, records the security events and always throws
-   * AUTH_INVALID (the same answer as an unknown account, to avoid user enumeration).
-   */
-  private async recordFailedPassword(
+  /** Counts a wrong password, applies the progressive lock and records the security events. */
+  private async countFailedPassword(
     profile: Awaited<ReturnType<PrismaService['profile']['findFirstOrThrow']>>,
     now: Date,
     isLockExpired: boolean,
     cleanIp: string,
     userAgent: string | undefined,
-  ): Promise<never> {
+  ): Promise<void> {
     // A lock that ended long ago no longer counts against the user.
     const staleLock =
       isLockExpired &&
@@ -313,7 +310,26 @@ export class AuthService {
       userAgent,
       meta: { failedCount },
     });
+  }
 
+  /**
+   * Counts a wrong password, applies the progressive lock, records the security events and always throws
+   * AUTH_INVALID (the same answer as an unknown account, to avoid user enumeration).
+   */
+  private async recordFailedPassword(
+    profile: Awaited<ReturnType<PrismaService['profile']['findFirstOrThrow']>>,
+    now: Date,
+    isLockExpired: boolean,
+    cleanIp: string,
+    userAgent: string | undefined,
+  ): Promise<never> {
+    await this.countFailedPassword(
+      profile,
+      now,
+      isLockExpired,
+      cleanIp,
+      userAgent,
+    );
     throw new UnauthorizedException({
       code: 'AUTH_INVALID',
       message_key: 'errors.auth.invalid_credentials',
@@ -484,6 +500,17 @@ export class AuthService {
       });
     }
 
+    // Guesses here count toward the same lockout as sign-in. Answered with 400,
+    // not 401, so the signed-in client is not logged out.
+    const now = new Date();
+    if (profile.lockedUntil && profile.lockedUntil > now) {
+      throw new BadRequestException({
+        code: 'ACCOUNT_LOCKED',
+        message_key: 'errors.auth.account_locked',
+        message: 'Too many incorrect attempts. Please try again later.',
+      });
+    }
+
     const cleanCurrent = (dto.currentPassword || '').trim();
     const currentValid = await this.credentialService.verifyPassword(
       profile.passwordHash,
@@ -491,6 +518,13 @@ export class AuthService {
     );
 
     if (!currentValid) {
+      await this.countFailedPassword(
+        profile,
+        now,
+        Boolean(profile.lockedUntil),
+        ctx?.ip ?? '',
+        ctx?.userAgent,
+      );
       throw new BadRequestException({
         code: 'VALIDATION_FAILED',
         message_key: 'errors.auth.wrong_current_password',
@@ -546,6 +580,8 @@ export class AuthService {
         mustChangePassword: false,
         passwordExpiresAt: null,
         passwordChangedAt: new Date(),
+        failedLoginCount: 0,
+        lockedUntil: null,
         tokenVersion: profile.tokenVersion + 1,
       },
     });
@@ -1227,13 +1263,25 @@ export class AuthService {
       'verify',
     );
 
-    const updated = await this.prisma.profile.update({
-      where: { id: cleanUserId },
-      data: {
-        email: profile.pendingEmail,
-        pendingEmail: null,
-      },
-    });
+    let updated;
+    try {
+      updated = await this.prisma.profile.update({
+        where: { id: cleanUserId },
+        data: {
+          email: profile.pendingEmail,
+          pendingEmail: null,
+        },
+      });
+    } catch (err: any) {
+      // Another account verified this address first (unique constraint).
+      if ((err as { code?: string })?.code === 'P2002') {
+        throw new ConflictException({
+          code: 'EMAIL_IN_USE',
+          message: 'This email is already linked to another account',
+        });
+      }
+      throw err;
+    }
 
     await this.prisma.accountAudit.create({
       data: {
@@ -1328,6 +1376,23 @@ export class AuthService {
       this.rateLimitService.throwThrottled(rl.retryAfter || 60);
     }
 
+    // Password rules (Appendix A) come first, so a weak password does not use up the code
+    const cleanNew = newPassword.trim();
+    const passwordValidation = GrsValidators.validatePassword(cleanNew);
+    if (!passwordValidation.isValid) {
+      throw new BadRequestException({
+        code: 'VALIDATION_FAILED',
+        message_key:
+          passwordValidation.error === 'common_password'
+            ? 'errors.auth.password_common'
+            : 'errors.auth.password_too_short',
+        message:
+          passwordValidation.error === 'common_password'
+            ? 'Password is too common and easily guessed'
+            : 'Password must be at least 8 characters long',
+      });
+    }
+
     const profile = await this.prisma.profile.findFirst({
       where: { email: { equals: cleanEmail }, isActive: true },
     });
@@ -1349,6 +1414,7 @@ export class AuthService {
         cleanEmail,
         cleanCode,
         'reset',
+        { keepCode: true },
       );
     } catch (err: any) {
       if (err instanceof UnauthorizedException) {
@@ -1361,23 +1427,6 @@ export class AuthService {
       throw err;
     }
 
-    // Validate new password rules (Appendix A)
-    const cleanNew = newPassword.trim();
-    const passwordValidation = GrsValidators.validatePassword(cleanNew);
-    if (!passwordValidation.isValid) {
-      throw new BadRequestException({
-        code: 'VALIDATION_FAILED',
-        message_key:
-          passwordValidation.error === 'common_password'
-            ? 'errors.auth.password_common'
-            : 'errors.auth.password_too_short',
-        message:
-          passwordValidation.error === 'common_password'
-            ? 'Password is too common and easily guessed'
-            : 'Password must be at least 8 characters long',
-      });
-    }
-
     await this.assertNotBreached(cleanNew, profile.id, { ip: clientIp });
     if (
       cleanNew === profile.userCode ||
@@ -1386,6 +1435,15 @@ export class AuthService {
       throw new BadRequestException({
         code: 'VALIDATION_FAILED',
         message_key: 'errors.auth.password_same_as_id',
+      });
+    }
+
+    // The password is acceptable: use up the code now. Only one request can win.
+    if (!(await this.emailService.consumeCode(profile.id, 'reset'))) {
+      throw new UnauthorizedException({
+        code: 'INVALID_CODE',
+        message_key: 'errors.auth.invalid_reset_code',
+        message: 'Invalid email or verification code',
       });
     }
 

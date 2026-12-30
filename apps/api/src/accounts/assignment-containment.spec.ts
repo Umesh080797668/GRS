@@ -808,3 +808,27 @@ describe('AssignmentService — containment', () => {
     });
   });
 });
+
+describe('assignment source containment', () => {
+  it('refuses an SDA moving staff who work in another DS', async () => {
+    const prisma = makePrisma();
+    prisma.profile.findUnique.mockResolvedValue({
+      ...activeProfile(),
+      districtId: 'district-1',
+      dsId: 'ds-other',
+    });
+    const service = new AssignmentService(prisma as any);
+    await expect(
+      service.assign(
+        {
+          userId: 'sda-1',
+          role: UserRole.sda,
+          districtId: 'district-1',
+          dsId: 'ds-1',
+        },
+        'profile-target',
+        { gnId: 'gn-1' },
+      ),
+    ).rejects.toMatchObject({ response: { code: 'TARGET_OUT_OF_SCOPE' } });
+  });
+});

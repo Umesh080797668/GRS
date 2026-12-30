@@ -472,6 +472,8 @@ export class DuplicatesService {
       }
     }
 
+    await this.closeStalePairs(targets.map((t) => t.id), pool);
+
     if (pairsToUpsert.size === 0) return 0;
 
     const pairs = Array.from(pairsToUpsert.values());
@@ -496,6 +498,58 @@ export class DuplicatesService {
     );
 
     return pairs.length;
+  }
+
+  /**
+   * Removes open pairs that no longer match after a correction. Each existing pair is
+   * scored again directly, so a match outside the candidate search is not lost.
+   */
+  private async closeStalePairs(
+    targetIds: string[],
+    pool: Map<string, DuplicateScoringInput>,
+  ): Promise<void> {
+    const open = await this.prisma.duplicateCandidate?.findMany?.({
+      where: {
+        status: DuplicateStatus.open,
+        OR: [{ clientA: { in: targetIds } }, { clientB: { in: targetIds } }],
+      },
+      select: { clientA: true, clientB: true },
+    });
+    if (!open?.length) return;
+
+    const missing = [...new Set(open.flatMap((p) => [p.clientA, p.clientB]))].filter(
+      (id) => !pool.has(id),
+    );
+    const others = missing.length
+      ? await this.prisma.client.findMany({ where: { id: { in: missing } } })
+      : [];
+    const inputs = new Map(pool);
+    for (const c of others) {
+      inputs.set(c.id, {
+        id: c.id,
+        householdId: c.householdId,
+        gnId: c.gnId,
+        name: c.name,
+        nameNorm: c.nameNorm,
+        age: c.age,
+        gender: c.gender,
+        phone: c.phoneE164,
+        whatsapp: c.whatsappE164,
+      });
+    }
+
+    const stale = open.filter((p) => {
+      const a = inputs.get(p.clientA);
+      const b = inputs.get(p.clientB);
+      return !!a && !!b && scoreDuplicatePair(a, b).score < DUPLICATE_THRESHOLDS.possible;
+    });
+    if (stale.length === 0) return;
+    await this.prisma.duplicateCandidate.deleteMany({
+      where: {
+        status: DuplicateStatus.open,
+        OR: stale.map((p) => ({ clientA: p.clientA, clientB: p.clientB })),
+      },
+    });
   }
 
   /**

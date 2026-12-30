@@ -51,6 +51,8 @@ export interface AreaSyncResult {
 }
 import { tapTime } from '../households/tap-time';
 
+const SYNC_OVERLAP_MS = 120_000;
+
 @Injectable()
 export class SyncService {
   private readonly logger = new Logger(SyncService.name);
@@ -258,12 +260,13 @@ export class SyncService {
       });
     }
 
-    // Take timestamp BEFORE running queries and subtract 5-second buffer (safe window)
-    // to prevent concurrent transaction overlap or clock skew from skipping updates.
+    // Take timestamp BEFORE running queries and subtract a safety window. A row is stamped
+    // when its write starts but only becomes visible at commit, and a large import may run
+    // for up to 60 s, so the window has to be longer than that.
     // Client upserts are idempotent, so re-processing overlap is safe.
     const queryStartTime = new Date();
     const safeServerTime = new Date(
-      queryStartTime.getTime() - 5000,
+      queryStartTime.getTime() - SYNC_OVERLAP_MS,
     ).toISOString();
 
     const whereScope = this.scopeService.getHouseholdScopeFilter(user);

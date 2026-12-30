@@ -16,7 +16,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 
 ---
 
-**Fix status:** 37 fixed (✅), 62 open.
+**Fix status:** 63 fixed (✅), 36 open.
 
 ---
 
@@ -44,7 +44,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     *(Files: `sync.service.ts`, `sync-push-sql.ts`)*\
     *Status:* The `trg_client_audit_log` database trigger records every update, so no extra code is needed.
 
- 4. **A mobile correction can erase education or job fields.**\
+ 4. ✅ **[FIXED] A mobile correction can erase education or job fields.**\
     If a saved code isn't in the app's built-in lookup list, the dialog blanks it and sends `null`, which the server saves.\
     *(Files: `team_records_screen.dart`)*
 
@@ -131,7 +131,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     The phone builds the push key from the request body, and the server stores successful responses, including per-record rejections, for 24 hours. If an admin fixes the cause and the user resends the unchanged batch, they get the old answer back.\
     *(Files: `api_client.dart`, `pushSync`; `idempotency.interceptor.ts`)*
 
-26. **Remote wipe leaves SDA/DC data on the phone.**\
+26. ✅ **[FIXED] Remote wipe leaves SDA/DC data on the phone.**\
     Their offline cache and queue are in a plain `sda_<userId>.json` file, and the wipe only removes the database files and secure storage.\
     *(Files: `sda_offline.dart`, `database_provider.dart`)*
 
@@ -160,11 +160,11 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 
 ## Medium (43)
 
- 1. **Mobile corrections invent "Self" for a blank "information provided by" field and save it.**\
+ 1. ✅ **[FIXED] Mobile corrections invent "Self" for a blank "information provided by" field and save it.**\
     This is the same kind of bug fixed on the web.\
     *(Files: `team_records_screen.dart`)*
 
- 2. **Cleared fields stay on the phone.**\
+ 2. ✅ **[FIXED] Cleared fields stay on the phone.**\
     If you remove an address, phone or WhatsApp number in a correction, the server clears it but the local copy keeps the old value.\
     *(Files: `database.dart`, `updateClientFields`)*
 
@@ -172,11 +172,11 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     Only "ok" replies check the record's local revision. A rejection for the old version can mark an edit made during upload as rejected.\
     *(Files: `sync_engine.dart`)*
 
- 4. **Web: a retired lookup code blocks all corrections to that record.**\
+ 4. ✅ **[FIXED] Web: a retired lookup code blocks all corrections to that record.**\
     The form resends the unchanged code and the API rejects it as inactive.\
     *(Files: `RecordsPanel.tsx`, `client.service.ts`)*
 
- 5. **Web: a partial save looks like a total failure.**\
+ 5. ✅ **[FIXED] Web: a partial save looks like a total failure.**\
     If the record saves but the extra answers don't, it says "Failed to update record".\
     *(Files: `RecordsPanel.tsx`)*
 
@@ -188,7 +188,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     Activities and upcoming programmes that need a school can no longer be edited or cancelled, because the API says a school is required.\
     *(Files: `sda-entries.service.ts`)*
 
- 8. **A rejected new password uses up the reset code.**\
+ 8. ✅ **[FIXED] A rejected new password uses up the reset code.**\
     The code is deleted before the password is checked, so a weak password means requesting a new code.\
     *(Files: `auth.service.ts`, `email.service.ts`)*
 
@@ -196,7 +196,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     The main record is saved before the extra answers. If the answers fail, you see an error, and retrying adds a second activity, school or institute.\
     *(Files: `sda-entries.service.ts`, `sda-pethikada.service.ts`)*
 
-10. **Background sync doesn't ask for a retry when records are still unsent.**\
+10. ✅ **[FIXED] Background sync doesn't ask for a retry when records are still unsent.**\
     It returns success, so they can sit until the next sync trigger.\
     *(Files: `background_sync_service.dart`)*
 
@@ -215,7 +215,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     When a house is removed or unassigned, only unsynced clients are protected. A database trigger deletes the house's answers.\
     *(Files: `database.dart`)*
 
-15. **Fixed duplicates stay flagged.**\
+15. ✅ **[FIXED] Fixed duplicates stay flagged.**\
     Re-scoring adds or updates pairs but never closes an open pair that no longer matches after a correction.\
     *(Files: `duplicates.service.ts`)*
 
@@ -226,7 +226,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     Web corrections and duplicate confirmations write two entries (service plus trigger). Team reassignment doesn't set `updated_by`, so the trigger credits the previous editor.\
     *(Files: `client.service.ts`, `household.service.ts`, `03_triggers.sql`)*
 
-18. **SDAs and DCs can pull staff from other areas.**\
+18. ✅ **[FIXED] SDAs and DCs can pull staff from other areas.**\
     Assigning checks the destination and the account's rank, but not where the account is now.\
     *(Files: `assignment.service.ts`)*
 
@@ -238,14 +238,14 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     The record is saved, the answers are cleared from the form, and a success message still appears.\
     *(Files: `data-entry/page.tsx`)*
 
-21. **Switching GN quickly can list the wrong area's houses, so a record can be attached to a house in the previous GN.**\
+21. ✅ **[FIXED] Switching GN quickly can list the wrong area's houses, so a record can be attached to a house in the previous GN.**\
     *(Files: `data-entry/page.tsx`, `loadHouseholdsForGn`)*
 
-22. **Erasing a record can hide another person from counts.**\
+22. ✅ **[FIXED] Erasing a record can hide another person from counts.**\
     Records marked as duplicates of the erased one keep that link, so they stay excluded.\
     *(Files: `privacy.service.ts`)*
 
-23. **Supervisors can back-check their own records.**\
+23. ✅ **[FIXED] Supervisors can back-check their own records.**\
     The review queue excludes them, but random sampling and completion don't.\
     *(Files: `back-check.service.ts`)*
 
@@ -253,7 +253,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     Role, area and active status aren't checked, and assignments aren't updated to match.\
     *(Files: `area.service.ts`, `updateTeam`)*
 
-25. **A settings update can half-save.**\
+25. ✅ **[FIXED] A settings update can half-save.**\
     Keys are validated and written one at a time, so a bad later value returns an error after earlier ones have changed.\
     *(Files: `app-config.controller.ts`)*
 
@@ -261,7 +261,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     `lockedUntil` and the failed count stay, so the new password is rejected until the lock expires.\
     *(Files: `account.service.ts`, `reissuePassword`)*
 
-27. **Current-password guesses don't count toward lockout.**\
+27. ✅ **[FIXED] Current-password guesses don't count toward lockout.**\
     Change-password never records failures or locks the account.\
     *(Files: `auth.service.ts`, `changePassword`)*
 
@@ -273,11 +273,11 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     `num_members` is in the template and gets validated, but confirming the import never saves it.\
     *(Files: `import.service.ts`)*
 
-30. **Phones can permanently miss server changes.**\
+30. ✅ **[FIXED] Phones can permanently miss server changes.**\
     The next sync starts from only 5 seconds before the last pull began. A longer write, such as a large import (up to 60s allowed), can commit afterwards with an older timestamp.\
     *(Files: `sync.service.ts`, `getChanges`)*
 
-31. **An export can stay "running" forever.**\
+31. ✅ **[FIXED] An export can stay "running" forever.**\
     If the server dies during an immediate export, the job has no lock time, so no worker reclaims it. The same request then keeps returning the stuck job.\
     *(Files: `export-job.service.ts`)*
 
@@ -293,11 +293,11 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     `PUT /v1/forms/answers` allows team members and has no synced-record lock. Client changes are audited, but the reason is optional. Household answers can be overwritten with no audit at all.\
     *(Files: `form.controller.ts`, `form.service.ts`)*
 
-35. **Erasure leaves personal data on the house.**\
+35. ✅ **[FIXED] Erasure leaves personal data on the house.**\
     The head of household's name, the house address and free-text household answers aren't touched. If the erased person is the head, their name stays.\
     *(Files: `privacy.service.ts`)*
 
-36. **Web corrections store phone numbers unencrypted in the history.**\
+36. ✅ **[FIXED] Web corrections store phone numbers unencrypted in the history.**\
     With field encryption on, the client is decrypted on read and then copied into `client_audit.before` and `after`, which the encryption layer doesn't cover.\
     *(Files: `client.service.ts` `updateClient`, `pii-codec.ts`)*
 
@@ -325,7 +325,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     The history column holds 255 characters, but the API doesn't check the length and the web and mobile correction boxes don't limit it. Voice typing could easily go over.\
     *(Files: `client.dto.ts`, `client.service.ts`)*
 
-43. **Interest report percentages can be wrong, even above 100%.**\
+43. ✅ **[FIXED] Interest report percentages can be wrong, even above 100%.**\
     The group counts are live, but the total they're divided by comes from the cached stats.\
     *(Files: `export-report-queries.ts`, `getScopedActiveClientTotal`)*
 
@@ -333,13 +333,13 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 
 ## Low (24)
 
- 1. **Web corrections replace the typed phone number with the +94 form, even if you didn't touch it.**\
+ 1. ✅ **[FIXED] Web corrections replace the typed phone number with the +94 form, even if you didn't touch it.**\
     *(Files: `RecordsPanel.tsx`)*
 
  2. **Too many wrong reset codes shows "invalid code", so the user isn't told to request a new one.**\
     *(Files: `auth.service.ts`)*
 
- 3. **Two accounts verifying the same email can cause a server error for the second one, after its code is already used up.**\
+ 3. ✅ **[FIXED] Two accounts verifying the same email can cause a server error for the second one, after its code is already used up.**\
     *(Files: `auth.service.ts`)*
 
  4. ✅ **[FIXED] Switching months quickly on SDA activities or upcoming programmes can show the earlier month's list.**\
@@ -353,7 +353,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     The "still open" and cycle checks run outside the transaction, so opposite confirmations made together can both pass.\
     *(Files: `duplicates.service.ts`)*
 
- 7. **Old exports stay downloadable after a user changes area.**\
+ 7. ✅ **[FIXED] Old exports stay downloadable after a user changes area.**\
     Download checks only who requested the file, not their current scope, until it expires.\
     *(Files: `export-job.service.ts`)*
 
@@ -361,7 +361,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     An old shared draft key also moves to whichever user opens the page first.\
     *(Files: `data-entry/page.tsx`)*
 
- 9. **A platform lock shows "Please update the app" on records waiting to sync, because HTTP 423 is treated as an app compatibility error.**\
+ 9. ✅ **[FIXED] A platform lock shows "Please update the app" on records waiting to sync, because HTTP 423 is treated as an app compatibility error.**\
     *(Files: `sync_engine.dart`)*
 
 10. **A release's "mandatory" flag is lost.**\
@@ -376,11 +376,11 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     A later, correct row with the same number is rejected as a duplicate.\
     *(Files: `import.service.ts`)*
 
-13. **A damaged offline file breaks SDA/DC screens.**\
+13. ✅ **[FIXED] A damaged offline file breaks SDA/DC screens.**\
     It's overwritten in place, so an interrupted save can leave invalid JSON. Every later open then fails, with no recovery.\
     *(Files: `sda_offline.dart`)*
 
-14. **Old area totals are never cleared.**\
+14. ✅ **[FIXED] Old area totals are never cleared.**\
     The rollup only inserts or updates rows, so an area with no team stats left keeps its last numbers.\
     *(Files: `stats-refresh.service.ts`)*
 

@@ -23,23 +23,64 @@ class SdaStore {
   File? _file;
   Future<void>? _running;
 
+  /// Shared by every store, so a wipe runs after any write already in progress.
+  static Future<void> _saving = Future.value();
+  static int _wipes = 0;
+  int _openedAfterWipes = 0;
+
+  /// Remote wipe: deletes every user's offline file, including temporary and
+  /// set-aside copies. Stores opened earlier cannot write them back.
+  static Future<void> eraseAll() {
+    _wipes++;
+    final next = _saving.then((_) async {
+      final dir = await getApplicationDocumentsDirectory();
+      final ours = RegExp(r'^sda_.*\.json(\.tmp|\.corrupt)?$');
+      await for (final f in dir.list()) {
+        if (f is File && ours.hasMatch(f.uri.pathSegments.last)) {
+          await f.delete();
+        }
+      }
+    });
+    _saving = next.catchError((_) {});
+    return next;
+  }
+
   Future<void> open() async {
     if (_file != null) return;
+    _openedAfterWipes = _wipes;
     final f = File(
       '${(await getApplicationDocumentsDirectory()).path}/sda_$userId.json',
     );
     if (await f.exists()) {
-      final j = jsonDecode(await f.readAsString());
-      cache = Map<String, dynamic>.from(j['cache']);
-      queue = j['queue'];
+      try {
+        final j = jsonDecode(await f.readAsString());
+        cache = Map<String, dynamic>.from(j['cache']);
+        queue = j['queue'];
+      } catch (_) {
+        // Set a damaged file aside (kept for recovery) and start clean.
+        cache = {};
+        queue = [];
+        await f.rename('${f.path}.corrupt');
+      }
     }
     _file = f;
   }
 
-  Future<void> save() => _file!.writeAsString(
-    jsonEncode({'cache': cache, 'queue': queue}),
-    flush: true,
-  );
+  /// Writes a temporary file and renames it over the old one, one write at a
+  /// time, so an interrupted save cannot leave half a file.
+  Future<void> save() {
+    final next = _saving.then((_) async {
+      if (_openedAfterWipes != _wipes) return;
+      final tmp = File('${_file!.path}.tmp');
+      await tmp.writeAsString(
+        jsonEncode({'cache': cache, 'queue': queue}),
+        flush: true,
+      );
+      await tmp.rename(_file!.path);
+    });
+    _saving = next.catchError((_) {});
+    return next;
+  }
 
   bool _rejected(Object e) =>
       e is GrsApiException &&

@@ -303,8 +303,8 @@ export default function RecordsPanel({
     setEditAge(record.age || 25);
     setEditGender(record.gender || 'M');
     setEditAddress(record.address || '');
-    setEditPhone(record.phoneE164 || record.phoneRaw || '');
-    setEditWhatsapp(record.whatsappE164 || record.whatsappRaw || '');
+    setEditPhone(record.phoneRaw || record.phoneE164 || '');
+    setEditWhatsapp(record.whatsappRaw || record.whatsappE164 || '');
     setEditHighestEducation(record.highestEducation || '');
     setEditHighestVocational(record.highestVocational || '');
     setEditInterestedStream(record.interestedVocationalStream || '');
@@ -345,6 +345,11 @@ export default function RecordsPanel({
     setSavingAudit(true);
     setAuditError(null);
 
+    // Lookup codes are sent only when changed, so a retired code does not block the correction.
+    const changed = (value: string, key: string) =>
+      value === (editingRecord[key] || '') ? undefined : value;
+    let recordSaved = false;
+
     try {
       await api.updateClient(
         editingRecord.id,
@@ -355,10 +360,10 @@ export default function RecordsPanel({
           address: editAddress,
           phoneRaw: editPhone,
           whatsappRaw: editWhatsapp,
-          highestEducation: editHighestEducation,
-          highestVocational: editHighestVocational,
-          interestedVocationalStream: editInterestedStream,
-          interestedJob: editInterestedJob,
+          highestEducation: changed(editHighestEducation, 'highestEducation'),
+          highestVocational: changed(editHighestVocational, 'highestVocational'),
+          interestedVocationalStream: changed(editInterestedStream, 'interestedVocationalStream'),
+          interestedJob: changed(editInterestedJob, 'interestedJob'),
           futureHopes: editFutureHopes,
           isEpf: editIsEpf,
           isEtf: editIsEtf,
@@ -373,6 +378,7 @@ export default function RecordsPanel({
         },
         auditReason.trim()
       );
+      recordSaved = true;
       await api.saveFormAnswers('client', editingRecord.id, editExtra, auditReason.trim().slice(0, 255));
 
       setSuccessBanner(`Record #${editingRecord.id.slice(0, 8)} updated successfully with audit trail.`);
@@ -380,7 +386,13 @@ export default function RecordsPanel({
       if (onChanged) onChanged();
       else loadRecords(cursorHistory[cursorHistory.length - 1]);
     } catch (err: any) {
-      setAuditError(err.message || 'Failed to update record.');
+      if (recordSaved) {
+        setAuditError(`The record was saved, but the extra answers were not: ${err.message || 'unknown error'}`);
+        if (onChanged) onChanged();
+        else loadRecords(cursorHistory[cursorHistory.length - 1]);
+      } else {
+        setAuditError(err.message || 'Failed to update record.');
+      }
     } finally {
       setSavingAudit(false);
     }

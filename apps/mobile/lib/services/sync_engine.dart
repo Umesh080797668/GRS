@@ -91,6 +91,8 @@ class SyncEngine {
 
   /// Determines if a 4xx error is systemic (e.g. forbidNonWhitelisted, 404, 413, or non-record code)
   static bool _isSystemic4xx(GrsApiException e) {
+    // A platform lock is not an app compatibility problem.
+    if (e.statusCode == 423) return false;
     if (e.statusCode == 404 || e.statusCode == 413 || e.statusCode == 415) {
       return true;
     }
@@ -434,6 +436,13 @@ class SyncEngine {
         } on GrsApiException catch (e) {
           // System-level responses: 426 (Version Gate), 401 (Auth/Deactivated), 429/503 (Pacing).
           // Do NOT bisect on these. They must rethrow so SyncNotifier / Auth can handle them.
+          if (e.statusCode == 423) {
+            await db.keepClientsPending(
+              subBatchIds,
+              message: 'Platform is locked. Records will be sent later.',
+            );
+            rethrow;
+          }
           if (e.statusCode == 426 ||
               e.isVersionGate ||
               e.statusCode == 401 ||

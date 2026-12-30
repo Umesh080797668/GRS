@@ -103,12 +103,12 @@ export class AppConfigController {
       }
     }
 
-    let updatedCount = 0;
+    // Validate every key before writing any, so a bad value cannot half-save.
+    const updates: Array<[string, any]> = [];
     for (const [key, rawValue] of Object.entries(body)) {
       if (rawValue === undefined) {
         continue;
       }
-      updatedCount++;
       const canonicalKey = KEY_MAPPINGS[key];
       if (!canonicalKey) {
         throw new BadRequestException({
@@ -193,6 +193,17 @@ export class AppConfigController {
         }
       }
 
+      updates.push([canonicalKey, rawValue]);
+    }
+
+    if (updates.length === 0) {
+      throw new BadRequestException({
+        code: 'INVALID_CONFIG_PAYLOAD',
+        message: 'Config update body cannot be empty',
+      });
+    }
+
+    for (const [canonicalKey, rawValue] of updates) {
       await this.configService.updateSetting(canonicalKey, rawValue);
 
       // When web_data_entry_enabled is toggled for super_admin (Decision C19), sync web_entry_roles
@@ -219,13 +230,6 @@ export class AppConfigController {
           rawValue.includes('super_admin'),
         );
       }
-    }
-
-    if (updatedCount === 0) {
-      throw new BadRequestException({
-        code: 'INVALID_CONFIG_PAYLOAD',
-        message: 'Config update body cannot be empty',
-      });
     }
 
     return this.configService.getConfig();

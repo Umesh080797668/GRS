@@ -56,6 +56,9 @@ describe('EmailService (Spike S6 & Task M1.15)', () => {
             if (data.attempts?.increment) {
               item.attempts += data.attempts.increment;
             }
+            if (data.attempts?.decrement) {
+              item.attempts -= data.attempts.decrement;
+            }
             count++;
           }
         }
@@ -178,5 +181,27 @@ describe('EmailService (Spike S6 & Task M1.15)', () => {
     } catch (err: any) {
       expect(err.response.code).toBe('TOO_MANY_ATTEMPTS');
     }
+  });
+
+  it('keepCode leaves a correct code usable without spending an attempt', async () => {
+    const rawCode = '123456';
+    inMemoryCodes.push({
+      id: 'ec-1',
+      profileId: 'usr-1',
+      email: 'test@example.com',
+      purpose: 'reset',
+      codeHash: crypto.createHash('sha256').update(rawCode).digest('hex'),
+      expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+      attempts: 0,
+      createdAt: new Date(),
+    });
+
+    for (let i = 0; i < 6; i++) {
+      await service.verifyCode('usr-1', 'test@example.com', rawCode, 'reset', {
+        keepCode: true,
+      });
+    }
+    expect(inMemoryCodes).toHaveLength(1);
+    expect(inMemoryCodes[0].attempts).toBe(0);
   });
 });

@@ -171,12 +171,14 @@ export class EmailService {
   /**
    * Verifies candidate 6-digit code.
    * Invalidates after 5 failed attempts or 15 minutes.
+   * With keepCode, a correct code stays usable (and costs no attempt) until consumeCode.
    */
   async verifyCode(
     profileId: string,
     email: string,
     candidateCode: string,
     purpose: 'verify' | 'reset',
+    options?: { keepCode?: boolean },
   ): Promise<boolean> {
     const cleanEmail = email.trim().toLowerCase();
     const cleanCode = candidateCode.trim();
@@ -238,12 +240,30 @@ export class EmailService {
       });
     }
 
+    if (options?.keepCode) {
+      // Only wrong guesses count toward the limit.
+      await this.prisma.emailCode.updateMany({
+        where: { id: record.id },
+        data: { attempts: { decrement: 1 } },
+      });
+      return true;
+    }
+
     // Code verified: delete used codes for this profile & purpose
-    await this.prisma.emailCode.deleteMany({
-      where: { profileId, purpose },
-    });
+    await this.consumeCode(profileId, purpose);
 
     return true;
+  }
+
+  /** Deletes a user's codes. False if another request already used them. */
+  async consumeCode(
+    profileId: string,
+    purpose: 'verify' | 'reset',
+  ): Promise<boolean> {
+    const { count } = await this.prisma.emailCode.deleteMany({
+      where: { profileId, purpose },
+    });
+    return count > 0;
   }
 
   private hashCode(code: string): string {

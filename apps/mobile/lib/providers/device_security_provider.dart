@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../screens/sda/sda_offline.dart';
 import '../services/device_command_service.dart';
 import '../services/diagnostics_upload_service.dart';
 import '../services/device_integrity_service.dart';
@@ -24,6 +25,12 @@ deviceCommandServiceProvider = Provider<DeviceCommandService>((ref) {
       final userId =
           ref.read(authProvider).profile?.id ?? await storage.getLastUserId();
       await wipeUserDatabase(userId: userId, storage: storage);
+      // SDA/DC cache and queued writes live outside the database.
+      try {
+        await SdaStore.eraseAll();
+      } catch (_) {
+        // Still sign out and clear keys if a file cannot be removed.
+      }
     },
     endSession: ({required bool wiped}) async {
       if (wiped) {

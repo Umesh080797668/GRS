@@ -91,7 +91,10 @@ void callbackDispatcher() {
             deviceId: 'mobile-${profile.id}',
           );
 
-          if (result.remainingPendingCount == 0) {
+          if (result.remainingPendingCount > 0) {
+            // Records are still unsent: ask WorkManager to retry.
+            if (taskName == kBackgroundSyncTask) return false;
+          } else {
             if (result.pendingHouseCount == 0) {
               await BackgroundSyncService.cancel();
             } else if (taskName == kBackgroundSyncTask) {

@@ -752,28 +752,24 @@ class _TeamRecordsScreenState extends ConsumerState<TeamRecordsScreen> {
 
           try {
             final db = await ref.read(databaseProvider.future);
+            String? changed(String key) => updatedPayload.containsKey(key)
+                ? (updatedPayload[key] as String?) ?? ''
+                : null;
             await db.updateClientFields(
               clientId,
               name: updatedPayload['name'] as String?,
               age: updatedPayload['age'] as int?,
               gender: updatedPayload['gender'] as String?,
-              address: (updatedPayload['address'] as String?)?.isEmpty == true
-                  ? null
-                  : updatedPayload['address'] as String?,
-              phoneRaw: (updatedPayload['phoneRaw'] as String?)?.isEmpty == true
-                  ? null
-                  : updatedPayload['phoneRaw'] as String?,
+              // An empty string clears the local value; null leaves it alone.
+              address: updatedPayload['address'] as String?,
+              phoneRaw: updatedPayload['phoneRaw'] as String?,
               phoneE164: updatedPayload['phoneE164'] as String?,
-              whatsappRaw:
-                  (updatedPayload['whatsappRaw'] as String?)?.isEmpty == true
-                  ? null
-                  : updatedPayload['whatsappRaw'] as String?,
+              whatsappRaw: updatedPayload['whatsappRaw'] as String?,
               whatsappE164: updatedPayload['whatsappE164'] as String?,
-              highestEducation: updatedPayload['highestEducation'] as String?,
-              highestVocational: updatedPayload['highestVocational'] as String?,
-              interestedVocationalStream:
-                  updatedPayload['interestedVocationalStream'] as String?,
-              interestedJob: updatedPayload['interestedJob'] as String?,
+              highestEducation: changed('highestEducation'),
+              highestVocational: changed('highestVocational'),
+              interestedVocationalStream: changed('interestedVocationalStream'),
+              interestedJob: changed('interestedJob'),
               futureHopes: (updatedPayload['futureHopes'] as List?)
                   ?.map((e) => e.toString())
                   .toList(),
@@ -783,8 +779,7 @@ class _TeamRecordsScreenState extends ConsumerState<TeamRecordsScreen> {
               isSamurdhi: updatedPayload['isSamurdhi'] as bool?,
               isAswesuma: updatedPayload['isAswesuma'] as bool?,
               infoProvidedBy: updatedPayload['infoProvidedBy'] as String?,
-              infoProvidedByOther:
-                  updatedPayload['infoProvidedByOther'] as String?,
+              infoProvidedByOther: changed('infoProvidedByOther'),
             );
           } catch (_) {}
 
@@ -1181,7 +1176,7 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
   String? _interestedVocationalStream;
   String? _interestedJob;
   late final Set<String> _futureHopes;
-  late String _infoProvidedBy;
+  String? _infoProvidedBy;
 
   late bool _isEpf;
   late bool _isEtf;
@@ -1238,7 +1233,9 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
       }
     }
 
-    _infoProvidedBy = (r['infoProvidedBy'] as String?)?.toLowerCase() ?? 'self';
+    // A blank stays blank: never record "Self" unless someone chose it.
+    final infoBy = (r['infoProvidedBy'] as String?)?.toLowerCase();
+    _infoProvidedBy = (infoBy == null || infoBy.isEmpty) ? null : infoBy;
 
     _isEpf = r['isEpf'] == true || r['isEpf'] == 1;
     _isEtf = r['isEtf'] == true || r['isEtf'] == 1;
@@ -1253,25 +1250,30 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
     _hopeLookups = CanonicalLookups.byCategory('future_hope');
     _infoLookups = CanonicalLookups.byCategory('info_provided_by');
 
-    if (_highestEducation != null &&
-        !_eduLookups.any((l) => l.code == _highestEducation)) {
-      _highestEducation = null;
+    // Keep saved codes this app build does not know; only blanks become null.
+    String? orNull(String? v) => (v == null || v.isEmpty) ? null : v;
+    _highestEducation = orNull(_highestEducation);
+    _highestVocational = orNull(_highestVocational);
+    _interestedVocationalStream = orNull(_interestedVocationalStream);
+    _interestedJob = orNull(_interestedJob);
+  }
+
+  /// An extra dropdown entry for a saved code missing from the built-in list.
+  List<DropdownMenuItem<String?>> _savedCodeItem(
+    String field,
+    List<LookupValueModel> lookups,
+  ) {
+    final saved = widget.record[field] as String?;
+    final code = field == 'infoProvidedBy' ? saved?.toLowerCase() : saved;
+    if (code == null || code.isEmpty || lookups.any((l) => l.code == code)) {
+      return const [];
     }
-    if (_highestVocational != null &&
-        !_vocLookups.any((l) => l.code == _highestVocational)) {
-      _highestVocational = null;
-    }
-    if (_interestedVocationalStream != null &&
-        !_streamLookups.any((l) => l.code == _interestedVocationalStream)) {
-      _interestedVocationalStream = null;
-    }
-    if (_interestedJob != null &&
-        !_jobLookups.any((l) => l.code == _interestedJob)) {
-      _interestedJob = null;
-    }
-    if (!_infoLookups.any((l) => l.code == _infoProvidedBy)) {
-      _infoProvidedBy = 'self';
-    }
+    return [
+      DropdownMenuItem<String?>(
+        value: code,
+        child: Text(code, overflow: TextOverflow.ellipsis),
+      ),
+    ];
   }
 
   @override
@@ -1410,6 +1412,7 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                    ..._savedCodeItem('highestEducation', _eduLookups),
                     ..._eduLookups.map(
                       (l) => DropdownMenuItem<String?>(
                         value: l.code,
@@ -1438,6 +1441,7 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                    ..._savedCodeItem('highestVocational', _vocLookups),
                     ..._vocLookups.map(
                       (l) => DropdownMenuItem<String?>(
                         value: l.code,
@@ -1465,6 +1469,10 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
                         l10n.get('selectStream'),
                         overflow: TextOverflow.ellipsis,
                       ),
+                    ),
+                    ..._savedCodeItem(
+                      'interestedVocationalStream',
+                      _streamLookups,
                     ),
                     ..._streamLookups.map(
                       (l) => DropdownMenuItem<String?>(
@@ -1495,6 +1503,7 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                    ..._savedCodeItem('interestedJob', _jobLookups),
                     ..._jobLookups.map(
                       (l) => DropdownMenuItem<String?>(
                         value: l.code,
@@ -1576,22 +1585,25 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
                   onChanged: (val) => setState(() => _aswesuma = val ?? false),
                 ),
                 const SizedBox(height: GrsSpacing.md),
-                DropdownButtonFormField<String>(
+                DropdownButtonFormField<String?>(
                   isExpanded: true,
                   initialValue: _infoProvidedBy,
                   decoration: InputDecoration(
                     labelText: l10n.get('infoProvidedByLabel'),
                     border: const OutlineInputBorder(),
                   ),
-                  items: _infoLookups.map((l) {
-                    return DropdownMenuItem(
-                      value: l.code,
-                      child: Text(
-                        l.getLabel(lang),
-                        overflow: TextOverflow.ellipsis,
+                  items: [
+                    ..._savedCodeItem('infoProvidedBy', _infoLookups),
+                    ..._infoLookups.map(
+                      (l) => DropdownMenuItem<String?>(
+                        value: l.code,
+                        child: Text(
+                          l.getLabel(lang),
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                    );
-                  }).toList(),
+                    ),
+                  ],
                   onChanged: (val) {
                     if (val != null) {
                       setState(() => _infoProvidedBy = val);
@@ -1655,20 +1667,28 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
               'address': _addressCtrl.text.trim(),
               'phoneRaw': _phoneCtrl.text.trim(),
               'whatsappRaw': _whatsappCtrl.text.trim(),
-              'highestEducation': _highestEducation,
-              'highestVocational': _highestVocational,
-              'interestedVocationalStream': _interestedVocationalStream,
-              'interestedJob': _interestedJob,
+              // Lookup codes are sent only when changed, so a saved code the
+              // server no longer accepts does not block the correction.
+              for (final e in {
+                'highestEducation': _highestEducation,
+                'highestVocational': _highestVocational,
+                'interestedVocationalStream': _interestedVocationalStream,
+                'interestedJob': _interestedJob,
+              }.entries)
+                if ((e.value ?? '') != (widget.record[e.key] ?? ''))
+                  e.key: e.value,
               'futureHopes': _futureHopes.toList(),
               'isEpf': _isEpf,
               'isEtf': _isEtf,
               'hasSpecialNeeds': _specialNeeds,
               'isSamurdhi': _samurdhi,
               'isAswesuma': _aswesuma,
-              'infoProvidedBy': _infoProvidedBy,
-              'infoProvidedByOther': _infoProvidedBy == 'other'
-                  ? _infoOtherCtrl.text.trim()
-                  : null,
+              if (_infoProvidedBy != null) ...{
+                'infoProvidedBy': _infoProvidedBy,
+                'infoProvidedByOther': _infoProvidedBy == 'other'
+                    ? _infoOtherCtrl.text.trim()
+                    : null,
+              },
               'correctionReason': _reasonCtrl.text.trim(),
             };
             Navigator.of(context).pop(payload);

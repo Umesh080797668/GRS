@@ -31,6 +31,20 @@ const VALID_INFO_PROVIDED_BY = new Set([
   'other',
 ]);
 
+/**
+ * The history column is not covered by field encryption, so with encryption on
+ * only the last four digits of a phone number are kept there.
+ */
+export function maskPhonesForHistory<T extends object>(record: T): T {
+  if (process.env.FIELD_ENCRYPTION_ENABLED !== 'true') return record;
+  const out: Record<string, unknown> = { ...(record as Record<string, unknown>) };
+  for (const key of ['phoneRaw', 'phoneE164', 'whatsappRaw', 'whatsappE164']) {
+    const value = out[key];
+    if (typeof value === 'string' && value) out[key] = `***${value.slice(-4)}`;
+  }
+  return out as T;
+}
+
 @Injectable()
 export class ClientService {
   private readonly logger = new Logger(ClientService.name);
@@ -963,8 +977,8 @@ export class ClientService {
               : caller.role === UserRole.super_admin
                 ? 'Correction by Super Admin'
                 : 'Correction by Level 4 Team Leader'),
-          before: client,
-          after: { ...client, ...updated },
+          before: maskPhonesForHistory(client),
+          after: maskPhonesForHistory({ ...client, ...updated }),
         },
       });
 

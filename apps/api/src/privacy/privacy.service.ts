@@ -77,16 +77,26 @@ export class PrivacyService {
         gnId: true,
         teamId: true,
         collectedBy: true,
+        name: true,
+        householdId: true,
       },
     });
     if (!client) throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
 
-    const linked = await this.linkedDataWrites([clientId]);
+    const linked = [
+      ...(await this.linkedDataWrites([clientId])),
+      ...(await this.householdWrites([client], actorId)),
+    ];
     await this.prisma.$transaction([
       ...linked,
       this.prisma.client.update({
         where: { id: clientId },
         data: PrivacyService.erasedFields(actorId),
+      }),
+      // People marked as duplicates of this record must be counted again.
+      this.prisma.client.updateMany({
+        where: { duplicateOf: clientId },
+        data: { duplicateOf: null },
       }),
       this.prisma.deletedRecord.upsert({
         where: { id: client.id },
@@ -155,15 +165,21 @@ export class PrivacyService {
           gnId: true,
           teamId: true,
           collectedBy: true,
+          name: true,
+          householdId: true,
         },
         take: batchSize,
       });
       if (rows.length === 0) break;
       const ids = rows.map((r) => r.id);
-      const linked = await this.linkedDataWrites(ids);
+      const linked = [
+        ...(await this.linkedDataWrites(ids)),
+        ...(await this.householdWrites(rows, actorId)),
+      ];
       await this.prisma.$transaction([
         ...linked,
         this.prisma.client.updateMany({ where: { id: { in: ids } }, data: PrivacyService.erasedFields(actorId) }),
+        this.prisma.client.updateMany({ where: { duplicateOf: { in: ids } }, data: { duplicateOf: null } }),
         this.prisma.deletedRecord.createMany({
           data: rows.map((r) => ({
             id: r.id,
@@ -199,17 +215,55 @@ export class PrivacyService {
   }
 
   /**
-   * Personal data held outside the client row: the GPS fix, back-check notes and
-   * free-text extra answers. Fixed-choice answers are kept for statistics.
+   * Personal data on the house. The head's name is blanked when an erased person is the
+   * head. When nobody else is recorded in that house, its address and free-text answers
+   * go too; otherwise they still describe the remaining residents.
    */
-  private async linkedDataWrites(ids: string[]) {
-    const rows = await this.prisma.formAnswer.findMany({
-      where: { clientId: { in: ids } },
-      include: { form: true },
+  private async householdWrites(
+    erased: { id: string; name?: string | null; householdId?: string | null }[],
+    actorId: string,
+  ) {
+    const houseIds = [...new Set(erased.map((c) => c.householdId).filter((v): v is string => !!v))];
+    if (houseIds.length === 0) return [];
+    const same = (a?: string | null, b?: string | null) => {
+      const norm = (v?: string | null) => (v ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+      return norm(a) !== '' && norm(a) === norm(b);
+    };
+    const ids = erased.map((c) => c.id);
+    const houses = await this.prisma.household.findMany({
+      where: { id: { in: houseIds } },
+      select: {
+        id: true,
+        houseLeaderName: true,
+        clients: { where: { deletedAt: null, id: { notIn: ids } }, select: { id: true }, take: 1 },
+        formAnswers: { include: { form: true } },
+      },
     });
-    const answerWrites = rows.flatMap((row) => {
+    return houses.flatMap((house) => {
+      const isHead = erased.some((c) => c.householdId === house.id && same(c.name, house.houseLeaderName));
+      const empty = house.clients.length === 0;
+      if (!isHead && !empty) return [];
+      return [
+        this.prisma.household.update({
+          where: { id: house.id },
+          data: {
+            ...(isHead ? { houseLeaderName: '[erased]' } : {}),
+            ...(empty ? { address: null } : {}),
+            updatedBy: actorId,
+            version: { increment: 1 },
+          },
+        }),
+        ...(empty ? this.textAnswerWrites(house.formAnswers) : []),
+      ];
+    });
+  }
+
+  private textAnswerWrites(
+    rows: { id: string; answers: string; form: { questions: unknown } }[],
+  ) {
+    return rows.flatMap((row) => {
       const text = new Set(
-        (row.form.questions as unknown as { key: string; type: string }[])
+        (row.form.questions as { key: string; type: string }[])
           .filter((q) => q.type === 'text')
           .map((q) => q.key),
       );
@@ -223,6 +277,18 @@ export class PrivacyService {
         }),
       ];
     });
+  }
+
+  /**
+   * Personal data held outside the client row: the GPS fix, back-check notes and
+   * free-text extra answers. Fixed-choice answers are kept for statistics.
+   */
+  private async linkedDataWrites(ids: string[]) {
+    const rows = await this.prisma.formAnswer.findMany({
+      where: { clientId: { in: ids } },
+      include: { form: true },
+    });
+    const answerWrites = this.textAnswerWrites(rows);
     return [
       this.prisma.clientLocation.deleteMany({ where: { clientId: { in: ids } } }),
       this.prisma.backCheck.updateMany({ where: { clientId: { in: ids } }, data: { note: null } }),

@@ -7,6 +7,7 @@ describe('PrivacyService', () => {
       client: {
         findUnique: jest.fn().mockResolvedValue(found ? { id: 'c1', name: 'A B', phoneE164: '+94771234567' } : null),
         update: jest.fn((a: any) => ({ op: 'client.update', a })),
+        updateMany: jest.fn((a: any) => ({ op: 'client.updateMany', a })),
       },
       clientAudit: {
         findMany: jest.fn().mockResolvedValue([{ changedAt: new Date(0), changedBy: 'u', reason: null, before: {}, after: { name: 'A B' } }]),
@@ -42,6 +43,20 @@ describe('PrivacyService', () => {
     expect(prisma.backCheck.updateMany).toHaveBeenCalledWith({ where: { clientId: { in: ['c1'] } }, data: { note: null } });
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     expect(events.record).toHaveBeenCalledWith(expect.objectContaining({ type: 'dsar_erase' }));
+  });
+
+  it('releases duplicate links and blanks the head name on the house', async () => {
+    const { svc, prisma } = make(true);
+    prisma.client.findUnique.mockResolvedValue({ id: 'c1', name: 'A B', householdId: 'h1' });
+    prisma.household = {
+      findMany: jest.fn().mockResolvedValue([{ id: 'h1', houseLeaderName: 'a  b', clients: [{ id: 'c2' }], formAnswers: [] }]),
+      update: jest.fn((a: any) => ({ op: 'house.update', a })),
+    };
+    await svc.eraseSubject('c1', 'admin-1', 'request');
+    expect(prisma.client.updateMany).toHaveBeenCalledWith({ where: { duplicateOf: 'c1' }, data: { duplicateOf: null } });
+    const data = prisma.household.update.mock.calls[0][0].data;
+    expect(data.houseLeaderName).toBe('[erased]');
+    expect(data).not.toHaveProperty('address');
   });
 
   it('404s for unknown subjects without touching anything', async () => {
