@@ -15,7 +15,7 @@ flowchart TB
     end
 
     subgraph Edge["Delivery"]
-        CF["Cloudflare Pages / Workers<br/>dashboard assets + CSP headers"]
+        CF["Cloudflare Workers<br/>dashboard assets + CSP headers"]
         GH["GitHub Releases<br/>signed APKs"]
     end
 
@@ -47,18 +47,19 @@ flowchart TB
 
 | Component | Path | Responsibility |
 | --- | --- | --- |
-| API | `apps/api` | Auth, accounts, areas, sync, households/clients, duplicates, imports, reports/exports, SDA, releases, privacy |
+| API | `apps/api` | Auth, accounts, areas, sync, households/clients, visits, back-checks, duplicates, imports, reports/exports, forms, announcements, SDA, releases, audit, privacy |
 | Dashboard | `apps/dashboard` | Admin UI; static export; talks only to the API |
 | Mobile | `apps/mobile` | Offline capture, encrypted local DB, sync, Level 4 tools |
 | `grs_core` | `packages/grs_core` | Shared Dart models, validators, API client, DD campaign module |
 | `grs_ui` | `packages/grs_ui` | Shared design system (tokens, widgets, trilingual typography) |
-| Database | `apps/api/prisma`, `apps/api/migrations` | Schema (40 models), SQL migrations, RLS policies, triggers |
+| Database | `apps/api/prisma` (schema and `migrations/`) | Schema (54 models), SQL migrations, RLS policies, triggers |
 
 ### API modules (`apps/api/src`)
 
 `auth` (login, MFA, sessions, devices) · `accounts` (users, assignments, bulk credentials) · `areas` (district → GN → team) ·
 `sync` (push/area/changes) · `households` · `clients` · `duplicates` · `imports` · `jobs` (queue, exports, worker) ·
-`stats` · `sda` · `lookups` · `releases` (OTA metadata) · `privacy` (retention, DSR) · `email` · `common` (scope, guards,
+`stats` · `visits` (outcomes, coverage, forecasting, redeployment) · `back-checks` (risk ranking, rounds) ·
+`forms` (pilot and national extra questions) · `announcements` (area corrections) · `audit` (action log, audit feed) · `sda` · `lookups` · `releases` (OTA metadata) · `privacy` (retention, DSR) · `email` · `common` (scope, guards,
 idempotency, rate limit, logging) · `config` · `prisma`.
 
 ## 3. Trust boundaries & request pipeline
@@ -169,7 +170,7 @@ reports on the dashboard's *Device security* page. A phone out of contact for mo
 | Environment | API | Dashboard | Database | Notes |
 | --- | --- | --- | --- | --- |
 | Local | `pnpm --filter api start:dev` or `docker compose up` | `pnpm dev` | local Postgres (compose) or Supabase | see [environments](infrastructure/environments.md) |
-| Production | Vercel (`hnd1`) | Cloudflare Pages | Supabase (Tokyo) | API deployed before dashboard |
+| Production | Vercel (`hnd1`) | Cloudflare Workers | Supabase (Tokyo) | API deployed before dashboard |
 
 ## 7. Observability
 

@@ -1,39 +1,28 @@
-<!--
-This README describes the package. If you publish this package to pub.dev,
-this README's contents appear on the landing page for your package.
+# grs_ui
 
-For information about how to write a good package README, see the guide for
-[writing package pages](https://dart.dev/tools/pub/writing-package-pages).
+Shared Flutter design system for GRS. See the [design guide](../../docs/design/DESIGN.md).
 
-For general information about developing packages, see the Dart guide for
-[creating packages](https://dart.dev/guides/libraries/create-packages)
-and the Flutter guide for
-[developing packages and plugins](https://flutter.dev/to/develop-packages).
--->
+## Contents
 
-TODO: Put a short description of the package here that helps potential users
-know whether this package might be useful for them.
+| Area | Exports |
+| --- | --- |
+| Tokens | colors, spacing, typography, motion, `GrsTheme` |
+| Controls | `GrsButton`, `GrsTextField`, `GrsDropdown`, `GrsConsentCheckbox`, `GrsReadOnlyBadge` |
+| Layout | `GrsScaffold`, `GrsCard` |
+| Status | `GrsSyncBadge`, `GrsOfflineBanner` |
+| Motion | `GrsBounceTouch`, `GrsFadeSlideItem`, `GrsFadeIn`, `GrsRiseIn` |
+| Fonts | Noto Sans Sinhala and Noto Sans Tamil (regular, bold) |
 
-## Features
-
-TODO: List what your package can do. Maybe include images, gifs, or videos.
-
-## Getting started
-
-TODO: List prerequisites and provide or point to information on how to
-start using the package.
-
-## Usage
-
-TODO: Include short and useful examples for package users. Add longer examples
-to `/example` folder.
+## Use
 
 ```dart
-const like = 'sample';
+import 'package:grs_ui/grs_ui.dart';
 ```
 
-## Additional information
+## Test
 
-TODO: Tell users more about the package: where to find more information, how to
-contribute to the package, how to file issues, what response they can expect
-from the package authors, and more.
+```bash
+cd packages/grs_ui
+flutter pub get
+flutter test
+```

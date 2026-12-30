@@ -9,7 +9,7 @@ image is the proportionate answer. Revisit infrastructure-as-code when a second 
 | Concern | Provider | Configuration lives in | Secrets live in |
 | --- | --- | --- | --- |
 | API runtime | Vercel (region `hnd1`) | `apps/api/vercel.json`, project settings (root dir `apps/api`) | Vercel env vars |
-| Dashboard | Cloudflare Pages / Workers | `apps/dashboard/public/_headers`, `scripts/generate-csp.cjs`, project settings (root `apps/dashboard`, build `pnpm build`, output `out/`) | Cloudflare env (only `NEXT_PUBLIC_*`, none secret) |
+| Dashboard | Cloudflare Workers | `apps/dashboard/public/_headers`, `scripts/generate-csp.cjs`, project settings (root `apps/dashboard`, build `pnpm build`, output `out/`) | Cloudflare env (only `NEXT_PUBLIC_*`, none secret) |
 | Database | Supabase PostgreSQL (Tokyo) | `apps/api/prisma/schema.prisma`, `apps/api/prisma/migrations/*.sql` | Supabase dashboard |
 | Object storage | Supabase Storage — private bucket `grs-exports` | created on demand by `ExportStorageService` (it verifies/creates the bucket) | service-role key (server only) |
 | Scheduled jobs | `pg_cron` in the database | `apps/api/prisma/migrations/04_cron.sql` | n/a |
@@ -49,8 +49,9 @@ Repository variables: `ENABLE_HOSTED_CI`, `BACKUP_UPLOAD_ARTIFACT`.
    docker compose up --build api
    curl -fsS http://localhost:3000/health/ready
    ```
-8. **Dashboard** — deploy to Cloudflare Pages with `NEXT_PUBLIC_API_BASE_URL` pointing at the API; set
-   `CORS_ORIGINS` on the API to the dashboard origin.
+8. **Dashboard** — deploy to Cloudflare Workers (`wrangler deploy`) with `API_ORIGIN` in
+   `apps/dashboard/wrangler.jsonc` pointing at the API and `NEXT_PUBLIC_API_BASE_URL` unset; set `CORS_ORIGINS` on the
+   API to the dashboard origin ([why](../runbooks/web-session-cookie.md)).
 9. **Mobile** — build with `--dart-define-from-file` pointing at the new API; register the release via
    `POST /v1/releases` ([runbook](../runbooks/release-apk.md)).
 10. **Security rollout** — enable MFA in `soft`, then `hard` ([runbook](../runbooks/mfa-rollout.md)); verify backups with
@@ -72,5 +73,5 @@ Repository variables: `ENABLE_HOSTED_CI`, `BACKUP_UPLOAD_ARTIFACT`.
 
 Adopt Terraform (or Pulumi) when **any** of these becomes true: a second engineer needs to create environments,
 a staging environment must be rebuilt regularly, or compliance requires reviewable infrastructure changes. Start with the
-resources that are hardest to recreate from memory: Cloudflare Pages project and headers, Vercel project settings,
+resources that are hardest to recreate from memory: Cloudflare Workers project and headers, Vercel project settings,
 GitHub repository settings (branch protection, required secrets) and Supabase project configuration.

@@ -6,6 +6,33 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (web drafts and sync tests)
+- `GET /v1/auth/draft-key` returns a per-user key. The web app uses it to encrypt drafts kept in the browser.
+- Real-database tests for a phone returning after 30 days offline; merge rules are in `docs/SYNC_MERGE.md`.
+- A 5,000,000-row export benchmark (`docs/benchmarks/m7_5m_export.md`).
+
+### Changed
+- Dashboard: the data entry page has a new stepper layout.
+
+### Fixed (exports, sync, privacy and sign-in follow-ups)
+- XLSX exports continue on a new sheet after Excel's row limit.
+- A long-running export renews its lock, so it is not treated as dead and started again.
+- Export memory no longer grows from error listeners added while writing.
+- Sync does not overwrite a correction saved while the same batch is being processed, or one the phone never saw
+  because the reply to its first upload was lost.
+- Mobile: a house is marked finished only after its records reach the server, and records refused because the house
+  had left the team are queued again when it returns.
+- Mobile: a remote wipe already carried out is acknowledged, not run again.
+- Extra answers with a missing or invalid required value are rejected, and a resent first upload no longer replaces
+  answers saved by someone else.
+- A verification email is reported as sent only after it has been; an undelivered code does not start the resend wait.
+- Duplicate confirmations run one at a time, so two opposite ones cannot link records in a circle.
+
+### Security (team limits, duplicates and first sign-in)
+- A CDC secretary can no longer set or raise a team's member limit above the default of 10 (`TEAM_LIMIT_FORBIDDEN`).
+- Duplicate review and CDC secretary duplicate reports mask personal details from outside the viewer's area.
+- A forced password change by an MFA-enrolled user is saved only after the second factor passes.
+
 ### Fixed (mobile safety, SDA, audit and import follow-ups)
 - Apply migration `43_audit_once_and_member_count.sql` before deploying the API.
 - Mobile: unsent or unreadable data from a previous user is never wiped.

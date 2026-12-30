@@ -232,7 +232,7 @@ flowchart TB
 
     subgraph EDGE["Delivery"]
         direction LR
-        CF["Cloudflare<br/>Pages / Workers"]
+        CF["Cloudflare<br/>Workers"]
         VC["Vercel Functions<br/>Tokyo · hnd1"]
     end
 
@@ -336,7 +336,7 @@ Seven levels, strict hierarchy: higher levels create and manage lower ones **wit
 | **Shared** | `grs_core` (models, validators, API client) · `grs_ui` (tokens, widgets, trilingual typography) |
 | **Observability** | Sentry · OpenTelemetry (OTLP) · Prometheus (`prom-client`) · structured JSON logs |
 | **Quality** | Jest · fast-check · flutter_test + goldens · k6 · ESLint · Prettier · gitleaks · Dependabot |
-| **Delivery** | Vercel · Cloudflare Pages/Workers · Supabase · GitHub Releases (APK OTA) |
+| **Delivery** | Vercel · Cloudflare Workers · Supabase · GitHub Releases (APK OTA) |
 
 ---
 
@@ -525,6 +525,10 @@ pnpm ci:local
 | [Scale rollout](docs/runbooks/scale-rollout.md) | Capacity and rollout |
 | [Credential re-issue](docs/runbooks/reissue-credentials.md) | Lost-credential handling |
 | [APK release](docs/runbooks/release-apk.md) | Android release flow |
+| [Web session cookie](docs/runbooks/web-session-cookie.md) | Keeping web users signed in |
+| [Field encryption](docs/runbooks/field-encryption.md) | Enabling and backfilling encrypted columns |
+| [Audit trail](docs/runbooks/audit-trail.md) | User action log and its settings |
+| [Cache engine](docs/runbooks/cache-engine.md) | In-memory and shared cache |
 
 </details>
 
@@ -570,6 +574,14 @@ Evidence for every task (commands, counts, benchmarks) lives in [`docs/PROGRESS.
 | 🧾 | [Privacy](docs/privacy) | Retention and data-subject requests |
 | 🧪 | [Benchmarks](docs/benchmarks) | Performance evidence |
 | 📘 | [Blueprint & build plan](docs/sources) | Source requirements |
+| 🏛️ | [Architecture](docs/ARCHITECTURE.md) | Components, trust boundaries and data flows |
+| 🔁 | [Sync merge rules](docs/SYNC_MERGE.md) | What wins when a phone and the server differ |
+| 🌍 | [Environments](docs/infrastructure/environments.md) | Local and production setup |
+| 📱 | [Mobile hardening](docs/security/mobile-hardening.md) | Device protection and update channel |
+| 📌 | [Certificate pins](docs/security/pins.md) | Pinned CA record |
+| 🧱 | [Large services](docs/refactoring/large-services.md) | How the large API services were split |
+| 📦 | [Mobile flavours](FLAVORS.md) | Per-role app builds |
+| 🤝 | [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) | Workflow and vulnerability reporting |
 
 ---
 

@@ -20,5 +20,3 @@ Always pass --dart-define=FLAVOR=<flavor>: it drives screen trimming (tree shaki
 - Mobile updater sends its own flavor, so each app only gets its own APK.
 - CI (`release-apk.yml`) builds all 5 APKs: `app-release.apk` (full, historical name) and
   `grs-sda|dc|cdc|team.apk`; manifest.json has a `flavors` map; backend is notified once per flavor.
-
-Apply: from repo root, `git apply grs-flavors.patch`
