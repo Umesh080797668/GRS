@@ -55,8 +55,8 @@ interface WebDraft {
   isNonBeneficiary: boolean;
   hasSpecialNeeds: boolean;
   clientName: string;
-  clientAge: number;
-  clientGender: 'M' | 'F';
+  clientAge: number | '';
+  clientGender: 'M' | 'F' | '';
   clientPhone: string;
   clientWhatsapp: string;
   highestEducation: string;
@@ -64,13 +64,21 @@ interface WebDraft {
   interestedStream: string;
   interestedJob: string;
   futureHopes: string[];
-  infoProvidedBy: 'self' | 'mother' | 'father' | 'sister' | 'other';
+  infoProvidedBy: 'self' | 'mother' | 'father' | 'sister' | 'other' | '';
   infoProvidedByOther: string;
   consentGiven: boolean;
   consentVersion: string;
   syncStatus?: 'idle' | 'syncing' | 'failed' | 'success';
   syncError?: string;
 }
+
+const isSameHead = (a?: string, b?: string) => {
+  const norm = (v?: string) => (v ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+  return norm(a) === norm(b);
+};
+
+const houseTakenMessage = (house: { houseNo?: string; houseLeaderName?: string }) =>
+  `House number ${house.houseNo} already belongs to "${house.houseLeaderName}". If this is the same house, select it under existing households; otherwise correct the house number.`;
 
 export default function DataEntryPage() {
   const [extraHouse, setExtraHouse] = useState<FormAnswers | null>(null);
@@ -144,7 +152,7 @@ export default function DataEntryPage() {
   const [interestedStream, setInterestedStream] = useState('');
   const [interestedJob, setInterestedJob] = useState('');
   const [futureHopes, setFutureHopes] = useState<string[]>([]);
-  const [infoProvidedBy, setInfoProvidedBy] = useState<'self' | 'mother' | 'father' | 'sister' | 'other'>('self');
+  const [infoProvidedBy, setInfoProvidedBy] = useState<'self' | 'mother' | 'father' | 'sister' | 'other' | ''>('');
   const [infoProvidedByOther, setInfoProvidedByOther] = useState('');
   const [consentGiven, setConsentGiven] = useState(false);
   const [consentVersion, setConsentVersion] = useState('consent.v1');
@@ -216,21 +224,6 @@ export default function DataEntryPage() {
           vocational_stream: res.categories.vocational_stream || [],
           job: res.categories.job || [],
         });
-        if (res.categories.education?.length) {
-          const defaultEdu = res.categories.education.find((e: any) => e.code === 'EDU_OL_PASSED') || res.categories.education[0];
-          setHighestEducation(defaultEdu.code);
-        }
-        if (res.categories.vocational_qualification?.length) {
-          const defaultVoc = res.categories.vocational_qualification.find((v: any) => v.code === 'VOC_NONE') || res.categories.vocational_qualification[0];
-          setHighestVocational(defaultVoc.code);
-        }
-        if (res.categories.vocational_stream?.length) {
-          const defaultStream = res.categories.vocational_stream.find((s: any) => s.code === 'STREAM_IT_COMPUTING') || res.categories.vocational_stream[0];
-          setInterestedStream(defaultStream.code);
-        }
-        if (res.categories.job?.length) {
-          setInterestedJob(res.categories.job[0].code);
-        }
       }
     } catch (err: any) {
       console.error('Failed to load lookups:', err);
@@ -427,6 +420,18 @@ export default function DataEntryPage() {
       setSubmitError(t('entry.error.age_out_of_range'));
       return;
     }
+    if (!clientGender) {
+      setSubmitError(t('entry.error.gender_required'));
+      return;
+    }
+    if (!highestEducation) {
+      setSubmitError(t('entry.error.education_required'));
+      return;
+    }
+    if (!infoProvidedBy) {
+      setSubmitError(t('entry.error.info_provider_required'));
+      return;
+    }
     if (!consentGiven) {
       setSubmitError(t('entry.error.consent_required'));
       return;
@@ -482,6 +487,9 @@ export default function DataEntryPage() {
                 h.houseNo?.trim().toLowerCase() === houseNo.trim().toLowerCase() ||
                 h.houseNoNorm === houseNo.trim().toUpperCase()
             );
+            if (existing && !isSameHead(existing.houseLeaderName, headName)) {
+              throw new Error(houseTakenMessage(existing));
+            }
             if (existing) {
               householdId = existing.id;
               isAttachedToExisting = true;
@@ -503,10 +511,10 @@ export default function DataEntryPage() {
         address: address.trim() || undefined,
         phoneRaw: clientPhone.trim() || undefined,
         whatsappRaw: clientWhatsapp.trim() || undefined,
-        highestEducation,
-        highestVocational,
-        interestedVocationalStream: interestedStream,
-        interestedJob,
+        highestEducation: highestEducation || undefined,
+        highestVocational: highestVocational || undefined,
+        interestedVocationalStream: interestedStream || undefined,
+        interestedJob: interestedJob || undefined,
         isEpf,
         isEtf,
         isAswesuma,
@@ -549,7 +557,7 @@ export default function DataEntryPage() {
       setInterestedStream('');
       setInterestedJob('');
       setFutureHopes([]);
-      setInfoProvidedBy('self');
+      setInfoProvidedBy('');
       setInfoProvidedByOther('');
       // The next respondent must give their own consent - do not carry it over.
       setConsentGiven(false);
@@ -713,7 +721,7 @@ export default function DataEntryPage() {
     setInterestedStream(draft.interestedStream || '');
     setInterestedJob(draft.interestedJob || '');
     setFutureHopes(draft.futureHopes || []);
-    setInfoProvidedBy(draft.infoProvidedBy || 'self');
+    setInfoProvidedBy(draft.infoProvidedBy || '');
     setInfoProvidedByOther(draft.infoProvidedByOther || '');
     setConsentGiven(Boolean(draft.consentGiven));
 
@@ -734,7 +742,7 @@ export default function DataEntryPage() {
     setInterestedStream('');
     setInterestedJob('');
     setFutureHopes([]);
-    setInfoProvidedBy('self');
+    setInfoProvidedBy('');
     setInfoProvidedByOther('');
     setConsentGiven(false);
     if (householdMode === 'new') {
@@ -767,6 +775,15 @@ export default function DataEntryPage() {
           success: false,
           error: t('entry.error.age_out_of_range'),
         };
+      }
+      if (!draft.clientGender) {
+        return { success: false, error: t('entry.error.gender_required') };
+      }
+      if (!draft.highestEducation) {
+        return { success: false, error: t('entry.error.education_required') };
+      }
+      if (!draft.infoProvidedBy) {
+        return { success: false, error: t('entry.error.info_provider_required') };
       }
       if (!draft.consentGiven) {
         return {
@@ -813,6 +830,9 @@ export default function DataEntryPage() {
                 h.houseNo?.trim().toLowerCase() === draft.houseNo.trim().toLowerCase() ||
                 h.houseNoNorm === draft.houseNo.trim().toUpperCase()
             );
+            if (existing && !isSameHead(existing.houseLeaderName, draft.headName)) {
+              throw new Error(houseTakenMessage(existing));
+            }
             if (existing) {
               householdId = existing.id;
             } else {
@@ -832,10 +852,10 @@ export default function DataEntryPage() {
         address: draft.address.trim() || undefined,
         phoneRaw: draft.clientPhone.trim() || undefined,
         whatsappRaw: draft.clientWhatsapp.trim() || undefined,
-        highestEducation: draft.highestEducation,
-        highestVocational: draft.highestVocational,
-        interestedVocationalStream: draft.interestedStream,
-        interestedJob: draft.interestedJob,
+        highestEducation: draft.highestEducation || undefined,
+        highestVocational: draft.highestVocational || undefined,
+        interestedVocationalStream: draft.interestedStream || undefined,
+        interestedJob: draft.interestedJob || undefined,
         isEpf: draft.isEpf,
         isEtf: draft.isEtf,
         isAswesuma: draft.isAswesuma,
@@ -1489,7 +1509,7 @@ export default function DataEntryPage() {
                       className="input-field"
                       placeholder="18 - 35"
                       value={clientAge || ''}
-                      onChange={(e) => setClientAge(parseInt(e.target.value, 10) || 0)}
+                      onChange={(e) => setClientAge(parseInt(e.target.value, 10) || '')}
                       required
                     />
                   </div>
@@ -1502,7 +1522,9 @@ export default function DataEntryPage() {
                       className="select-field"
                       value={clientGender}
                       onChange={(e) => setClientGender(e.target.value as 'M' | 'F')}
+                      required
                     >
+                      <option value="">— Select —</option>
                       <option value="M">Male</option>
                       <option value="F">Female</option>
                     </select>
@@ -1542,15 +1564,14 @@ export default function DataEntryPage() {
                         value={highestEducation}
                         onChange={(e) => setHighestEducation(e.target.value)}
                       >
+                        <option value="">— Select —</option>
                         {lookups.education.length > 0 ? (
                           lookups.education.map((item) => (
                             <option key={item.code} value={item.code}>
                               {getLookupLabel(item)}
                             </option>
                           ))
-                        ) : (
-                          <option value="EDU_OL_PASSED">G.C.E. O/L passed</option>
-                        )}
+                        ) : null}
                       </select>
                     </div>
 
@@ -1561,15 +1582,14 @@ export default function DataEntryPage() {
                         value={highestVocational}
                         onChange={(e) => setHighestVocational(e.target.value)}
                       >
+                        <option value="">— Select —</option>
                         {lookups.vocational_qualification.length > 0 ? (
                           lookups.vocational_qualification.map((item) => (
                             <option key={item.code} value={item.code}>
                               {getLookupLabel(item)}
                             </option>
                           ))
-                        ) : (
-                          <option value="VOC_NONE">None</option>
-                        )}
+                        ) : null}
                       </select>
                     </div>
 
@@ -1580,15 +1600,14 @@ export default function DataEntryPage() {
                         value={interestedStream}
                         onChange={(e) => setInterestedStream(e.target.value)}
                       >
+                        <option value="">— Select —</option>
                         {lookups.vocational_stream.length > 0 ? (
                           lookups.vocational_stream.map((item) => (
                             <option key={item.code} value={item.code}>
                               {getLookupLabel(item)}
                             </option>
                           ))
-                        ) : (
-                          <option value="STREAM_AGRICULTURE_FOOD_NATURAL">Agriculture, Food and Natural Resource Sector</option>
-                        )}
+                        ) : null}
                       </select>
                     </div>
 
@@ -1599,15 +1618,14 @@ export default function DataEntryPage() {
                         value={interestedJob}
                         onChange={(e) => setInterestedJob(e.target.value)}
                       >
+                        <option value="">— Select —</option>
                         {lookups.job.length > 0 ? (
                           lookups.job.map((item) => (
                             <option key={item.code} value={item.code}>
                               {getLookupLabel(item)}
                             </option>
                           ))
-                        ) : (
-                          <option value="JOB_SOFTWARE_DEV">Software Developer</option>
-                        )}
+                        ) : null}
                       </select>
                     </div>
 
@@ -1620,6 +1638,7 @@ export default function DataEntryPage() {
                         value={infoProvidedBy}
                         onChange={(e) => setInfoProvidedBy(e.target.value as any)}
                       >
+                        <option value="">— Select —</option>
                         <option value="self">Self (Surveyed Individual)</option>
                         <option value="mother">Mother</option>
                         <option value="father">Father</option>
@@ -1891,7 +1910,7 @@ export default function DataEntryPage() {
                             {d.clientName || '(No Name)'}
                           </strong>
                           <span className="badge" style={{ fontSize: '11px' }}>
-                            {d.clientGender === 'F' ? 'Female' : 'Male'}, Age {d.clientAge}
+                            {d.clientGender === 'F' ? 'Female' : d.clientGender === 'M' ? 'Male' : 'Gender not set'}, Age {d.clientAge}
                           </span>
                           <span className="badge" style={{ fontSize: '11px' }}>
                             House #{d.houseNo || 'N/A'}

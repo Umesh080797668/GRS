@@ -81,6 +81,9 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
   bool _isConsentConfirmed = false;
   bool _isLoading = true;
   DateTime? _originalCreatedAt;
+  // Consent already recorded on this record. Editing must not restamp it.
+  String? _originalConsentVersion;
+  DateTime? _originalConsentAt;
   // Started when a new record's form opens, so the fix is taken at the house.
   Future<Map<String, dynamic>?>? _gpsFix;
   Map<String, dynamic>? _household;
@@ -191,7 +194,8 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
       if (client != null) {
         _nameController.text = client['name'] as String;
         _originalAge = client['age'] as int?;
-        if (_originalAge != null) {
+        // Drafts saved without an age are stored as 0.
+        if (_originalAge != null && _originalAge! > 0) {
           _ageController.text = _originalAge.toString();
         }
         _gender = client['gender'] as String;
@@ -218,6 +222,13 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
         _infoOtherController.text =
             client['info_provided_by_other'] as String? ?? '';
         _isConsentConfirmed = (client['consent_given'] as int) == 1;
+        if (_isConsentConfirmed) {
+          final version = client['consent_version'] as String?;
+          _originalConsentVersion = (version?.isEmpty ?? true) ? null : version;
+          _originalConsentAt = DateTime.tryParse(
+            client['consent_at'] as String? ?? '',
+          );
+        }
         _originalCreatedAt = DateTime.tryParse(
           client['created_at'] as String? ?? '',
         );
@@ -351,7 +362,7 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
           ? _infoOtherController.text.trim()
           : null,
       consentGiven: _isConsentConfirmed,
-      consentAt: _isConsentConfirmed ? now : null,
+      consentAt: _isConsentConfirmed ? (_originalConsentAt ?? now) : null,
       createdAt: widget.clientId != null ? (_originalCreatedAt ?? now) : now,
       updatedAt: now,
     );
@@ -366,7 +377,7 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
     await db.saveClient(
       client: client,
       status: status,
-      consentVersion: config.consentVersion,
+      consentVersion: _originalConsentVersion ?? config.consentVersion,
     );
     if (form != null) await db.saveFormAnswer(id, form, _pilotAnswers);
     ref.read(recordsRevisionProvider.notifier).increment();

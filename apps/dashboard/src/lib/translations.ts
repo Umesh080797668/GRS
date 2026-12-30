@@ -387,6 +387,9 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'entry.error.client_name_required': 'Individual survey name is required.',
     'entry.error.age_out_of_range': 'Age must be between 18 and 35. Cannot record data outside 18-35.',
     'entry.error.consent_required': 'Individual consent is mandatory per Data Protection Act (Invariant B2).',
+    'entry.error.gender_required': 'Please select a gender.',
+    'entry.error.education_required': 'Please select the highest education level.',
+    'entry.error.info_provider_required': 'Please select who provided the information.',
     'entry.error.submit_failed': 'Failed to submit online entry.',
     // Confirm dialogs
     'users.confirm_deactivate': 'Are you sure you want to deactivate this account?',
@@ -1365,6 +1368,9 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'entry.error.client_name_required': 'පුද්ගල සමීක්ෂණ නම අනිවාර්ය වේ.',
     'entry.error.age_out_of_range': 'වයස අවුරුදු 18 ත් 35 ත් අතර විය යුතුය (දත්ත සටහන් කළ හැක්කේ 18-35 අතර අයට පමණි).',
     'entry.error.consent_required': 'දත්ත ආරක්ෂණ පනත අනුව පුද්ගල කැමැත්ත අනිවාර්ය වේ (Invariant B2).',
+    'entry.error.gender_required': 'කරුණාකර ස්ත්‍රී/පුරුෂ භාවය තෝරන්න.',
+    'entry.error.education_required': 'කරුණාකර ඉහළම අධ්‍යාපන මට්ටම තෝරන්න.',
+    'entry.error.info_provider_required': 'තොරතුරු ලබා දුන්නේ කවුදැයි තෝරන්න.',
     'entry.error.submit_failed': 'මාර්ගගත ඇතුළත් කිරීම ඉදිරිපත් කිරීම අසාර්ථක විය.',
     // Confirm dialogs
     'users.confirm_deactivate': 'ඔබට මෙම ගිණුම අක්‍රිය කිරීමට අවශ්‍ය බව විශ්වාසද?',
@@ -2343,6 +2349,9 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'entry.error.client_name_required': 'தனிநபர் கணக்கெடுப்பு பெயர் கட்டாயமாகும்.',
     'entry.error.age_out_of_range': 'வயது 18 முதல் 35 வரை மட்டுமே இருக்க வேண்டும் (18-35 வரை உள்ளவர்களுக்கு மட்டுமே பதிவு செய்ய முடியும்).',
     'entry.error.consent_required': 'தரவுப் பாதுகாப்புச் சட்டத்தின்படி தனிநபர் சம்மதம் கட்டாயமாகும் (Invariant B2).',
+    'entry.error.gender_required': 'பாலினத்தைத் தேர்ந்தெடுக்கவும்.',
+    'entry.error.education_required': 'மிக உயர்ந்த கல்வி நிலையைத் தேர்ந்தெடுக்கவும்.',
+    'entry.error.info_provider_required': 'தகவல் வழங்கியவரைத் தேர்ந்தெடுக்கவும்.',
     'entry.error.submit_failed': 'ஆன்லைன் உள்ளீட்டைச் சமர்ப்பிப்பதில் தோல்வி.',
     // Confirm dialogs
     'users.confirm_deactivate': 'இந்த கணக்கை செயலிழக்கச் செய்ய விரும்புகிறீர்களா?',

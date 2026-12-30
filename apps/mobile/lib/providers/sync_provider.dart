@@ -251,6 +251,7 @@ class SyncNotifier extends StateNotifier<SyncState> {
             client: client,
             status: SyncStatus.synced,
             baseVersion: clientMap['serverVersion'] as int? ?? 1,
+            consentVersion: clientMap['consentVersion'] as String?,
           );
         }
 

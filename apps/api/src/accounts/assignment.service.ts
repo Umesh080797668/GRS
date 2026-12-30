@@ -285,8 +285,8 @@ export class AssignmentService {
             },
           });
           await tx.refreshToken.updateMany({
-            where: { profileId: fromProfileId, revokedAt: null },
-            data: { revokedAt: now },
+            where: { profileId: fromProfileId },
+            data: { revokedAt: now, replacedBy: null },
           });
         }
 
@@ -850,8 +850,8 @@ export class AssignmentService {
       });
       if (removedGnId && tx.refreshToken?.updateMany) {
         await tx.refreshToken.updateMany({
-          where: { profileId, activeGnId: removedGnId, revokedAt: null },
-          data: { revokedAt: new Date() },
+          where: { profileId, activeGnId: removedGnId },
+          data: { revokedAt: new Date(), replacedBy: null },
         });
       }
       return;
@@ -869,8 +869,8 @@ export class AssignmentService {
     });
 
     await tx.refreshToken.updateMany({
-      where: { profileId, revokedAt: null },
-      data: { revokedAt: new Date() },
+      where: { profileId },
+      data: { revokedAt: new Date(), replacedBy: null },
     });
   }
 

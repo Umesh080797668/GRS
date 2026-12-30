@@ -304,7 +304,7 @@ void main() {
     );
 
     test(
-      'Records reaching maxRetries (5) transition from failed to rejected',
+      'Transient failures never reject a record, however many there are',
       () async {
         final clientId = 'c0000000-0000-0000-0000-000000000006';
         await db.saveClient(
@@ -322,31 +322,20 @@ void main() {
           status: SyncStatus.pending,
         );
 
-        // Fail 4 times
-        for (var i = 1; i <= 4; i++) {
+        // Fail repeatedly
+        for (var i = 1; i <= 8; i++) {
           await db.markClientsFailed(
             [clientId],
             errorCode: 'TRANSIENT_ERR',
-            maxRetries: 5,
           );
           final row = await db.getClientById(clientId);
           expect(row!['sync_status'], 'failed');
           expect(row['retry_count'], i);
         }
 
-        // 5th failure exceeds limit -> transitions to rejected
-        await db.markClientsFailed(
-          [clientId],
-          errorCode: 'TRANSIENT_ERR',
-          maxRetries: 5,
-        );
-        final finalRow = await db.getClientById(clientId);
-        expect(finalRow!['sync_status'], 'rejected');
-        expect(finalRow['retry_count'], 5);
-
-        // Rejected record must NOT be fetched by getPendingClientsBatch
+        // Still queued for the next sync
         final pending = await db.getPendingClientsBatch(limit: 50);
-        expect(pending.any((r) => r['id'] == clientId), isFalse);
+        expect(pending.any((r) => r['id'] == clientId), isTrue);
       },
     );
 

@@ -416,7 +416,6 @@ describe('AssignmentService — containment', () => {
           where: {
             profileId: 'profile-sec-a',
             activeGnId: 'gn-2',
-            revokedAt: null,
           },
         }),
       );
@@ -623,7 +622,7 @@ describe('AssignmentService — containment', () => {
       );
       expect(refreshUpdateManyMock).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { profileId: 'sec-a', activeGnId: 'gn-2', revokedAt: null },
+          where: { profileId: 'sec-a', activeGnId: 'gn-2' },
         }),
       );
     });

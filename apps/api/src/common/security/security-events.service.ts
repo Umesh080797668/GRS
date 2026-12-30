@@ -13,6 +13,7 @@ export type SecurityEventType =
   | 'mfa_recovery_used'
   | 'session_revoked'
   | 'password_changed'
+  | 'email_change_requested'
   | 'password_breached_rejected'
   | 'idempotency_conflict'
   | 'rate_limited'

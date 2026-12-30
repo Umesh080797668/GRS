@@ -528,8 +528,8 @@ export class AccountService {
           });
         }
         await tx.profileAssignment.updateMany({
-          where: { profileId: targetUserId, endedAt: null },
-          data: { endedAt: new Date() },
+          where: { profileId: targetUserId, validTo: null },
+          data: { validTo: new Date() },
         });
 
         await tx.accountAudit.create({
@@ -623,6 +623,11 @@ export class AccountService {
             deactivatedBy: null,
           },
         });
+
+        // Restores the secretary's leadership, or rolls back if a replacement was appointed.
+        if (target.role === UserRole.cdc_secretary && target.teamId) {
+          await this.appointSecretary(tx, targetUserId, target.teamId);
+        }
 
         // Restore leader_id if reactivating a CDC secretary and the team has no current leader
         if (target.role === UserRole.cdc_secretary && target.teamId) {
@@ -846,8 +851,8 @@ export class AccountService {
             });
           }
           await tx.profileAssignment.updateMany({
-            where: { profileId: targetUserId, endedAt: null },
-            data: { endedAt: new Date() },
+            where: { profileId: targetUserId, validTo: null },
+            data: { validTo: new Date() },
           });
         }
 
@@ -859,23 +864,32 @@ export class AccountService {
             });
           }
           await tx.profileAssignment.updateMany({
-            where: { profileId: targetUserId, endedAt: null },
-            data: { endedAt: new Date() },
+            where: { profileId: targetUserId, validTo: null },
+            data: { validTo: new Date() },
+          });
+          await tx.accountAssignment?.updateMany({
+            where: { profileId: targetUserId, validTo: null },
+            data: { validTo: new Date(), endedBy: adminScope.userId },
           });
           if (effectiveTeamId && newTeamGnId && willBeActive) {
-            await tx.team.updateMany({
-              where: { id: effectiveTeamId, leaderId: null },
-              data: { leaderId: targetUserId },
-            });
-            await tx.profileAssignment.create({
+            await this.appointSecretary(tx, targetUserId, effectiveTeamId);
+            await tx.accountAssignment?.create({
               data: {
                 profileId: targetUserId,
+                districtId: newTeamDistrictId,
+                dsId: newTeamDsId,
                 gnId: newTeamGnId,
-                isPrimary: true,
+                teamId: effectiveTeamId,
                 assignedBy: adminScope.userId,
               },
             });
           }
+        } else if (
+          target.role === UserRole.cdc_secretary &&
+          isReactivating &&
+          effectiveTeamId
+        ) {
+          await this.appointSecretary(tx, targetUserId, effectiveTeamId);
         }
 
         await tx.accountAudit.create({
@@ -1005,6 +1019,60 @@ export class AccountService {
    */
   async resetPassword(adminScope: ScopeContext, targetUserId: string) {
     return this.reissuePassword(adminScope, targetUserId);
+  }
+
+  /**
+   * Makes a CDC secretary the leader of a team and opens their GN assignment.
+   * Throws if someone else active already leads the team or holds the GN.
+   */
+  private async appointSecretary(
+    tx: Prisma.TransactionClient,
+    profileId: string,
+    teamId: string,
+  ): Promise<void> {
+    const team = await tx.team.findUnique({
+      where: { id: teamId },
+      select: { gnId: true, leaderId: true },
+    });
+    if (!team) return;
+
+    if (team.leaderId && team.leaderId !== profileId) {
+      const leader = await tx.profile.findFirst({
+        where: { id: team.leaderId, isActive: true },
+      });
+      if (leader) {
+        throw new ConflictException({
+          code: 'TEAM_ALREADY_HAS_LEADER',
+          message: 'Team already has an active leader assigned',
+        });
+      }
+    }
+
+    const held = await tx.profileAssignment.findFirst({
+      where: { gnId: team.gnId, validTo: null },
+      include: { profile: true },
+    });
+    if (held && held.profileId !== profileId) {
+      if (held.profile?.isActive) {
+        throw new ConflictException({
+          code: 'GN_ALREADY_HAS_LEADER',
+          message: 'GN division already has an active CDC secretary assigned',
+        });
+      }
+      await tx.profileAssignment.update({
+        where: { id: held.id },
+        data: { validTo: new Date() },
+      });
+    }
+    if (held?.profileId !== profileId) {
+      await tx.profileAssignment.create({
+        data: { profileId, gnId: team.gnId, teamId, validFrom: new Date() },
+      });
+    }
+    await tx.team.update({
+      where: { id: teamId },
+      data: { leaderId: profileId },
+    });
   }
 
   private canManageTarget(
@@ -1530,8 +1598,8 @@ export class AccountService {
         });
 
         await tx.refreshToken.updateMany({
-          where: { profileId: existingActive.profileId, revokedAt: null },
-          data: { revokedAt: now },
+          where: { profileId: existingActive.profileId },
+          data: { revokedAt: now, replacedBy: null },
         });
 
         await this.sessionActivityService?.endSessions(

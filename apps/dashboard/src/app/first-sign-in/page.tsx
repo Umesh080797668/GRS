@@ -85,7 +85,7 @@ export default function FirstSignInPage() {
     setSuccess(null);
     setLoading(true);
     try {
-      await api.addPendingEmail(email.trim());
+      await api.addPendingEmail(email.trim(), newPassword);
       setSuccess(t('auth.success.email_code_sent'));
       setStep('email_verify');
       setCooldown(60);

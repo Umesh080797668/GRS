@@ -800,13 +800,16 @@ class GrsApiClient {
   }
 
   /// POST /v1/auth/email/add
-  Future<void> addEmail(String email) async {
+  Future<void> addEmail(String email, String currentPassword) async {
     final uri = Uri.parse('$baseUrl/v1/auth/email/add');
     final response = await _sendWithAuthRetry(
       () => _client.post(
         uri,
         headers: _headers(authenticated: true),
-        body: jsonEncode({'email': email.trim().toLowerCase()}),
+        body: jsonEncode({
+          'email': email.trim().toLowerCase(),
+          'currentPassword': currentPassword,
+        }),
       ),
     );
 

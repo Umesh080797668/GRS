@@ -16,6 +16,7 @@ describe('PrivacyService', () => {
       clientLocation: { findUnique: jest.fn().mockResolvedValue(null), deleteMany: jest.fn((a: any) => ({ op: 'loc.delete', a })) },
       backCheck: { updateMany: jest.fn((a: any) => ({ op: 'check.updateMany', a })) },
       formAnswer: { findMany: jest.fn().mockResolvedValue([]), update: jest.fn((a: any) => ({ op: 'answer.update', a })) },
+      deletedRecord: { upsert: jest.fn((a: any) => ({ op: 'deleted.upsert', a })), createMany: jest.fn((a: any) => ({ op: 'deleted.createMany', a })) },
       $transaction: jest.fn(async (ops: any[]) => ops),
     };
     const events = { record: jest.fn() };
@@ -63,6 +64,7 @@ describe('PrivacyService retention anonymisation', () => {
       clientLocation: { findUnique: jest.fn().mockResolvedValue(null), deleteMany: jest.fn((a: any) => ({ op: 'loc.delete', a })) },
       backCheck: { updateMany: jest.fn((a: any) => ({ op: 'check.updateMany', a })) },
       formAnswer: { findMany: jest.fn().mockResolvedValue([]), update: jest.fn((a: any) => ({ op: 'answer.update', a })) },
+      deletedRecord: { upsert: jest.fn((a: any) => ({ op: 'deleted.upsert', a })), createMany: jest.fn((a: any) => ({ op: 'deleted.createMany', a })) },
       $transaction: jest.fn(async (ops: any[]) => ops),
     };
     batches.forEach((b) => prisma.client.findMany.mockResolvedValueOnce(b));

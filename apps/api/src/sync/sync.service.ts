@@ -497,6 +497,7 @@ export class SyncService {
         infoProvidedByOther: c.infoProvidedByOther,
         consentGiven: c.consentGiven,
         consentAt: c.consentAt?.toISOString(),
+        consentVersion: c.consentVersion,
         serverVersion: c.serverVersion,
         contentHash: c.contentHash,
         createdAt: c.createdAt.toISOString(),
@@ -873,13 +874,15 @@ export class SyncService {
           where: { id: { in: clientIds } },
           select: { id: true },
         }) ?? Promise.resolve([]),
-        this.prisma.systemSetting?.findUnique({
+        this.prisma.appSetting?.findUnique({
           where: { key: 'agent_can_edit_synced' },
           select: { value: true },
         }) ?? Promise.resolve(null),
       ]);
     const deletedIds = new Set(deletedRows.map((d) => d.id));
-    const agentCanEditSynced = Boolean(agentCanEditSetting?.value);
+    const agentCanEditSynced =
+      agentCanEditSetting?.value === true ||
+      agentCanEditSetting?.value === 'true';
 
     const existingMap = new Map<string, (typeof existingClients)[0]>(
       existingClients.map((c) => [c.id, c]),
@@ -990,11 +993,8 @@ export class SyncService {
         }
 
         // Optimistic concurrency check: reject stale edits so offline edits don't overwrite newer server corrections
-        if (
-          rec.base_version !== undefined &&
-          rec.base_version !== null &&
-          rec.base_version !== existing.serverVersion
-        ) {
+        // 0 or missing means the phone never learned the server version, so there is nothing to compare.
+        if (rec.base_version && rec.base_version !== existing.serverVersion) {
           results[idx] = {
             id: rec.id,
             status: 'stale',
@@ -1065,22 +1065,6 @@ export class SyncService {
             message: 'Record updated by another user concurrently',
           };
         }
-      }
-
-      const updatedItems = toUpsert.filter(
-        (item) => item.isUpdate && returnedMap.has(item.id),
-      );
-      if (updatedItems.length > 0 && this.prisma.clientAudit?.createMany) {
-        await this.prisma.clientAudit.createMany({
-          data: updatedItems.map((item) => ({
-            clientId: item.id,
-            actorId: user.userId,
-            action: 'sync_update',
-            reason: 'sync_push',
-            before: { serverVersion: item.currentServerVersion },
-            after: { serverVersion: returnedMap.get(item.id) },
-          })),
-        });
       }
 
       if (this.duplicatesService && returnedRows.length > 0) {

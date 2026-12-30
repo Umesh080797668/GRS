@@ -895,10 +895,10 @@ export class ApiClient {
     }, false);
   }
 
-  async addPendingEmail(email: string): Promise<{ success: boolean; message: string }> {
+  async addPendingEmail(email: string, currentPassword: string): Promise<{ success: boolean; message: string }> {
     return this.request('/v1/auth/email/add', {
       method: 'POST',
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ email, currentPassword }),
     });
   }
 

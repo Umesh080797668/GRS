@@ -1138,7 +1138,7 @@ export class AuthService {
 
     const profile = await this.prisma.profile.findUnique({
       where: { id: cleanUserId },
-      select: { id: true, passwordHash: true, email: true, emailVerified: true },
+      select: { id: true, passwordHash: true, email: true },
     });
     if (!profile) {
       throw new UnauthorizedException({
@@ -1146,12 +1146,16 @@ export class AuthService {
         message_key: 'errors.auth.invalid_credentials',
       });
     }
+    // 400, not 401: clients treat a 401 as an expired session.
     if (
       !currentPassword ||
       typeof currentPassword !== 'string' ||
-      !(await bcrypt.compare(currentPassword, profile.passwordHash))
+      !(await this.credentialService.verifyPassword(
+        profile.passwordHash,
+        currentPassword,
+      ))
     ) {
-      throw new UnauthorizedException({
+      throw new BadRequestException({
         code: 'INVALID_PASSWORD',
         message: 'Current password is required to add or change your email',
       });
@@ -1172,12 +1176,17 @@ export class AuthService {
       data: { pendingEmail: cleanEmail },
     });
 
-    if (profile.email && profile.emailVerified && profile.email !== cleanEmail) {
+    // Warn the current address, so the owner hears about a change they did not make.
+    if (profile.email && profile.email !== cleanEmail) {
       await this.securityEvents?.record({
         type: 'email_change_requested',
         profileId: cleanUserId,
-        meta: { oldEmail: profile.email, newEmail: cleanEmail },
       });
+      await this.emailService.sendSecurityNotice(
+        profile.email,
+        'GRS: email change requested',
+        'A change of the email address on your GRS account was requested. If this was not you, change your password and contact your administrator.',
+      );
     }
 
     return this.emailService.sendCode(cleanUserId, cleanEmail, 'verify');

@@ -40,6 +40,9 @@ function PlanEditor({ allProgrammes, allGroups }: { allProgrammes: SdaProgramme[
   const [extra, setExtra] = useState<FormAnswers | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  // What is typed in the year box; `year` only changes once it is a complete, valid year.
+  const [yearText, setYearText] = useState(String(year));
 
   const loadIdRef = React.useRef(0);
 
@@ -47,9 +50,11 @@ function PlanEditor({ allProgrammes, allGroups }: { allProgrammes: SdaProgramme[
     const reqId = ++loadIdRef.current;
     setLoading(true);
     setError(null);
+    setLoadFailed(false);
+    setSaved(false);
     setGrid({});
     setExtra(null);
-    setExtraSaved(null);
+    setExtraSaved(undefined);
     setDirty(false);
     try {
       const res = await api.getSdaPlan(year);
@@ -61,6 +66,7 @@ function PlanEditor({ allProgrammes, allGroups }: { allProgrammes: SdaProgramme[
     } catch (err: any) {
       if (reqId !== loadIdRef.current) return;
       setGrid({});
+      setLoadFailed(true);
       setError(err?.message || 'Failed to load');
     } finally {
       if (reqId === loadIdRef.current) {
@@ -105,6 +111,7 @@ function PlanEditor({ allProgrammes, allGroups }: { allProgrammes: SdaProgramme[
     }
     setSaving(true);
     setError(null);
+    const loadId = loadIdRef.current;
     try {
       const cells: SdaPlanCell[] = [];
       for (const p of programmes) {
@@ -122,10 +129,12 @@ function PlanEditor({ allProgrammes, allGroups }: { allProgrammes: SdaProgramme[
         }
       }
       const res = await api.saveSdaPlan(year, cells, extraBody(extra));
+      if (loadId !== loadIdRef.current) return; // another year was opened meanwhile
       setGrid(toGrid(res.cells));
       setDirty(false);
       setSaved(true);
     } catch (err: any) {
+      if (loadId !== loadIdRef.current) return;
       setError(err?.message || 'Failed to save');
     } finally {
       setSaving(false);
@@ -145,11 +154,17 @@ function PlanEditor({ allProgrammes, allGroups }: { allProgrammes: SdaProgramme[
             min={2020}
             max={2100}
             className="input-field"
-            value={year}
+            value={yearText}
+            disabled={saving}
             onChange={(e) => {
-              const y = Number(e.target.value);
-              if (y >= 2020 && y <= 2100 && (!dirty || window.confirm(t('sda.plan.unsaved')))) setYear(y);
+              const text = e.target.value;
+              setYearText(text);
+              const y = Number(text);
+              if (text.length !== 4 || y < 2020 || y > 2100 || y === year) return;
+              if (!dirty || window.confirm(t('sda.plan.unsaved'))) setYear(y);
+              else setYearText(String(year));
             }}
+            onBlur={() => setYearText(String(year))}
             style={{ width: 110 }}
           />
         </div>
@@ -160,7 +175,7 @@ function PlanEditor({ allProgrammes, allGroups }: { allProgrammes: SdaProgramme[
               <CheckCircle2 size={14} /> {t('sda.saved')}
             </span>
           )}
-          <button type="button" className="btn-primary" onClick={save} disabled={saving || loading || !dirty}>
+          <button type="button" className="btn-primary" onClick={save} disabled={saving || loading || loadFailed || !dirty}>
             <Save size={16} /> {saving ? t('sda.saving') : t('sda.plan.save')}
           </button>
         </div>
@@ -214,6 +229,7 @@ function PlanEditor({ allProgrammes, allGroups }: { allProgrammes: SdaProgramme[
                               <input
                                 className="input-field numeric"
                                 style={cellInput}
+                                disabled={loading || loadFailed}
                                 inputMode="numeric"
                                 aria-label={`${p.code} ${t(`sda.m.${m}`)} ${t('sda.plan.programmes')}`}
                                 value={c?.count ?? ''}
@@ -225,6 +241,7 @@ function PlanEditor({ allProgrammes, allGroups }: { allProgrammes: SdaProgramme[
                                 <input
                                   className="input-field numeric"
                                   style={cellInput}
+                                  disabled={loading || loadFailed}
                                   inputMode="numeric"
                                   aria-label={`${p.code} ${t(`sda.m.${m}`)} ${t('sda.plan.beneficiaries')}`}
                                   value={c?.target ?? ''}
@@ -249,7 +266,7 @@ function PlanEditor({ allProgrammes, allGroups }: { allProgrammes: SdaProgramme[
       </div>
 
       {/* Remounted per year so one year's answers never carry into another. */}
-      {!loading && (
+      {!loading && !loadFailed && (
         <ExtraQuestions key={year} target="sda_plan" saved={extraSaved} value={extra} onChange={setExtra}
           onEdit={() => { setDirty(true); setSaved(false); }} />
       )}

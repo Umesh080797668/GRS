@@ -16,9 +16,13 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 
 ---
 
+**Fix status:** 26 fixed (✅), 73 open.
+
+---
+
 ## Critical (1)
 
-1. **Any SDA or DC can take over accounts in any area.**\
+1. ✅ **[FIXED] Any SDA or DC can take over accounts in any area.**\
    Batch password reissue checks only the caller's role, not their rank or area, and returns the new plaintext passwords for accounts in that batch that haven't changed theirs. The caller only needs the batch ID.\
    *(Files: `account.service.ts`, `reissueBatch`)*
 
@@ -26,23 +30,25 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 
 ## High (31)
 
- 1. **A weak connection can get good records rejected.**\
+ 1. ✅ **[FIXED] A weak connection can get good records rejected.**\
     Each network error, 429 or 503 raises the record's retry count, and at 5 it becomes "rejected" and stops syncing. A server 5xx does the same at 3, counting those earlier failures.\
     *(Files: `sync_engine.dart`, `database.dart`)*
 
- 2. **An offline edit can silently overwrite a supervisor's correction.**\
+ 2. ✅ **[FIXED] An offline edit can silently overwrite a supervisor's correction.**\
     The server never checks the phone's base version, so older data from the original collector wins. This affects non-agent roles, because agents get "locked" instead.\
-    *(Files: `sync.service.ts`)*
+    *(Files: `sync.service.ts`)*\
+    *Status:* Needs the updated app. Older builds send no usable base version, so their edits are not checked.
 
- 3. **Those sync overwrites leave no correction history.**\
+ 3. ✅ **[FIXED] Those sync overwrites leave no correction history.**\
     The sync upsert writes no `client_audit` entry, so you can't see or recover the previous values.\
-    *(Files: `sync.service.ts`, `sync-push-sql.ts`)*
+    *(Files: `sync.service.ts`, `sync-push-sql.ts`)*\
+    *Status:* The `trg_client_audit_log` database trigger records every update, so no extra code is needed.
 
  4. **A mobile correction can erase education or job fields.**\
     If a saved code isn't in the app's built-in lookup list, the dialog blanks it and sends `null`, which the server saves.\
     *(Files: `team_records_screen.dart`)*
 
- 5. **One year's SDA plan can be saved into another.**\
+ 5. ✅ **[FIXED] One year's SDA plan can be saved into another.**\
     If loading a year fails, the previous year's figures stay on screen under the new year. Edit any cell and save, and they're written to the new year. Switching years quickly can cause the same mix-up.\
     *(Files: `sda/plan/page.tsx`)*
 
@@ -50,9 +56,10 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     Each save sends every cell, so if an SDA and a DC have the same plan open, the later save replaces the earlier edits without warning.\
     *(Files: `sda/plan/page.tsx`, `sda-plan.service.ts`)*
 
- 7. **Changing the consent version rejects offline records.**\
+ 7. ✅ **[FIXED] Changing the consent version rejects offline records.**\
     Anything collected under the old version but not yet uploaded is refused. Re-saving it on the phone stamps the new version without asking for consent again.\
-    *(Files: `sync-push-validation.ts`, `client_form_screen.dart`)*
+    *(Files: `sync-push-validation.ts`, `client_form_screen.dart`)*\
+    *Status:* Offline records under an earlier consent version are accepted, and editing a record keeps the consent date and version it was collected with.
 
  8. **Retiring a lookup code also rejects offline records that used it while it was still valid.**\
     *(Files: `sync-push-validation.ts`)*
@@ -61,43 +68,43 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     The pull ignores any record that is unsynced on the phone, including rejected ones, but still advances `last_sync_time`. That server update isn't requested again.\
     *(Files: `sync_provider.dart`)*
 
-10. **Draft placeholders can become real data.**\
+10. ✅ **[FIXED] Draft placeholders can become real data.**\
     A blank draft is saved as name "Draft Beneficiary" and age 25. Reopening it pre-fills both, and they can be submitted.\
     *(Files: `client_form_screen.dart`)*
 
-11. **Batch reissue doesn't log out old sessions.**\
+11. ✅ **[FIXED] Batch reissue doesn't log out old sessions.**\
     Unlike single reissue, it keeps refresh tokens, and token refresh doesn't check `tokenVersion`. Someone already signed in can stay signed in.\
     *(Files: `account.service.ts`, `auth.service.ts`)*
 
-12. **An account creator can always reset its password.**\
+12. ✅ **[FIXED] An account creator can always reset its password.**\
     The creator check skips rank and area, even if that account has since been promoted above them or moved.\
     *(Files: `reissuePassword`)*
 
-13. **Web data entry carries one person's answers to the next.**\
+13. ✅ **[FIXED] Web data entry carries one person's answers to the next.**\
     After submit, age, gender, education, qualification, stream and job aren't reset.\
     *(Files: `data-entry/page.tsx`)*
 
-14. **The web form pre-fills answers nobody gave, such as age 25, O/L passed and software developer.**\
+14. ✅ **[FIXED] The web form pre-fills answers nobody gave, such as age 25, O/L passed and software developer.**\
     If untouched, they're saved as real data.\
     *(Files: `data-entry/page.tsx`)*
 
-15. **A repeated house number silently attaches the person to the existing house, even if the head's name is different.**\
+15. ✅ **[FIXED] A repeated house number silently attaches the person to the existing house, even if the head's name is different.**\
     This applies to direct entry and draft sync.\
     *(Files: `data-entry/page.tsx`)*
 
-16. **Erased people stay on field phones.**\
+16. ✅ **[FIXED] Erased people stay on field phones.**\
     Erasure soft-deletes the record without adding it to `deleted_records`, so sync never tells phones to remove it.\
     *(Files: `privacy.service.ts`, `sync.service.ts`)*
 
-17. **Erased data can also be written back.**\
+17. ✅ **[FIXED] Erased data can also be written back.**\
     A pending supervisor edit for an erased record is still accepted, restoring the personal data into the hidden row.\
     *(Files: `sync.service.ts`)*
 
-18. **The "agents can edit synced records" setting doesn't work.**\
+18. ✅ **[FIXED] The "agents can edit synced records" setting doesn't work.**\
     The app unlocks editing, but the server never reads the setting and rejects the edit as `RECORD_LOCKED`.\
     *(Files: `client_form_screen.dart`, `sync.service.ts`)*
 
-19. **An admin can remotely wipe a super admin's phone or sign them out, because these actions have no rank check.**\
+19. ✅ **[FIXED] An admin can remotely wipe a super admin's phone or sign them out, because these actions have no rank check.**\
     *(Files: `security-admin.controller.ts`)*
 
 20. **Unsent work can be wiped when another user signs in.**\
@@ -108,19 +115,19 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     The phone keeps one `last_sync_time` across all areas, so after a move or area switch it only pulls changes since then. Older houses and records don't arrive unless the user presses "Download area".\
     *(Files: `sync_provider.dart`, `auth_provider.dart`)*
 
-22. **A signed-in session can be turned into a permanent takeover.**\
+22. ✅ **[FIXED] A signed-in session can be turned into a permanent takeover.**\
     Adding or changing the email needs no password, and the old email isn't notified. Someone with an unlocked session can set their own address and then use "forgot password".\
     *(Files: `auth.service.ts`, `addPendingEmail` / `verifyEmail`)*
 
-23. **A deactivated secretary blocks their replacement.**\
+23. ✅ **[FIXED] A deactivated secretary blocks their replacement.**\
     Deactivation leaves their GN assignment open. Creating a new secretary passes the "no active leader" check, then should fail on the one-open-assignment-per-GN database index.\
     *(Files: `account.service.ts`, `06_profile_assignments.sql`)*
 
-24. **Moving a secretary with account edit leaves old access behind.**\
+24. ✅ **[FIXED] Moving a secretary with account edit leaves old access behind.**\
     Changing `teamId` doesn't close the old GN assignment or clear the old team's leader, so sync still accepts their writes to the old GN.\
     *(Files: `account.service.ts`, `updateAccount`; `sync.service.ts`, `resolveAssignedGns`)*
 
-25. **Retrying a rejected record can just replay the rejection.**\
+25. ✅ **[FIXED] Retrying a rejected record can just replay the rejection.**\
     The phone builds the push key from the request body, and the server stores successful responses, including per-record rejections, for 24 hours. If an admin fixes the cause and the user resends the unchanged batch, they get the old answer back.\
     *(Files: `api_client.dart`, `pushSync`; `idempotency.interceptor.ts`)*
 
@@ -132,7 +139,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     Any 4xx except 401 and 429 counts as final, including platform lock (423), update required (426) and "still processing" (409). The write isn't retried, and the failed list only offers delete.\
     *(Files: `sda_offline.dart`, `sda_screens.dart`)*
 
-28. **A signed-out mobile session can be brought back for 24 hours.**\
+28. ✅ **[FIXED] A signed-out mobile session can be brought back for 24 hours.**\
     An already-rotated refresh token is still accepted if the request says it is from mobile. Password change or reset, sign-out and "revoke sessions" only revoke tokens not yet revoked, so they don't block it. Anyone holding a copied token gets a new working session, and no theft alert fires.\
     *Fix:* on any security revoke, clear `replacedBy` or revoke the whole token family, and check `tokenVersion` on refresh.\
     *(Files: `auth.service.ts`, `refreshTokens`; `sessions.service.ts`)*
@@ -141,11 +148,11 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     Visits, reopens and answer corrections from the previous area are sent after the switch, but the server checks them against the new area only. Rejected visits are deleted from the phone, reopens are dropped, and corrections are marked refused. Switching doesn't upload the queue first.\
     *(Files: `visit.service.ts` on API and mobile, `database.dart` `settleVisit`, `sync_engine.dart`, `home_screen.dart`)*
 
-30. **Any signed-in field user can read any GN division's secretary contacts.**\
+30. ✅ **[FIXED] Any signed-in field user can read any GN division's secretary contacts.**\
     `GET /gn/:id` limits only SDAs by area, so a team member or secretary can fetch a GN anywhere in the country, with the secretary's name, phone and email. The list endpoint deliberately hides these.\
     *(Files: `area.service.ts`, `getGnDivisionById`)*
 
-31. **A house import can go into the wrong GN.**\
+31. ✅ **[FIXED] A house import can go into the wrong GN.**\
     The area dropdowns stay enabled while a file uploads. If you change GN then, the old GN's preview appears under the new selection, and Confirm imports into the old one.\
     *(Files: `import/page.tsx`)*
 
@@ -173,7 +180,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     If the record saves but the extra answers don't, it says "Failed to update record".\
     *(Files: `RecordsPanel.tsx`)*
 
- 6. **You can't type a year on the SDA plan page.**\
+ 6. ✅ **[FIXED] You can't type a year on the SDA plan page.**\
     The box rejects each partial number, such as "2" or "20", so typing over it doesn't work.\
     *(Files: `sda/plan/page.tsx`)*
 
@@ -193,7 +200,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     It returns success, so they can sit until the next sync trigger.\
     *(Files: `background_sync_service.dart`)*
 
-11. **Editing a record overwrites the consent date with the time of the edit.**\
+11. ✅ **[FIXED] Editing a record overwrites the consent date with the time of the edit.**\
     *(Files: `client_form_screen.dart`, `sync-push-sql.ts`)*
 
 12. **Offline records are dated by upload time.**\
@@ -223,7 +230,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     Assigning checks the destination and the account's rank, but not where the account is now.\
     *(Files: `assignment.service.ts`)*
 
-19. **Reactivating a team leader can leave two active ones.**\
+19. ✅ **[FIXED] Reactivating a team leader can leave two active ones.**\
     Reactivation doesn't check whether a replacement was appointed.\
     *(Files: `reactivateAccount`)*
 

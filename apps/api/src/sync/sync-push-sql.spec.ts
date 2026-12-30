@@ -73,6 +73,12 @@ const maxPlaceholder = (sql: string) =>
   Math.max(...[...sql.matchAll(/\$(\d+)/g)].map((m) => Number(m[1])));
 
 describe('buildBulkUpsertStatement', () => {
+  it('keeps the original consent date and version when a record is edited', () => {
+    const { sql } = buildBulkUpsertStatement([cand('c1')], ctx);
+    expect(sql).toContain('consent_at = COALESCE(clients.consent_at, EXCLUDED.consent_at)');
+    expect(sql).toContain("consent_version = COALESCE(NULLIF(clients.consent_version, ''), EXCLUDED.consent_version)");
+  });
+
   it('keeps placeholders and parameters aligned for one row with a team', () => {
     const { sql, params } = buildBulkUpsertStatement([cand('c1')], ctx);
     expect(maxPlaceholder(sql)).toBe(params.length);

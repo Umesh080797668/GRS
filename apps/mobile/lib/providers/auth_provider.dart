@@ -741,9 +741,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   /// Optional Add Email (M2.5)
-  Future<void> addEmail(String email) async {
+  Future<void> addEmail(String email, String currentPassword) async {
     try {
-      await _apiClient.addEmail(email);
+      await _apiClient.addEmail(email, currentPassword);
     } on GrsApiException catch (e) {
       state = state.copyWith(errorMessage: e.messageKey);
       rethrow;

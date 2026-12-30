@@ -359,11 +359,16 @@ class SyncEngine {
               errorCode: result.code ?? 'REJECTED_BY_SERVER',
             );
           } else if (result.status == 'stale') {
-            batchFailed++;
+            // The server copy changed. Retrying as is can never succeed, so stop
+            // and show it. Taking the server version means that saving the
+            // record again is a deliberate overwrite.
+            batchRejected++;
             await db.updateClientSyncStatus(
               result.id,
-              status: SyncStatus.failed,
-              errorCode: result.code ?? 'RACE_CONFLICT',
+              status: SyncStatus.rejected,
+              baseVersion: result.serverVersion,
+              errorCode: result.code ?? 'STALE_VERSION',
+              expectedLocalRevision: expectedRevision,
             );
           } else {
             batchFailed++;
@@ -453,7 +458,6 @@ class SyncEngine {
           if (subBatch.length <= 1 || depth >= maxBisectionDepth) {
             for (final record in subBatch) {
               final recordId = record['id'] as String;
-              final retryCount = (record['retry_count'] as int?) ?? 0;
 
               if (e.statusCode >= 400 && e.statusCode < 500) {
                 if (_isPerRecordValidationCode(e.code)) {

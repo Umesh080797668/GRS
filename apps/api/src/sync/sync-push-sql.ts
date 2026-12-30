@@ -185,8 +185,9 @@ export function buildBulkUpsertStatement(
       info_provided_by = EXCLUDED.info_provided_by,
       info_provided_by_other = EXCLUDED.info_provided_by_other,
       consent_given = EXCLUDED.consent_given,
-      consent_at = EXCLUDED.consent_at,
-      consent_version = EXCLUDED.consent_version,
+      -- Consent is recorded once: a later edit keeps the original date and version.
+      consent_at = COALESCE(clients.consent_at, EXCLUDED.consent_at),
+      consent_version = COALESCE(NULLIF(clients.consent_version, ''), EXCLUDED.consent_version),
       client_updated_at = EXCLUDED.client_updated_at,
       server_version = clients.server_version + 1,
       content_hash = EXCLUDED.content_hash,

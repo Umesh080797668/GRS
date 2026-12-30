@@ -40,6 +40,14 @@ function reject(
   return { rejected: { id, status: 'rejected', code, message } };
 }
 
+/** True for the current version, or a lower number with the same prefix (consent.v1 < consent.v2). */
+function isKnownConsentVersion(version: string, current: string): boolean {
+  if (version === current) return true;
+  const a = /^(.*?)(\d+)$/.exec(version);
+  const b = /^(.*?)(\d+)$/.exec(current);
+  return !!a && !!b && a[1] === b[1] && Number(a[2]) >= 1 && Number(a[2]) < Number(b[2]);
+}
+
 export function validatePushRecord(
   record: SyncRecordPayloadDto,
   ctx: PushValidationContext,
@@ -137,6 +145,18 @@ export function validatePushRecord(
         status: 'rejected',
         code: 'CONSENT_REQUIRED',
         message: 'Consent version is required',
+      },
+    };
+  }
+
+  // Records collected offline under an earlier consent version stay valid; unknown versions do not.
+  if (!isKnownConsentVersion(String(consentVersion), ctx.currentConsentVersion)) {
+    return {
+      rejected: {
+        id: record.id,
+        status: 'rejected',
+        code: 'CONSENT_REQUIRED',
+        message: `Unknown consent version (current is ${ctx.currentConsentVersion})`,
       },
     };
   }

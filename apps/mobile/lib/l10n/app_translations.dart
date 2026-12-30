@@ -64,6 +64,7 @@ class AppTranslations {
     "changePasswordSubtitle":
         "You must create a new password before continuing",
     "currentPasswordLabel": "Current Password",
+    "currentPasswordIncorrect": "Current password is incorrect",
     "newPasswordLabel": "New Password",
     "confirmPasswordLabel": "Confirm New Password",
     "passwordMismatchError": "Passwords do not match",
@@ -1010,6 +1011,7 @@ class AppTranslations {
     "changePasswordTitle": "මුරපදය වෙනස් කරන්න",
     "changePasswordSubtitle": "ඉදිරියට යාමට පෙර ඔබ නව මුරපදයක් සකස් කළ යුතුය",
     "currentPasswordLabel": "වත්මන් මුරපදය",
+    "currentPasswordIncorrect": "වත්මන් මුරපදය වැරදියි",
     "newPasswordLabel": "නව මුරපදය",
     "confirmPasswordLabel": "නව මුරපදය තහවුරු කරන්න",
     "passwordMismatchError": "මුරපද නොගැලපේ",
@@ -1975,6 +1977,7 @@ class AppTranslations {
     "changePasswordSubtitle":
         "தொடர்வதற்கு முன் நீங்கள் புதிய கடவுச்சொல்லை உருவாக்க வேண்டும்",
     "currentPasswordLabel": "தற்போதைய கடவுச்சொல்",
+    "currentPasswordIncorrect": "தற்போதைய கடவுச்சொல் தவறானது",
     "newPasswordLabel": "புதிய கடவுச்சொல்",
     "confirmPasswordLabel": "புதிய கடவுச்சொல்லை உறுதிப்படுத்தவும்",
     "passwordMismatchError": "கடவுச்சொற்கள் பொருந்தவில்லை",

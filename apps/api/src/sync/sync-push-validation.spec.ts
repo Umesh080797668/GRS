@@ -158,6 +158,14 @@ describe('validatePushRecord', () => {
       expect(r?.id).toBe(CLIENT);
     });
 
+    it('accepts a record consented under an earlier version', () => {
+      const r = validatePushRecord(base({ consent_version: 'consent.v1' }), {
+        ...ctx,
+        currentConsentVersion: 'consent.v2',
+      });
+      expect(rejection(r)).toBeFalsy();
+    });
+
     it('requires consent_given === true (truthy strings are not enough)', () => {
       const r = rejection(
         validatePushRecord(base({ consent_given: 'true' }), ctx),

@@ -1202,7 +1202,8 @@ class AppDatabase {
         consent_at = excluded.consent_at,
         consent_version = excluded.consent_version,
         sync_status = excluded.sync_status,
-        base_version = excluded.base_version,
+        -- Local edits pass 0: keep the server version this edit is based on.
+        base_version = CASE WHEN excluded.base_version > 0 THEN excluded.base_version ELSE clients.base_version END,
         retry_count = 0,
         last_error_code = NULL,
         local_revision = clients.local_revision + 1,
@@ -1496,29 +1497,20 @@ class AppDatabase {
 
   /// Marks a batch of clients as failed due to a network or transient error,
   /// incrementing retry_count and setting last_error_code (§8.2 #5).
-  /// If retry_count reaches maxRetries (default 5), transitions status to rejected.
-  Future<void> markClientsFailed(
-    List<String> ids, {
-    String? errorCode,
-    int maxRetries = 5,
-  }) async {
+  /// Never rejects: a weak connection or a server outage must not stop a good
+  /// record from syncing.
+  Future<void> markClientsFailed(List<String> ids, {String? errorCode}) async {
     if (ids.isEmpty) return;
     for (final id in ids) {
       await _executor.runUpdate(
         '''
         UPDATE clients
-        SET sync_status = CASE WHEN retry_count + 1 >= ? THEN ? ELSE ? END,
+        SET sync_status = ?,
             retry_count = retry_count + 1,
             last_error_code = ?
         WHERE id = ?
         ''',
-        [
-          maxRetries,
-          SyncStatus.rejected.name,
-          SyncStatus.failed.name,
-          errorCode ?? 'NETWORK_ERROR',
-          id,
-        ],
+        [SyncStatus.failed.name, errorCode ?? 'NETWORK_ERROR', id],
       );
     }
   }

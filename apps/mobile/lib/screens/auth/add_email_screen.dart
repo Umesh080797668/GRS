@@ -24,6 +24,7 @@ class AddEmailScreen extends ConsumerStatefulWidget {
 class _AddEmailScreenState extends ConsumerState<AddEmailScreen> {
   final _emailController = TextEditingController();
   final _codeController = TextEditingController();
+  final _passwordController = TextEditingController();
   bool _codeSent = false;
   bool _isLoading = false;
   String? _error;
@@ -35,6 +36,7 @@ class _AddEmailScreenState extends ConsumerState<AddEmailScreen> {
     _cooldownTimer?.cancel();
     _emailController.dispose();
     _codeController.dispose();
+    _passwordController.dispose();
     super.dispose();
   }
 
@@ -74,6 +76,9 @@ class _AddEmailScreenState extends ConsumerState<AddEmailScreen> {
             60;
         return l10n.translate('emailCooldownWait', {'secs': '${secs.toInt()}'});
       }
+      if (err.code == 'INVALID_PASSWORD') {
+        return l10n.get('currentPasswordIncorrect');
+      }
       if (err.code == 'EMAIL_ALREADY_IN_USE') {
         return l10n.get('emailAlreadyInUse');
       }
@@ -109,12 +114,19 @@ class _AddEmailScreenState extends ConsumerState<AddEmailScreen> {
       setState(() => _error = GrsL10n.of(context).get('enterValidEmail'));
       return;
     }
+    final password = _passwordController.text;
+    if (password.isEmpty) {
+      setState(
+        () => _error = GrsL10n.of(context).get('currentPasswordLabel'),
+      );
+      return;
+    }
     setState(() {
       _isLoading = true;
       _error = null;
     });
     try {
-      await ref.read(authProvider.notifier).addEmail(email);
+      await ref.read(authProvider.notifier).addEmail(email, password);
       if (!mounted) return;
       setState(() {
         _codeSent = true;
@@ -262,6 +274,13 @@ class _AddEmailScreenState extends ConsumerState<AddEmailScreen> {
                     hint: 'your.name@example.com',
                     keyboardType: TextInputType.emailAddress,
                     prefixIcon: const Icon(Icons.email_outlined, size: 20),
+                  ),
+                  const SizedBox(height: 16),
+                  GrsTextField(
+                    controller: _passwordController,
+                    label: l10n.get('currentPasswordLabel'),
+                    isPassword: true,
+                    prefixIcon: const Icon(Icons.lock_outline, size: 20),
                   ),
                   const SizedBox(height: 24),
                   GrsButton(
