@@ -551,8 +551,8 @@ export default function DuplicatesPage() {
                 onChange={(e) => setClassificationFilter(e.target.value as any)}
               >
                 <option value="all">{t('duplicates.classification_all')}</option>
-                <option value="probable">{t('duplicates.classification_probable')} (≥85)</option>
-                <option value="possible">{t('duplicates.classification_possible')} (70–84)</option>
+                <option value="probable">{t('duplicates.classification_probable')} (≥70)</option>
+                <option value="possible">{t('duplicates.classification_possible')} (45–69)</option>
               </select>
             </div>
           </div>

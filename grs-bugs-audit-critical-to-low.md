@@ -16,7 +16,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 
 ---
 
-**Fix status:** 26 fixed (✅), 73 open.
+**Fix status:** 29 fixed (✅), 70 open.
 
 ---
 
@@ -313,11 +313,11 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     Editing checks for a duplicate name, but creating doesn't, and the schema has no unique rule for it.\
     *(Files: `area.service.ts`, `createDivisionalSecretariat`)*
 
-40. **The duplicate report uses the wrong score bands.**\
+40. ✅ **[FIXED] The duplicate report uses the wrong score bands.**\
     The system treats 70 and above as "probable" and 45–69 as "possible". The export and preview use 90+ and 70–89, so "possible" returns probable matches and the real possible ones appear in neither. Not found in the dashboard, so it affects direct API use.\
     *(Files: `export-job.service.ts`, `buildDuplicateWhere`)*
 
-41. **The duplicates page shows the wrong bands too.**\
+41. ✅ **[FIXED] The duplicates page shows the wrong bands too.**\
     Its filter says "≥85" and "70–84", which matches neither of the above. Reviewers may misjudge how strong a match is.\
     *(Files: `duplicates/page.tsx`)*
 
@@ -408,7 +408,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     The Deactivate action clears this, but editing the account to inactive doesn't.\
     *(Files: `account.service.ts`, `updateAccount`)*
 
-21. **The import template has no `non_beneficiary` column, although the importer reads it.**\
+21. ✅ **[FIXED] The import template has no `non_beneficiary` column, although the importer reads it.**\
     People using the template can't set it.\
     *(Files: `utils.ts`, `import.service.ts`)*
 

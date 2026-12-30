@@ -1,3 +1,4 @@
+import { DUPLICATE_THRESHOLDS } from '../duplicates/duplicate-scoring';
 import {
   BadRequestException,
   ForbiddenException,
@@ -1164,9 +1165,12 @@ export class ExportJobService {
       where.status = filters.status;
     }
     if (filters.classification === 'probable') {
-      where.score = { gte: 90 };
+      where.score = { gte: DUPLICATE_THRESHOLDS.probable };
     } else if (filters.classification === 'possible') {
-      where.score = { gte: 70, lt: 90 };
+      where.score = {
+        gte: DUPLICATE_THRESHOLDS.possible,
+        lt: DUPLICATE_THRESHOLDS.probable,
+      };
     }
     if (filters.dateFrom || filters.dateTo) {
       where.createdAt = {
