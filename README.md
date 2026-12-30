@@ -163,7 +163,7 @@ Full methodology and raw outputs: [`docs/spikes`](docs/spikes) and [`docs/benchm
 - **Voice input** — on-device speech to text in English, Sinhala and Tamil, reviewed before it enters a field ([details](docs/VOICE_INPUT.md)).
 - **Area announcements** — corrections from the SDA on the home screen, with read receipts.
 - **GPS verification** — one location fix when a record is created, with no tracking or background location. Saving works without it.
-- **Lost-device protection** — remote **lock / wipe** commands from administrators, a daily non-blocking root/tamper signal, and automatic **sign-in after 30 days offline** (data kept).
+- **Lost-device protection** — remote **lock / wipe** commands from administrators, a daily non-blocking root/tamper signal, and a **fresh sign-in required after 30 days offline** (unsent records are kept on the phone; see [sync merge rules](docs/SYNC_MERGE.md)).
 - **Support tools** — scrubbed crash/ANR log with background upload, and an in-app *Report a problem* screen (en/si/ta).
 
 </details>

@@ -132,6 +132,9 @@ export class FormService {
           const before = row ? openAnswers(row.answers) : {};
           const changed = changedKeys(before, next);
           if (base && changed.length && changedKeys(before, cleanAnswers(questions, base)).length) return 'conflict' as const;
+          // No reason and no base means a phone's first upload of a record. If someone else has saved answers since,
+          // this is a resend after a lost response, and it must not replace theirs.
+          if (row?.answeredBy && row.answeredBy !== user.userId && !reason && !base && changed.length) return 'rejected' as const;
           // Field agents cannot edit after sync (Decision C2). Re-sending the same answers is fine.
           if (user.role === UserRole.team_member && (row || reason) && changed.length) return 'rejected' as const;
           // The first upload of a new record is not a change. A reason marks a correction.

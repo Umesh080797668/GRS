@@ -974,6 +974,15 @@ class AppDatabase {
 
   /// Clears deletion/unassignment flags on clients when a household is re-claimed/upserted.
   Future<void> clearHouseholdClientErrors(String householdId) async {
+    // Records never accepted by the server, refused only because the house was away from this team, are queued
+    // again now that it is back. base_version = 0 leaves out edits of synced records: resending one of those after a
+    // conflict would overwrite the server's copy.
+    await _executor.runCustom(
+      "UPDATE clients SET sync_status = ?, retry_count = 0, last_error_code = NULL "
+      "WHERE household_id = ? AND sync_status = ? AND base_version = 0 "
+      "AND last_error_code IN ('HOUSE_DELETED', 'HOUSE_UNASSIGNED', 'HOUSEHOLD_OUT_OF_SCOPE', 'HOUSEHOLD_DELETED');",
+      [SyncStatus.pending.name, householdId, SyncStatus.rejected.name],
+    );
     await _executor.runCustom(
       "UPDATE clients SET last_error_code = NULL WHERE household_id = ? AND last_error_code IN ('HOUSE_DELETED', 'HOUSE_UNASSIGNED');",
       [householdId],

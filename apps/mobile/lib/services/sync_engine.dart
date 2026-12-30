@@ -325,7 +325,8 @@ class SyncEngine {
               errorCode: result.code ?? 'REJECTED_BY_SERVER',
               expectedLocalRevision: expectedRevision,
             );
-          } else if (result.status == 'stale') {
+          } else if (result.status == 'stale' &&
+              result.code != 'RACE_CONFLICT') {
             // The server copy changed. Retrying as is can never succeed, so stop
             // and show it. Taking the server version means that saving the
             // record again is a deliberate overwrite.

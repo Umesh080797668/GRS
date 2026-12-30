@@ -15,6 +15,7 @@ import * as os from 'os';
 import { jobsTotal } from '../common/observability/metrics';
 import * as path from 'path';
 import * as crypto from 'crypto';
+import { once } from 'events';
 import { ScopeContext, UserRole } from '../common/scope/scope.types';
 import { CANONICAL_LOOKUPS } from '../lookups/lookup.data';
 import { LookupService } from '../lookups/lookup.service';
@@ -82,6 +83,10 @@ const VALID_KINDS = new Set<ExportKind>([
 const EXPORT_TTL_MS = 24 * 60 * 60 * 1000;
 const CLIENT_BATCH_SIZE = 2000;
 const DUPLICATE_BATCH_SIZE = 1000;
+/** An .xlsx sheet holds 1,048,576 rows, one of which is the header. */
+export const XLSX_MAX_DATA_ROWS = 1_048_575;
+/** How often a running job renews its lock. Must stay well below STALE_RUNNING_MS. */
+export const HEARTBEAT_MS = 60_000;
 
 @Injectable()
 export class ExportJobService {
@@ -97,6 +102,9 @@ export class ExportJobService {
 
   /** Report queries and scope resolution (see export-report-queries.ts). */
   readonly queries: ExportReportQueries;
+
+  /** Data rows per worksheet before a new one is started. Lowered by tests. */
+  protected xlsxRowsPerSheet = XLSX_MAX_DATA_ROWS;
 
   getInlineRowCap(): number {
     const raw = Number(process.env.EXPORT_INLINE_ROW_CAP || 5000);
@@ -492,6 +500,17 @@ export class ExportJobService {
 
     const tmpFilePath = path.join(os.tmpdir(), `grs-export-${jobId}.${format}`);
 
+    // A national export runs longer than STALE_RUNNING_MS. Without this, a second
+    // worker (or a repeated request) would treat the live job as dead.
+    const heartbeat = setInterval(() => {
+      void this.prisma.exportJob
+        .updateMany?.({
+          where: { id: jobId, status: JobStatus.running },
+          data: { lockedAt: new Date() },
+        })
+        ?.catch(() => undefined);
+    }, HEARTBEAT_MS);
+
     try {
       const rowCount =
         format === 'csv'
@@ -586,6 +605,7 @@ export class ExportJobService {
       );
       throw error;
     } finally {
+      clearInterval(heartbeat);
       await fs.promises.unlink(tmpFilePath).catch(() => undefined);
     }
   }
@@ -682,7 +702,31 @@ export class ExportJobService {
       0,
       31,
     );
-    const sheet = workbook.addWorksheet(sheetTitle || kind);
+    const baseName = sheetTitle || kind;
+    let sheet = workbook.addWorksheet(baseName);
+    let sheetNo = 1;
+    let rowsInSheet = 0;
+
+    /** Writes one data row, continuing on a new sheet (with headers) when this one is full. */
+    const addRow = (row: Record<string, any>) => {
+      if (rowsInSheet >= this.xlsxRowsPerSheet) {
+        const columns = (sheet.columns ?? []).map((c) => ({
+          header: c.header as string,
+          key: c.key,
+          width: c.width,
+        }));
+        sheet.commit();
+        sheetNo += 1;
+        const suffix = ` (${sheetNo})`;
+        sheet = workbook.addWorksheet(
+          `${baseName.slice(0, 31 - suffix.length)}${suffix}`,
+        );
+        sheet.columns = columns;
+        rowsInSheet = 0;
+      }
+      sheet.addRow(row).commit();
+      rowsInSheet += 1;
+    };
 
     let rowCount = 0;
 
@@ -699,9 +743,7 @@ export class ExportJobService {
         filters,
         lang,
         lookupMap,
-        (row) => {
-          sheet.addRow(row).commit();
-        },
+        addRow,
         requesterId,
       );
     } else if (kind === 'progress' || kind === 'beneficiaries') {
@@ -758,9 +800,7 @@ export class ExportJobService {
         key: col.key,
         width: col.width,
       }));
-      rowCount = await this.streamDuplicateRows(filters, lang, (row) => {
-        sheet.addRow(row).commit();
-      });
+      rowCount = await this.streamDuplicateRows(filters, lang, addRow);
     }
 
     sheet.commit();
@@ -779,12 +819,9 @@ export class ExportJobService {
     let rowCount = 0;
 
     const writeChunk = async (chunk: string) => {
-      if (!out.write(chunk, 'utf8')) {
-        await new Promise<void>((resolve, reject) => {
-          out.once('drain', resolve);
-          out.once('error', reject);
-        });
-      }
+      // `once` removes its error listener after each drain; adding one by hand kept
+      // them all, so memory grew with the size of the export.
+      if (!out.write(chunk, 'utf8')) await once(out, 'drain');
     };
 
     try {

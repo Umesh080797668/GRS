@@ -207,6 +207,10 @@ export function buildBulkUpsertStatement(
       synced_at = EXCLUDED.synced_at,
       updated_by = EXCLUDED.updated_by
     WHERE clients.collected_by = EXCLUDED.collected_by
+      -- The version was checked in an earlier query. Check it again as part of the write, so a correction
+      -- saved in between is not overwritten. Identical content (a resent upload) is harmless.
+      AND (clients.server_version = EXCLUDED.server_version - 1
+           OR clients.content_hash = EXCLUDED.content_hash)
     RETURNING id, server_version, team_id
   ),
   updated_teams AS (

@@ -996,9 +996,10 @@ export class SyncService {
           continue;
         }
 
-        // Optimistic concurrency check: reject stale edits so offline edits don't overwrite newer server corrections
-        // 0 or missing means the phone never learned the server version, so there is nothing to compare.
-        if (rec.base_version && rec.base_version !== existing.serverVersion) {
+        // Optimistic concurrency check: reject stale edits so offline edits don't overwrite newer server corrections.
+        // 0 or missing means the phone never learned the version (the response to its first upload was lost). It can
+        // only have seen version 1, so anything newer was changed by someone else and must not be overwritten.
+        if ((rec.base_version || 1) !== existing.serverVersion) {
           results[idx] = {
             id: rec.id,
             status: 'stale',
