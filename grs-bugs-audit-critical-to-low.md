@@ -10,13 +10,13 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 | :--- | :---: | :---: | :---: |
 | **Critical** | 1 | 1 | 0 |
 | **High** | 47 | 31 | 16 |
-| **Medium** | 113 | 43 | 70 |
-| **Low** | 99 | 24 | 75 |
-| **Total** | **260** | **99** | **161** |
+| **Medium** | 116 | 43 | 73 |
+| **Low** | 110 | 24 | 86 |
+| **Total** | **274** | **99** | **175** |
 
 ---
 
-**Fix status:** 99 fixed (✅), 0 partly fixed, 161 open (⬜).
+**Fix status:** 99 fixed (✅), 0 partly fixed, 175 open (⬜).
 
 ---
 
@@ -228,7 +228,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 
 ---
 
-## Medium (113)
+## Medium (116)
 
   1. ✅ **\[FIXED\] Mobile corrections invent "Self" for a blank "information provided by" field and save it.**\
      This is the same kind of bug fixed on the web.\
@@ -686,363 +686,408 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 113. ⬜ **\[OPEN\] Team Records lists a record with unsent edits twice, as the local copy and the server copy.**\
      *(Files: `team_records_screen.dart`)*
 
+114. ⬜ **\[OPEN\] If loading teams fails after switching GN, the error only goes to the console.**\
+     The previous GN's houses stay listed under the new GN, and Add House would save into the new one.\
+     *(Files: `houses/page.tsx`, `loadGnData`)*
+
+115. ⬜ **\[OPEN\] Errors from Add House and GN Setup show in the page banner behind the open popup.**\
+     This includes "please answer these questions", so the button seems to do nothing.\
+     *(Files: `houses/page.tsx`)*
+
+116. ⬜ **\[OPEN\] If a DS name doesn't match the boundary file, or the GN boundary file fails to load, the map goes blank with no message.**\
+     The "unmatched areas" note is hidden too.\
+     *(Files: `SriLankaExplorer.tsx`)*
+
 ---
 
-## Low (99)
+## Low (110)
 
- 1. ✅ **\[FIXED\] Web corrections replace the typed phone number with the +94 form, even if you didn't touch it.**\
-    *(Files: `RecordsPanel.tsx`)*
+  1. ✅ **\[FIXED\] Web corrections replace the typed phone number with the +94 form, even if you didn't touch it.**\
+     *(Files: `RecordsPanel.tsx`)*
 
- 2. ✅ **\[FIXED\] Too many wrong reset codes shows "invalid code", so the user isn't told to request a new one.**\
-    *(Files: `auth.service.ts`)*
+  2. ✅ **\[FIXED\] Too many wrong reset codes shows "invalid code", so the user isn't told to request a new one.**\
+     *(Files: `auth.service.ts`)*
 
- 3. ✅ **\[FIXED\] Two accounts verifying the same email can cause a server error for the second one, after its code is already used up.**\
-    *(Files: `auth.service.ts`)*
+  3. ✅ **\[FIXED\] Two accounts verifying the same email can cause a server error for the second one, after its code is already used up.**\
+     *(Files: `auth.service.ts`)*
 
- 4. ✅ **\[FIXED\] Switching months quickly on SDA activities or upcoming programmes can show the earlier month's list.**\
-    *(Files: `ProgrammeEntryManager.tsx`)*
+  4. ✅ **\[FIXED\] Switching months quickly on SDA activities or upcoming programmes can show the earlier month's list.**\
+     *(Files: `ProgrammeEntryManager.tsx`)*
 
- 5. ✅ **\[FIXED\] A house can be marked finished before its records arrive.**\
-    The finish goes with the first batch of 50, even if later batches fail.\
-    *(Files: `sync_engine.dart`)*
+  5. ✅ **\[FIXED\] A house can be marked finished before its records arrive.**\
+     The finish goes with the first batch of 50, even if later batches fail.\
+     *(Files: `sync_engine.dart`)*
 
- 6. ✅ **\[FIXED\] Two reviewers can create a duplicate loop.**\
-    The "still open" and cycle checks run outside the transaction, so opposite confirmations made together can both pass.\
-    *(Files: `duplicates.service.ts`)*
+  6. ✅ **\[FIXED\] Two reviewers can create a duplicate loop.**\
+     The "still open" and cycle checks run outside the transaction, so opposite confirmations made together can both pass.\
+     *(Files: `duplicates.service.ts`)*
 
- 7. ✅ **\[FIXED\] Old exports stay downloadable after a user changes area.**\
-    Download checks only who requested the file, not their current scope, until it expires.\
-    *(Files: `export-job.service.ts`)*
+  7. ✅ **\[FIXED\] Old exports stay downloadable after a user changes area.**\
+     Download checks only who requested the file, not their current scope, until it expires.\
+     *(Files: `export-job.service.ts`)*
 
- 8. ✅ **\[FIXED\] Web drafts keep personal data unencrypted in the browser after logout.**\
-    An old shared draft key also moves to whichever user opens the page first.\
-    *(Files: `data-entry/page.tsx`)*
+  8. ✅ **\[FIXED\] Web drafts keep personal data unencrypted in the browser after logout.**\
+     An old shared draft key also moves to whichever user opens the page first.\
+     *(Files: `data-entry/page.tsx`)*
 
- 9. ✅ **\[FIXED\] A platform lock shows "Please update the app" on records waiting to sync, because HTTP 423 is treated as an app compatibility error.**\
-    *(Files: `sync_engine.dart`)*
+  9. ✅ **\[FIXED\] A platform lock shows "Please update the app" on records waiting to sync, because HTTP 423 is treated as an app compatibility error.**\
+     *(Files: `sync_engine.dart`)*
 
-10. ✅ **\[FIXED\] A release's "mandatory" flag is lost.**\
-    It isn't saved to the database, so later reads return `false`.\
-    *(Files: `releases.service.ts`)*
+ 10. ✅ **\[FIXED\] A release's "mandatory" flag is lost.**\
+     It isn't saved to the database, so later reads return `false`.\
+     *(Files: `releases.service.ts`)*
 
-11. ✅ **\[FIXED\] "Code sent" appears even when the email fails.**\
-    The send error is caught and only logged, and the 60-second resend cooldown still applies.\
-    *(Files: `email.service.ts`, `sendCode`)*
+ 11. ✅ **\[FIXED\] "Code sent" appears even when the email fails.**\
+     The send error is caught and only logged, and the 60-second resend cooldown still applies.\
+     *(Files: `email.service.ts`, `sendCode`)*
 
-12. ✅ **\[FIXED\] An invalid import row reserves its house number.**\
-    A later, correct row with the same number is rejected as a duplicate.\
-    *(Files: `import.service.ts`)*
+ 12. ✅ **\[FIXED\] An invalid import row reserves its house number.**\
+     A later, correct row with the same number is rejected as a duplicate.\
+     *(Files: `import.service.ts`)*
 
-13. ✅ **\[FIXED\] A damaged offline file breaks SDA/DC screens.**\
-    It's overwritten in place, so an interrupted save can leave invalid JSON. Every later open then fails, with no recovery.\
-    *(Files: `sda_offline.dart`)*
+ 13. ✅ **\[FIXED\] A damaged offline file breaks SDA/DC screens.**\
+     It's overwritten in place, so an interrupted save can leave invalid JSON. Every later open then fails, with no recovery.\
+     *(Files: `sda_offline.dart`)*
 
-14. ✅ **\[FIXED\] Old area totals are never cleared.**\
-    The rollup only inserts or updates rows, so an area with no team stats left keeps its last numbers.\
-    *(Files: `stats-refresh.service.ts`)*
+ 14. ✅ **\[FIXED\] Old area totals are never cleared.**\
+     The rollup only inserts or updates rows, so an area with no team stats left keeps its last numbers.\
+     *(Files: `stats-refresh.service.ts`)*
 
-15. ✅ **\[FIXED\] Reset-code guessing has no per-account limit.**\
-    Each new code allows 5 more tries, a new one can be requested every minute, and the other limits are per IP. An attacker using many IPs gets about 7,200 guesses a day, roughly a 0.8% daily chance of success.\
-    *(Files: `email.service.ts`, `auth.service.ts`)*
+ 15. ✅ **\[FIXED\] Reset-code guessing has no per-account limit.**\
+     Each new code allows 5 more tries, a new one can be requested every minute, and the other limits are per IP. An attacker using many IPs gets about 7,200 guesses a day, roughly a 0.8% daily chance of success.\
+     *(Files: `email.service.ts`, `auth.service.ts`)*
 
-16. ✅ **\[FIXED\] A temporary password can be replaced before the MFA check.**\
-    For an enrolled user after a reissue, the new password is saved first and the code is requested afterwards. Someone with only the temporary password can't get in, but can lock the owner out.\
-    *(Files: `auth.service.ts`, `login` / `changePassword`)*
+ 16. ✅ **\[FIXED\] A temporary password can be replaced before the MFA check.**\
+     For an enrolled user after a reissue, the new password is saved first and the code is requested afterwards. Someone with only the temporary password can't get in, but can lock the owner out.\
+     *(Files: `auth.service.ts`, `login` / `changePassword`)*
 
-17. ✅ **\[FIXED\] A secretary can raise their own team's member limit to 100, which gets around the capacity rule.**\
-    Skip this if it's intended.\
-    *(Files: `area.controller.ts`, `updateTeam`)*
+ 17. ✅ **\[FIXED\] A secretary can raise their own team's member limit to 100, which gets around the capacity rule.**\
+     Skip this if it's intended.\
+     *(Files: `area.controller.ts`, `updateTeam`)*
 
-18. ✅ **\[FIXED\] Remote wipe can repeat after the user signs back in.**\
-    If the acknowledgement fails to send, the command stays pending. The next check erases the phone again, including anything collected since.\
-    *(Files: `device_command_service.dart`, `_runWipe`)*
+ 18. ✅ **\[FIXED\] Remote wipe can repeat after the user signs back in.**\
+     If the acknowledgement fails to send, the command stays pending. The next check erases the phone again, including anything collected since.\
+     *(Files: `device_command_service.dart`, `_runWipe`)*
 
-19. ✅ **\[FIXED\] Required extra questions aren't enforced by the server for person and household answers.**\
-    Missing or invalid answers are dropped and the save still reports "ok".\
-    *(Files: `form.service.ts`, `form-rules.ts`)*
+ 19. ✅ **\[FIXED\] Required extra questions aren't enforced by the server for person and household answers.**\
+     Missing or invalid answers are dropped and the save still reports "ok".\
+     *(Files: `form.service.ts`, `form-rules.ts`)*
 
-20. ✅ **\[FIXED\] Deactivating through account edit leaves the person as team leader.**\
-    The Deactivate action clears this, but editing the account to inactive doesn't.\
-    *(Files: `account.service.ts`, `updateAccount`)*
+ 20. ✅ **\[FIXED\] Deactivating through account edit leaves the person as team leader.**\
+     The Deactivate action clears this, but editing the account to inactive doesn't.\
+     *(Files: `account.service.ts`, `updateAccount`)*
 
-21. ✅ **\[FIXED\] The import template has no `non_beneficiary` column, although the importer reads it.**\
-    People using the template can't set it.\
-    *(Files: `utils.ts`, `import.service.ts`)*
+ 21. ✅ **\[FIXED\] The import template has no `non_beneficiary` column, although the importer reads it.**\
+     People using the template can't set it.\
+     *(Files: `utils.ts`, `import.service.ts`)*
 
-22. ✅ **\[FIXED\] A mistyped `MFA_ENFORCE_AFTER` date turns off mandatory MFA enrolment without any error.**\
-    *(Files: `mfa.service.ts`)*
+ 22. ✅ **\[FIXED\] A mistyped `MFA_ENFORCE_AFTER` date turns off mandatory MFA enrolment without any error.**\
+     *(Files: `mfa.service.ts`)*
 
-23. ✅ **\[FIXED\] Progress and beneficiary reports ignore the gender and date filters.**\
-    The API accepts them and returns unfiltered figures without saying so.\
-    *(Files: `export-report-queries.ts`)*
+ 23. ✅ **\[FIXED\] Progress and beneficiary reports ignore the gender and date filters.**\
+     The API accepts them and returns unfiltered figures without saying so.\
+     *(Files: `export-report-queries.ts`)*
 
-24. ✅ **\[FIXED\] Account search can show results for an earlier search.**\
-    A slow older request can overwrite the newer one while you type.\
-    *(Files: `users/page.tsx`)*
+ 24. ✅ **\[FIXED\] Account search can show results for an earlier search.**\
+     A slow older request can overwrite the newer one while you type.\
+     *(Files: `users/page.tsx`)*
 
-25. ⬜ **\[OPEN\] Pilot answers are accepted from outside the pilot areas.**\
-    `saveAnswers` never checks the record's GN against `pilotGnIds`, so other areas can end up in the pilot results. Stopped versions are accepted too, which is intended for offline phones but has no date limit.\
-    *(Files: `form.service.ts`)*
+ 25. ⬜ **\[OPEN\] Pilot answers are accepted from outside the pilot areas.**\
+     `saveAnswers` never checks the record's GN against `pilotGnIds`, so other areas can end up in the pilot results. Stopped versions are accepted too, which is intended for offline phones but has no date limit.\
+     *(Files: `form.service.ts`)*
 
-26. ⬜ **\[OPEN\] A web draft can't be saved without a valid age.**\
-    A half-finished entry with the age still blank is refused as "out of range", although unfinished entries are what drafts are for.\
-    *(Files: `data-entry/page.tsx`, `handleSaveDraft`)*
+ 26. ⬜ **\[OPEN\] A web draft can't be saved without a valid age.**\
+     A half-finished entry with the age still blank is refused as "out of range", although unfinished entries are what drafts are for.\
+     *(Files: `data-entry/page.tsx`, `handleSaveDraft`)*
 
-27. ⬜ **\[OPEN\] Phones don't receive each other's visits.**\
-    Visits are uploaded but never downloaded, so a phone can keep showing a revisit reminder after a teammate has completed that house. This may be by design.\
-    *(Files: `visit_service.dart`, `database.dart`, `getRevisits`)*
+ 27. ⬜ **\[OPEN\] Phones don't receive each other's visits.**\
+     Visits are uploaded but never downloaded, so a phone can keep showing a revisit reminder after a teammate has completed that house. This may be by design.\
+     *(Files: `visit_service.dart`, `database.dart`, `getRevisits`)*
 
-28. ⬜ **\[OPEN\] The back-check list stops at 100.**\
-    It returns only the 100 oldest pending items, with no next page, so newer ones stay hidden until older ones are completed.\
-    *(Files: `back-check.service.ts`, `list`)*
+ 28. ⬜ **\[OPEN\] The back-check list stops at 100.**\
+     It returns only the 100 oldest pending items, with no next page, so newer ones stay hidden until older ones are completed.\
+     *(Files: `back-check.service.ts`, `list`)*
 
-29. ⬜ **\[OPEN\] An announcement read offline shows as unread again.**\
-    The read receipt is queued, but the cached list isn't updated, so reopening the app offline shows it unread.\
-    *(Files: `announcement_store.dart`)*
+ 29. ⬜ **\[OPEN\] An announcement read offline shows as unread again.**\
+     The read receipt is queued, but the cached list isn't updated, so reopening the app offline shows it unread.\
+     *(Files: `announcement_store.dart`)*
 
-30. ⬜ **\[OPEN\] Ended courses count as current until 5:30 a.m.**\
-    Skills analytics takes today's date in UTC rather than Sri Lanka time.\
-    *(Files: `stats.service.ts`)*
+ 30. ⬜ **\[OPEN\] Ended courses count as current until 5:30 a.m.**\
+     Skills analytics takes today's date in UTC rather than Sri Lanka time.\
+     *(Files: `stats.service.ts`)*
 
-31. ⬜ **\[OPEN\] The old "Other" informant text stays after a correction.**\
-    If "information provided by" changes from Other to Self or Mother, the form leaves the text field out of the request, so the server keeps the old text, which may be someone's name.\
-    *(Files: `RecordsPanel.tsx`, `client.service.ts`)*
+ 31. ⬜ **\[OPEN\] The old "Other" informant text stays after a correction.**\
+     If "information provided by" changes from Other to Self or Mother, the form leaves the text field out of the request, so the server keeps the old text, which may be someone's name.\
+     *(Files: `RecordsPanel.tsx`, `client.service.ts`)*
 
-32. ⬜ **\[OPEN\] Duplicate mistakes are counted under two names.**\
-    Duplicate detection uses `duplicate` and back-checks use `duplicate_record`. Two of each won't reach the threshold of 3.\
-    *(Files: `announcement.service.ts`, `back-check.dto.ts`)*
+ 32. ⬜ **\[OPEN\] Duplicate mistakes are counted under two names.**\
+     Duplicate detection uses `duplicate` and back-checks use `duplicate_record`. Two of each won't reach the threshold of 3.\
+     *(Files: `announcement.service.ts`, `back-check.dto.ts`)*
 
-33. ⬜ **\[OPEN\] Finished houses can still trigger revisit reminders.**\
-    The revisit query doesn't check whether the house has since been finished.\
-    *(Files: `database.dart` `getRevisits`)*
+ 33. ⬜ **\[OPEN\] Finished houses can still trigger revisit reminders.**\
+     The revisit query doesn't check whether the house has since been finished.\
+     *(Files: `database.dart` `getRevisits`)*
 
-34. ⬜ **\[OPEN\] Clearing an age limit can be wrongly rejected (direct API use).**\
-    Sending `ageGroupMin: null` with a new maximum still validates against the old minimum, because of `??`.\
-    *(Files: `household.service.ts` `updateHousehold`)*
+ 34. ⬜ **\[OPEN\] Clearing an age limit can be wrongly rejected (direct API use).**\
+     Sending `ageGroupMin: null` with a new maximum still validates against the old minimum, because of `??`.\
+     *(Files: `household.service.ts` `updateHousehold`)*
 
-35. ⬜ **\[OPEN\] Team assignment still credits the wrong person.**\
-    `assignHousesToTeam` updates clients with raw SQL that doesn't set `updated_by`, so the audit trigger names the previous editor. The version trigger also bumps `server_version`, which can make someone's unsent edit on those records come back as stale.\
-    *Fix:* set `updated_by` to the caller. The stale-edit side needs a separate decision, for example not counting a team change as a content change.\
-    *(Files: `household.service.ts` line 845)*
+ 35. ⬜ **\[OPEN\] Team assignment still credits the wrong person.**\
+     `assignHousesToTeam` updates clients with raw SQL that doesn't set `updated_by`, so the audit trigger names the previous editor. The version trigger also bumps `server_version`, which can make someone's unsent edit on those records come back as stale.\
+     *Fix:* set `updated_by` to the caller. The stale-edit side needs a separate decision, for example not counting a team change as a content change.\
+     *(Files: `household.service.ts` line 845)*
 
-36. ⬜ **\[OPEN\] The server leaves houses with records as "Not started".**\
-    Adding a record through sync or web entry never changes the house's `visitStatus`. The only place setting `in_progress` is reopening a house. Progress totals make up for this by also counting records, but the API still returns `not_started`, so other phones show the house that way.\
-    *Fix:* set `in_progress` when the first record is saved.\
-    *(Files: `sync-push-sql.ts`, `client.service.ts` `createClient`)*
+ 36. ⬜ **\[OPEN\] The server leaves houses with records as "Not started".**\
+     Adding a record through sync or web entry never changes the house's `visitStatus`. The only place setting `in_progress` is reopening a house. Progress totals make up for this by also counting records, but the API still returns `not_started`, so other phones show the house that way.\
+     *Fix:* set `in_progress` when the first record is saved.\
+     *(Files: `sync-push-sql.ts`, `client.service.ts` `createClient`)*
 
-37. ⬜ **\[OPEN\] The API import template still has no `non_beneficiary` column.**\
-    Low #21 was fixed only in the dashboard's copy.\
-    *(Files: `import.service.ts`)*
+ 37. ⬜ **\[OPEN\] The API import template still has no `non_beneficiary` column.**\
+     Low #21 was fixed only in the dashboard's copy.\
+     *(Files: `import.service.ts`)*
 
-38. ⬜ **\[OPEN\] A school programme created with only a GN can be edited to have no place at all, because it's mistaken for a deleted school.**\
-    *(Files: `sda-entries.service.ts`)*
+ 38. ⬜ **\[OPEN\] A school programme created with only a GN can be edited to have no place at all, because it's mistaken for a deleted school.**\
+     *(Files: `sda-entries.service.ts`)*
 
-39. ⬜ **\[OPEN\] An export that crashes the worker is reclaimed forever, since claiming ignores the maximum attempts.**\
-    *(Files: `export-job.service.ts`)*
+ 39. ⬜ **\[OPEN\] An export that crashes the worker is reclaimed forever, since claiming ignores the maximum attempts.**\
+     *(Files: `export-job.service.ts`)*
 
-40. ⬜ **\[OPEN\] If batch password reissue fails partway, accounts already reset have new passwords that are never returned.**\
-    *(Files: `account.service.ts`)*
+ 40. ⬜ **\[OPEN\] If batch password reissue fails partway, accounts already reset have new passwords that are never returned.**\
+     *(Files: `account.service.ts`)*
 
-41. ⬜ **\[OPEN\] The retry for a duplicate user code runs inside the same transaction, which PostgreSQL has already aborted.**\
-    *(Files: `account.service.ts`)*
+ 41. ⬜ **\[OPEN\] The retry for a duplicate user code runs inside the same transaction, which PostgreSQL has already aborted.**\
+     *(Files: `account.service.ts`)*
 
-42. ⬜ **\[OPEN\] Deleting a DS division doesn't check for SDA data, which then cascade-deletes.**\
-    This only happens if no accounts, assignments, GNs or records block the deletion.\
-    *(Files: `area.service.ts`)*
+ 42. ⬜ **\[OPEN\] Deleting a DS division doesn't check for SDA data, which then cascade-deletes.**\
+     This only happens if no accounts, assignments, GNs or records block the deletion.\
+     *(Files: `area.service.ts`)*
 
-43. ⬜ **\[OPEN\] The SDA overview lists deactivated officers.**\
-    *(Files: `sda-admin.service.ts`)*
+ 43. ⬜ **\[OPEN\] The SDA overview lists deactivated officers.**\
+     *(Files: `sda-admin.service.ts`)*
 
-44. ⬜ **\[OPEN\] Assignment pickers are capped at 2,000 GN divisions and 500 accounts.**\
-    *(Files: `assignments/page.tsx`, `api.ts`)*
+ 44. ⬜ **\[OPEN\] Assignment pickers are capped at 2,000 GN divisions and 500 accounts.**\
+     *(Files: `assignments/page.tsx`, `api.ts`)*
 
-45. ⬜ **\[OPEN\] Switching GN quickly on the Areas page can show the previous GN's teams.**\
-    *(Files: `areas/page.tsx`)*
+ 45. ⬜ **\[OPEN\] Switching GN quickly on the Areas page can show the previous GN's teams.**\
+     *(Files: `areas/page.tsx`)*
 
-46. ⬜ **\[OPEN\] Removed area locks stay in the list as "Unlocked".**\
-    *(Files: `platform-lock/page.tsx`, `app-config.service.ts`)*
+ 46. ⬜ **\[OPEN\] Removed area locks stay in the list as "Unlocked".**\
+     *(Files: `platform-lock/page.tsx`, `app-config.service.ts`)*
 
-47. ⬜ **\[OPEN\] Pilot import ignores new contact details for existing GNs but reports success.**\
-    *(Files: `area.service.ts`)*
+ 47. ⬜ **\[OPEN\] Pilot import ignores new contact details for existing GNs but reports success.**\
+     *(Files: `area.service.ts`)*
 
-48. ⬜ **\[OPEN\] The Houses page GN setup form always opens blank and can't clear a field.**\
-    *(Files: `houses/page.tsx`)*
+ 48. ⬜ **\[OPEN\] The Houses page GN setup form always opens blank and can't clear a field.**\
+     *(Files: `houses/page.tsx`)*
 
-49. ⬜ **\[OPEN\] GitHub release sync can reset the minimum version to 1.0.0 when a release has no `manifest.json`.**\
-    *(Files: `releases.service.ts`)*
+ 49. ⬜ **\[OPEN\] GitHub release sync can reset the minimum version to 1.0.0 when a release has no `manifest.json`.**\
+     *(Files: `releases.service.ts`)*
 
-50. ⬜ **\[OPEN\] Exported phone numbers starting with `+` get a visible apostrophe in Excel files.**\
-    *(Files: `export-row-mappers.ts`, `export-formatters.ts`)*
+ 50. ⬜ **\[OPEN\] Exported phone numbers starting with `+` get a visible apostrophe in Excel files.**\
+     *(Files: `export-row-mappers.ts`, `export-formatters.ts`)*
 
-51. ⬜ **\[OPEN\] A read just after a cache invalidation can get old data, because it joins a load that started before the change.**\
-    *(Files: `cache.service.ts`)*
+ 51. ⬜ **\[OPEN\] A read just after a cache invalidation can get old data, because it joins a load that started before the change.**\
+     *(Files: `cache.service.ts`)*
 
-52. ⬜ **\[OPEN\] The cache can be invalidated before a long transaction commits, so old area data gets cached again.**\
-    *(Files: `prisma-cache-extension.ts`, `cache-invalidation.ts`)*
+ 52. ⬜ **\[OPEN\] The cache can be invalidated before a long transaction commits, so old area data gets cached again.**\
+     *(Files: `prisma-cache-extension.ts`, `cache-invalidation.ts`)*
 
-53. ⬜ **\[OPEN\] Re-seeding lookups reactivates codes you had retired.**\
-    *(Files: `lookup.service.ts` `seed`)*
+ 53. ⬜ **\[OPEN\] Re-seeding lookups reactivates codes you had retired.**\
+     *(Files: `lookup.service.ts` `seed`)*
 
-54. ⬜ **\[OPEN\] The action log records some 404 and 409 errors as 500.**\
-    This affects database errors that the exception filter converts later.\
-    *(Files: `action-log.interceptor.ts`)*
+ 54. ⬜ **\[OPEN\] The action log records some 404 and 409 errors as 500.**\
+     This affects database errors that the exception filter converts later.\
+     *(Files: `action-log.interceptor.ts`)*
 
-55. ⬜ **\[OPEN\] A failed device integrity report isn't retried for 24 hours, because the time is saved before sending.**\
-    *(Files: `device_integrity_service.dart`)*
+ 55. ⬜ **\[OPEN\] A failed device integrity report isn't retried for 24 hours, because the time is saved before sending.**\
+     *(Files: `device_integrity_service.dart`)*
 
-56. ⬜ **\[OPEN\] The empty "Failed" filter in My Records is labelled as "All".**\
-    *(Files: `my_records_screen.dart`)*
+ 56. ⬜ **\[OPEN\] The empty "Failed" filter in My Records is labelled as "All".**\
+     *(Files: `my_records_screen.dart`)*
 
-57. ⬜ **\[OPEN\] Mobile duplicates tabs can mix results.**\
-    A slow reply for one tab can overwrite another, so dismissed pairs could show under Open, or the reverse.\
-    *(Files: `team_duplicates_screen.dart`, `_loadQueue`)*
+ 57. ⬜ **\[OPEN\] Mobile duplicates tabs can mix results.**\
+     A slow reply for one tab can overwrite another, so dismissed pairs could show under Open, or the reverse.\
+     *(Files: `team_duplicates_screen.dart`, `_loadQueue`)*
 
-58. ⬜ **\[OPEN\] Web back-check tabs can mix results.**\
-    A slow reply for one tab can overwrite another, between Open and Done.\
-    *(Files: `back-checks/page.tsx`, `load`)*
+ 58. ⬜ **\[OPEN\] Web back-check tabs can mix results.**\
+     A slow reply for one tab can overwrite another, between Open and Done.\
+     *(Files: `back-checks/page.tsx`, `load`)*
 
-59. ⬜ **\[OPEN\] Changing the month leaves old SDA rows visible while loading.**\
-    Edit and Delete still act on those rows.\
-    *(Files: `ProgrammeEntryManager.tsx`)*
+ 59. ⬜ **\[OPEN\] Changing the month leaves old SDA rows visible while loading.**\
+     Edit and Delete still act on those rows.\
+     *(Files: `ProgrammeEntryManager.tsx`)*
 
-60. ⬜ **\[OPEN\] "Send code" can do nothing.**\
-    If you press "Change email" within 60 seconds, the button looks active but silently ignores the click.\
-    *(Files: `first-sign-in/page.tsx`)*
+ 60. ⬜ **\[OPEN\] "Send code" can do nothing.**\
+     If you press "Change email" within 60 seconds, the button looks active but silently ignores the click.\
+     *(Files: `first-sign-in/page.tsx`)*
 
-61. ⬜ **\[OPEN\] Cancel doesn't reset "Forgot password".**\
-    Reopening it shows the old step, code and typed passwords.\
-    *(Files: `login/page.tsx`)*
+ 61. ⬜ **\[OPEN\] Cancel doesn't reset "Forgot password".**\
+     Reopening it shows the old step, code and typed passwords.\
+     *(Files: `login/page.tsx`)*
 
-62. ⬜ **\[OPEN\] Wrong error on GN setup.**\
-    An empty secretary name asks for the family head's name.\
-    *(Files: `gn_setup_screen.dart`)*
+ 62. ⬜ **\[OPEN\] Wrong error on GN setup.**\
+     An empty secretary name asks for the family head's name.\
+     *(Files: `gn_setup_screen.dart`)*
 
-63. ⬜ **\[OPEN\] Choice questions can be added without options.**\
-    The error only appears at Save, after the question looks accepted.\
-    *(Files: `pilot-forms/page.tsx`)*
+ 63. ⬜ **\[OPEN\] Choice questions can be added without options.**\
+     The error only appears at Save, after the question looks accepted.\
+     *(Files: `pilot-forms/page.tsx`)*
 
-64. ⬜ **\[OPEN\] Some text stays in English in Sinhala and Tamil.**\
-    Parts of login and first sign-in, "(only 18-35)" on Add house, and "Record A/B" and reason codes on mobile duplicates.\
-    *(Files: `login/page.tsx`, `first-sign-in/page.tsx`, `add_house_screen.dart`, `team_duplicates_screen.dart`)*
+ 64. ⬜ **\[OPEN\] Some text stays in English in Sinhala and Tamil.**\
+     Parts of login and first sign-in, "(only 18-35)" on Add house, and "Record A/B" and reason codes on mobile duplicates.\
+     *(Files: `login/page.tsx`, `first-sign-in/page.tsx`, `add_house_screen.dart`, `team_duplicates_screen.dart`)*
 
-65. ⬜ **\[OPEN\] Finish house can be tapped twice.**\
-    The button stays active during a request that can take 8 seconds or more. A second tap can send it again and close two screens.\
-    *(Files: `house_detail_screen.dart`)*
+ 65. ⬜ **\[OPEN\] Finish house can be tapped twice.**\
+     The button stays active during a request that can take 8 seconds or more. A second tap can send it again and close two screens.\
+     *(Files: `house_detail_screen.dart`)*
 
-66. ⬜ **\[OPEN\] "Household not found" can flash while the house is still loading.**\
-    *(Files: `house_detail_screen.dart`)*
+ 66. ⬜ **\[OPEN\] "Household not found" can flash while the house is still loading.**\
+     *(Files: `house_detail_screen.dart`)*
 
-67. ⬜ **\[OPEN\] Houses with no team but with records may not count as started.**\
-    The new query ignores records, unlike the team totals, so the "Unassigned" row can show more started houses than the totals include.\
-    *(Files: `stats-refresh.service.ts`, line 88)*
+ 67. ⬜ **\[OPEN\] Houses with no team but with records may not count as started.**\
+     The new query ignores records, unlike the team totals, so the "Unassigned" row can show more started houses than the totals include.\
+     *(Files: `stats-refresh.service.ts`, line 88)*
 
-68. ⬜ **\[OPEN\] Transfer can go to a hidden account.**\
-    A selected recipient stays selected after your search filters it out of the list.\
-    *(Files: `assignments/page.tsx`)*
+ 68. ⬜ **\[OPEN\] Transfer can go to a hidden account.**\
+     A selected recipient stays selected after your search filters it out of the list.\
+     *(Files: `assignments/page.tsx`)*
 
-69. ⬜ **\[OPEN\] A failed history load says "No assignment history".**\
-    *(Files: `assignments/page.tsx`)*
+ 69. ⬜ **\[OPEN\] A failed history load says "No assignment history".**\
+     *(Files: `assignments/page.tsx`)*
 
-70. ⬜ **\[OPEN\] The team filter repeats names such as "Team 1" from different GN divisions, with nothing to tell them apart.**\
-    *(Files: `assignments/page.tsx`)*
+ 70. ⬜ **\[OPEN\] The team filter repeats names such as "Team 1" from different GN divisions, with nothing to tell them apart.**\
+     *(Files: `assignments/page.tsx`)*
 
-71. ⬜ **\[OPEN\] The bulk-assign failure banner disappears as soon as the list reloads.**\
-    The dialog still lists the failures.\
-    *(Files: `assignments/page.tsx`)*
+ 71. ⬜ **\[OPEN\] The bulk-assign failure banner disappears as soon as the list reloads.**\
+     The dialog still lists the failures.\
+     *(Files: `assignments/page.tsx`)*
 
-72. ⬜ **\[OPEN\] Much of the assignments page stays in English, including the transfer and history dialogs and the confirmation messages.**\
-    *(Files: `assignments/page.tsx`)*
+ 72. ⬜ **\[OPEN\] Much of the assignments page stays in English, including the transfer and history dialogs and the confirmation messages.**\
+     *(Files: `assignments/page.tsx`)*
 
-73. ⬜ **\[OPEN\] `admin` users see account-creation buttons, though the server lets them create no roles.**\
-    *(Files: `users/page.tsx`)*
+ 73. ⬜ **\[OPEN\] `admin` users see account-creation buttons, though the server lets them create no roles.**\
+     *(Files: `users/page.tsx`)*
 
-74. ⬜ **\[OPEN\] Account creation errors appear on the page behind the open dialog.**\
-    *(Files: `users/page.tsx`)*
+ 74. ⬜ **\[OPEN\] Account creation errors appear on the page behind the open dialog.**\
+     *(Files: `users/page.tsx`)*
 
-75. ⬜ **\[OPEN\] Clearing the bulk count field puts back 1, so typing 5 gives 15.**\
-    *(Files: `users/page.tsx`)*
+ 75. ⬜ **\[OPEN\] Clearing the bulk count field puts back 1, so typing 5 gives 15.**\
+     *(Files: `users/page.tsx`)*
 
-76. ⬜ **\[OPEN\] Voice input silently cuts text at the field's length limit.**\
-    *(Files: `voice_input.dart`)*
+ 76. ⬜ **\[OPEN\] Voice input silently cuts text at the field's length limit.**\
+     *(Files: `voice_input.dart`)*
 
-77. ⬜ **\[OPEN\] The activity list loads every profile on each request, including the 30-second auto-refresh.**\
-    *(Files: `activity/page.tsx`)*
+ 77. ⬜ **\[OPEN\] The activity list loads every profile on each request, including the 30-second auto-refresh.**\
+     *(Files: `activity/page.tsx`)*
 
-78. ⬜ **\[OPEN\] The forced-update screen can show raw error keys.**\
-    `version_gate_screen.dart` displays `messageKey` or `code` without translating it.\
-    *(Files: `version_gate_screen.dart`)*
+ 78. ⬜ **\[OPEN\] The forced-update screen can show raw error keys.**\
+     `version_gate_screen.dart` displays `messageKey` or `code` without translating it.\
+     *(Files: `version_gate_screen.dart`)*
 
-79. ⬜ **\[OPEN\] Failed device sign-outs are silent.**\
-    `signed_in_devices_screen.dart` swallows the error and only reloads the list, so the user gets no message that it failed.\
-    *(Files: `signed_in_devices_screen.dart`)*
+ 79. ⬜ **\[OPEN\] Failed device sign-outs are silent.**\
+     `signed_in_devices_screen.dart` swallows the error and only reloads the list, so the user gets no message that it failed.\
+     *(Files: `signed_in_devices_screen.dart`)*
 
-80. ⬜ **\[OPEN\] Passwords and the authenticator secret stay on the clipboard.**\
-    The web slips dialog and the mobile MFA setup copy them and never clear them, unlike the team members screen.\
-    *(Files: `PrintableSlipsModal.tsx`, `mfa_panel.dart`)*
+ 80. ⬜ **\[OPEN\] Passwords and the authenticator secret stay on the clipboard.**\
+     The web slips dialog and the mobile MFA setup copy them and never clear them, unlike the team members screen.\
+     *(Files: `PrintableSlipsModal.tsx`, `mfa_panel.dart`)*
 
-81. ⬜ **\[OPEN\] A network failure can look like a sign-in error.**\
-    If the retry after a token refresh fails, `_sendWithAuthRetry` returns the old 401.\
-    *(Files: `api_client.dart`)*
+ 81. ⬜ **\[OPEN\] A network failure can look like a sign-in error.**\
+     If the retry after a token refresh fails, `_sendWithAuthRetry` returns the old 401.\
+     *(Files: `api_client.dart`)*
 
-82. ⬜ **\[OPEN\] Required fields aren't enforced.**\
-    Highest education and the "Other" informant text show `*` on mobile but can be left empty.\
-    *(Files: `client_form_screen.dart`)*
+ 82. ⬜ **\[OPEN\] Required fields aren't enforced.**\
+     Highest education and the "Other" informant text show `*` on mobile but can be left empty.\
+     *(Files: `client_form_screen.dart`)*
 
-83. ⬜ **\[OPEN\] The "(only 18-35)" note is on the Gender label, hardcoded in English.**\
-    *(Files: `client_form_screen.dart`, `RecordsPanel.tsx`)*
+ 83. ⬜ **\[OPEN\] The "(only 18-35)" note is on the Gender label, hardcoded in English.**\
+     *(Files: `client_form_screen.dart`, `RecordsPanel.tsx`)*
 
-84. ⬜ **\[OPEN\] Mobile welfare checkboxes don't expose their checked state to screen readers (`_CheckRow`).**\
-    *(Files: `client_form_screen.dart`)*
+ 84. ⬜ **\[OPEN\] Mobile welfare checkboxes don't expose their checked state to screen readers (`_CheckRow`).**\
+     *(Files: `client_form_screen.dart`)*
 
-85. ⬜ **\[OPEN\] "Supervisor correction" shows to roles that can't edit (details window).**\
-    *(Files: `RecordsPanel.tsx`)*
+ 85. ⬜ **\[OPEN\] "Supervisor correction" shows to roles that can't edit (details window).**\
+     *(Files: `RecordsPanel.tsx`)*
 
-86. ⬜ **\[OPEN\] The records table leaves out ETF.**\
-    Someone with only ETF shows "—" under welfare.\
-    *(Files: `RecordsPanel.tsx`)*
+ 86. ⬜ **\[OPEN\] The records table leaves out ETF.**\
+     Someone with only ETF shows "—" under welfare.\
+     *(Files: `RecordsPanel.tsx`)*
 
-87. ⬜ **\[OPEN\] You can't type a year on SDA Records.**\
-    Partial numbers are rejected, the same problem already fixed on the plan page.\
-    *(Files: `sda-records/page.tsx`)*
+ 87. ⬜ **\[OPEN\] You can't type a year on SDA Records.**\
+     Partial numbers are rejected, the same problem already fixed on the plan page.\
+     *(Files: `sda-records/page.tsx`)*
 
-88. ⬜ **\[OPEN\] "No vocational institute" stays ticked if saving it fails.**\
-    *(Files: `sda/pethikada/page.tsx`)*
+ 88. ⬜ **\[OPEN\] "No vocational institute" stays ticked if saving it fails.**\
+     *(Files: `sda/pethikada/page.tsx`)*
 
-89. ⬜ **\[OPEN\] Unsent crash reports can be lost.**\
-    If the full queue is trimmed during an upload, `dropPending` removes newer, unsent entries.\
-    *(Files: `diagnostics_service.dart`)*
+ 89. ⬜ **\[OPEN\] Unsent crash reports can be lost.**\
+     If the full queue is trimmed during an upload, `dropPending` removes newer, unsent entries.\
+     *(Files: `diagnostics_service.dart`)*
 
-90. ⬜ **\[OPEN\] Exported phone numbers get a leading apostrophe (`'+94…`), because formula protection treats `+` as dangerous.**\
-    *(Files: `export-row-mappers.ts`)*
+ 90. ⬜ **\[OPEN\] Exported phone numbers get a leading apostrophe (`'+94…`), because formula protection treats `+` as dangerous.**\
+     *(Files: `export-row-mappers.ts`)*
 
-91. ⬜ **\[OPEN\] Latent access leak in `scoped.repository.ts`: a search replaces the area filter's `OR`.**\
-    No code was found calling it, so it isn't exploitable today.\
-    *(Files: `scoped.repository.ts`)*
+ 91. ⬜ **\[OPEN\] Latent access leak in `scoped.repository.ts`: a search replaces the area filter's `OR`.**\
+     No code was found calling it, so it isn't exploitable today.\
+     *(Files: `scoped.repository.ts`)*
 
-92. ⬜ **\[OPEN\] Failed sign-out of a device on the web shows no error.**\
-    *(Files: `security/page.tsx`)*
+ 92. ⬜ **\[OPEN\] Failed sign-out of a device on the web shows no error.**\
+     *(Files: `security/page.tsx`)*
 
-93. ⬜ **\[OPEN\] Withdrawing an announcement has no confirmation.**\
-    *(Files: `announcements/page.tsx`)*
+ 93. ⬜ **\[OPEN\] Withdrawing an announcement has no confirmation.**\
+     *(Files: `announcements/page.tsx`)*
 
-94. ⬜ **\[OPEN\] After a failed import, choosing a file with the same name again does nothing.**\
-    *(Files: `import/page.tsx`)*
+ 94. ⬜ **\[OPEN\] After a failed import, choosing a file with the same name again does nothing.**\
+     *(Files: `import/page.tsx`)*
 
-95. ⬜ **\[OPEN\] SDA mobile: invalid numbers such as 1,000 are saved as blank, dates can't be cleared, and failed writes are deleted without confirmation.**\
-    *(Files: `sda_screens.dart`, `sda_offline.dart`)*
+ 95. ⬜ **\[OPEN\] SDA mobile: invalid numbers such as 1,000 are saved as blank, dates can't be cleared, and failed writes are deleted without confirmation.**\
+     *(Files: `sda_screens.dart`, `sda_offline.dart`)*
 
-96. ⬜ **\[OPEN\] SDA mobile: the upcoming summary includes cancelled programmes.**\
-    *(Files: `sda_screens.dart`)*
+ 96. ⬜ **\[OPEN\] SDA mobile: the upcoming summary includes cancelled programmes.**\
+     *(Files: `sda_screens.dart`)*
 
-97. ⬜ **\[OPEN\] Records outside ages 18–35 can't be corrected without changing the age, and a missing age is pre-filled as 25.**\
-    *(Files: `team_records_screen.dart`)*
+ 97. ⬜ **\[OPEN\] Records outside ages 18–35 can't be corrected without changing the age, and a missing age is pre-filled as 25.**\
+     *(Files: `team_records_screen.dart`)*
 
-98. ⬜ **\[OPEN\] Home screen: houses not yet started are labelled "Draft", the sync icon never spins, and some text is hardcoded in English.**\
-    *(Files: `home_screen.dart`)*
+ 98. ⬜ **\[OPEN\] Home screen: houses not yet started are labelled "Draft", the sync icon never spins, and some text is hardcoded in English.**\
+     *(Files: `home_screen.dart`)*
 
-99. ⬜ **\[OPEN\] `GET /accounts` with `isActive=false` is read as `true`.**\
-    No client checked sends it.\
-    *(Files: `list-accounts.dto.ts`)*
+ 99. ⬜ **\[OPEN\] `GET /accounts` with `isActive=false` is read as `true`.**\
+     No client checked sends it.\
+     *(Files: `list-accounts.dto.ts`)*
+
+100. ⬜ **\[OPEN\] Typing in GN Setup and pressing Cancel leaves the unsaved secretary name and phone showing in the support section.**\
+     *(Files: `houses/page.tsx`)*
+
+101. ⬜ **\[OPEN\] Ticked houses stay selected after you search or filter, so you can assign houses you can no longer see.**\
+     *(Files: `houses/page.tsx`)*
+
+102. ⬜ **\[OPEN\] A finished house that is then unassigned has no Reopen button, because the buttons only show when a team is set.**\
+     *(Files: `houses/page.tsx`)*
+
+103. ⬜ **\[OPEN\] You can't type a new year on `SdaReportView`, because partial numbers are rejected.**\
+     *(Files: `SdaReportView.tsx`)*
+
+104. ⬜ **\[OPEN\] Changing month or year quickly on `SdaReportView` can let an older response replace the newer one.**\
+     *(Files: `SdaReportView.tsx`)*
+
+105. ⬜ **\[OPEN\] Programme names appear in English when the language is Tamil.**\
+     *(Files: `SdaReportView.tsx`)*
+
+106. ⬜ **\[OPEN\] The unread announcement badge doesn't drop when you mark one as read, until you leave the page.**\
+     *(Files: `Shell.tsx`)*
+
+107. ⬜ **\[OPEN\] The role name, "GN Area" and the area-switch error stay in English in Sinhala and Tamil.**\
+     *(Files: `Shell.tsx`)*
+
+108. ⬜ **\[OPEN\] If the country outline fails to load before the counts arrive, the error is cleared and "Loading map…" stays forever.**\
+     *(Files: `SriLankaExplorer.tsx`)*
+
+109. ⬜ **\[OPEN\] The progress page's Refresh button doesn't reload the map counts.**\
+     *(Files: `SriLankaExplorer.tsx`)*
+
+110. ⬜ **\[OPEN\] The household import template includes sample households. If someone adds rows below them without deleting them, the fake ones can be imported.**\
+     *(Files: `utils.ts`)*
 
 ---
 
@@ -1063,7 +1108,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 * **SDA:** `sda-entries`, `sda-extra`, `sda-pethikada`, `sda-plan`, `sda-report` (service and aggregate, including `sda-report.aggregate.ts`), `sda-admin.service`, `sda-context`, `sda-scope`, `dc-ds.guard`
 * **Imports, jobs, and stats:** `import.service.ts`, `import.controller.ts`, `export-job.service.ts`, `export-report-queries.ts`, `stats-refresh.service.ts`
 * **Database (`apps/api/prisma/migrations/`):** `03_triggers.sql`, `32_household_visits.sql`, `33_visit_stats.sql`, `43_audit_once_and_member_count.sql`
-* **Dashboard:** `api.ts` (complete, including lines 1–398), `AuthContext`, `MfaStep`, `pilot-csv`, `platform-lock/page`, `sda-report-export`, `draft-crypto`, `sidebar-state`, `pilot-forms/page.tsx`, `device-security/page.tsx`, `first-sign-in/page.tsx`, `login/page.tsx`, `audit/page.tsx`, `back-checks/page.tsx`, `ProgrammeEntryManager.tsx`, `assignments/page.tsx`, `sda.ts`, `ExtraQuestions.tsx`, `duplicates/page.tsx`, `activity/page.tsx`, `reports/page.tsx`, `users/page.tsx`, `Dialogs.tsx`, `PrintableSlipsModal.tsx`, `RecordsPanel.tsx`, `sda/pethikada/page.tsx`, `sda-records/page.tsx`, `announcements`, `coverage`, `security`, `skills`, `progress`, `import`, root `page.tsx`, `sda/activities`, `sda/upcoming`, `ForecastSection`, `RedeploymentSection`, `FormResults`, `DataTable`, `SdaPage`, `area-scope.ts`, `provinces.ts`
+* **Dashboard:** `api.ts` (complete, including lines 1–398), `AuthContext`, `MfaStep`, `pilot-csv`, `platform-lock/page`, `sda-report-export`, `draft-crypto`, `sidebar-state`, `pilot-forms/page.tsx`, `device-security/page.tsx`, `first-sign-in/page.tsx`, `login/page.tsx`, `audit/page.tsx`, `back-checks/page.tsx`, `ProgrammeEntryManager.tsx`, `assignments/page.tsx`, `sda.ts`, `ExtraQuestions.tsx`, `duplicates/page.tsx`, `activity/page.tsx`, `reports/page.tsx`, `users/page.tsx`, `Dialogs.tsx`, `PrintableSlipsModal.tsx`, `RecordsPanel.tsx`, `sda/pethikada/page.tsx`, `sda-records/page.tsx`, `announcements`, `coverage`, `security`, `skills`, `progress`, `import`, root `page.tsx`, `sda/activities`, `sda/upcoming`, `ForecastSection`, `RedeploymentSection`, `FormResults`, `DataTable`, `SdaPage`, `area-scope.ts`, `provinces.ts`, `houses/page.tsx` (logic read; styling skimmed), `lib/utils.ts`, `components/Shell.tsx`, `components/sda/SdaReportView.tsx`, `components/SriLankaExplorer.tsx`, `lib/navigation.tsx`
 * **Mobile (`apps/mobile/lib/`) & shared:**
   * Startup and storage: `main`, `app_router`, `secure_storage_service`, `connectivity_provider`, `duplicates_provider`, `permission_provider`
   * `data/local/database.dart`
@@ -1074,13 +1119,13 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 
 ### Read only in part
 
-* **Dashboard:** `houses/page.tsx` (logic only, not the JSX)
-* **API:** `export-formatters.ts` (logic read; translation labels not yet proofread)
-* **Shared/helpers:** `utils.ts` (CSV helpers only), `canonical_lookups.dart` (compared codes with server; all match)
+* **API:** `export-formatters.ts` (translation labels not proofread)
+* **Shared/helpers:** `canonical_lookups.dart` (only the codes compared)
+* **Dashboard:** `gn-map.ts` and `areas/page.tsx` (only small parts checked)
 
 ### Still to do
 
-* **Dashboard:** `areas/page.tsx`, `showcase/page.tsx`, `layout.tsx`, `Shell`, `CommandPalette`, `SriLankaExplorer`, `SdaReportView`, SDA charts, `ReportWidgets`, `GnMap`, `MapPeople`, smaller components, translation and helper libraries
-* **API:** back-check, import and sync DTOs, export job types and column registry, metrics, security and config files, `role-matrix.ts` (only imported by a test)
+* **Dashboard:** the rest of `areas/page.tsx`, `showcase/page.tsx`, `layout.tsx`, `CommandPalette`, SDA charts, `ReportWidgets`, `GnMap`, `MapPeople`, smaller components, translation and helper libraries, and `data-entry/page.tsx` (not listed in any audit coverage list yet)
+* **API:** back-check, import and sync DTOs, export job types and column registry, metrics, security and config files, `role-matrix.ts`
 * **Mobile and shared:** translations, config files, `packages/grs_core`, `packages/grs_ui`
 * **Other:** most SQL migrations (including the row-level security ones) and `scripts/`
