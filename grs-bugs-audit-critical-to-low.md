@@ -9,14 +9,14 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 | Severity | Total | Fixed | Open |
 | :--- | :---: | :---: | :---: |
 | **Critical** | 1 | 1 | 0 |
-| **High** | 38 | 31 | 7 |
-| **Medium** | 84 | 43 | 41 |
-| **Low** | 49 | 24 | 25 |
-| **Total** | **172** | **99** | **73** |
+| **High** | 42 | 31 | 11 |
+| **Medium** | 86 | 43 | 43 |
+| **Low** | 56 | 24 | 32 |
+| **Total** | **185** | **99** | **86** |
 
 ---
 
-**Fix status:** 99 fixed (✅), 0 partly fixed, 73 open (⬜).
+**Fix status:** 99 fixed (✅), 0 partly fixed, 86 open (⬜).
 
 ---
 
@@ -28,7 +28,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 
 ---
 
-## High (38)
+## High (42)
 
  1. ✅ **\[FIXED\] A weak connection can get good records rejected.**\
     Each network error, 429 or 503 raises the record's retry count, and at 5 it becomes "rejected" and stops syncing. A server 5xx does the same at 3, counting those earlier failures.\
@@ -190,9 +190,25 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     It sends `minimum_app_version` and `sync_jitter_seconds`, but the API expects `min_supported_version` and `sync_jitter_max_s` and rejects unknown fields. It also reads the wrong names, so it shows defaults.\
     *(Files: `areas/page.tsx`)*
 
+39. ⬜ **\[OPEN\] New people can be saved as consented without seeing the consent screen.**\
+    "Save and next" opens the next blank form with `consent=true`. "Add beneficiary" skips the screen too if the house already has anyone in it. The consent text is personal ("my skills… data"), so the next person never agreed.\
+    *(Files: `client_form_screen.dart`, `house_detail_screen.dart`)*
+
+40. ⬜ **\[OPEN\] One typed value can break record lists.**\
+    The API tries to decrypt any returned string starting with `enc:v1:`, including free text such as an address. A value like `enc:v1:x` throws an error on every query that returns that record.\
+    *(Files: `pii-codec.ts` `decryptDeep`, `pii-extension.ts`, `field-encryption.service.ts`)*
+
+41. ⬜ **\[OPEN\] The mobile SDA plan can overwrite other people's changes.**\
+    It sends all 12 months without `previousCount` or `previousBeneficiaries`, so the server skips its conflict check. The earlier fix covered the dashboard only.\
+    *(Files: `sda_screens.dart`, `sda-plan.service.ts`)*
+
+42. ⬜ **\[OPEN\] Mobile SDA screens can show one period's data under another.**\
+    Loads have no request check, so a slow older response can replace a newer one after you switch month or year. On the plan screen, saving then can write one year's figures into another.\
+    *(Files: `sda_screens.dart` `_ModuleState.load`)*
+
 ---
 
-## Medium (84)
+## Medium (86)
 
  1. ✅ **\[FIXED\] Mobile corrections invent "Self" for a blank "information provided by" field and save it.**\
     This is the same kind of bug fixed on the web.\
@@ -541,9 +557,17 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     It doesn't clear `replacedBy`, so a recently rotated token can still be replayed within 24 hours.\
     *(Files: `auth.service.ts`, `refreshTokens`)*
 
+85. ⬜ **\[OPEN\] Areas with no visits yet are forecast "at risk", even with a distant deadline.**\
+    Their daily rate is zero, so the forecast can also suggest moving agents to them.\
+    *(Files: `forecast.ts`)*
+
+86. ⬜ **\[OPEN\] Refused requests are missing from the action log.**\
+    Role guards reject with 403 before the logging interceptor runs.\
+    *(Files: `action-log.interceptor.ts`, `roles.guard.ts`)*
+
 ---
 
-## Low (49)
+## Low (56)
 
  1. ✅ **\[FIXED\] Web corrections replace the typed phone number with the +94 form, even if you didn't touch it.**\
     *(Files: `RecordsPanel.tsx`)*
@@ -726,6 +750,28 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 49. ⬜ **\[OPEN\] GitHub release sync can reset the minimum version to 1.0.0 when a release has no `manifest.json`.**\
     *(Files: `releases.service.ts`)*
 
+50. ⬜ **\[OPEN\] Exported phone numbers starting with `+` get a visible apostrophe in Excel files.**\
+    *(Files: `export-row-mappers.ts`, `export-formatters.ts`)*
+
+51. ⬜ **\[OPEN\] A read just after a cache invalidation can get old data, because it joins a load that started before the change.**\
+    *(Files: `cache.service.ts`)*
+
+52. ⬜ **\[OPEN\] The cache can be invalidated before a long transaction commits, so old area data gets cached again.**\
+    *(Files: `prisma-cache-extension.ts`, `cache-invalidation.ts`)*
+
+53. ⬜ **\[OPEN\] Re-seeding lookups reactivates codes you had retired.**\
+    *(Files: `lookup.service.ts` `seed`)*
+
+54. ⬜ **\[OPEN\] The action log records some 404 and 409 errors as 500.**\
+    This affects database errors that the exception filter converts later.\
+    *(Files: `action-log.interceptor.ts`)*
+
+55. ⬜ **\[OPEN\] A failed device integrity report isn't retried for 24 hours, because the time is saved before sending.**\
+    *(Files: `device_integrity_service.dart`)*
+
+56. ⬜ **\[OPEN\] The empty "Failed" filter in My Records is labelled as "All".**\
+    *(Files: `my_records_screen.dart`)*
+
 ---
 
 ## Review Coverage
@@ -737,28 +783,32 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 * **Accounts:** `account.service.ts`, `account.controller.ts`, `account-update-policy.ts`, `account-bulk-policy.ts`, `update-account.dto.ts`, `assignment.service.ts`
 * **Areas:** `area.service.ts`, `area.controller.ts`
 * **API auth:** `auth.service`, `auth.controller`, `mfa.service`, `mfa.controller`, `totp`, `jwt.strategy`, `jwt-auth.guard`, `sessions.service`, `auth.constants`, `auth-lockout`, `login-rate-limits`, `client-channel.policy`, `device-binding`, `refresh-cookie`, `security-admin.controller`, `device-commands.service`, `device.controller`, `draft-key.controller`, `add-email.dto`, `logout.dto`
-* **API other:** `email.service`, `releases.controller`, `releases.service`, `release-flavor`, `app-config.service`, `app-config.controller`, `version-gate.guard`, `rate-limit.service`, `rate-limit.guard`
+* **API other:** `email.service`, `releases.controller`, `releases.service`, `release-flavor`, `app-config.service`, `app-config.controller`, `version-gate.guard`, `rate-limit.service`, `rate-limit.guard`, `forecast`, `redeployment`, `skills-demand`, `stats.controller`, `get-progress.dto`, `lookup.service`, `lookup.controller`, `duplicate-scoring`, `duplicate-privacy`, `sync-content-hash`, `selection`, `return-reasons`, `gps-fix`
+* **Cache, encryption, and database:** `cache.service`, `cache-invalidation`, `cache.policies`, `prisma-cache-extension`, `upstash.store`, `memory.store`, `circuit-breaker`, `cache.controller`, `field-encryption.service`, `pii-codec`, `pii-extension`, `secret-source`, `field-encryption.cli`, `field-encryption.plan`, `prisma.service`, `rls-context`
+* **Exports, audit, and security:** `export-storage.service`, `export-job.utils`, `export-worker`, `export.controller`, `export.dto`, `export-row-mappers`, `audit-feed.service`, `audit-feed.dto`, `audit.controller`, `action-log.interceptor`, `activity.interceptor`, `access-log.interceptor`, `security-events.service`, `device-tracking.service`, `password-policy.service`, `roles.guard`, `prisma-client-exception.filter`
 * **Common and sync:** `scope.service.ts`, `idempotency.interceptor.ts`, `sync.service.ts`, `sync-changes.ts`, `sync-push-sql.ts`, `sync-push-scope.ts`, `sync-push-validation.ts`, `sync-push.dto.ts`
 * **API domains:** `household.service.ts`, `tap-time.ts`, `client.service.ts`, `privacy.service.ts`, `duplicates.service.ts`, `back-check.service.ts`, `back-check.controller.ts`, `rounds.ts`, `risk.ts`, `visit.service.ts`, `visit.dto.ts`, `coverage.ts`, `form.service.ts`, `form-rules.ts`, `announcement.service.ts`, `repeated.ts`
 * **SDA:** `sda-entries`, `sda-extra`, `sda-pethikada`, `sda-plan`, `sda-report` (service and aggregate), `sda-admin.service`, `sda-context`, `sda-scope`, `dc-ds.guard`
 * **Imports, jobs, and stats:** `import.service.ts`, `import.controller.ts`, `export-job.service.ts`, `export-report-queries.ts`, `stats-refresh.service.ts`
 * **Database (`apps/api/prisma/migrations/`):** `03_triggers.sql`, `32_household_visits.sql`, `33_visit_stats.sql`, `43_audit_once_and_member_count.sql`
-* **Dashboard:** `AuthContext`, `MfaStep`, `pilot-csv`, `platform-lock/page`
+* **Dashboard:** `AuthContext`, `MfaStep`, `pilot-csv`, `platform-lock/page`, `sda-report-export`, `draft-crypto`, `sidebar-state` *(logic read; layout and styling mostly skipped)*
 * **Mobile (`apps/mobile/lib/`):**
+  * Startup and storage: `main`, `app_router`, `secure_storage_service`, `connectivity_provider`, `duplicates_provider`, `permission_provider`
   * `data/local/database.dart`
   * `providers/`: `sync_provider.dart`, `auth_provider.dart`, `api_client_provider.dart`, `database_provider.dart`, `device_security_provider.dart`, `area_download_provider`, `config_provider`
-  * `services/`: `sync_engine.dart`, `background_sync_service.dart`, `form_service.dart`, `visit_service.dart`, `tap_clock.dart`, `device_command_service.dart`, `offline_expiry_service.dart`, `app_lock_service.dart`, `sda_offline.dart`, `area_download_service`, `app_updater_service`
+  * `services/`: `sync_engine.dart`, `background_sync_service.dart`, `form_service.dart`, `visit_service.dart`, `tap_clock.dart`, `device_command_service.dart`, `offline_expiry_service.dart`, `app_lock_service.dart`, `sda_offline.dart`, `area_download_service`, `app_updater_service`, `install_id`, `visit_reminders`, `announcement_store`, `diagnostics_outbox`, `diagnostics_upload`, `diagnostics_scrub`, `location`, `security`, `certificate_pinning`, `device_integrity`, `device_integrity_signals`, `permission`
+  * Screens: `app_lock_gate`, `splash`, `consent`, `visit_section`, `revisits`, `extra_answers_dialog`, `pilot_questions`, `house_detail`, `choose_houses`, `my_records`, `report_problem`, `update_dialog`, `announcement_banner` *(logic read; layout and styling mostly skipped)*
   * `offline_expiry.dart`
 
 ### Read only in part
 
-* **API:** `jwt.strategy.ts`, `session-activity.service`, `device-command.dto`, `update-config.dto`, `account.controller.ts`, `scope.service.ts`, `stats.service.ts`
-* **Dashboard:** `api.ts`, `grs-validators.ts`, `users/page.tsx`, and the areas, houses, assignments, reports, duplicates, and back-checks pages
-* **Mobile:** `api_client.dart`, `client_form_screen.dart`, `team_records_screen.dart`, `add_house_screen`, `gn_setup_screen`, `home_screen`
+* **API:** `jwt.strategy.ts`, `session-activity.service`, `device-command.dto`, `update-config.dto`, `account.controller.ts`, `scope.service.ts`, `stats.service.ts`, `export-formatters`
+* **Dashboard:** `api.ts`, `grs-validators.ts`, `users/page.tsx`, `ProgrammeEntryManager`, `sda.ts`, and the areas, houses, assignments, reports, duplicates, and back-checks pages
+* **Mobile:** `api_client.dart`, `client_form_screen.dart`, `team_records_screen.dart`, `sda_screens`, `sda_offline`, `add_house_screen`, `gn_setup_screen`, `home_screen`
 
 ### Still to do
 
-* **API:** cache, crypto, export formatting and storage, stats, lookups, forecasting, audit feed
+* **API:** remaining edge cases not yet covered above
 * **Dashboard:** activity, audit, device security, pilot forms, SDA, data views, login and first sign-in (only searched), shared components
-* **Mobile:** most screens and several services
+* **Mobile:** team members, team progress, team duplicates, settings and sign-in screens, voice input, and remaining screens/services
 * **Shared packages:** `grs_core` and `grs_ui`
