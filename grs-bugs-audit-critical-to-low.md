@@ -9,14 +9,14 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 | Severity | Total | Fixed | Open |
 | :--- | :---: | :---: | :---: |
 | **Critical** | 1 | 1 | 0 |
-| **High** | 34 | 31 | 3 |
-| **Medium** | 72 | 43 | 29 |
-| **Low** | 36 | 24 | 12 |
-| **Total** | **143** | **99** | **44** |
+| **High** | 35 | 31 | 4 |
+| **Medium** | 78 | 43 | 35 |
+| **Low** | 43 | 24 | 19 |
+| **Total** | **157** | **99** | **58** |
 
 ---
 
-**Fix status:** 99 fixed (✅), 0 partly fixed, 44 open (⬜).
+**Fix status:** 99 fixed (✅), 0 partly fixed, 58 open (⬜).
 
 ---
 
@@ -28,7 +28,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 
 ---
 
-## High (34)
+## High (35)
 
  1. ✅ **\[FIXED\] A weak connection can get good records rejected.**\
     Each network error, 429 or 503 raises the record's retry count, and at 5 it becomes "rejected" and stops syncing. A server 5xx does the same at 3, counting those earlier failures.\
@@ -174,9 +174,13 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     If the source account has no open assignment row, transfer clears its area and signs it out without checking where it is. It checks only rank. Older non-secretary accounts may have no row, because migration 07 backfilled only from the legacy secretary assignments.\
     *(Files: `assignment.service.ts` `transfer`)*
 
+35. ⬜ **\[OPEN\] Downloaded duplicate reports aren't masked for CDC secretaries.**\
+    The preview passes `callerRole`, but `processExport` rebuilds the filters without it. The CSV/XLSX file can therefore show names and phone numbers from other GN divisions. This gets around the fix for Medium #32.\
+    *(Files: `export-job.service.ts` `processExport`, `fetchDuplicateBatch`)*
+
 ---
 
-## Medium (72)
+## Medium (78)
 
  1. ✅ **\[FIXED\] Mobile corrections invent "Self" for a blank "information provided by" field and save it.**\
     This is the same kind of bug fixed on the web.\
@@ -477,9 +481,33 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     *Fix:* call `assertTargetInScope` here too.\
     *(Files: `assignment.service.ts` line 396)*
 
+73. ⬜ **\[OPEN\] A DC can read GN secretary contacts in any district.**\
+    `getGnDivisionById` restricts secretaries, team members and SDAs, but not DCs.\
+    *(Files: `area.service.ts`)*
+
+74. ⬜ **\[OPEN\] Removing an account from its team leaves its GN access (direct API use).**\
+    `teamId: null` keeps the profile's `gnId`, which sync and scope filters still trust.\
+    *(Files: `account-update-policy.ts`, `account.service.ts` `updateAccount`)*
+
+75. ⬜ **\[OPEN\] A secretary can edit or deactivate accounts outside their team.**\
+    `PATCH /accounts/:id` also allows accounts matched by GN or by creator, which the deactivate endpoint refuses.\
+    *(Files: `account.service.ts`)*
+
+76. ⬜ **\[OPEN\] Moving a team member through account edit leaves the old assignment open.**\
+    Only secretaries get `accountAssignment` updated, so history goes stale and a later transfer may move the old territory.\
+    *(Files: `account.service.ts`)*
+
+77. ⬜ **\[OPEN\] A cold start doesn't save the refreshed profile (mobile).**\
+    Tokens are saved, but role, area and "must change password" aren't. The next offline start uses the old values.\
+    *(Files: `auth_provider.dart` `checkColdStart`)*
+
+78. ⬜ **\[OPEN\] The team leader counts against capacity on the dashboard.**\
+    The API's `activeMembers` includes the secretary, but the member limit counts only agents. A limit of 10 can show as full with 9 agents.\
+    *(Files: `area.service.ts` `getTeams`, `users/page.tsx`)*
+
 ---
 
-## Low (36)
+## Low (43)
 
  1. ✅ **\[FIXED\] Web corrections replace the typed phone number with the +94 form, even if you didn't touch it.**\
     *(Files: `RecordsPanel.tsx`)*
@@ -621,33 +649,54 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     *Fix:* set `in_progress` when the first record is saved.\
     *(Files: `sync-push-sql.ts`, `client.service.ts` `createClient`)*
 
+37. ⬜ **\[OPEN\] The API import template still has no `non_beneficiary` column.**\
+    Low #21 was fixed only in the dashboard's copy.\
+    *(Files: `import.service.ts`)*
+
+38. ⬜ **\[OPEN\] A school programme created with only a GN can be edited to have no place at all, because it's mistaken for a deleted school.**\
+    *(Files: `sda-entries.service.ts`)*
+
+39. ⬜ **\[OPEN\] An export that crashes the worker is reclaimed forever, since claiming ignores the maximum attempts.**\
+    *(Files: `export-job.service.ts`)*
+
+40. ⬜ **\[OPEN\] If batch password reissue fails partway, accounts already reset have new passwords that are never returned.**\
+    *(Files: `account.service.ts`)*
+
+41. ⬜ **\[OPEN\] The retry for a duplicate user code runs inside the same transaction, which PostgreSQL has already aborted.**\
+    *(Files: `account.service.ts`)*
+
+42. ⬜ **\[OPEN\] Deleting a DS division doesn't check for SDA data, which then cascade-deletes.**\
+    This only happens if no accounts, assignments, GNs or records block the deletion.\
+    *(Files: `area.service.ts`)*
+
+43. ⬜ **\[OPEN\] The SDA overview lists deactivated officers.**\
+    *(Files: `sda-admin.service.ts`)*
+
 ---
 
 ## Review Coverage
 
-### Fully read, no need to read again
+### Read in full
 
 *This holds unless the files change. It means every line was read, not that they are guaranteed bug-free.*
 
-* **API (`apps/api/src/`)**
-  * `sync/`: `sync.service.ts`, `sync-changes.ts`, `sync-push-sql.ts`, `sync-push-scope.ts`
-  * `households/`: `household.service.ts`, `tap-time.ts`
-  * `clients/`: `client.service.ts`
-  * `privacy/`: `privacy.service.ts`
-  * `duplicates/`: `duplicates.service.ts`
-  * `accounts/`: `assignment.service.ts`
-  * `back-checks/`: `back-check.service.ts`, `back-check.controller.ts`, `rounds.ts`, `risk.ts`
-  * `visits/`: `visit.service.ts`, `visit.dto.ts`, `coverage.ts`
-  * `forms/`: `form.service.ts`, `form-rules.ts`
-  * `announcements/`: `announcement.service.ts`, `repeated.ts`
-* **Database (`apps/api/prisma/migrations/`)**
-  * `03_triggers.sql`, `32_household_visits.sql`, `33_visit_stats.sql`, `43_audit_once_and_member_count.sql`
-* **Mobile (`apps/mobile/lib/`)**
+* **Accounts:** `account.service.ts`, `account.controller.ts`, `account-update-policy.ts`, `account-bulk-policy.ts`, `update-account.dto.ts`, `assignment.service.ts`
+* **Areas:** `area.service.ts`, `area.controller.ts`
+* **Common and sync:** `scope.service.ts`, `idempotency.interceptor.ts`, `sync.service.ts`, `sync-changes.ts`, `sync-push-sql.ts`, `sync-push-scope.ts`, `sync-push-validation.ts`, `sync-push.dto.ts`
+* **API domains:** `household.service.ts`, `tap-time.ts`, `client.service.ts`, `privacy.service.ts`, `duplicates.service.ts`, `back-check.service.ts`, `back-check.controller.ts`, `rounds.ts`, `risk.ts`, `visit.service.ts`, `visit.dto.ts`, `coverage.ts`, `form.service.ts`, `form-rules.ts`, `announcement.service.ts`, `repeated.ts`
+* **SDA:** `sda-entries`, `sda-extra`, `sda-pethikada`, `sda-plan`, `sda-report` (service and aggregate), `sda-admin.service`, `sda-context`, `sda-scope`, `dc-ds.guard`
+* **Imports, jobs, and stats:** `import.service.ts`, `import.controller.ts`, `export-job.service.ts`, `export-report-queries.ts`, `stats-refresh.service.ts`
+* **Database (`apps/api/prisma/migrations/`):** `03_triggers.sql`, `32_household_visits.sql`, `33_visit_stats.sql`, `43_audit_once_and_member_count.sql`
+* **Mobile (`apps/mobile/lib/`):**
   * `data/local/database.dart`
-  * `providers/sync_provider.dart`
-  * `services/`: `sync_engine.dart`, `background_sync_service.dart`, `form_service.dart`, `visit_service.dart`, `tap_clock.dart`
+  * `providers/`: `sync_provider.dart`, `auth_provider.dart`, `api_client_provider.dart`, `database_provider.dart`, `device_security_provider.dart`
+  * `services/`: `sync_engine.dart`, `background_sync_service.dart`, `form_service.dart`, `visit_service.dart`, `tap_clock.dart`, `device_command_service.dart`, `offline_expiry_service.dart`, `app_lock_service.dart`, `sda_offline.dart`
+  * `offline_expiry.dart`
+
+### Read only in part
+
+* `jwt.strategy.ts`, `api_client.dart`, `grs-validators.ts`, `users/page.tsx`, `client_form_screen.dart`, `team_records_screen.dart`, `account.controller.ts`, `scope.service.ts`, `stats.service.ts`
 
 ### Still to read
 
-* **Partly read:** `client_form_screen.dart`, `team_records_screen.dart`, `account.controller.ts`, `scope.service.ts`, `stats.service.ts`
-* **Main areas not reviewed:** `account.service.ts`, `auth.service.ts`, `area.service.ts`, `import.service.ts`, `export-job.service.ts`, the SDA module, the dashboard pages, and the other mobile screens
+* Most of the dashboard, the API's `auth/`, `releases/`, cache and crypto code, most mobile screens, and the shared UI package.
