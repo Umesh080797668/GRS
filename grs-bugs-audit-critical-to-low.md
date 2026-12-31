@@ -10,13 +10,13 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 | :--- | :---: | :---: | :---: |
 | **Critical** | 1 | 1 | 0 |
 | **High** | 34 | 31 | 3 |
-| **Medium** | 66 | 43 | 23 |
-| **Low** | 34 | 24 | 10 |
-| **Total** | **135** | **99** | **36** |
+| **Medium** | 72 | 43 | 29 |
+| **Low** | 36 | 24 | 12 |
+| **Total** | **143** | **99** | **44** |
 
 ---
 
-**Fix status:** 99 fixed (✅), 0 partly fixed, 36 open (⬜).
+**Fix status:** 99 fixed (✅), 0 partly fixed, 44 open (⬜).
 
 ---
 
@@ -176,7 +176,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 
 ---
 
-## Medium (66)
+## Medium (72)
 
  1. ✅ **\[FIXED\] Mobile corrections invent "Self" for a blank "information provided by" field and save it.**\
     This is the same kind of bug fixed on the web.\
@@ -447,9 +447,39 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     The lock form takes the area ID as free text, and the API saves it without checking that the area exists. If a super admin types a GN number such as 123A instead of the internal ID, or pastes a wrong ID, the dashboard says the lock was set while people in that area carry on working.\
     *(Files: `app-config.controller.ts` `updateAreaLock`, `platform-lock/page.tsx`)*
 
+67. ⬜ **\[OPEN\] Erasure deletes all extra answers.**\
+    The privacy service removes only typed text answers, and its comment says fixed-choice answers are kept for statistics. But it also sets the name to `[erased]`, which fires the `clients_purge_form_answers` trigger and deletes every answer for that person. This affects single erasure and bulk anonymisation.\
+    *Fix:* remove the `[erased]` condition from the trigger, if keeping those answers is what you intend.\
+    *(Files: `privacy.service.ts` `linkedDataWrites` / `eraseSubject`, `36_pilot_forms.sql` line 44)*
+
+68. ⬜ **\[OPEN\] An edit made during upload gets rejected (mobile).**\
+    If a record is edited while it's uploading, the revision check skips the whole `ok` update, so the phone never saves the new `serverVersion`. For an already-synced record, the next push is then rejected as `STALE_VERSION`, although nobody else changed it. For a new record edited during its first upload, an agent gets `RECORD_LOCKED` if agent editing is off.\
+    *Fix:* always save `base_version` on `ok`, and apply only the status change under the revision check.\
+    *(Files: `sync_engine.dart` line 296, `database.dart` `updateClientSyncStatus`)*
+
+69. ⬜ **\[OPEN\] A house can still be finished with records missing (mobile).**\
+    The query that holds back a finish checks `base_version IS NULL` for rejected records. The column is `NOT NULL DEFAULT 0`, so this never matches. A house with a rejected, never-uploaded record can be marked completed. This looks like a gap in the fix for Low #5.\
+    *Fix:* use `base_version = 0`.\
+    *(Files: `database.dart` line 1519)*
+
+70. ⬜ **\[OPEN\] A server record can be turned into a draft and deleted locally (mobile).**\
+    "Save draft" is hidden only when the status is exactly `synced`. An uploaded record with a pending, failed or rejected edit still shows it. Saving as draft stops the edit uploading, and "Delete draft" then removes the phone's copy while the server keeps the old one.\
+    *Fix:* also hide both buttons when `base_version > 0`.\
+    *(Files: `client_form_screen.dart` lines 238 and 1058)*
+
+71. ⬜ **\[OPEN\] Editing a record on a new phone can wipe its extra answers.**\
+    Sync downloads records but not their extra-question answers. On a new or reinstalled phone, the edit form therefore opens those questions blank and saves the blank set. If the same secretary originally answered them, the server accepts it and overwrites the old answers. Required questions have to be filled in again, and optional ones are simply lost.\
+    *Fix:* fetch the saved answers before allowing an edit, or don't upload answers that were never loaded or changed.\
+    *(Files: `client_form_screen.dart` lines 260 and 382, `form.service.ts` `saveAnswers`)*
+
+72. ⬜ **\[OPEN\] SDAs and DCs can read staff assignment history from any area.**\
+    `getForProfile` checks only the account's rank, not its area. With an account ID, an SDA or DC can see the full posting history of lower-ranked staff anywhere. The fix for Medium #18 covered assigning, but not this read.\
+    *Fix:* call `assertTargetInScope` here too.\
+    *(Files: `assignment.service.ts` line 396)*
+
 ---
 
-## Low (34)
+## Low (36)
 
  1. ✅ **\[FIXED\] Web corrections replace the typed phone number with the +94 form, even if you didn't touch it.**\
     *(Files: `RecordsPanel.tsx`)*
@@ -580,3 +610,44 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 34. ⬜ **\[OPEN\] Clearing an age limit can be wrongly rejected (direct API use).**\
     Sending `ageGroupMin: null` with a new maximum still validates against the old minimum, because of `??`.\
     *(Files: `household.service.ts` `updateHousehold`)*
+
+35. ⬜ **\[OPEN\] Team assignment still credits the wrong person.**\
+    `assignHousesToTeam` updates clients with raw SQL that doesn't set `updated_by`, so the audit trigger names the previous editor. The version trigger also bumps `server_version`, which can make someone's unsent edit on those records come back as stale.\
+    *Fix:* set `updated_by` to the caller. The stale-edit side needs a separate decision, for example not counting a team change as a content change.\
+    *(Files: `household.service.ts` line 845)*
+
+36. ⬜ **\[OPEN\] The server leaves houses with records as "Not started".**\
+    Adding a record through sync or web entry never changes the house's `visitStatus`. The only place setting `in_progress` is reopening a house. Progress totals make up for this by also counting records, but the API still returns `not_started`, so other phones show the house that way.\
+    *Fix:* set `in_progress` when the first record is saved.\
+    *(Files: `sync-push-sql.ts`, `client.service.ts` `createClient`)*
+
+---
+
+## Review Coverage
+
+### Fully read, no need to read again
+
+*This holds unless the files change. It means every line was read, not that they are guaranteed bug-free.*
+
+* **API (`apps/api/src/`)**
+  * `sync/`: `sync.service.ts`, `sync-changes.ts`, `sync-push-sql.ts`, `sync-push-scope.ts`
+  * `households/`: `household.service.ts`, `tap-time.ts`
+  * `clients/`: `client.service.ts`
+  * `privacy/`: `privacy.service.ts`
+  * `duplicates/`: `duplicates.service.ts`
+  * `accounts/`: `assignment.service.ts`
+  * `back-checks/`: `back-check.service.ts`, `back-check.controller.ts`, `rounds.ts`, `risk.ts`
+  * `visits/`: `visit.service.ts`, `visit.dto.ts`, `coverage.ts`
+  * `forms/`: `form.service.ts`, `form-rules.ts`
+  * `announcements/`: `announcement.service.ts`, `repeated.ts`
+* **Database (`apps/api/prisma/migrations/`)**
+  * `03_triggers.sql`, `32_household_visits.sql`, `33_visit_stats.sql`, `43_audit_once_and_member_count.sql`
+* **Mobile (`apps/mobile/lib/`)**
+  * `data/local/database.dart`
+  * `providers/sync_provider.dart`
+  * `services/`: `sync_engine.dart`, `background_sync_service.dart`, `form_service.dart`, `visit_service.dart`, `tap_clock.dart`
+
+### Still to read
+
+* **Partly read:** `client_form_screen.dart`, `team_records_screen.dart`, `account.controller.ts`, `scope.service.ts`, `stats.service.ts`
+* **Main areas not reviewed:** `account.service.ts`, `auth.service.ts`, `area.service.ts`, `import.service.ts`, `export-job.service.ts`, the SDA module, the dashboard pages, and the other mobile screens
