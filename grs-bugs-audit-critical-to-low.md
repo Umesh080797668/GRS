@@ -10,13 +10,13 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 | :--- | :---: | :---: | :---: |
 | **Critical** | 1 | 1 | 0 |
 | **High** | 45 | 31 | 14 |
-| **Medium** | 99 | 43 | 56 |
-| **Low** | 80 | 24 | 56 |
-| **Total** | **225** | **99** | **126** |
+| **Medium** | 105 | 43 | 62 |
+| **Low** | 91 | 24 | 67 |
+| **Total** | **242** | **99** | **143** |
 
 ---
 
-**Fix status:** 99 fixed (✅), 0 partly fixed, 126 open (⬜).
+**Fix status:** 99 fixed (✅), 0 partly fixed, 143 open (⬜).
 
 ---
 
@@ -220,415 +220,439 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 
 ---
 
-## Medium (99)
-
- 1. ✅ **\[FIXED\] Mobile corrections invent "Self" for a blank "information provided by" field and save it.**\
-    This is the same kind of bug fixed on the web.\
-    *(Files: `team_records_screen.dart`)*
-
- 2. ✅ **\[FIXED\] Cleared fields stay on the phone.**\
-    If you remove an address, phone or WhatsApp number in a correction, the server clears it but the local copy keeps the old value.\
-    *(Files: `database.dart`, `updateClientFields`)*
-
- 3. ✅ **\[FIXED\] A server reply can apply to a newer edit.**\
-    Only "ok" replies check the record's local revision. A rejection for the old version can mark an edit made during upload as rejected.\
-    *(Files: `sync_engine.dart`)*\
-    *Status:* Every reply now checks the record's local revision. Not yet run with `flutter test`.
-
- 4. ✅ **\[FIXED\] Web: a retired lookup code blocks all corrections to that record.**\
-    The form resends the unchanged code and the API rejects it as inactive.\
-    *(Files: `RecordsPanel.tsx`, `client.service.ts`)*
-
- 5. ✅ **\[FIXED\] Web: a partial save looks like a total failure.**\
-    If the record saves but the extra answers don't, it says "Failed to update record".\
-    *(Files: `RecordsPanel.tsx`)*
-
- 6. ✅ **\[FIXED\] You can't type a year on the SDA plan page.**\
-    The box rejects each partial number, such as "2" or "20", so typing over it doesn't work.\
-    *(Files: `sda/plan/page.tsx`)*
-
- 7. ✅ **\[FIXED\] Deleting a school locks its old entries.**\
-    Activities and upcoming programmes that need a school can no longer be edited or cancelled, because the API says a school is required.\
-    *(Files: `sda-entries.service.ts`)*\
-    *Status:* An entry whose school was deleted can be edited and cancelled again.
-
- 8. ✅ **\[FIXED\] A rejected new password uses up the reset code.**\
-    The code is deleted before the password is checked, so a weak password means requesting a new code.\
-    *(Files: `auth.service.ts`, `email.service.ts`)*
-
- 9. ✅ **\[FIXED\] SDA saves can create duplicates.**\
-    The main record is saved before the extra answers. If the answers fail, you see an error, and retrying adds a second activity, school or institute.\
-    *(Files: `sda-entries.service.ts`, `sda-pethikada.service.ts`)*\
-    *Status:* A new activity, school or institute is saved in one transaction with its extra answers.
-
-10. ✅ **\[FIXED\] Background sync doesn't ask for a retry when records are still unsent.**\
-    It returns success, so they can sit until the next sync trigger.\
-    *(Files: `background_sync_service.dart`)*
-
-11. ✅ **\[FIXED\] Editing a record overwrites the consent date with the time of the edit.**\
-    *(Files: `client_form_screen.dart`, `sync-push-sql.ts`)*
-
-12. ✅ **\[FIXED\] Offline records are dated by upload time.**\
-    `collected_at` is set when the server receives them, so reports by collection date can be off by days.\
-    *(Files: `sync-push-sql.ts`)*
-
-13. ✅ **\[FIXED\] Switching GN area can keep the old team.**\
-    If the new assignment has no team, the previous `teamId` stays. The switch also changes the profile itself, so the user's other devices change area too.\
-    *(Files: `auth.service.ts`, `switchArea`)*\
-    *Status:* The chosen area now belongs to the sign-in, not the profile, so other devices keep theirs. A new sign-in starts on the account's own area.
-
-14. ✅ **\[FIXED\] Unsent household form answers can be deleted.**\
-    When a house is removed or unassigned, only unsynced clients are protected. A database trigger deletes the house's answers.\
-    *(Files: `database.dart`)*\
-    *Status:* Removing a house keeps answers that have not been sent. Not yet run with `flutter test`.
-
-15. ✅ **\[FIXED\] Fixed duplicates stay flagged.**\
-    Re-scoring adds or updates pairs but never closes an open pair that no longer matches after a correction.\
-    *(Files: `duplicates.service.ts`)*
-
-16. ✅ **\[FIXED\] Areas with no teams are missing from the stats rollup, even if they have unassigned houses.**\
-    *(Files: `stats-refresh.service.ts`)*
-
-17. ✅ **\[FIXED\] Audit history is noisy and sometimes blames the wrong person.**\
-    Web corrections and duplicate confirmations write two entries (service plus trigger). Team reassignment doesn't set `updated_by`, so the trigger credits the previous editor.\
-    *(Files: `client.service.ts`, `household.service.ts`, `03_triggers.sql`)*\
-    *Status:* Needs migration `43_audit_once_and_member_count.sql`. Corrections and duplicate confirmations write one entry, and reassignment records who did it.
-
-18. ✅ **\[FIXED\] SDAs and DCs can pull staff from other areas.**\
-    Assigning checks the destination and the account's rank, but not where the account is now.\
-    *(Files: `assignment.service.ts`)*
-
-19. ✅ **\[FIXED\] Reactivating a team leader can leave two active ones.**\
-    Reactivation doesn't check whether a replacement was appointed.\
-    *(Files: `reactivateAccount`)*
-
-20. ✅ **\[FIXED\] Extra answers are lost if their save fails on web entry.**\
-    The record is saved, the answers are cleared from the form, and a success message still appears.\
-    *(Files: `data-entry/page.tsx`)*\
-    *Status:* Failed answers stay on the page with a Retry button. They are not kept after leaving the page.
-
-21. ✅ **\[FIXED\] Switching GN quickly can list the wrong area's houses, so a record can be attached to a house in the previous GN.**\
-    *(Files: `data-entry/page.tsx`, `loadHouseholdsForGn`)*
-
-22. ✅ **\[FIXED\] Erasing a record can hide another person from counts.**\
-    Records marked as duplicates of the erased one keep that link, so they stay excluded.\
-    *(Files: `privacy.service.ts`)*
-
-23. ✅ **\[FIXED\] Supervisors can back-check their own records.**\
-    The review queue excludes them, but random sampling and completion don't.\
-    *(Files: `back-check.service.ts`)*
-
-24. ✅ **\[FIXED\] Team leader can be set to any account ID.**\
-    Role, area and active status aren't checked, and assignments aren't updated to match.\
-    *(Files: `area.service.ts`, `updateTeam`)*
-
-25. ✅ **\[FIXED\] A settings update can half-save.**\
-    Keys are validated and written one at a time, so a bad later value returns an error after earlier ones have changed.\
-    *(Files: `app-config.controller.ts`)*
-
-26. ✅ **\[FIXED\] Password reissue doesn't unlock the account.**\
-    `lockedUntil` and the failed count stay, so the new password is rejected until the lock expires.\
-    *(Files: `account.service.ts`, `reissuePassword`)*
-
-27. ✅ **\[FIXED\] Current-password guesses don't count toward lockout.**\
-    Change-password never records failures or locks the account.\
-    *(Files: `auth.service.ts`, `changePassword`)*
-
-28. ✅ **\[FIXED\] A house whose clients were all deleted still can't be deleted.**\
-    The check counts soft-deleted clients, although the code comment says they shouldn't block.\
-    *(Files: `household.service.ts`, `deleteHousehold`)*
-
-29. ✅ **\[FIXED\] Imported member counts are thrown away.**\
-    `num_members` is in the template and gets validated, but confirming the import never saves it.\
-    *(Files: `import.service.ts`)*\
-    *Status:* Needs migration 43. The count is stored on the house; no screen shows it yet.
-
-30. ✅ **\[FIXED\] Phones can permanently miss server changes.**\
-    The next sync starts from only 5 seconds before the last pull began. A longer write, such as a large import (up to 60s allowed), can commit afterwards with an older timestamp.\
-    *(Files: `sync.service.ts`, `getChanges`)*
-
-31. ✅ **\[FIXED\] An export can stay "running" forever.**\
-    If the server dies during an immediate export, the job has no lock time, so no worker reclaims it. The same request then keeps returning the stuck job.\
-    *(Files: `export-job.service.ts`)*
-
-32. ✅ **\[FIXED\] Duplicate review can show another area's personal data.**\
-    If either record in a pair is in your area, you get both names and phone numbers, including in the CSV/Excel export. This may be intentional for review, so check it against your privacy rules.\
-    *(Files: `duplicates.service.ts`, `export-job.service.ts`)*
-
-33. ✅ **\[FIXED\] Dashboard counts can go stale.**\
-    Creating, importing or deleting houses doesn't mark the team's stats for refresh.\
-    *(Files: `household.service.ts`, `import.service.ts`)*
-
-34. ✅ **\[FIXED\] Agents can change extra answers on locked records.**\
-    `PUT /v1/forms/answers` allows team members and has no synced-record lock. Client changes are audited, but the reason is optional. Household answers can be overwritten with no audit at all.\
-    *(Files: `form.controller.ts`, `form.service.ts`)*
-
-35. ✅ **\[FIXED\] Erasure leaves personal data on the house.**\
-    The head of household's name, the house address and free-text household answers aren't touched. If the erased person is the head, their name stays.\
-    *(Files: `privacy.service.ts`)*
-
-36. ✅ **\[FIXED\] Web corrections store phone numbers unencrypted in the history.**\
-    With field encryption on, the client is decrypted on read and then copied into `client_audit.before` and `after`, which the encryption layer doesn't cover.\
-    *(Files: `client.service.ts` `updateClient`, `pii-codec.ts`)*
-
-37. ✅ **\[FIXED\] Signing out of one browser signs you out of all of them.**\
-    After ending the current session, the dashboard also calls `/v1/auth/logout` with no device ID. That revokes every token without one, which includes your other web sessions.\
-    *(Files: `api.ts` `logout`, `auth.service.ts` `logout`)*
-
-38. ✅ **\[FIXED\] Someone using an unlocked session can lock the owner out with MFA.**\
-    Enrolling an authenticator needs no password, so another person can enrol their own on an account that has none.\
-    *(Files: `mfa.controller.ts`, `enroll/start`)*
-
-39. ✅ **\[FIXED\] The same DS division can be created twice.**\
-    Editing checks for a duplicate name, but creating doesn't, and the schema has no unique rule for it.\
-    *(Files: `area.service.ts`, `createDivisionalSecretariat`)*
-
-40. ✅ **\[FIXED\] The duplicate report uses the wrong score bands.**\
-    The system treats 70 and above as "probable" and 45–69 as "possible". The export and preview use 90+ and 70–89, so "possible" returns probable matches and the real possible ones appear in neither. Not found in the dashboard, so it affects direct API use.\
-    *(Files: `export-job.service.ts`, `buildDuplicateWhere`)*
-
-41. ✅ **\[FIXED\] The duplicates page shows the wrong bands too.**\
-    Its filter says "≥85" and "70–84", which matches neither of the above. Reviewers may misjudge how strong a match is.\
-    *(Files: `duplicates/page.tsx`)*
-
-42. ✅ **\[FIXED\] A long correction reason makes the whole correction fail.**\
-    The history column holds 255 characters, but the API doesn't check the length and the web and mobile correction boxes don't limit it. Voice typing could easily go over.\
-    *(Files: `client.dto.ts`, `client.service.ts`)*
-
-43. ✅ **\[FIXED\] Interest report percentages can be wrong, even above 100%.**\
-    The group counts are live, but the total they're divided by comes from the cached stats.\
-    *(Files: `export-report-queries.ts`, `getScopedActiveClientTotal`)*
-
-44. ⬜ **\[OPEN\] A wrong phone clock can freeze a house's visit status.**\
-    The server accepts any `visitedAt`, including future dates, and takes the latest date as the current outcome. One "nobody home" dated next year overrides every later real visit, which skews coverage and forecasts.\
-    *(Files: `visit.dto.ts`, `33_visit_stats.sql`, `visit_section.dart`)*
-
-45. ⬜ **\[OPEN\] "Sync All" on web drafts can create duplicate records.**\
-    The draft list is saved only after the whole loop finishes. If the tab closes or reloads midway, drafts already sent are still there and can be sent again.\
-    *(Files: `data-entry/page.tsx`, `handleSyncAllDrafts`)*
-
-46. ⬜ **\[OPEN\] A reopened web draft loses its consent version.**\
-    Loading a draft restores the consent tick but not the version. Saving or submitting it then records the current version, even if the person agreed to an older one.\
-    *(Files: `data-entry/page.tsx`, `handleLoadDraft`)*
-
-47. ⬜ **\[OPEN\] An SDA's or DC's edit can vanish without any error (mobile).**\
-    If a record created offline is uploaded while the screen still shows its temporary `local-` ID, a later edit or delete of it finds nothing in the queue. Nothing is sent, and no error appears.\
-    *(Files: `sda_offline.dart`, `call`)*
-
-48. ⬜ **\[OPEN\] Web data entry can save the same person twice.**\
-    `createClient` sends no `Idempotency-Key`. If the server saves the record but the reply is lost, pressing Submit again creates a second one.\
-    *(Files: `dashboard lib/api.ts`)*
-
-49. ⬜ **\[OPEN\] Late-synced records can escape the risk checks.**\
-    Back-check rounds count records by when the server received them, but pick risky ones by when they were collected. A record collected weeks ago and synced today can be drawn at random, but usually won't be picked for its risk flags.\
-    *(Files: `back-check.service.ts`, `startRound`)*
-
-50. ⬜ **\[OPEN\] One web correction can silently undo another.**\
-    `PATCH /v1/clients/:id` has no version check, and the edit form resends name, age, address, phones and benefit ticks as they were when the list loaded. If two supervisors correct the same record, or a phone sync lands in between, the later save overwrites the earlier change without warning.\
-    *(Files: `client.service.ts` `updateClient`, `RecordsPanel.tsx`)*
-
-51. ⬜ **\[OPEN\] An SDA or DC edit made during an upload is lost (mobile).**\
-    If you edit a queued item while it's being sent, the old version goes to the server and the whole queue entry is then removed, including your edit. Deleting it during the upload doesn't stop it being created either.\
-    *(Files: `sda_offline.dart`, `_flush` and `call`)*
-
-52. ⬜ **\[OPEN\] Two open tabs can erase each other's web drafts.**\
-    Each tab reads the draft list once, when the page opens. Saving, syncing or deleting a draft then overwrites the whole stored list with that tab's own copy. If you save a draft in tab A and then another in tab B, A's draft is gone with no warning. It can also work the other way, where a stale tab brings back a draft you already sent, so it gets submitted twice.\
-    *(Files: `data-entry/page.tsx`, `saveDraftsToStorage`)*
-
-53. ⬜ **\[OPEN\] Background sync ignores unsent visits, corrections and extra answers.**\
-    It counts only records, finishes and reopens as outstanding, and cancels the retry task when those reach zero. The other items wait for a later sync.\
-    *(Files: `sync_provider.dart`, `sync_engine.dart`, `background_sync_service.dart`)*
-
-54. ⬜ **\[OPEN\] Household extra answers can be silently overwritten.**\
-    The conflict check using base runs only for person answers. If two supervisors edit the same house, the later save wins, with no audit entry for the change.\
-    *(Files: `form.service.ts` `saveAnswers`)*
-
-55. ⬜ **\[OPEN\] SDA edits can half-save.**\
-    Creating uses a transaction, but updating a programme entry, school, institute or DS profile writes the extra answers separately. If that second write fails, you get an error although the main record has already changed.\
-    *(Files: `sda-entries.service.ts`, `sda-pethikada.service.ts`)*
-
-56. ⬜ **\[OPEN\] Team member limits can be bypassed.**\
-    Account creation checks `maxMembers`, but account assignment and transfer never do, so a team can be overfilled.\
-    *(Files: `assignment.service.ts`)*
-
-57. ⬜ **\[OPEN\] Retention anonymisation misses houses with no person records.**\
-    It finds houses only through client records. Refused or empty houses keep the head's name and address indefinitely.\
-    *(Files: `privacy.service.ts` `anonymiseCreatedBefore`)*
-
-58. ⬜ **\[OPEN\] Transfer can mix two areas (direct API use).**\
-    New territory fields are merged with the old ones. A new `gnId` keeps the old `teamId`, and a new `teamId` is ignored in favour of the old GN.\
-    *(Files: `assignment.service.ts`)*
-
-59. ⬜ **\[OPEN\] An SDA can assign staff at district level (direct API use).**\
-    A request with only their own `districtId` passes the check, although an SDA should be limited to one DS division. Nothing checks that the level suits the role.\
-    *(Files: `assignment.service.ts` `assertCanAssign`)*
-
-60. ⬜ **\[OPEN\] Records at houses with no team are missing from dashboard totals.**\
-    The rollup adds those houses but puts zero for their people and benefit counts.\
-    *(Files: `stats-refresh.service.ts`)*
-
-61. ⬜ **\[OPEN\] Erasure doesn't refresh statistics.**\
-    Erasing or anonymising records never marks the team as changed, so old counts remain until something else updates that team.\
-    *(Files: `privacy.service.ts`)*
-
-62. ⬜ **\[OPEN\] Report date filters use the upload date.**\
-    They filter on `createdAt` rather than `collectedAt`, so records collected offline can land in the wrong period.\
-    *(Files: `export-report-queries.ts` `buildClientWhere`)*
-
-63. ⬜ **\[OPEN\] Export files can outlive their 24-hour expiry.**\
-    A file is deleted only when someone lists or opens that job. There is no scheduled cleanup, although the retention policy mentions an expiry job.\
-    *(Files: `export-job.service.ts` `expireIfStale`)*
-
-64. ⬜ **\[OPEN\] Dismiss can overwrite a confirmed duplicate.**\
-    `dismiss` takes no lock and doesn't recheck the status when writing. If it races with confirm, the pair shows dismissed while the record stays marked as a duplicate.\
-    *(Files: `duplicates.service.ts`)*
-
-65. ⬜ **\[OPEN\] The assignments list stops at 200.**\
-    It has no next page, and `total` reports only the number returned, so older assignments are silently hidden.\
-    *(Files: `assignment.service.ts` `listActive`)*
-
-66. ⬜ **\[OPEN\] A mistyped area lock reports success but locks nothing.**\
-    The lock form takes the area ID as free text, and the API saves it without checking that the area exists. If a super admin types a GN number such as 123A instead of the internal ID, or pastes a wrong ID, the dashboard says the lock was set while people in that area carry on working.\
-    *(Files: `app-config.controller.ts` `updateAreaLock`, `platform-lock/page.tsx`)*
-
-67. ⬜ **\[OPEN\] Erasure deletes all extra answers.**\
-    The privacy service removes only typed text answers, and its comment says fixed-choice answers are kept for statistics. But it also sets the name to `[erased]`, which fires the `clients_purge_form_answers` trigger and deletes every answer for that person. This affects single erasure and bulk anonymisation.\
-    *Fix:* remove the `[erased]` condition from the trigger, if keeping those answers is what you intend.\
-    *(Files: `privacy.service.ts` `linkedDataWrites` / `eraseSubject`, `36_pilot_forms.sql` line 44)*
-
-68. ⬜ **\[OPEN\] An edit made during upload gets rejected (mobile).**\
-    If a record is edited while it's uploading, the revision check skips the whole `ok` update, so the phone never saves the new `serverVersion`. For an already-synced record, the next push is then rejected as `STALE_VERSION`, although nobody else changed it. For a new record edited during its first upload, an agent gets `RECORD_LOCKED` if agent editing is off.\
-    *Fix:* always save `base_version` on `ok`, and apply only the status change under the revision check.\
-    *(Files: `sync_engine.dart` line 296, `database.dart` `updateClientSyncStatus`)*
-
-69. ⬜ **\[OPEN\] A house can still be finished with records missing (mobile).**\
-    The query that holds back a finish checks `base_version IS NULL` for rejected records. The column is `NOT NULL DEFAULT 0`, so this never matches. A house with a rejected, never-uploaded record can be marked completed. This looks like a gap in the fix for Low #5.\
-    *Fix:* use `base_version = 0`.\
-    *(Files: `database.dart` line 1519)*
-
-70. ⬜ **\[OPEN\] A server record can be turned into a draft and deleted locally (mobile).**\
-    "Save draft" is hidden only when the status is exactly `synced`. An uploaded record with a pending, failed or rejected edit still shows it. Saving as draft stops the edit uploading, and "Delete draft" then removes the phone's copy while the server keeps the old one.\
-    *Fix:* also hide both buttons when `base_version > 0`.\
-    *(Files: `client_form_screen.dart` lines 238 and 1058)*
-
-71. ⬜ **\[OPEN\] Editing a record on a new phone can wipe its extra answers.**\
-    Sync downloads records but not their extra-question answers. On a new or reinstalled phone, the edit form therefore opens those questions blank and saves the blank set. If the same secretary originally answered them, the server accepts it and overwrites the old answers. Required questions have to be filled in again, and optional ones are simply lost.\
-    *Fix:* fetch the saved answers before allowing an edit, or don't upload answers that were never loaded or changed.\
-    *(Files: `client_form_screen.dart` lines 260 and 382, `form.service.ts` `saveAnswers`)*
-
-72. ⬜ **\[OPEN\] SDAs and DCs can read staff assignment history from any area.**\
-    `getForProfile` checks only the account's rank, not its area. With an account ID, an SDA or DC can see the full posting history of lower-ranked staff anywhere. The fix for Medium #18 covered assigning, but not this read.\
-    *Fix:* call `assertTargetInScope` here too.\
-    *(Files: `assignment.service.ts` line 396)*
-
-73. ⬜ **\[OPEN\] A DC can read GN secretary contacts in any district.**\
-    `getGnDivisionById` restricts secretaries, team members and SDAs, but not DCs.\
-    *(Files: `area.service.ts`)*
-
-74. ⬜ **\[OPEN\] Removing an account from its team leaves its GN access (direct API use).**\
-    `teamId: null` keeps the profile's `gnId`, which sync and scope filters still trust.\
-    *(Files: `account-update-policy.ts`, `account.service.ts` `updateAccount`)*
-
-75. ⬜ **\[OPEN\] A secretary can edit or deactivate accounts outside their team.**\
-    `PATCH /accounts/:id` also allows accounts matched by GN or by creator, which the deactivate endpoint refuses.\
-    *(Files: `account.service.ts`)*
-
-76. ⬜ **\[OPEN\] Moving a team member through account edit leaves the old assignment open.**\
-    Only secretaries get `accountAssignment` updated, so history goes stale and a later transfer may move the old territory.\
-    *(Files: `account.service.ts`)*
-
-77. ⬜ **\[OPEN\] A cold start doesn't save the refreshed profile (mobile).**\
-    Tokens are saved, but role, area and "must change password" aren't. The next offline start uses the old values.\
-    *(Files: `auth_provider.dart` `checkColdStart`)*
-
-78. ⬜ **\[OPEN\] The team leader counts against capacity on the dashboard.**\
-    The API's `activeMembers` includes the secretary, but the member limit counts only agents. A limit of 10 can show as full with 9 agents.\
-    *(Files: `area.service.ts` `getTeams`, `users/page.tsx`)*
-
-79. ⬜ **\[OPEN\] "Download area" can leave another area's houses missing (mobile).**\
-    Downloading area B removes most of area A's local houses. Switching back to A only pulls recent changes, until the user downloads again.\
-    *(Files: `area_download_service.dart`, `sync_provider.dart`)*
-
-80. ⬜ **\[OPEN\] An interrupted download resumes with the old area's cursor (likely).**\
-    The cursor isn't tied to an area, so houses in the new one could be skipped.\
-    *(Files: `area_download_service.dart`)*
-
-81. ⬜ **\[OPEN\] Phones in a locked area can't receive a remote lock or wipe.**\
-    `/v1/device` isn't exempt from the platform lock.\
-    *(Files: `jwt-auth.guard.ts`)*
-
-82. ⬜ **\[OPEN\] Wrong passwords on "add email" don't count toward lockout.**\
-    A signed-in session can guess at the general rate limit.\
-    *(Files: `auth.service.ts`, `addPendingEmail`)*
-
-83. ⬜ **\[OPEN\] Wrong MFA codes never lock the account.**\
-    At 5 tries a minute, someone with the password has roughly a 2% chance per day of guessing a code.\
-    *(Files: `mfa.service.ts`)*
-
-84. ⬜ **\[OPEN\] Token theft detection leaves rotated mobile tokens usable.**\
-    It doesn't clear `replacedBy`, so a recently rotated token can still be replayed within 24 hours.\
-    *(Files: `auth.service.ts`, `refreshTokens`)*
-
-85. ⬜ **\[OPEN\] Areas with no visits yet are forecast "at risk", even with a distant deadline.**\
-    Their daily rate is zero, so the forecast can also suggest moving agents to them.\
-    *(Files: `forecast.ts`)*
-
-86. ⬜ **\[OPEN\] Refused requests are missing from the action log.**\
-    Role guards reject with 403 before the logging interceptor runs.\
-    *(Files: `action-log.interceptor.ts`, `roles.guard.ts`)*
-
-87. ⬜ **\[OPEN\] "Add another" house keeps the old pilot answers on screen.**\
-    The answers are cleared, but the text and number fields in `VoiceField` keep their old controller text. A required question then blocks saving although it looks filled, and an optional one is silently not saved.\
-    *(Files: `add_house_screen.dart`, `_resetForm`)*
-
-88. ⬜ **\[OPEN\] Copying a pilot form keeps the wrong kind of area.**\
-    Copy changes the form type but doesn't clear the picked areas. After picking GN divisions, copying an SDA form and saving it lets you start the pilot with GN IDs instead of DS IDs. The API accepts them, so the pilot reaches nobody.\
-    *(Files: `pilot-forms/page.tsx`, line 72)*
-
-89. ⬜ **\[OPEN\] Device security can show the previous account's phones.**\
-    The old device list isn't cleared, and a late reply isn't ignored. A lock or wipe can carry the other account's device ID, or go to all devices if the list changes after you pick one.\
-    *(Files: `device-security/page.tsx`, `choose` and `loadAccount`)*
-
-90. ⬜ **\[OPEN\] The web Transfer dialog offers every role.**\
-    A secretary's GN division can be transferred to a DC or SDA account, and the server doesn't check the role either. Audit Medium 59 mentions the missing role check, but not that the normal screen allows this.\
-    *(Files: `assignments/page.tsx`, `TransferDialog`)*
-
-91. ⬜ **\[OPEN\] Roles show as the literal text `role.roleKey`, `role.item.role` and `role.selectedUser.role`.**\
-    See lines 344, 477 and 777. The fix is `${...}` interpolation.\
-    *(Files: `activity/page.tsx`)*
-
-92. ⬜ **\[OPEN\] Mobile team capacity counts the secretary.**\
-    A team with 9 agents can show as full. It also counts only the first page of accounts. This is the mobile version of Medium #78.\
-    *(Files: `team_members_screen.dart`)*
-
-93. ⬜ **\[OPEN\] Team Progress undercounts large teams.**\
-    Lists capped at 500 overwrite the server's full totals.\
-    *(Files: `team_progress_screen.dart`)*
-
-94. ⬜ **\[OPEN\] Copied passwords can stay on the clipboard.**\
-    Leaving the members screen cancels the 30-second auto-clear.\
-    *(Files: `team_members_screen.dart`)*
-
-95. ⬜ **\[OPEN\] Android Back can close the one-time credentials dialog, losing the passwords.**\
-    *(Files: `team_members_screen.dart`)*
-
-96. ⬜ **\[OPEN\] `25A` and `25 A` are saved as different house numbers (`25A` and `25/A`), so one house can be duplicated.**\
-    *(Files: `grs-validators.ts`)*
-
-97. ⬜ **\[OPEN\] The activity page can show stale results.**\
-    A slow earlier search or history request can overwrite a newer one.\
-    *(Files: `activity/page.tsx`)*
-
-98. ⬜ **\[OPEN\] Extra questions vanish silently if they fail to load, so required ones can be skipped.**\
-    *(Files: `ExtraQuestions.tsx`)*
-
-99. ⬜ **\[OPEN\] Account names go into the printed credential slips as raw HTML.**\
-    `fullName` is written with `doc.write` without escaping, and the server only checks that it's non-empty and within 255 characters. Someone who can set a name could alter or hide content on the printout, which contains passwords. The content security policy in the code should block scripts, but not injected markup or styles. Escape the name before writing it.\
-    *(Files: `PrintableSlipsModal.tsx`)*
+## Medium (105)
+
+  1. ✅ **\[FIXED\] Mobile corrections invent "Self" for a blank "information provided by" field and save it.**\
+     This is the same kind of bug fixed on the web.\
+     *(Files: `team_records_screen.dart`)*
+
+  2. ✅ **\[FIXED\] Cleared fields stay on the phone.**\
+     If you remove an address, phone or WhatsApp number in a correction, the server clears it but the local copy keeps the old value.\
+     *(Files: `database.dart`, `updateClientFields`)*
+
+  3. ✅ **\[FIXED\] A server reply can apply to a newer edit.**\
+     Only "ok" replies check the record's local revision. A rejection for the old version can mark an edit made during upload as rejected.\
+     *(Files: `sync_engine.dart`)*\
+     *Status:* Every reply now checks the record's local revision. Not yet run with `flutter test`.
+
+  4. ✅ **\[FIXED\] Web: a retired lookup code blocks all corrections to that record.**\
+     The form resends the unchanged code and the API rejects it as inactive.\
+     *(Files: `RecordsPanel.tsx`, `client.service.ts`)*
+
+  5. ✅ **\[FIXED\] Web: a partial save looks like a total failure.**\
+     If the record saves but the extra answers don't, it says "Failed to update record".\
+     *(Files: `RecordsPanel.tsx`)*
+
+  6. ✅ **\[FIXED\] You can't type a year on the SDA plan page.**\
+     The box rejects each partial number, such as "2" or "20", so typing over it doesn't work.\
+     *(Files: `sda/plan/page.tsx`)*
+
+  7. ✅ **\[FIXED\] Deleting a school locks its old entries.**\
+     Activities and upcoming programmes that need a school can no longer be edited or cancelled, because the API says a school is required.\
+     *(Files: `sda-entries.service.ts`)*\
+     *Status:* An entry whose school was deleted can be edited and cancelled again.
+
+  8. ✅ **\[FIXED\] A rejected new password uses up the reset code.**\
+     The code is deleted before the password is checked, so a weak password means requesting a new code.\
+     *(Files: `auth.service.ts`, `email.service.ts`)*
+
+  9. ✅ **\[FIXED\] SDA saves can create duplicates.**\
+     The main record is saved before the extra answers. If the answers fail, you see an error, and retrying adds a second activity, school or institute.\
+     *(Files: `sda-entries.service.ts`, `sda-pethikada.service.ts`)*\
+     *Status:* A new activity, school or institute is saved in one transaction with its extra answers.
+
+ 10. ✅ **\[FIXED\] Background sync doesn't ask for a retry when records are still unsent.**\
+     It returns success, so they can sit until the next sync trigger.\
+     *(Files: `background_sync_service.dart`)*
+
+ 11. ✅ **\[FIXED\] Editing a record overwrites the consent date with the time of the edit.**\
+     *(Files: `client_form_screen.dart`, `sync-push-sql.ts`)*
+
+ 12. ✅ **\[FIXED\] Offline records are dated by upload time.**\
+     `collected_at` is set when the server receives them, so reports by collection date can be off by days.\
+     *(Files: `sync-push-sql.ts`)*
+
+ 13. ✅ **\[FIXED\] Switching GN area can keep the old team.**\
+     If the new assignment has no team, the previous `teamId` stays. The switch also changes the profile itself, so the user's other devices change area too.\
+     *(Files: `auth.service.ts`, `switchArea`)*\
+     *Status:* The chosen area now belongs to the sign-in, not the profile, so other devices keep theirs. A new sign-in starts on the account's own area.
+
+ 14. ✅ **\[FIXED\] Unsent household form answers can be deleted.**\
+     When a house is removed or unassigned, only unsynced clients are protected. A database trigger deletes the house's answers.\
+     *(Files: `database.dart`)*\
+     *Status:* Removing a house keeps answers that have not been sent. Not yet run with `flutter test`.
+
+ 15. ✅ **\[FIXED\] Fixed duplicates stay flagged.**\
+     Re-scoring adds or updates pairs but never closes an open pair that no longer matches after a correction.\
+     *(Files: `duplicates.service.ts`)*
+
+ 16. ✅ **\[FIXED\] Areas with no teams are missing from the stats rollup, even if they have unassigned houses.**\
+     *(Files: `stats-refresh.service.ts`)*
+
+ 17. ✅ **\[FIXED\] Audit history is noisy and sometimes blames the wrong person.**\
+     Web corrections and duplicate confirmations write two entries (service plus trigger). Team reassignment doesn't set `updated_by`, so the trigger credits the previous editor.\
+     *(Files: `client.service.ts`, `household.service.ts`, `03_triggers.sql`)*\
+     *Status:* Needs migration `43_audit_once_and_member_count.sql`. Corrections and duplicate confirmations write one entry, and reassignment records who did it.
+
+ 18. ✅ **\[FIXED\] SDAs and DCs can pull staff from other areas.**\
+     Assigning checks the destination and the account's rank, but not where the account is now.\
+     *(Files: `assignment.service.ts`)*
+
+ 19. ✅ **\[FIXED\] Reactivating a team leader can leave two active ones.**\
+     Reactivation doesn't check whether a replacement was appointed.\
+     *(Files: `reactivateAccount`)*
+
+ 20. ✅ **\[FIXED\] Extra answers are lost if their save fails on web entry.**\
+     The record is saved, the answers are cleared from the form, and a success message still appears.\
+     *(Files: `data-entry/page.tsx`)*\
+     *Status:* Failed answers stay on the page with a Retry button. They are not kept after leaving the page.
+
+ 21. ✅ **\[FIXED\] Switching GN quickly can list the wrong area's houses, so a record can be attached to a house in the previous GN.**\
+     *(Files: `data-entry/page.tsx`, `loadHouseholdsForGn`)*
+
+ 22. ✅ **\[FIXED\] Erasing a record can hide another person from counts.**\
+     Records marked as duplicates of the erased one keep that link, so they stay excluded.\
+     *(Files: `privacy.service.ts`)*
+
+ 23. ✅ **\[FIXED\] Supervisors can back-check their own records.**\
+     The review queue excludes them, but random sampling and completion don't.\
+     *(Files: `back-check.service.ts`)*
+
+ 24. ✅ **\[FIXED\] Team leader can be set to any account ID.**\
+     Role, area and active status aren't checked, and assignments aren't updated to match.\
+     *(Files: `area.service.ts`, `updateTeam`)*
+
+ 25. ✅ **\[FIXED\] A settings update can half-save.**\
+     Keys are validated and written one at a time, so a bad later value returns an error after earlier ones have changed.\
+     *(Files: `app-config.controller.ts`)*
+
+ 26. ✅ **\[FIXED\] Password reissue doesn't unlock the account.**\
+     `lockedUntil` and the failed count stay, so the new password is rejected until the lock expires.\
+     *(Files: `account.service.ts`, `reissuePassword`)*
+
+ 27. ✅ **\[FIXED\] Current-password guesses don't count toward lockout.**\
+     Change-password never records failures or locks the account.\
+     *(Files: `auth.service.ts`, `changePassword`)*
+
+ 28. ✅ **\[FIXED\] A house whose clients were all deleted still can't be deleted.**\
+     The check counts soft-deleted clients, although the code comment says they shouldn't block.\
+     *(Files: `household.service.ts`, `deleteHousehold`)*
+
+ 29. ✅ **\[FIXED\] Imported member counts are thrown away.**\
+     `num_members` is in the template and gets validated, but confirming the import never saves it.\
+     *(Files: `import.service.ts`)*\
+     *Status:* Needs migration 43. The count is stored on the house; no screen shows it yet.
+
+ 30. ✅ **\[FIXED\] Phones can permanently miss server changes.**\
+     The next sync starts from only 5 seconds before the last pull began. A longer write, such as a large import (up to 60s allowed), can commit afterwards with an older timestamp.\
+     *(Files: `sync.service.ts`, `getChanges`)*
+
+ 31. ✅ **\[FIXED\] An export can stay "running" forever.**\
+     If the server dies during an immediate export, the job has no lock time, so no worker reclaims it. The same request then keeps returning the stuck job.\
+     *(Files: `export-job.service.ts`)*
+
+ 32. ✅ **\[FIXED\] Duplicate review can show another area's personal data.**\
+     If either record in a pair is in your area, you get both names and phone numbers, including in the CSV/Excel export. This may be intentional for review, so check it against your privacy rules.\
+     *(Files: `duplicates.service.ts`, `export-job.service.ts`)*
+
+ 33. ✅ **\[FIXED\] Dashboard counts can go stale.**\
+     Creating, importing or deleting houses doesn't mark the team's stats for refresh.\
+     *(Files: `household.service.ts`, `import.service.ts`)*
+
+ 34. ✅ **\[FIXED\] Agents can change extra answers on locked records.**\
+     `PUT /v1/forms/answers` allows team members and has no synced-record lock. Client changes are audited, but the reason is optional. Household answers can be overwritten with no audit at all.\
+     *(Files: `form.controller.ts`, `form.service.ts`)*
+
+ 35. ✅ **\[FIXED\] Erasure leaves personal data on the house.**\
+     The head of household's name, the house address and free-text household answers aren't touched. If the erased person is the head, their name stays.\
+     *(Files: `privacy.service.ts`)*
+
+ 36. ✅ **\[FIXED\] Web corrections store phone numbers unencrypted in the history.**\
+     With field encryption on, the client is decrypted on read and then copied into `client_audit.before` and `after`, which the encryption layer doesn't cover.\
+     *(Files: `client.service.ts` `updateClient`, `pii-codec.ts`)*
+
+ 37. ✅ **\[FIXED\] Signing out of one browser signs you out of all of them.**\
+     After ending the current session, the dashboard also calls `/v1/auth/logout` with no device ID. That revokes every token without one, which includes your other web sessions.\
+     *(Files: `api.ts` `logout`, `auth.service.ts` `logout`)*
+
+ 38. ✅ **\[FIXED\] Someone using an unlocked session can lock the owner out with MFA.**\
+     Enrolling an authenticator needs no password, so another person can enrol their own on an account that has none.\
+     *(Files: `mfa.controller.ts`, `enroll/start`)*
+
+ 39. ✅ **\[FIXED\] The same DS division can be created twice.**\
+     Editing checks for a duplicate name, but creating doesn't, and the schema has no unique rule for it.\
+     *(Files: `area.service.ts`, `createDivisionalSecretariat`)*
+
+ 40. ✅ **\[FIXED\] The duplicate report uses the wrong score bands.**\
+     The system treats 70 and above as "probable" and 45–69 as "possible". The export and preview use 90+ and 70–89, so "possible" returns probable matches and the real possible ones appear in neither. Not found in the dashboard, so it affects direct API use.\
+     *(Files: `export-job.service.ts`, `buildDuplicateWhere`)*
+
+ 41. ✅ **\[FIXED\] The duplicates page shows the wrong bands too.**\
+     Its filter says "≥85" and "70–84", which matches neither of the above. Reviewers may misjudge how strong a match is.\
+     *(Files: `duplicates/page.tsx`)*
+
+ 42. ✅ **\[FIXED\] A long correction reason makes the whole correction fail.**\
+     The history column holds 255 characters, but the API doesn't check the length and the web and mobile correction boxes don't limit it. Voice typing could easily go over.\
+     *(Files: `client.dto.ts`, `client.service.ts`)*
+
+ 43. ✅ **\[FIXED\] Interest report percentages can be wrong, even above 100%.**\
+     The group counts are live, but the total they're divided by comes from the cached stats.\
+     *(Files: `export-report-queries.ts`, `getScopedActiveClientTotal`)*
+
+ 44. ⬜ **\[OPEN\] A wrong phone clock can freeze a house's visit status.**\
+     The server accepts any `visitedAt`, including future dates, and takes the latest date as the current outcome. One "nobody home" dated next year overrides every later real visit, which skews coverage and forecasts.\
+     *(Files: `visit.dto.ts`, `33_visit_stats.sql`, `visit_section.dart`)*
+
+ 45. ⬜ **\[OPEN\] "Sync All" on web drafts can create duplicate records.**\
+     The draft list is saved only after the whole loop finishes. If the tab closes or reloads midway, drafts already sent are still there and can be sent again.\
+     *(Files: `data-entry/page.tsx`, `handleSyncAllDrafts`)*
+
+ 46. ⬜ **\[OPEN\] A reopened web draft loses its consent version.**\
+     Loading a draft restores the consent tick but not the version. Saving or submitting it then records the current version, even if the person agreed to an older one.\
+     *(Files: `data-entry/page.tsx`, `handleLoadDraft`)*
+
+ 47. ⬜ **\[OPEN\] An SDA's or DC's edit can vanish without any error (mobile).**\
+     If a record created offline is uploaded while the screen still shows its temporary `local-` ID, a later edit or delete of it finds nothing in the queue. Nothing is sent, and no error appears.\
+     *(Files: `sda_offline.dart`, `call`)*
+
+ 48. ⬜ **\[OPEN\] Web data entry can save the same person twice.**\
+     `createClient` sends no `Idempotency-Key`. If the server saves the record but the reply is lost, pressing Submit again creates a second one.\
+     *(Files: `dashboard lib/api.ts`)*
+
+ 49. ⬜ **\[OPEN\] Late-synced records can escape the risk checks.**\
+     Back-check rounds count records by when the server received them, but pick risky ones by when they were collected. A record collected weeks ago and synced today can be drawn at random, but usually won't be picked for its risk flags.\
+     *(Files: `back-check.service.ts`, `startRound`)*
+
+ 50. ⬜ **\[OPEN\] One web correction can silently undo another.**\
+     `PATCH /v1/clients/:id` has no version check, and the edit form resends name, age, address, phones and benefit ticks as they were when the list loaded. If two supervisors correct the same record, or a phone sync lands in between, the later save overwrites the earlier change without warning.\
+     *(Files: `client.service.ts` `updateClient`, `RecordsPanel.tsx`)*
+
+ 51. ⬜ **\[OPEN\] An SDA or DC edit made during an upload is lost (mobile).**\
+     If you edit a queued item while it's being sent, the old version goes to the server and the whole queue entry is then removed, including your edit. Deleting it during the upload doesn't stop it being created either.\
+     *(Files: `sda_offline.dart`, `_flush` and `call`)*
+
+ 52. ⬜ **\[OPEN\] Two open tabs can erase each other's web drafts.**\
+     Each tab reads the draft list once, when the page opens. Saving, syncing or deleting a draft then overwrites the whole stored list with that tab's own copy. If you save a draft in tab A and then another in tab B, A's draft is gone with no warning. It can also work the other way, where a stale tab brings back a draft you already sent, so it gets submitted twice.\
+     *(Files: `data-entry/page.tsx`, `saveDraftsToStorage`)*
+
+ 53. ⬜ **\[OPEN\] Background sync ignores unsent visits, corrections and extra answers.**\
+     It counts only records, finishes and reopens as outstanding, and cancels the retry task when those reach zero. The other items wait for a later sync.\
+     *(Files: `sync_provider.dart`, `sync_engine.dart`, `background_sync_service.dart`)*
+
+ 54. ⬜ **\[OPEN\] Household extra answers can be silently overwritten.**\
+     The conflict check using base runs only for person answers. If two supervisors edit the same house, the later save wins, with no audit entry for the change.\
+     *(Files: `form.service.ts` `saveAnswers`)*
+
+ 55. ⬜ **\[OPEN\] SDA edits can half-save.**\
+     Creating uses a transaction, but updating a programme entry, school, institute or DS profile writes the extra answers separately. If that second write fails, you get an error although the main record has already changed.\
+     *(Files: `sda-entries.service.ts`, `sda-pethikada.service.ts`)*
+
+ 56. ⬜ **\[OPEN\] Team member limits can be bypassed.**\
+     Account creation checks `maxMembers`, but account assignment and transfer never do, so a team can be overfilled.\
+     *(Files: `assignment.service.ts`)*
+
+ 57. ⬜ **\[OPEN\] Retention anonymisation misses houses with no person records.**\
+     It finds houses only through client records. Refused or empty houses keep the head's name and address indefinitely.\
+     *(Files: `privacy.service.ts` `anonymiseCreatedBefore`)*
+
+ 58. ⬜ **\[OPEN\] Transfer can mix two areas (direct API use).**\
+     New territory fields are merged with the old ones. A new `gnId` keeps the old `teamId`, and a new `teamId` is ignored in favour of the old GN.\
+     *(Files: `assignment.service.ts`)*
+
+ 59. ⬜ **\[OPEN\] An SDA can assign staff at district level (direct API use).**\
+     A request with only their own `districtId` passes the check, although an SDA should be limited to one DS division. Nothing checks that the level suits the role.\
+     *(Files: `assignment.service.ts` `assertCanAssign`)*
+
+ 60. ⬜ **\[OPEN\] Records at houses with no team are missing from dashboard totals.**\
+     The rollup adds those houses but puts zero for their people and benefit counts.\
+     *(Files: `stats-refresh.service.ts`)*
+
+ 61. ⬜ **\[OPEN\] Erasure doesn't refresh statistics.**\
+     Erasing or anonymising records never marks the team as changed, so old counts remain until something else updates that team.\
+     *(Files: `privacy.service.ts`)*
+
+ 62. ⬜ **\[OPEN\] Report date filters use the upload date.**\
+     They filter on `createdAt` rather than `collectedAt`, so records collected offline can land in the wrong period.\
+     *(Files: `export-report-queries.ts` `buildClientWhere`)*
+
+ 63. ⬜ **\[OPEN\] Export files can outlive their 24-hour expiry.**\
+     A file is deleted only when someone lists or opens that job. There is no scheduled cleanup, although the retention policy mentions an expiry job.\
+     *(Files: `export-job.service.ts` `expireIfStale`)*
+
+ 64. ⬜ **\[OPEN\] Dismiss can overwrite a confirmed duplicate.**\
+     `dismiss` takes no lock and doesn't recheck the status when writing. If it races with confirm, the pair shows dismissed while the record stays marked as a duplicate.\
+     *(Files: `duplicates.service.ts`)*
+
+ 65. ⬜ **\[OPEN\] The assignments list stops at 200.**\
+     It has no next page, and `total` reports only the number returned, so older assignments are silently hidden.\
+     *(Files: `assignment.service.ts` `listActive`)*
+
+ 66. ⬜ **\[OPEN\] A mistyped area lock reports success but locks nothing.**\
+     The lock form takes the area ID as free text, and the API saves it without checking that the area exists. If a super admin types a GN number such as 123A instead of the internal ID, or pastes a wrong ID, the dashboard says the lock was set while people in that area carry on working.\
+     *(Files: `app-config.controller.ts` `updateAreaLock`, `platform-lock/page.tsx`)*
+
+ 67. ⬜ **\[OPEN\] Erasure deletes all extra answers.**\
+     The privacy service removes only typed text answers, and its comment says fixed-choice answers are kept for statistics. But it also sets the name to `[erased]`, which fires the `clients_purge_form_answers` trigger and deletes every answer for that person. This affects single erasure and bulk anonymisation.\
+     *Fix:* remove the `[erased]` condition from the trigger, if keeping those answers is what you intend.\
+     *(Files: `privacy.service.ts` `linkedDataWrites` / `eraseSubject`, `36_pilot_forms.sql` line 44)*
+
+ 68. ⬜ **\[OPEN\] An edit made during upload gets rejected (mobile).**\
+     If a record is edited while it's uploading, the revision check skips the whole `ok` update, so the phone never saves the new `serverVersion`. For an already-synced record, the next push is then rejected as `STALE_VERSION`, although nobody else changed it. For a new record edited during its first upload, an agent gets `RECORD_LOCKED` if agent editing is off.\
+     *Fix:* always save `base_version` on `ok`, and apply only the status change under the revision check.\
+     *(Files: `sync_engine.dart` line 296, `database.dart` `updateClientSyncStatus`)*
+
+ 69. ⬜ **\[OPEN\] A house can still be finished with records missing (mobile).**\
+     The query that holds back a finish checks `base_version IS NULL` for rejected records. The column is `NOT NULL DEFAULT 0`, so this never matches. A house with a rejected, never-uploaded record can be marked completed. This looks like a gap in the fix for Low #5.\
+     *Fix:* use `base_version = 0`.\
+     *(Files: `database.dart` line 1519)*
+
+ 70. ⬜ **\[OPEN\] A server record can be turned into a draft and deleted locally (mobile).**\
+     "Save draft" is hidden only when the status is exactly `synced`. An uploaded record with a pending, failed or rejected edit still shows it. Saving as draft stops the edit uploading, and "Delete draft" then removes the phone's copy while the server keeps the old one.\
+     *Fix:* also hide both buttons when `base_version > 0`.\
+     *(Files: `client_form_screen.dart` lines 238 and 1058)*
+
+ 71. ⬜ **\[OPEN\] Editing a record on a new phone can wipe its extra answers.**\
+     Sync downloads records but not their extra-question answers. On a new or reinstalled phone, the edit form therefore opens those questions blank and saves the blank set. If the same secretary originally answered them, the server accepts it and overwrites the old answers. Required questions have to be filled in again, and optional ones are simply lost.\
+     *Fix:* fetch the saved answers before allowing an edit, or don't upload answers that were never loaded or changed.\
+     *(Files: `client_form_screen.dart` lines 260 and 382, `form.service.ts` `saveAnswers`)*
+
+ 72. ⬜ **\[OPEN\] SDAs and DCs can read staff assignment history from any area.**\
+     `getForProfile` checks only the account's rank, not its area. With an account ID, an SDA or DC can see the full posting history of lower-ranked staff anywhere. The fix for Medium #18 covered assigning, but not this read.\
+     *Fix:* call `assertTargetInScope` here too.\
+     *(Files: `assignment.service.ts` line 396)*
+
+ 73. ⬜ **\[OPEN\] A DC can read GN secretary contacts in any district.**\
+     `getGnDivisionById` restricts secretaries, team members and SDAs, but not DCs.\
+     *(Files: `area.service.ts`)*
+
+ 74. ⬜ **\[OPEN\] Removing an account from its team leaves its GN access (direct API use).**\
+     `teamId: null` keeps the profile's `gnId`, which sync and scope filters still trust.\
+     *(Files: `account-update-policy.ts`, `account.service.ts` `updateAccount`)*
+
+ 75. ⬜ **\[OPEN\] A secretary can edit or deactivate accounts outside their team.**\
+     `PATCH /accounts/:id` also allows accounts matched by GN or by creator, which the deactivate endpoint refuses.\
+     *(Files: `account.service.ts`)*
+
+ 76. ⬜ **\[OPEN\] Moving a team member through account edit leaves the old assignment open.**\
+     Only secretaries get `accountAssignment` updated, so history goes stale and a later transfer may move the old territory.\
+     *(Files: `account.service.ts`)*
+
+ 77. ⬜ **\[OPEN\] A cold start doesn't save the refreshed profile (mobile).**\
+     Tokens are saved, but role, area and "must change password" aren't. The next offline start uses the old values.\
+     *(Files: `auth_provider.dart` `checkColdStart`)*
+
+ 78. ⬜ **\[OPEN\] The team leader counts against capacity on the dashboard.**\
+     The API's `activeMembers` includes the secretary, but the member limit counts only agents. A limit of 10 can show as full with 9 agents.\
+     *(Files: `area.service.ts` `getTeams`, `users/page.tsx`)*
+
+ 79. ⬜ **\[OPEN\] "Download area" can leave another area's houses missing (mobile).**\
+     Downloading area B removes most of area A's local houses. Switching back to A only pulls recent changes, until the user downloads again.\
+     *(Files: `area_download_service.dart`, `sync_provider.dart`)*
+
+ 80. ⬜ **\[OPEN\] An interrupted download resumes with the old area's cursor (likely).**\
+     The cursor isn't tied to an area, so houses in the new one could be skipped.\
+     *(Files: `area_download_service.dart`)*
+
+ 81. ⬜ **\[OPEN\] Phones in a locked area can't receive a remote lock or wipe.**\
+     `/v1/device` isn't exempt from the platform lock.\
+     *(Files: `jwt-auth.guard.ts`)*
+
+ 82. ⬜ **\[OPEN\] Wrong passwords on "add email" don't count toward lockout.**\
+     A signed-in session can guess at the general rate limit.\
+     *(Files: `auth.service.ts`, `addPendingEmail`)*
+
+ 83. ⬜ **\[OPEN\] Wrong MFA codes never lock the account.**\
+     At 5 tries a minute, someone with the password has roughly a 2% chance per day of guessing a code.\
+     *(Files: `mfa.service.ts`)*
+
+ 84. ⬜ **\[OPEN\] Token theft detection leaves rotated mobile tokens usable.**\
+     It doesn't clear `replacedBy`, so a recently rotated token can still be replayed within 24 hours.\
+     *(Files: `auth.service.ts`, `refreshTokens`)*
+
+ 85. ⬜ **\[OPEN\] Areas with no visits yet are forecast "at risk", even with a distant deadline.**\
+     Their daily rate is zero, so the forecast can also suggest moving agents to them.\
+     *(Files: `forecast.ts`)*
+
+ 86. ⬜ **\[OPEN\] Refused requests are missing from the action log.**\
+     Role guards reject with 403 before the logging interceptor runs.\
+     *(Files: `action-log.interceptor.ts`, `roles.guard.ts`)*
+
+ 87. ⬜ **\[OPEN\] "Add another" house keeps the old pilot answers on screen.**\
+     The answers are cleared, but the text and number fields in `VoiceField` keep their old controller text. A required question then blocks saving although it looks filled, and an optional one is silently not saved.\
+     *(Files: `add_house_screen.dart`, `_resetForm`)*
+
+ 88. ⬜ **\[OPEN\] Copying a pilot form keeps the wrong kind of area.**\
+     Copy changes the form type but doesn't clear the picked areas. After picking GN divisions, copying an SDA form and saving it lets you start the pilot with GN IDs instead of DS IDs. The API accepts them, so the pilot reaches nobody.\
+     *(Files: `pilot-forms/page.tsx`, line 72)*
+
+ 89. ⬜ **\[OPEN\] Device security can show the previous account's phones.**\
+     The old device list isn't cleared, and a late reply isn't ignored. A lock or wipe can carry the other account's device ID, or go to all devices if the list changes after you pick one.\
+     *(Files: `device-security/page.tsx`, `choose` and `loadAccount`)*
+
+ 90. ⬜ **\[OPEN\] The web Transfer dialog offers every role.**\
+     A secretary's GN division can be transferred to a DC or SDA account, and the server doesn't check the role either. Audit Medium 59 mentions the missing role check, but not that the normal screen allows this.\
+     *(Files: `assignments/page.tsx`, `TransferDialog`)*
+
+ 91. ⬜ **\[OPEN\] Roles show as the literal text `role.roleKey`, `role.item.role` and `role.selectedUser.role`.**\
+     See lines 344, 477 and 777. The fix is `${...}` interpolation.\
+     *(Files: `activity/page.tsx`)*
+
+ 92. ⬜ **\[OPEN\] Mobile team capacity counts the secretary.**\
+     A team with 9 agents can show as full. It also counts only the first page of accounts. This is the mobile version of Medium #78.\
+     *(Files: `team_members_screen.dart`)*
+
+ 93. ⬜ **\[OPEN\] Team Progress undercounts large teams.**\
+     Lists capped at 500 overwrite the server's full totals.\
+     *(Files: `team_progress_screen.dart`)*
+
+ 94. ⬜ **\[OPEN\] Copied passwords can stay on the clipboard.**\
+     Leaving the members screen cancels the 30-second auto-clear.\
+     *(Files: `team_members_screen.dart`)*
+
+ 95. ⬜ **\[OPEN\] Android Back can close the one-time credentials dialog, losing the passwords.**\
+     *(Files: `team_members_screen.dart`)*
+
+ 96. ⬜ **\[OPEN\] `25A` and `25 A` are saved as different house numbers (`25A` and `25/A`), so one house can be duplicated.**\
+     *(Files: `grs-validators.ts`)*
+
+ 97. ⬜ **\[OPEN\] The activity page can show stale results.**\
+     A slow earlier search or history request can overwrite a newer one.\
+     *(Files: `activity/page.tsx`)*
+
+ 98. ⬜ **\[OPEN\] Extra questions vanish silently if they fail to load, so required ones can be skipped.**\
+     *(Files: `ExtraQuestions.tsx`)*
+
+ 99. ⬜ **\[OPEN\] Account names go into the printed credential slips as raw HTML.**\
+     `fullName` is written with `doc.write` without escaping, and the server only checks that it's non-empty and within 255 characters. Someone who can set a name could alter or hide content on the printout, which contains passwords. The content security policy in the code should block scripts, but not injected markup or styles. Escape the name before writing it.\
+     *(Files: `PrintableSlipsModal.tsx`)*
+
+100. ⬜ **\[OPEN\] Double-tapping Save can create duplicate people.**\
+     `_saveRecord` has no "saving" guard and can wait up to 3 seconds for GPS. Each tap on a new record generates a new ID.\
+     *(Files: `client_form_screen.dart`)*
+
+101. ⬜ **\[OPEN\] Mobile logout can leave the server session active.**\
+     `logout()` doesn't refresh an expired access token. The server's 401 is ignored and only the phone's tokens are cleared.\
+     *(Files: `api_client.dart`)*
+
+102. ⬜ **\[OPEN\] Most mobile API calls have no timeout.**\
+     A stalled connection can leave the app waiting, and a stuck token refresh blocks the requests behind it.\
+     *(Files: `api_client.dart`)*
+
+103. ⬜ **\[OPEN\] Phone and WhatsApp numbers aren't validated on the phone.**\
+     The record saves, then the server rejects it at sync, possibly after the collector has left the house.\
+     *(Files: `client_form_screen.dart`)*
+
+104. ⬜ **\[OPEN\] Drafts accept people outside ages 18–35.**\
+     Their details are stored, although the code comment says such data must not be recorded.\
+     *(Files: `client_form_screen.dart`)*
+
+105. ⬜ **\[OPEN\] Unsaved Pethikada profile edits get wiped.**\
+     Saving or deleting a school or institute reloads the whole profile form from the server.\
+     *(Files: `sda/pethikada/page.tsx`)*
 
 ---
 
-## Low (80)
+## Low (91)
 
  1. ✅ **\[FIXED\] Web corrections replace the typed phone number with the +94 form, even if you didn't touch it.**\
     *(Files: `RecordsPanel.tsx`)*
@@ -920,6 +944,45 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     The web slips dialog and the mobile MFA setup copy them and never clear them, unlike the team members screen.\
     *(Files: `PrintableSlipsModal.tsx`, `mfa_panel.dart`)*
 
+81. ⬜ **\[OPEN\] A network failure can look like a sign-in error.**\
+    If the retry after a token refresh fails, `_sendWithAuthRetry` returns the old 401.\
+    *(Files: `api_client.dart`)*
+
+82. ⬜ **\[OPEN\] Required fields aren't enforced.**\
+    Highest education and the "Other" informant text show `*` on mobile but can be left empty.\
+    *(Files: `client_form_screen.dart`)*
+
+83. ⬜ **\[OPEN\] The "(only 18-35)" note is on the Gender label, hardcoded in English.**\
+    *(Files: `client_form_screen.dart`, `RecordsPanel.tsx`)*
+
+84. ⬜ **\[OPEN\] Mobile welfare checkboxes don't expose their checked state to screen readers (`_CheckRow`).**\
+    *(Files: `client_form_screen.dart`)*
+
+85. ⬜ **\[OPEN\] "Supervisor correction" shows to roles that can't edit (details window).**\
+    *(Files: `RecordsPanel.tsx`)*
+
+86. ⬜ **\[OPEN\] The records table leaves out ETF.**\
+    Someone with only ETF shows "—" under welfare.\
+    *(Files: `RecordsPanel.tsx`)*
+
+87. ⬜ **\[OPEN\] You can't type a year on SDA Records.**\
+    Partial numbers are rejected, the same problem already fixed on the plan page.\
+    *(Files: `sda-records/page.tsx`)*
+
+88. ⬜ **\[OPEN\] "No vocational institute" stays ticked if saving it fails.**\
+    *(Files: `sda/pethikada/page.tsx`)*
+
+89. ⬜ **\[OPEN\] Unsent crash reports can be lost.**\
+    If the full queue is trimmed during an upload, `dropPending` removes newer, unsent entries.\
+    *(Files: `diagnostics_service.dart`)*
+
+90. ⬜ **\[OPEN\] Exported phone numbers get a leading apostrophe (`'+94…`), because formula protection treats `+` as dangerous.**\
+    *(Files: `export-row-mappers.ts`)*
+
+91. ⬜ **\[OPEN\] Latent access leak in `scoped.repository.ts`: a search replaces the area filter's `OR`.**\
+    No code was found calling it, so it isn't exploitable today.\
+    *(Files: `scoped.repository.ts`)*
+
 ---
 
 ## Review Coverage
@@ -928,34 +991,39 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 
 *This holds unless the files change. It means every line was read, not that they are guaranteed bug-free.*
 
-* **Accounts:** `account.service.ts`, `account.controller.ts`, `account-update-policy.ts`, `account-bulk-policy.ts`, `update-account.dto.ts`, `assignment.service.ts`
+* **Accounts:** `account.service.ts`, `account.controller.ts`, `account-create-policy.ts`, `account-update-policy.ts`, `account-bulk-policy.ts`, `update-account.dto.ts`, `assignment.service.ts`, `credential.service.ts`
 * **Areas:** `area.service.ts`, `area.controller.ts`
-* **API auth:** `auth.service`, `auth.controller`, `mfa.service`, `mfa.controller`, `totp`, `jwt.strategy`, `jwt-auth.guard`, `sessions.service`, `auth.constants`, `auth-lockout`, `login-rate-limits`, `client-channel.policy`, `device-binding`, `refresh-cookie`, `security-admin.controller`, `device-commands.service`, `device.controller`, `draft-key.controller`, `add-email.dto`, `logout.dto`, `session-activity.service.ts`, `device-command.dto.ts`
-* **API other:** `email.service`, `releases.controller`, `releases.service`, `release-flavor`, `app-config.service`, `app-config.controller`, `update-config.dto.ts`, `version-gate.guard`, `rate-limit.service`, `rate-limit.guard`, `forecast`, `redeployment`, `skills-demand`, `stats.controller`, `stats.service.ts`, `get-progress.dto`, `lookup.service`, `lookup.controller`, `duplicate-scoring`, `duplicate-privacy`, `sync-content-hash`, `selection`, `return-reasons`, `gps-fix`, `grs-validators.ts`
+* **API auth:** `auth.service`, `auth.controller`, `mfa.service`, `mfa.controller`, `totp`, `jwt.strategy`, `jwt-auth.guard`, `jwt-keys.service.ts`, `sessions.service`, `auth.constants`, `auth-lockout`, `login-rate-limits`, `client-channel.policy`, `device-binding`, `refresh-cookie`, `security-admin.controller`, `device-commands.service`, `device.controller`, `draft-key.controller`, `add-email.dto`, `logout.dto`, `session-activity.service.ts`, `device-command.dto.ts`
+* **API other:** `email.service`, `releases.controller`, `releases.service`, `release-flavor`, `app-config.service`, `app-config.controller`, `update-config.dto.ts`, `version-gate.guard`, `rate-limit.service`, `rate-limit.guard`, `forecast`, `redeployment`, `skills-demand`, `stats.controller`, `stats.service.ts`, `get-progress.dto`, `lookup.service`, `lookup.controller`, `duplicate-scoring`, `duplicate-privacy`, `sync-content-hash`, `selection`, `return-reasons`, `gps-fix`, `grs-validators.ts`, `scoped.repository.ts`
 * **Cache, encryption, and database:** `cache.service`, `cache-invalidation`, `cache.policies`, `prisma-cache-extension`, `upstash.store`, `memory.store`, `circuit-breaker`, `cache.controller`, `field-encryption.service`, `pii-codec`, `pii-extension`, `secret-source`, `field-encryption.cli`, `field-encryption.plan`, `prisma.service`, `rls-context`
 * **Exports, audit, and security:** `export-storage.service`, `export-job.utils`, `export-worker`, `export.controller`, `export.dto`, `export-row-mappers`, `audit-feed.service`, `audit-feed.dto`, `audit.controller`, `action-log.interceptor`, `activity.interceptor`, `access-log.interceptor`, `security-events.service`, `device-tracking.service`, `password-policy.service`, `roles.guard`, `prisma-client-exception.filter`
-* **Common and sync:** `scope.service.ts`, `idempotency.interceptor.ts`, `sync.service.ts`, `sync-changes.ts`, `sync-push-sql.ts`, `sync-push-scope.ts`, `sync-push-validation.ts`, `sync-push.dto.ts`
-* **API domains:** `household.service.ts`, `tap-time.ts`, `client.service.ts`, `privacy.service.ts`, `duplicates.service.ts`, `back-check.service.ts`, `back-check.controller.ts`, `rounds.ts`, `risk.ts`, `visit.service.ts`, `visit.dto.ts`, `coverage.ts`, `form.service.ts`, `form-rules.ts`, `announcement.service.ts`, `repeated.ts`
+* **Common and sync:** `scope.service.ts`, `idempotency.interceptor.ts`, `sync.service.ts`, `sync.controller.ts`, `sync-changes.ts`, `sync-push-sql.ts`, `sync-push-scope.ts`, `sync-push-validation.ts`, `sync-push.dto.ts`
+* **API domains:** `household.service.ts`, `household.controller.ts`, `tap-time.ts`, `client.service.ts`, `privacy.service.ts`, `duplicates.service.ts`, `back-check.service.ts`, `back-check.controller.ts`, `rounds.ts`, `risk.ts`, `visit.service.ts`, `visit.dto.ts`, `coverage.ts`, `form.service.ts`, `form-rules.ts`, `announcement.service.ts`, `repeated.ts`
 * **SDA:** `sda-entries`, `sda-extra`, `sda-pethikada`, `sda-plan`, `sda-report` (service and aggregate), `sda-admin.service`, `sda-context`, `sda-scope`, `dc-ds.guard`
 * **Imports, jobs, and stats:** `import.service.ts`, `import.controller.ts`, `export-job.service.ts`, `export-report-queries.ts`, `stats-refresh.service.ts`
 * **Database (`apps/api/prisma/migrations/`):** `03_triggers.sql`, `32_household_visits.sql`, `33_visit_stats.sql`, `43_audit_once_and_member_count.sql`
-* **Dashboard:** `AuthContext`, `MfaStep`, `pilot-csv`, `platform-lock/page`, `sda-report-export`, `draft-crypto`, `sidebar-state`, `pilot-forms/page.tsx`, `device-security/page.tsx`, `first-sign-in/page.tsx`, `login/page.tsx`, `audit/page.tsx`, `back-checks/page.tsx`, `ProgrammeEntryManager.tsx`, `assignments/page.tsx`, `sda.ts`, `ExtraQuestions.tsx`, `duplicates/page.tsx`, `activity/page.tsx`, `reports/page.tsx`, `users/page.tsx`, `Dialogs.tsx`, `PrintableSlipsModal.tsx` *(logic read; layout and styling mostly skipped)*
-* **Mobile (`apps/mobile/lib/`):**
+* **Dashboard:** `api.ts` (complete, including lines 1–398), `AuthContext`, `MfaStep`, `pilot-csv`, `platform-lock/page`, `sda-report-export`, `draft-crypto`, `sidebar-state`, `pilot-forms/page.tsx`, `device-security/page.tsx`, `first-sign-in/page.tsx`, `login/page.tsx`, `audit/page.tsx`, `back-checks/page.tsx`, `ProgrammeEntryManager.tsx`, `assignments/page.tsx`, `sda.ts`, `ExtraQuestions.tsx`, `duplicates/page.tsx`, `activity/page.tsx`, `reports/page.tsx`, `users/page.tsx`, `Dialogs.tsx`, `PrintableSlipsModal.tsx`, `RecordsPanel.tsx`, `sda/pethikada/page.tsx`, `sda-records/page.tsx` *(layout and styling skimmed in large UI files)*
+* **Mobile (`apps/mobile/lib/`) & shared:**
   * Startup and storage: `main`, `app_router`, `secure_storage_service`, `connectivity_provider`, `duplicates_provider`, `permission_provider`
   * `data/local/database.dart`
   * `providers/`: `sync_provider.dart`, `auth_provider.dart`, `api_client_provider.dart`, `database_provider.dart`, `device_security_provider.dart`, `area_download_provider`, `config_provider`
-  * `services/`: `sync_engine.dart`, `background_sync_service.dart`, `form_service.dart`, `visit_service.dart`, `tap_clock.dart`, `device_command_service.dart`, `offline_expiry_service.dart`, `app_lock_service.dart`, `sda_offline.dart`, `area_download_service`, `app_updater_service`, `install_id`, `visit_reminders`, `announcement_store`, `diagnostics_outbox`, `diagnostics_upload`, `diagnostics_scrub`, `location`, `security`, `certificate_pinning`, `device_integrity`, `device_integrity_signals`, `permission`, `voice_engine.dart`, `device_descriptor.dart`
-  * Screens: `app_lock_gate`, `splash`, `consent`, `visit_section`, `revisits`, `extra_answers_dialog`, `pilot_questions`, `house_detail_screen.dart`, `choose_houses`, `my_records`, `report_problem`, `update_dialog`, `announcement_banner`, `gn_setup_screen.dart`, `add_house_screen.dart`, `team_duplicates_screen.dart`, `voice_input.dart`, `team_progress_screen.dart`, `team_members_screen.dart`, `login_screen.dart`, `forgot_password_screen.dart`, `change_password_screen.dart`, `add_email_screen.dart`, `mfa_panel.dart`, `version_gate_screen.dart`, `permission_gate_screen.dart`, `deactivated_screen.dart`, `platform_locked_screen.dart`, `signed_in_devices_screen.dart`, `settings_screen.dart` *(logic read; layout and styling mostly skipped)*
+  * `services/`: `api_client.dart`, `sync_engine.dart`, `background_sync_service.dart`, `form_service.dart`, `visit_service.dart`, `tap_clock.dart`, `device_command_service.dart`, `offline_expiry_service.dart`, `app_lock_service.dart`, `sda_offline.dart`, `area_download_service`, `app_updater_service`, `install_id`, `visit_reminders`, `announcement_store`, `diagnostics_outbox`, `diagnostics_upload`, `diagnostics_scrub`, `diagnostics_service.dart`, `location`, `security`, `certificate_pinning`, `device_integrity`, `device_integrity_signals`, `permission`, `voice_engine.dart`, `device_descriptor.dart`
+  * Screens & shared: `app_lock_gate`, `splash`, `consent`, `visit_section`, `revisits`, `extra_answers_dialog`, `pilot_questions`, `house_detail_screen.dart`, `choose_houses`, `my_records`, `report_problem`, `update_dialog`, `announcement_banner`, `gn_setup_screen.dart`, `add_house_screen.dart`, `team_duplicates_screen.dart`, `voice_input.dart`, `team_progress_screen.dart`, `team_members_screen.dart`, `login_screen.dart`, `forgot_password_screen.dart`, `change_password_screen.dart`, `add_email_screen.dart`, `mfa_panel.dart`, `version_gate_screen.dart`, `permission_gate_screen.dart`, `deactivated_screen.dart`, `platform_locked_screen.dart`, `signed_in_devices_screen.dart`, `settings_screen.dart`, `client_form_screen.dart`, `grs_button.dart` *(layout and styling skimmed in large UI files)*
   * `offline_expiry.dart`
 
 ### Read only in part
 
-* **API:** `export-formatters.ts` (some translation labels)
-* **Dashboard:** `dashboard/src/lib/api.ts` (lines 1–398 still remaining)
-* **Mobile:** `api_client.dart`, `client_form_screen.dart`, `team_records_screen.dart`, `sda_screens`, `home_screen`, `pilot_questions.dart`, `GrsButton`
+* **API:** `export-formatters.ts` (logic read; translation labels not yet proofread)
 
 ### Still to do
 
-* **Dashboard:** the `areas`, `houses`, and `SDA` pages, the other shared components (including `RecordsPanel`), and lines 1–398 of `api.ts`
-* **Mobile:** `api_client.dart`, `client_form_screen`, `team_records_screen`, `sda_screens`, `home_screen`, `pilot_questions.dart`, `GrsButton`, and `diagnostics_service.dart`
-* **Partly read:** some translation labels in `export-formatters.ts`
+**Listed as unchecked:**
+
+* **Dashboard:** `areas/page.tsx`, `houses/page.tsx`, the other SDA pages, and the other shared components
+* **Mobile:** `team_records_screen.dart`, `sda_screens.dart`, `home_screen.dart`
+
+**Apparently missing from the audit's coverage list** *(matched by filename, so not exhaustive)*:
+
+* **Dashboard:** the `data-entry`, `import`, `progress`, `skills`, `coverage`, `announcements`, and `security` pages
+* **API:** `role-matrix.ts`, `sda.controller.ts`, most DTOs and controllers, and the logging scrubbers
+* **Mobile:** `canonical_lookups.dart`, the translation files, and the config files
