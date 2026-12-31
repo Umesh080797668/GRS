@@ -9,14 +9,14 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 | Severity | Total | Fixed | Open |
 | :--- | :---: | :---: | :---: |
 | **Critical** | 1 | 1 | 0 |
-| **High** | 35 | 31 | 4 |
-| **Medium** | 78 | 43 | 35 |
-| **Low** | 43 | 24 | 19 |
-| **Total** | **157** | **99** | **58** |
+| **High** | 38 | 31 | 7 |
+| **Medium** | 84 | 43 | 41 |
+| **Low** | 49 | 24 | 25 |
+| **Total** | **172** | **99** | **73** |
 
 ---
 
-**Fix status:** 99 fixed (✅), 0 partly fixed, 58 open (⬜).
+**Fix status:** 99 fixed (✅), 0 partly fixed, 73 open (⬜).
 
 ---
 
@@ -28,7 +28,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 
 ---
 
-## High (35)
+## High (38)
 
  1. ✅ **\[FIXED\] A weak connection can get good records rejected.**\
     Each network error, 429 or 503 raises the record's retry count, and at 5 it becomes "rejected" and stops syncing. A server 5xx does the same at 3, counting those earlier failures.\
@@ -178,9 +178,21 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     The preview passes `callerRole`, but `processExport` rebuilds the filters without it. The CSV/XLSX file can therefore show names and phone numbers from other GN divisions. This gets around the fix for Medium #32.\
     *(Files: `export-job.service.ts` `processExport`, `fetchDuplicateBatch`)*
 
+36. ⬜ **\[OPEN\] Editing a GN division on the Areas page erases the secretary's name, phone and email.**\
+    The GN list leaves these out, so the edit form opens blank, and saving sends empty strings that the API stores as `null`.\
+    *(Files: `dashboard/.../areas/page.tsx`, `area.service.ts`)*
+
+37. ⬜ **\[OPEN\] Raising the minimum app version can lock everyone out of the dashboard.**\
+    The web app sends `X-App-Version` (default `1.0.0`), so the version gate blocks login and refresh with a 426. Fixing it then needs a still-valid session calling the API, a database edit or a dashboard redeploy.\
+    *(Files: `version-gate.guard.ts`, `api.ts`)*
+
+38. ⬜ **\[OPEN\] The dashboard's system configuration dialog can't save.**\
+    It sends `minimum_app_version` and `sync_jitter_seconds`, but the API expects `min_supported_version` and `sync_jitter_max_s` and rejects unknown fields. It also reads the wrong names, so it shows defaults.\
+    *(Files: `areas/page.tsx`)*
+
 ---
 
-## Medium (78)
+## Medium (84)
 
  1. ✅ **\[FIXED\] Mobile corrections invent "Self" for a blank "information provided by" field and save it.**\
     This is the same kind of bug fixed on the web.\
@@ -505,9 +517,33 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     The API's `activeMembers` includes the secretary, but the member limit counts only agents. A limit of 10 can show as full with 9 agents.\
     *(Files: `area.service.ts` `getTeams`, `users/page.tsx`)*
 
+79. ⬜ **\[OPEN\] "Download area" can leave another area's houses missing (mobile).**\
+    Downloading area B removes most of area A's local houses. Switching back to A only pulls recent changes, until the user downloads again.\
+    *(Files: `area_download_service.dart`, `sync_provider.dart`)*
+
+80. ⬜ **\[OPEN\] An interrupted download resumes with the old area's cursor (likely).**\
+    The cursor isn't tied to an area, so houses in the new one could be skipped.\
+    *(Files: `area_download_service.dart`)*
+
+81. ⬜ **\[OPEN\] Phones in a locked area can't receive a remote lock or wipe.**\
+    `/v1/device` isn't exempt from the platform lock.\
+    *(Files: `jwt-auth.guard.ts`)*
+
+82. ⬜ **\[OPEN\] Wrong passwords on "add email" don't count toward lockout.**\
+    A signed-in session can guess at the general rate limit.\
+    *(Files: `auth.service.ts`, `addPendingEmail`)*
+
+83. ⬜ **\[OPEN\] Wrong MFA codes never lock the account.**\
+    At 5 tries a minute, someone with the password has roughly a 2% chance per day of guessing a code.\
+    *(Files: `mfa.service.ts`)*
+
+84. ⬜ **\[OPEN\] Token theft detection leaves rotated mobile tokens usable.**\
+    It doesn't clear `replacedBy`, so a recently rotated token can still be replayed within 24 hours.\
+    *(Files: `auth.service.ts`, `refreshTokens`)*
+
 ---
 
-## Low (43)
+## Low (49)
 
  1. ✅ **\[FIXED\] Web corrections replace the typed phone number with the +94 form, even if you didn't touch it.**\
     *(Files: `RecordsPanel.tsx`)*
@@ -672,31 +708,57 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 43. ⬜ **\[OPEN\] The SDA overview lists deactivated officers.**\
     *(Files: `sda-admin.service.ts`)*
 
+44. ⬜ **\[OPEN\] Assignment pickers are capped at 2,000 GN divisions and 500 accounts.**\
+    *(Files: `assignments/page.tsx`, `api.ts`)*
+
+45. ⬜ **\[OPEN\] Switching GN quickly on the Areas page can show the previous GN's teams.**\
+    *(Files: `areas/page.tsx`)*
+
+46. ⬜ **\[OPEN\] Removed area locks stay in the list as "Unlocked".**\
+    *(Files: `platform-lock/page.tsx`, `app-config.service.ts`)*
+
+47. ⬜ **\[OPEN\] Pilot import ignores new contact details for existing GNs but reports success.**\
+    *(Files: `area.service.ts`)*
+
+48. ⬜ **\[OPEN\] The Houses page GN setup form always opens blank and can't clear a field.**\
+    *(Files: `houses/page.tsx`)*
+
+49. ⬜ **\[OPEN\] GitHub release sync can reset the minimum version to 1.0.0 when a release has no `manifest.json`.**\
+    *(Files: `releases.service.ts`)*
+
 ---
 
 ## Review Coverage
 
-### Read in full
+### Read in full or nearly so
 
 *This holds unless the files change. It means every line was read, not that they are guaranteed bug-free.*
 
 * **Accounts:** `account.service.ts`, `account.controller.ts`, `account-update-policy.ts`, `account-bulk-policy.ts`, `update-account.dto.ts`, `assignment.service.ts`
 * **Areas:** `area.service.ts`, `area.controller.ts`
+* **API auth:** `auth.service`, `auth.controller`, `mfa.service`, `mfa.controller`, `totp`, `jwt.strategy`, `jwt-auth.guard`, `sessions.service`, `auth.constants`, `auth-lockout`, `login-rate-limits`, `client-channel.policy`, `device-binding`, `refresh-cookie`, `security-admin.controller`, `device-commands.service`, `device.controller`, `draft-key.controller`, `add-email.dto`, `logout.dto`
+* **API other:** `email.service`, `releases.controller`, `releases.service`, `release-flavor`, `app-config.service`, `app-config.controller`, `version-gate.guard`, `rate-limit.service`, `rate-limit.guard`
 * **Common and sync:** `scope.service.ts`, `idempotency.interceptor.ts`, `sync.service.ts`, `sync-changes.ts`, `sync-push-sql.ts`, `sync-push-scope.ts`, `sync-push-validation.ts`, `sync-push.dto.ts`
 * **API domains:** `household.service.ts`, `tap-time.ts`, `client.service.ts`, `privacy.service.ts`, `duplicates.service.ts`, `back-check.service.ts`, `back-check.controller.ts`, `rounds.ts`, `risk.ts`, `visit.service.ts`, `visit.dto.ts`, `coverage.ts`, `form.service.ts`, `form-rules.ts`, `announcement.service.ts`, `repeated.ts`
 * **SDA:** `sda-entries`, `sda-extra`, `sda-pethikada`, `sda-plan`, `sda-report` (service and aggregate), `sda-admin.service`, `sda-context`, `sda-scope`, `dc-ds.guard`
 * **Imports, jobs, and stats:** `import.service.ts`, `import.controller.ts`, `export-job.service.ts`, `export-report-queries.ts`, `stats-refresh.service.ts`
 * **Database (`apps/api/prisma/migrations/`):** `03_triggers.sql`, `32_household_visits.sql`, `33_visit_stats.sql`, `43_audit_once_and_member_count.sql`
+* **Dashboard:** `AuthContext`, `MfaStep`, `pilot-csv`, `platform-lock/page`
 * **Mobile (`apps/mobile/lib/`):**
   * `data/local/database.dart`
-  * `providers/`: `sync_provider.dart`, `auth_provider.dart`, `api_client_provider.dart`, `database_provider.dart`, `device_security_provider.dart`
-  * `services/`: `sync_engine.dart`, `background_sync_service.dart`, `form_service.dart`, `visit_service.dart`, `tap_clock.dart`, `device_command_service.dart`, `offline_expiry_service.dart`, `app_lock_service.dart`, `sda_offline.dart`
+  * `providers/`: `sync_provider.dart`, `auth_provider.dart`, `api_client_provider.dart`, `database_provider.dart`, `device_security_provider.dart`, `area_download_provider`, `config_provider`
+  * `services/`: `sync_engine.dart`, `background_sync_service.dart`, `form_service.dart`, `visit_service.dart`, `tap_clock.dart`, `device_command_service.dart`, `offline_expiry_service.dart`, `app_lock_service.dart`, `sda_offline.dart`, `area_download_service`, `app_updater_service`
   * `offline_expiry.dart`
 
 ### Read only in part
 
-* `jwt.strategy.ts`, `api_client.dart`, `grs-validators.ts`, `users/page.tsx`, `client_form_screen.dart`, `team_records_screen.dart`, `account.controller.ts`, `scope.service.ts`, `stats.service.ts`
+* **API:** `jwt.strategy.ts`, `session-activity.service`, `device-command.dto`, `update-config.dto`, `account.controller.ts`, `scope.service.ts`, `stats.service.ts`
+* **Dashboard:** `api.ts`, `grs-validators.ts`, `users/page.tsx`, and the areas, houses, assignments, reports, duplicates, and back-checks pages
+* **Mobile:** `api_client.dart`, `client_form_screen.dart`, `team_records_screen.dart`, `add_house_screen`, `gn_setup_screen`, `home_screen`
 
-### Still to read
+### Still to do
 
-* Most of the dashboard, the API's `auth/`, `releases/`, cache and crypto code, most mobile screens, and the shared UI package.
+* **API:** cache, crypto, export formatting and storage, stats, lookups, forecasting, audit feed
+* **Dashboard:** activity, audit, device security, pilot forms, SDA, data views, login and first sign-in (only searched), shared components
+* **Mobile:** most screens and several services
+* **Shared packages:** `grs_core` and `grs_ui`
