@@ -9,14 +9,14 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 | Severity | Total | Fixed | Open |
 | :--- | :---: | :---: | :---: |
 | **Critical** | 1 | 1 | 0 |
-| **High** | 45 | 31 | 14 |
-| **Medium** | 105 | 43 | 62 |
-| **Low** | 91 | 24 | 67 |
-| **Total** | **242** | **99** | **143** |
+| **High** | 47 | 31 | 16 |
+| **Medium** | 113 | 43 | 70 |
+| **Low** | 99 | 24 | 75 |
+| **Total** | **260** | **99** | **161** |
 
 ---
 
-**Fix status:** 99 fixed (✅), 0 partly fixed, 143 open (⬜).
+**Fix status:** 99 fixed (✅), 0 partly fixed, 161 open (⬜).
 
 ---
 
@@ -28,7 +28,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 
 ---
 
-## High (45)
+## High (47)
 
  1. ✅ **\[FIXED\] A weak connection can get good records rejected.**\
     Each network error, 429 or 503 raises the record's retry count, and at 5 it becomes "rejected" and stops syncing. A server 5xx does the same at 3, counting those earlier failures.\
@@ -218,9 +218,17 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     In `team_members_screen.dart`, both add dialogs can be dismissed by tapping outside while creation is running. The account is still created, but its password is never shown.\
     *(Files: `team_members_screen.dart`)*
 
+46. ⬜ **\[OPEN\] Server crashes are logged as `{}`.**\
+    `PiiScrubber.scrub` copies an `Error` with `Object.entries`, which drops its message and stack. Passing a `TypeError` through NestJS's default filter with the logger yields `"message":"{}"`.\
+    *(Files: `pii-scrubber.ts`, `structured-logger.service.ts`)*
+
+47. ⬜ **\[OPEN\] Editing an institute on mobile erases every course's vocational stream.**\
+    `courseFields` has no `vocationalStream`, and the server replaces the whole course list.\
+    *(Files: `sda_screens.dart`, `sda-pethikada.service.ts`)*
+
 ---
 
-## Medium (105)
+## Medium (113)
 
   1. ✅ **\[FIXED\] Mobile corrections invent "Self" for a blank "information provided by" field and save it.**\
      This is the same kind of bug fixed on the web.\
@@ -650,9 +658,37 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      Saving or deleting a school or institute reloads the whole profile form from the server.\
      *(Files: `sda/pethikada/page.tsx`)*
 
+106. ⬜ **\[OPEN\] Mobile SDA plan shows a beneficiaries field for programme 6, which has no target.**\
+     Entering a value makes the server reject the whole save.\
+     *(Files: `sda_screens.dart`)*
+
+107. ⬜ **\[OPEN\] SDA changes rejected during a later sync still appear in lists as if saved.**\
+     *(Files: `sda_offline.dart`, `_overlay`)*
+
+108. ⬜ **\[OPEN\] Leave and holiday entries (codes 11–14) are counted as programmes in the mobile summary and the report's activity total.**\
+     *(Files: `sda_screens.dart`, `sda-report.aggregate.ts`)*
+
+109. ⬜ **\[OPEN\] With "All areas" selected, one click clears or overwrites every area's deadline without confirmation.**\
+     Over 1,000 areas, the request is rejected.\
+     *(Files: `ForecastSection.tsx`)*
+
+110. ⬜ **\[OPEN\] A DS or GN division named like a district (such as Matara) is shown as its province in the performance panel.**\
+     *(Files: `progress/page.tsx`)*
+
+111. ⬜ **\[OPEN\] The "EPF / ETF" figure counts people with both twice.**\
+     "People surveyed, % of target" divides people by houses.\
+     *(Files: `progress/page.tsx`)*
+
+112. ⬜ **\[OPEN\] Changing district or DS quickly can leave the previous area's GN list loaded, risking an import into the wrong GN.**\
+     A second file can also be dropped mid-upload.\
+     *(Files: `import/page.tsx`; `houses/page.tsx` has the same loading race)*
+
+113. ⬜ **\[OPEN\] Team Records lists a record with unsent edits twice, as the local copy and the server copy.**\
+     *(Files: `team_records_screen.dart`)*
+
 ---
 
-## Low (91)
+## Low (99)
 
  1. ✅ **\[FIXED\] Web corrections replace the typed phone number with the +94 form, even if you didn't touch it.**\
     *(Files: `RecordsPanel.tsx`)*
@@ -983,47 +1019,68 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     No code was found calling it, so it isn't exploitable today.\
     *(Files: `scoped.repository.ts`)*
 
+92. ⬜ **\[OPEN\] Failed sign-out of a device on the web shows no error.**\
+    *(Files: `security/page.tsx`)*
+
+93. ⬜ **\[OPEN\] Withdrawing an announcement has no confirmation.**\
+    *(Files: `announcements/page.tsx`)*
+
+94. ⬜ **\[OPEN\] After a failed import, choosing a file with the same name again does nothing.**\
+    *(Files: `import/page.tsx`)*
+
+95. ⬜ **\[OPEN\] SDA mobile: invalid numbers such as 1,000 are saved as blank, dates can't be cleared, and failed writes are deleted without confirmation.**\
+    *(Files: `sda_screens.dart`, `sda_offline.dart`)*
+
+96. ⬜ **\[OPEN\] SDA mobile: the upcoming summary includes cancelled programmes.**\
+    *(Files: `sda_screens.dart`)*
+
+97. ⬜ **\[OPEN\] Records outside ages 18–35 can't be corrected without changing the age, and a missing age is pre-filled as 25.**\
+    *(Files: `team_records_screen.dart`)*
+
+98. ⬜ **\[OPEN\] Home screen: houses not yet started are labelled "Draft", the sync icon never spins, and some text is hardcoded in English.**\
+    *(Files: `home_screen.dart`)*
+
+99. ⬜ **\[OPEN\] `GET /accounts` with `isActive=false` is read as `true`.**\
+    No client checked sends it.\
+    *(Files: `list-accounts.dto.ts`)*
+
 ---
 
 ## Review Coverage
 
 ### Read in full or nearly so
 
-*This holds unless the files change. It means every line was read, not that they are guaranteed bug-free.*
+*This holds unless the files change. It means every line was read, not that they are guaranteed bug-free. Layout and styling were skimmed or filtered in UI files.*
 
 * **Accounts:** `account.service.ts`, `account.controller.ts`, `account-create-policy.ts`, `account-update-policy.ts`, `account-bulk-policy.ts`, `update-account.dto.ts`, `assignment.service.ts`, `credential.service.ts`
 * **Areas:** `area.service.ts`, `area.controller.ts`
 * **API auth:** `auth.service`, `auth.controller`, `mfa.service`, `mfa.controller`, `totp`, `jwt.strategy`, `jwt-auth.guard`, `jwt-keys.service.ts`, `sessions.service`, `auth.constants`, `auth-lockout`, `login-rate-limits`, `client-channel.policy`, `device-binding`, `refresh-cookie`, `security-admin.controller`, `device-commands.service`, `device.controller`, `draft-key.controller`, `add-email.dto`, `logout.dto`, `session-activity.service.ts`, `device-command.dto.ts`
-* **API other:** `email.service`, `releases.controller`, `releases.service`, `release-flavor`, `app-config.service`, `app-config.controller`, `update-config.dto.ts`, `version-gate.guard`, `rate-limit.service`, `rate-limit.guard`, `forecast`, `redeployment`, `skills-demand`, `stats.controller`, `stats.service.ts`, `get-progress.dto`, `lookup.service`, `lookup.controller`, `duplicate-scoring`, `duplicate-privacy`, `sync-content-hash`, `selection`, `return-reasons`, `gps-fix`, `grs-validators.ts`, `scoped.repository.ts`
+* **API other:** `email.service`, `releases.controller`, `releases.service`, `release-flavor`, `app-config.service`, `app-config.controller`, `update-config.dto.ts`, `version-gate.guard`, `rate-limit.service`, `rate-limit.guard`, `forecast`, `redeployment`, `skills-demand`, `stats.controller`, `stats.service.ts`, `get-progress.dto`, `lookup.service`, `lookup.controller`, `duplicate-scoring`, `duplicate-privacy`, `sync-content-hash`, `selection`, `return-reasons`, `gps-fix`, `grs-validators.ts`, `scoped.repository.ts`, `scrub-text.ts`, `main.ts`, `tracing.ts`, `dc-ds.guard.ts`, auth/account/client/household/area/SDA DTOs, SDA/announcement/client/duplicates/forms/privacy/team-houses/visit controllers
 * **Cache, encryption, and database:** `cache.service`, `cache-invalidation`, `cache.policies`, `prisma-cache-extension`, `upstash.store`, `memory.store`, `circuit-breaker`, `cache.controller`, `field-encryption.service`, `pii-codec`, `pii-extension`, `secret-source`, `field-encryption.cli`, `field-encryption.plan`, `prisma.service`, `rls-context`
-* **Exports, audit, and security:** `export-storage.service`, `export-job.utils`, `export-worker`, `export.controller`, `export.dto`, `export-row-mappers`, `audit-feed.service`, `audit-feed.dto`, `audit.controller`, `action-log.interceptor`, `activity.interceptor`, `access-log.interceptor`, `security-events.service`, `device-tracking.service`, `password-policy.service`, `roles.guard`, `prisma-client-exception.filter`
+* **Exports, audit, and security:** `export-storage.service`, `export-job.utils`, `export-worker`, `export.controller`, `export.dto`, `export-row-mappers`, `audit-feed.service`, `audit-feed.dto`, `audit.controller`, `action-log.interceptor`, `activity.interceptor`, `access-log.interceptor`, `security-events.service`, `device-tracking.service`, `password-policy.service`, `roles.guard`, `prisma-client-exception.filter`, logging scrubbers (`pii-scrubber.ts`) and logger (`structured-logger.service.ts`)
 * **Common and sync:** `scope.service.ts`, `idempotency.interceptor.ts`, `sync.service.ts`, `sync.controller.ts`, `sync-changes.ts`, `sync-push-sql.ts`, `sync-push-scope.ts`, `sync-push-validation.ts`, `sync-push.dto.ts`
 * **API domains:** `household.service.ts`, `household.controller.ts`, `tap-time.ts`, `client.service.ts`, `privacy.service.ts`, `duplicates.service.ts`, `back-check.service.ts`, `back-check.controller.ts`, `rounds.ts`, `risk.ts`, `visit.service.ts`, `visit.dto.ts`, `coverage.ts`, `form.service.ts`, `form-rules.ts`, `announcement.service.ts`, `repeated.ts`
-* **SDA:** `sda-entries`, `sda-extra`, `sda-pethikada`, `sda-plan`, `sda-report` (service and aggregate), `sda-admin.service`, `sda-context`, `sda-scope`, `dc-ds.guard`
+* **SDA:** `sda-entries`, `sda-extra`, `sda-pethikada`, `sda-plan`, `sda-report` (service and aggregate, including `sda-report.aggregate.ts`), `sda-admin.service`, `sda-context`, `sda-scope`, `dc-ds.guard`
 * **Imports, jobs, and stats:** `import.service.ts`, `import.controller.ts`, `export-job.service.ts`, `export-report-queries.ts`, `stats-refresh.service.ts`
 * **Database (`apps/api/prisma/migrations/`):** `03_triggers.sql`, `32_household_visits.sql`, `33_visit_stats.sql`, `43_audit_once_and_member_count.sql`
-* **Dashboard:** `api.ts` (complete, including lines 1–398), `AuthContext`, `MfaStep`, `pilot-csv`, `platform-lock/page`, `sda-report-export`, `draft-crypto`, `sidebar-state`, `pilot-forms/page.tsx`, `device-security/page.tsx`, `first-sign-in/page.tsx`, `login/page.tsx`, `audit/page.tsx`, `back-checks/page.tsx`, `ProgrammeEntryManager.tsx`, `assignments/page.tsx`, `sda.ts`, `ExtraQuestions.tsx`, `duplicates/page.tsx`, `activity/page.tsx`, `reports/page.tsx`, `users/page.tsx`, `Dialogs.tsx`, `PrintableSlipsModal.tsx`, `RecordsPanel.tsx`, `sda/pethikada/page.tsx`, `sda-records/page.tsx` *(layout and styling skimmed in large UI files)*
+* **Dashboard:** `api.ts` (complete, including lines 1–398), `AuthContext`, `MfaStep`, `pilot-csv`, `platform-lock/page`, `sda-report-export`, `draft-crypto`, `sidebar-state`, `pilot-forms/page.tsx`, `device-security/page.tsx`, `first-sign-in/page.tsx`, `login/page.tsx`, `audit/page.tsx`, `back-checks/page.tsx`, `ProgrammeEntryManager.tsx`, `assignments/page.tsx`, `sda.ts`, `ExtraQuestions.tsx`, `duplicates/page.tsx`, `activity/page.tsx`, `reports/page.tsx`, `users/page.tsx`, `Dialogs.tsx`, `PrintableSlipsModal.tsx`, `RecordsPanel.tsx`, `sda/pethikada/page.tsx`, `sda-records/page.tsx`, `announcements`, `coverage`, `security`, `skills`, `progress`, `import`, root `page.tsx`, `sda/activities`, `sda/upcoming`, `ForecastSection`, `RedeploymentSection`, `FormResults`, `DataTable`, `SdaPage`, `area-scope.ts`, `provinces.ts`
 * **Mobile (`apps/mobile/lib/`) & shared:**
   * Startup and storage: `main`, `app_router`, `secure_storage_service`, `connectivity_provider`, `duplicates_provider`, `permission_provider`
   * `data/local/database.dart`
   * `providers/`: `sync_provider.dart`, `auth_provider.dart`, `api_client_provider.dart`, `database_provider.dart`, `device_security_provider.dart`, `area_download_provider`, `config_provider`
   * `services/`: `api_client.dart`, `sync_engine.dart`, `background_sync_service.dart`, `form_service.dart`, `visit_service.dart`, `tap_clock.dart`, `device_command_service.dart`, `offline_expiry_service.dart`, `app_lock_service.dart`, `sda_offline.dart`, `area_download_service`, `app_updater_service`, `install_id`, `visit_reminders`, `announcement_store`, `diagnostics_outbox`, `diagnostics_upload`, `diagnostics_scrub`, `diagnostics_service.dart`, `location`, `security`, `certificate_pinning`, `device_integrity`, `device_integrity_signals`, `permission`, `voice_engine.dart`, `device_descriptor.dart`
-  * Screens & shared: `app_lock_gate`, `splash`, `consent`, `visit_section`, `revisits`, `extra_answers_dialog`, `pilot_questions`, `house_detail_screen.dart`, `choose_houses`, `my_records`, `report_problem`, `update_dialog`, `announcement_banner`, `gn_setup_screen.dart`, `add_house_screen.dart`, `team_duplicates_screen.dart`, `voice_input.dart`, `team_progress_screen.dart`, `team_members_screen.dart`, `login_screen.dart`, `forgot_password_screen.dart`, `change_password_screen.dart`, `add_email_screen.dart`, `mfa_panel.dart`, `version_gate_screen.dart`, `permission_gate_screen.dart`, `deactivated_screen.dart`, `platform_locked_screen.dart`, `signed_in_devices_screen.dart`, `settings_screen.dart`, `client_form_screen.dart`, `grs_button.dart` *(layout and styling skimmed in large UI files)*
+  * Screens & shared: `app_lock_gate`, `splash`, `consent`, `visit_section`, `revisits`, `extra_answers_dialog`, `pilot_questions`, `house_detail_screen.dart`, `choose_houses`, `my_records`, `report_problem`, `update_dialog`, `announcement_banner`, `gn_setup_screen.dart`, `add_house_screen.dart`, `team_duplicates_screen.dart`, `voice_input.dart`, `team_progress_screen.dart`, `team_members_screen.dart`, `team_records_screen.dart`, `home_screen.dart`, `sda_screens.dart`, `login_screen.dart`, `forgot_password_screen.dart`, `change_password_screen.dart`, `add_email_screen.dart`, `mfa_panel.dart`, `version_gate_screen.dart`, `permission_gate_screen.dart`, `deactivated_screen.dart`, `platform_locked_screen.dart`, `signed_in_devices_screen.dart`, `settings_screen.dart`, `client_form_screen.dart`, `grs_button.dart`
   * `offline_expiry.dart`
 
 ### Read only in part
 
+* **Dashboard:** `houses/page.tsx` (logic only, not the JSX)
 * **API:** `export-formatters.ts` (logic read; translation labels not yet proofread)
+* **Shared/helpers:** `utils.ts` (CSV helpers only), `canonical_lookups.dart` (compared codes with server; all match)
 
 ### Still to do
 
-**Listed as unchecked:**
-
-* **Dashboard:** `areas/page.tsx`, `houses/page.tsx`, the other SDA pages, and the other shared components
-* **Mobile:** `team_records_screen.dart`, `sda_screens.dart`, `home_screen.dart`
-
-**Apparently missing from the audit's coverage list** *(matched by filename, so not exhaustive)*:
-
-* **Dashboard:** the `data-entry`, `import`, `progress`, `skills`, `coverage`, `announcements`, and `security` pages
-* **API:** `role-matrix.ts`, `sda.controller.ts`, most DTOs and controllers, and the logging scrubbers
-* **Mobile:** `canonical_lookups.dart`, the translation files, and the config files
+* **Dashboard:** `areas/page.tsx`, `showcase/page.tsx`, `layout.tsx`, `Shell`, `CommandPalette`, `SriLankaExplorer`, `SdaReportView`, SDA charts, `ReportWidgets`, `GnMap`, `MapPeople`, smaller components, translation and helper libraries
+* **API:** back-check, import and sync DTOs, export job types and column registry, metrics, security and config files, `role-matrix.ts` (only imported by a test)
+* **Mobile and shared:** translations, config files, `packages/grs_core`, `packages/grs_ui`
+* **Other:** most SQL migrations (including the row-level security ones) and `scripts/`
