@@ -1,5 +1,6 @@
 'use client';
 
+import { useDialogs } from '../../components/Dialogs';
 import type { FormAnswers } from '../../lib/api';
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -28,6 +29,7 @@ export default function HousesPage() {
   const [newExtra, setNewExtra] = useState<FormAnswers | null>(null);
   const [editExtra, setEditExtra] = useState<FormAnswers | null>(null);
   const { t, lang: language } = useLanguage();
+  const { confirm: askConfirm } = useDialogs();
   const { user, isLoading: authLoading } = useAuth();
 
   // Focus filter: when a user clicks "Records" on a specific household
@@ -408,7 +410,7 @@ export default function HousesPage() {
   // Unassign house from team
   async function handleUnassign(house: any) {
     if (!house.teamId) return;
-    if (!confirm(t('houses.confirm_unassign').replace('{houseNo}', house.houseNo))) return;
+    if (!(await askConfirm({ message: t('houses.confirm_unassign').replace('{houseNo}', house.houseNo), danger: true }))) return;
     setErrorBanner(null);
     setSuccessBanner(null);
     try {
@@ -422,7 +424,7 @@ export default function HousesPage() {
 
   // Finish house
   async function handleFinish(house: any) {
-    if (!confirm(t('houses.confirm_finish').replace('{houseNo}', house.houseNo))) return;
+    if (!(await askConfirm({ message: t('houses.confirm_finish').replace('{houseNo}', house.houseNo) }))) return;
     setErrorBanner(null);
     setSuccessBanner(null);
     try {
@@ -436,7 +438,7 @@ export default function HousesPage() {
 
   // Reopen house
   async function handleReopen(house: any) {
-    if (!confirm(t('houses.confirm_reopen').replace('{houseNo}', house.houseNo))) return;
+    if (!(await askConfirm({ message: t('houses.confirm_reopen').replace('{houseNo}', house.houseNo) }))) return;
     setErrorBanner(null);
     setSuccessBanner(null);
     try {

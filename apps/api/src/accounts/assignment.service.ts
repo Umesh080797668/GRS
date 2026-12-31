@@ -22,6 +22,8 @@ type Territory = {
   teamId?: string | null;
 };
 
+const ASSIGNMENT_PAGE_SIZE = 200;
+
 @Injectable()
 export class AssignmentService {
   constructor(private readonly prisma: PrismaService) { }
@@ -383,11 +385,18 @@ export class AssignmentService {
           select: { id: true, userCode: true, fullName: true },
         },
       },
-      orderBy: { validFrom: 'desc' },
-      take: 200,
+      // The id breaks ties so pages never skip or repeat rows.
+      orderBy: [{ validFrom: 'desc' }, { id: 'desc' }],
+      take: ASSIGNMENT_PAGE_SIZE + 1,
+      ...(filters.cursor ? { cursor: { id: filters.cursor }, skip: 1 } : {}),
     });
 
-    return { items: rows, total: rows.length };
+    const items = rows.slice(0, ASSIGNMENT_PAGE_SIZE);
+    return {
+      items,
+      total: items.length,
+      nextCursor: rows.length > ASSIGNMENT_PAGE_SIZE ? items[items.length - 1].id : undefined,
+    };
   }
 
   /**

@@ -13,6 +13,7 @@ import "../styles/globals.css";
 import { LanguageProvider } from "../context/LanguageContext";
 import { AuthProvider } from "../context/AuthContext";
 import ClientRoot from "../components/ClientRoot";
+import { DialogsProvider } from "../components/Dialogs";
 
 export const metadata: Metadata = {
   title: "GRS Web Dashboard — Door-to-Door Skills Campaign 2026",
@@ -45,7 +46,9 @@ export default function RootLayout({
       <body>
         <LanguageProvider>
           <AuthProvider>
-            <ClientRoot>{children}</ClientRoot>
+            <DialogsProvider>
+              <ClientRoot>{children}</ClientRoot>
+            </DialogsProvider>
           </AuthProvider>
         </LanguageProvider>
       </body>

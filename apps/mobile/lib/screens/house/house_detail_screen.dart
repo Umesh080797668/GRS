@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -398,10 +400,23 @@ class HouseDetailScreen extends ConsumerWidget {
                                         houseId,
                                       );
                                     } catch (_) {
-                                      // Still queued: retry in the background.
+                                      // Still queued: handled below.
+                                    }
+                                    // Also still queued when the house has unsent
+                                    // records: send them now, then the finish.
+                                    if ((await db
+                                            .getPendingFinishedHouseholdIds())
+                                        .contains(houseId)) {
                                       await BackgroundSyncService.scheduleSyncIfPending(
                                         pendingCount: 1,
                                       );
+                                      if (context.mounted) {
+                                        unawaited(
+                                          ref
+                                              .read(syncProvider.notifier)
+                                              .sync(silent: true),
+                                        );
+                                      }
                                     }
                                     ref
                                         .read(recordsRevisionProvider.notifier)

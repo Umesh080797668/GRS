@@ -1,5 +1,6 @@
 'use client';
 
+import { useDialogs } from './Dialogs';
 import { useCallback, useEffect, useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { api, type RedeploymentPlan } from '../lib/api';
@@ -9,6 +10,7 @@ const COLOURS = { lagging: '#dc2626', on_track: '#d97706', nearly_done: '#16a34a
 
 export function RedeploymentSection() {
   const { t } = useLanguage();
+  const { confirm: askConfirm } = useDialogs();
   const [plan, setPlan] = useState<RedeploymentPlan | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -22,7 +24,7 @@ export function RedeploymentSection() {
   }, [load]);
 
   const move = async (m: RedeploymentPlan['moves'][number]) => {
-    if (!plan || !window.confirm(`${t('redeploy.confirm')}: ${m.agentName} → ${m.toArea}`)) return;
+    if (!plan || !(await askConfirm({ message: `${t('redeploy.confirm')}: ${m.agentName} → ${m.toArea}` }))) return;
     setBusy(true);
     setError('');
     try {

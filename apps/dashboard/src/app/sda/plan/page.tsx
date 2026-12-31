@@ -1,5 +1,6 @@
 'use client';
 
+import { useDialogs } from '../../../components/Dialogs';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, CheckCircle2, Save } from 'lucide-react';
 import SdaPage from '../../../components/sda/SdaPage';
@@ -27,6 +28,7 @@ const toGrid = (cells: SdaPlanCell[]): Grid => {
 
 function PlanEditor({ allProgrammes, allGroups }: { allProgrammes: SdaProgramme[]; allGroups: SdaProgrammeGroup[] }) {
   const { t, lang } = useLanguage();
+  const { confirm: askConfirm } = useDialogs();
   // Only programmes 1-6 are planned monthly; 7-14 are recorded as activities / upcoming programmes
   const programmes = useMemo(() => allProgrammes.filter((p) => p.inPlan), [allProgrammes]);
   const groups = useMemo(() => allGroups.filter((g) => programmes.some((p) => p.group === g.group)), [allGroups, programmes]);
@@ -195,8 +197,14 @@ function PlanEditor({ allProgrammes, allGroups }: { allProgrammes: SdaProgramme[
               setYearText(text);
               const y = Number(text);
               if (text.length !== 4 || y < 2020 || y > 2100 || y === year) return;
-              if (!dirty || window.confirm(t('sda.plan.unsaved'))) setYear(y);
-              else setYearText(String(year));
+              if (!dirty) {
+                setYear(y);
+                return;
+              }
+              void askConfirm({ message: t('sda.plan.unsaved') }).then((ok) => {
+                if (ok) setYear(y);
+                setYearText(String(ok ? y : year));
+              });
             }}
             onBlur={() => setYearText(String(year))}
             style={{ width: 110 }}

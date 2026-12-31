@@ -84,7 +84,10 @@ export class StatsRefreshService {
         SELECT "gn_id", "ds_id", "district_id", "houses_assigned", "houses_started", "houses_done", "clients_count", "epf_count", "etf_count", "aswesuma_count", "samurdhi_count", "special_needs_count"
         FROM "team_stats"
         UNION ALL
-        SELECT "gn_id", "ds_id", "district_id", COUNT(*)::int, 0, 0, 0, 0, 0, 0, 0, 0
+        SELECT "gn_id", "ds_id", "district_id", COUNT(*)::int,
+          (COUNT(*) FILTER (WHERE "visit_status" IN ('in_progress', 'completed') OR "finished_at" IS NOT NULL))::int,
+          (COUNT(*) FILTER (WHERE "visit_status" = 'completed' OR "finished_at" IS NOT NULL))::int,
+          0, 0, 0, 0, 0, 0
         FROM "households"
         WHERE "deleted_at" IS NULL AND "team_id" IS NULL
         GROUP BY "gn_id", "ds_id", "district_id"

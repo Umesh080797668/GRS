@@ -1,5 +1,6 @@
 'use client';
 
+import { useDialogs } from '../../../components/Dialogs';
 import React, { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, Pencil, Plus, Trash2, X } from 'lucide-react';
 import SdaPage from '../../../components/sda/SdaPage';
@@ -82,6 +83,7 @@ const emptyInstitute = (): InstituteForm => ({ instituteType: 'government', name
 
 function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
   const { t, lang } = useLanguage();
+  const { confirm: askConfirm } = useDialogs();
   const [profileSaved, setProfileSaved] = useState<SavedExtra>();
   const [profileExtra, setProfileExtra] = useState<FormAnswers | null>(null);
   const [modalExtra, setModalExtra] = useState<FormAnswers | null>(null);
@@ -254,7 +256,7 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
   };
 
   const deleteSchool = async (id: string) => {
-    if (!window.confirm(t('sda.confirm_delete'))) return;
+    if (!(await askConfirm({ message: t('sda.confirm_delete'), confirmLabel: t('common.delete'), danger: true }))) return;
     try {
       await api.deleteSdaSchool(id);
       await load();
@@ -328,7 +330,7 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
   };
 
   const deleteInstitute = async (id: string) => {
-    if (!window.confirm(t('sda.confirm_delete'))) return;
+    if (!(await askConfirm({ message: t('sda.confirm_delete'), confirmLabel: t('common.delete'), danger: true }))) return;
     try {
       await api.deleteSdaInstitute(id);
       await load();

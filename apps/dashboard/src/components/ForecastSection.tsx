@@ -1,5 +1,6 @@
 'use client';
 
+import { useDialogs } from './Dialogs';
 import { useCallback, useEffect, useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { api, type ForecastPlan } from '../lib/api';
@@ -16,6 +17,7 @@ const HEADINGS = ['area', 'status', 'deadline', 'finish', 'left', 'per_day', 'ag
 
 export function ForecastSection() {
   const { t } = useLanguage();
+  const { confirm: askConfirm } = useDialogs();
   const [plan, setPlan] = useState<ForecastPlan | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -49,8 +51,8 @@ export function ForecastSection() {
     void run(() => api.setTargets(ids, value), 'forecast.save_error');
   };
 
-  const move = (m: ForecastPlan['moves'][number]) => {
-    if (!window.confirm(`${t('forecast.confirm')}: ${m.agentName} → ${m.toArea}`)) return;
+  const move = async (m: ForecastPlan['moves'][number]) => {
+    if (!(await askConfirm({ message: `${t('forecast.confirm')}: ${m.agentName} → ${m.toArea}` }))) return;
     // Same note as the weekly plan, so nobody is moved twice in one week.
     void run(
       () => api.assignAccount(m.agentId, { teamId: m.toTeamId, note: 'Weekly redeployment' }),

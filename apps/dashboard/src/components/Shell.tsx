@@ -1,5 +1,6 @@
 'use client';
 
+import { useDialogs } from './Dialogs';
 import React, { useState, useEffect, useSyncExternalStore } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Bell, ChevronDown, Globe, LogOut, Menu, PanelLeftClose, PanelLeftOpen, RefreshCw, Search, ShieldCheck, X, Loader2, MapPin } from 'lucide-react';
@@ -46,6 +47,7 @@ export function Shell({ children, activePath }: ShellProps) {
   const router = useRouter();
   const { user, logout, switchArea } = useAuth();
   const { t, lang, setLang } = useLanguage();
+  const { notifyError } = useDialogs();
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
   const canSeeNotices = ['super_admin', 'sda', 'cdc_secretary'].includes(user?.role ?? '');
   const [unreadNotices, setUnreadNotices] = useState(0);
@@ -123,7 +125,7 @@ export function Shell({ children, activePath }: ShellProps) {
       await switchArea(nextGnId);
       window.location.reload();
     } catch (err: any) {
-      alert(`Failed to switch GN area: ${err.message}`);
+      notifyError(`Failed to switch GN area: ${err.message}`);
       setSwitchingArea(false);
     }
   };

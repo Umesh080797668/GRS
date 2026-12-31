@@ -5790,3 +5790,449 @@ fieldset {
     flex-wrap: wrap;
   }
 }
+
+/* ==========================================================================
+   Confirm side panel and error toast (replace window.confirm / window.alert)
+   ========================================================================== */
+.ask-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  justify-content: flex-end;
+  background: rgb(15 23 42 / 55%);
+}
+
+.ask-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(420px, 100%);
+  height: 100%;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-dropdown);
+}
+
+.ask-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.ask-close {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  color: var(--slate-400);
+}
+
+.ask-body {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: .875rem;
+  padding: 1.5rem;
+  overflow-y: auto;
+  line-height: 1.5;
+}
+
+.ask-icon {
+  flex: none;
+  color: var(--warning);
+}
+
+.ask-icon.is-danger {
+  color: var(--danger);
+}
+
+.app-toast {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  max-width: min(420px, calc(100vw - 2rem));
+  padding: .75rem 1rem;
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-md);
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  box-shadow: var(--shadow-dropdown);
+}
+
+.app-toast button {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  color: inherit;
+}
+
+/* ==========================================================================
+   Territory assignments page
+   ========================================================================== */
+.ta .page-hero-icon {
+  border-radius: 14px;
+}
+
+.ta-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: .875rem;
+}
+
+.ta-kpi {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: .875rem 1rem;
+  border: 1px solid;
+  border-radius: 12px;
+  color: #14294a;
+}
+
+.ta-kpi.green {
+  background: #e3f6ee;
+  border-color: #bfe8d6;
+  --tone: #047857;
+}
+
+.ta-kpi.blue {
+  background: #e4f0fd;
+  border-color: #c3dcf8;
+  --tone: #1d4ed8;
+}
+
+.ta-kpi.violet {
+  background: #eee8fd;
+  border-color: #d9cdfa;
+  --tone: #6d28d9;
+}
+
+.ta-kpi.orange {
+  background: #fff3e4;
+  border-color: #fbdfbb;
+  --tone: #c2410c;
+}
+
+.ta-kpi-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 55%);
+  color: var(--tone);
+}
+
+.ta-ring {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: conic-gradient(#f59e0b calc(var(--pct) * 1%), #f3d9b8 0);
+  -webkit-mask: radial-gradient(circle, transparent 17px, #000 18px);
+  mask: radial-gradient(circle, transparent 17px, #000 18px);
+}
+
+.ta-kpi span {
+  display: block;
+  font-size: .75rem;
+}
+
+.ta-kpi span.ta-kpi-label {
+  font-size: .875rem;
+  font-weight: 700;
+  color: var(--tone);
+}
+
+.ta-kpi strong {
+  display: block;
+  font-size: 1.625rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.ta-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+
+.ta-search {
+  position: relative;
+  flex: 1 1 260px;
+}
+
+.ta-search svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--slate-500);
+}
+
+.shell-content .ta-filters .ta-search input {
+  width: 100%;
+  padding-left: 40px;
+}
+
+.shell-content .ta-filters select {
+  flex: 0 1 170px;
+  width: auto;
+}
+
+.shell-content .ta-filters .ta-filter-btn {
+  background: #14294a;
+  border-color: #14294a;
+  color: #fff;
+}
+
+.ta-card {
+  overflow: hidden;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+}
+
+.ta-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .875rem 1rem;
+}
+
+.ta-card-head h2 {
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #14294a;
+}
+
+.ta-card-head h2 svg {
+  color: #047857;
+}
+
+.ta-card-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+  font-size: .8125rem;
+  color: #1d4ed8;
+}
+
+.ta-pager {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+}
+
+.ta-pager button {
+  min-width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: #fff;
+  color: #14294a;
+  font-size: .75rem;
+  cursor: pointer;
+}
+
+.ta-pager button[aria-current="page"] {
+  background: #14294a;
+  border-color: #14294a;
+  color: #fff;
+}
+
+.ta-pager button:disabled {
+  opacity: .4;
+  cursor: default;
+}
+
+.ta-scroll {
+  overflow-x: auto;
+  margin: 0 .5rem .5rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+}
+
+.ta-table th,
+.ta-table td {
+  padding: .45rem .75rem;
+}
+
+.ta-table th {
+  background: #eaf1fb;
+  color: #14294a;
+}
+
+.ta-table th button {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.ta-name {
+  font-weight: 700;
+  color: #14294a;
+}
+
+.ta-code {
+  font-size: .75rem;
+  color: var(--slate-600);
+}
+
+.ta-role {
+  display: inline-block;
+  padding: .15rem .5rem;
+  border: 1px solid #c3dcf8;
+  border-radius: 6px;
+  background: #eaf3fe;
+  color: #1d4ed8;
+  font-size: .625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ta-status {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  color: #047857;
+  font-weight: 700;
+  font-size: .75rem;
+}
+
+.ta-status i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #059669;
+}
+
+.ta-actions {
+  display: flex;
+  justify-content: center;
+  gap: .375rem;
+}
+
+.ta-actions button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: #fff;
+  color: #14294a;
+  cursor: pointer;
+}
+
+.ta-actions button.danger {
+  color: var(--danger);
+  border-color: var(--danger-border);
+}
+
+/* Survey records card under the list */
+.ta-records {
+  padding: .75rem .5rem .5rem;
+  border: 1px solid #c9e9da;
+  border-radius: 12px;
+  background: #eaf7f1;
+}
+
+.ta-records>div:first-child,
+.ta-records>.panel {
+  margin-bottom: .625rem !important;
+}
+
+.ta-records>div:first-child {
+  padding: 0 .5rem;
+}
+
+.ta-records>.panel:last-of-type {
+  margin-bottom: 0 !important;
+}
+
+.shell-content .ta-records>.panel {
+  padding-block: .5rem;
+}
+
+.ta-records .data-table th {
+  background: #eaf1fb;
+}
+
+/* Add-assignment account picker */
+.ta-pick {
+  display: flex;
+  flex-direction: column;
+  gap: .375rem;
+}
+
+.ta-pick button {
+  text-align: left;
+  padding: .625rem .75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--bg-surface);
+  cursor: pointer;
+}
+
+.ta-pick button:hover {
+  background: var(--primary-subtle);
+}
+
+/* Keep the filter bar on one row and table cells on one line. */
+.shell-content .ta-filters .ta-search {
+  flex: 1 1 190px;
+}
+
+.shell-content .ta-filters .ta-search input {
+  padding-left: 40px !important;
+}
+
+.shell-content .ta-filters select {
+  flex: 0 1 132px;
+}
+
+.ta-table th,
+.ta-table td {
+  padding-inline: .5rem;
+  font-size: .75rem;
+}
+
+.ta-table td {
+  white-space: nowrap;
+}
+
+.ta-table td:nth-child(7) {
+  white-space: normal;
+  min-width: 112px;
+}
+
+.ta-records .data-table td {
+  padding: .45rem .75rem;
+  white-space: nowrap;
+}
+
+.shell-content .ta-records>div.panel:not(:last-of-type) {
+  padding: 0 .5rem !important;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}

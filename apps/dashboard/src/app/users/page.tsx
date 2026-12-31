@@ -1,5 +1,6 @@
 'use client';
 
+import { useDialogs } from '../../components/Dialogs';
 import React, { useEffect, useRef, useState } from 'react';
 import Shell from '../../components/Shell';
 import PrintableSlipsModal, { CredentialSlipItem } from '../../components/PrintableSlipsModal';
@@ -64,6 +65,7 @@ const CREATABLE_ROLES: Record<string, string[]> = {
 
 export default function UsersPage() {
   const { t } = useLanguage();
+  const { confirm: askConfirm } = useDialogs();
   const { user, isLoading: authLoading } = useAuth();
   const [accounts, setAccounts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -383,7 +385,7 @@ export default function UsersPage() {
   };
 
   const handleDeactivate = async (id: string) => {
-    if (!confirm(t('users.confirm_deactivate'))) return;
+    if (!(await askConfirm({ message: t('users.confirm_deactivate'), danger: true }))) return;
     setError(null);
     setSuccessMessage(null);
     try {
@@ -408,7 +410,7 @@ export default function UsersPage() {
   };
 
   const handleResetPassword = async (id: string) => {
-    if (!confirm(t('users.confirm_reset_pwd'))) return;
+    if (!(await askConfirm({ message: t('users.confirm_reset_pwd') }))) return;
     setError(null);
     setSuccessMessage(null);
     try {

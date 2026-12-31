@@ -1,5 +1,6 @@
 'use client';
 
+import { useDialogs } from '../../components/Dialogs';
 import type { FormAnswers } from '../../lib/api';
 import { importDraftKey, isSealed, openDrafts, sealDrafts } from '../../lib/draft-crypto';
 
@@ -124,6 +125,7 @@ export default function DataEntryPage() {
     }
   };
   const { t, language } = useLanguage();
+  const { confirm: askConfirm } = useDialogs();
   const { user, isLoading: authLoading } = useAuth();
   const areaLocks = getAreaScopeLocks(user?.role);
 
@@ -829,8 +831,8 @@ export default function DataEntryPage() {
     setSubmitSuccess('Editing cancelled. Form cleared.');
   };
 
-  const handleReset = () => {
-    if (!window.confirm('Clear everything entered in this form?')) return;
+  const handleReset = async () => {
+    if (!(await askConfirm({ message: 'Clear everything entered in this form?', danger: true }))) return;
     handleCancelEdit();
     setSubmitSuccess('');
     setSubmitError('');

@@ -217,6 +217,8 @@ export class StatsService {
           await this.statsRefreshService.refreshStats();
         } catch { }
       }
+    } else {
+      await this.refreshIfAreaStatsBehind();
     }
 
     let targetAreaType = query?.areaType;
@@ -437,6 +439,34 @@ export class StatsService {
       [areaType, areaId, this.progressScopeKey(caller)],
       () => this.loadProgressData(caller, areaType, areaId),
     );
+  }
+
+  /**
+   * The pg_cron job only refreshes team_stats. The GN, DS, district and national totals in
+   * area_stats are rolled up here, so do that when anything changed since the last rollup.
+   */
+  private async refreshIfAreaStatsBehind(): Promise<void> {
+    if (!this.statsRefreshService) return;
+    try {
+      const national = await this.prisma.areaStat.findUnique({
+        where: { areaType_areaId: { areaType: 'national', areaId: 'national' } },
+        select: { refreshedAt: true },
+      });
+      const since = national?.refreshedAt ?? new Date(0);
+      const [dirtyTeams, newerTeamStats, changedTeamlessHouses] = await Promise.all([
+        this.prisma.team.count({ where: { statsDirtyAt: { not: null } } }),
+        this.prisma.teamStat.count({ where: { refreshedAt: { gt: since } } }),
+        this.prisma.household.count({ where: { teamId: null, updatedAt: { gt: since } } }),
+      ]);
+      if (dirtyTeams + newerTeamStats + changedTeamlessHouses === 0) return;
+
+      const gate = this.rateLimitService
+        ? await this.rateLimitService.checkRateLimit('stats-refresh:behind', 1, 30)
+        : { allowed: true };
+      if (gate.allowed) await this.statsRefreshService.refreshStats();
+    } catch {
+      // The stored figures are still served; the next request tries again.
+    }
   }
 
   private async loadProgressData(

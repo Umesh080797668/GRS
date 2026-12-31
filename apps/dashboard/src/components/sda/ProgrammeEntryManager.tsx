@@ -1,5 +1,6 @@
 'use client';
 
+import { useDialogs } from '../Dialogs';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, Ban, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
@@ -57,6 +58,7 @@ const EMPTY: FormState = {
  */
 export default function ProgrammeEntryManager({ mode, context, programmes, groups }: Props) {
   const { t, lang } = useLanguage();
+  const { confirm: askConfirm } = useDialogs();
   const isUpcoming = mode === 'upcoming';
   const L = lang === 'ta' ? 'en' : lang;
 
@@ -194,7 +196,7 @@ export default function ProgrammeEntryManager({ mode, context, programmes, group
   };
 
   const remove = async (e: SdaEntry) => {
-    if (!window.confirm(t('sda.confirm_delete'))) return;
+    if (!(await askConfirm({ message: t('sda.confirm_delete'), confirmLabel: t('common.delete'), danger: true }))) return;
     try {
       await api.deleteSdaEntry(mode, e.id);
       await load();

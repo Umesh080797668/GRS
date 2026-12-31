@@ -21,4 +21,9 @@ export class ListAssignmentsDto {
   @IsString()
   @IsOptional()
   status?: 'active' | 'all';
+
+  /** `nextCursor` from the previous page. */
+  @IsUUID()
+  @IsOptional()
+  cursor?: string;
 }

@@ -8,8 +8,19 @@ import { useLanguage } from '../../context/LanguageContext';
 import {
   MapPin,
   ArrowRightLeft,
-  XCircle,
+  ArrowDownUp,
+  ArrowUp,
+  ArrowDown,
+  ChevronLeft,
+  ChevronRight,
+  Contact,
+  Eye,
+  Filter,
+  Home,
+  Pencil,
+  Plus,
   RefreshCw,
+  Trash2,
   Search,
   AlertCircle,
   CheckCircle,
@@ -18,7 +29,9 @@ import {
   X,
   Users,
 } from 'lucide-react';
-import PageHeader from '../../components/PageHeader';
+import PageHero from '../../components/PageHero';
+import RecordsPanel from '../../components/RecordsPanel';
+import { useDialogs } from '../../components/Dialogs';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -86,12 +99,14 @@ interface AssignDialogProps {
   onSubmit: (territory: { districtId?: string; dsId?: string; gnId?: string; teamId?: string; note?: string }) => Promise<void>;
   submitting: boolean;
   error: string | null;
+  /** Present when editing an existing assignment. */
+  onTransfer?: () => void;
 }
 
 function AssignDialog({
   profile, districts, dsDivisions, gnDivisions, teams,
   callerRole, callerDsId,
-  onClose, onDsChange, onGnChange, onSubmit, submitting, error,
+  onClose, onDsChange, onGnChange, onSubmit, submitting, error, onTransfer,
 }: AssignDialogProps) {
   const { t } = useLanguage();
   const isSdo = callerRole === 'sda';
@@ -227,6 +242,12 @@ function AssignDialog({
           </div>
 
           <div className="modal-footer">
+            {onTransfer && (
+              <button type="button" onClick={onTransfer} className="btn-secondary" style={{ marginRight: 'auto' }}>
+                <ArrowRightLeft size={14} />
+                <span>{t('assignments.transfer_assignment')}</span>
+              </button>
+            )}
             <button type="button" onClick={onClose} className="btn-secondary">{t('common.cancel')}</button>
             <button type="submit" disabled={submitting} className="btn-primary">
               {submitting ? <Loader2 size={16} className="animate-spin" /> : t('assignments.title')}
@@ -452,19 +473,21 @@ interface BulkAssignDialogProps {
   onDsChange: (dsId: string) => void;
   onGnChange: (gnId: string) => void;
   onFinished: (summary: { ok: number; failed: number }) => void;
+  /** Accounts ticked in the list. */
+  initialSelected?: string[];
 }
 
 function BulkAssignDialog({
   accounts, assignments, districts, dsDivisions, gnDivisions, teams,
   callerRole, callerDistrictId, callerDsId,
-  onClose, onDsChange, onGnChange, onFinished,
+  onClose, onDsChange, onGnChange, onFinished, initialSelected = [],
 }: BulkAssignDialogProps) {
   const { t } = useLanguage();
   const isSdo = callerRole === 'sda';
   const isDc = callerRole === 'dc';
   const allowedRoles = bulkManageableRoles(callerRole);
 
-  const [mode, setMode] = useState<BulkMode>('territories');
+  const [mode, setMode] = useState<BulkMode>(initialSelected.length > 0 ? 'accounts' : 'territories');
   const [note, setNote] = useState('');
 
   // ── Mode "territories": each GN / DS / district gets its own account ──
@@ -481,9 +504,9 @@ function BulkAssignDialog({
   const [dsId, setDsId] = useState(isSdo ? (callerDsId || dsDivisions[0]?.id || '') : '');
   const [gnId, setGnId] = useState('');
   const [teamId, setTeamId] = useState('');
-  const [roleFilter, setRoleFilter] = useState<string>(BULK_LEVEL_ROLE.team);
+  const [roleFilter, setRoleFilter] = useState<string>(initialSelected.length > 0 ? 'all' : BULK_LEVEL_ROLE.team);
   const [search, setSearch] = useState('');
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [selected, setSelected] = useState<Set<string>>(() => new Set(initialSelected));
 
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -1193,13 +1216,73 @@ function BulkAssignDialog({
   );
 }
 
+// ── Add assignment: pick the account first ────────────────────────────────────
+
+function AccountPicker({ accounts, onPick, onClose }: { accounts: any[]; onPick: (acc: any) => void; onClose: () => void }) {
+  const { t } = useLanguage();
+  const [search, setSearch] = useState('');
+  const q = search.trim().toLowerCase();
+  const shown = accounts.filter((a) => !q || accName(a).toLowerCase().includes(q) || accCode(a).toLowerCase().includes(q));
+
+  return (
+    <div className="modal-backdrop" role="dialog" aria-modal="true">
+      <div className="modal-content" style={{ maxWidth: '480px' }}>
+        <div className="modal-header">
+          <div>
+            <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0 }}>{t('assignments.add')}</h3>
+            <p style={{ fontSize: '12px', color: 'var(--slate-500)', marginTop: '3px' }}>{t('assignments.add_desc')}</p>
+          </div>
+          <button type="button" onClick={onClose} aria-label={t('common.close')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--slate-400)' }}>
+            <X size={18} />
+          </button>
+        </div>
+        <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          <input type="search" autoFocus className="input-field" placeholder={t('assignments.bulk_search_accounts')} aria-label={t('assignments.bulk_search_accounts')} value={search} onChange={(e) => setSearch(e.target.value)} />
+          <div className="ta-pick">
+            {shown.length === 0 ? (
+              <p style={{ color: 'var(--slate-500)', fontSize: '13px' }}>{t('assignments.bulk_no_match')}</p>
+            ) : (
+              shown.map((a) => (
+                <button key={a.id} type="button" onClick={() => onPick(a)}>
+                  <div className="ta-name">{accName(a)}</div>
+                  <div className="ta-code">{accCode(a)} · {roleLabel(a.role)}</div>
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── Main page ─────────────────────────────────────────────────────────────────
 
-const PAGE_SIZE = 25;
+const PAGE_SIZE = 20;
+
+type SortKey = 'account' | 'role' | 'territory' | 'team' | 'since' | 'assignedBy';
+
+const SORT_VALUE: Record<SortKey, (a: Assignment) => string> = {
+  account: (a) => a.profile.fullName || '',
+  role: (a) => roleLabel(a.profile.role),
+  territory: territoryLabel,
+  team: (a) => (a.team ? String(a.team.teamNo) : ''),
+  since: (a) => a.validFrom,
+  assignedBy: (a) => a.assignedByProfile.fullName || '',
+};
+
+const NO_FILTERS = { districtId: '', dsId: '', teamId: '' };
+
+/** Page numbers to show: the first three, the current one and the last. */
+function pageList(current: number, count: number): number[] {
+  const wanted = new Set([0, 1, 2, current, count - 1]);
+  return [...wanted].filter((n) => n >= 0 && n < count).sort((a, b) => a - b);
+}
 
 export default function AssignmentsPage() {
   const { t } = useLanguage();
   const { user, isLoading: authLoading } = useAuth();
+  const { confirm: askConfirm } = useDialogs();
 
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [accounts, setAccounts] = useState<any[]>([]);
@@ -1207,6 +1290,10 @@ export default function AssignmentsPage() {
   const [dsDivisions, setDsDivisions] = useState<any[]>([]);
   const [gnDivisions, setGnDivisions] = useState<any[]>([]);
   const [teams, setTeams] = useState<any[]>([]);
+  // Full lists for the page filters; the dialogs narrow the lists above.
+  const [allGn, setAllGn] = useState<any[]>([]);
+  const [allTeams, setAllTeams] = useState<any[]>([]);
+  const [summary, setSummary] = useState<{ housesAssigned?: number; completionRate?: number } | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -1215,13 +1302,18 @@ export default function AssignmentsPage() {
   const [submitting, setSubmitting] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [roleFilter, setRoleFilter] = useState('');
+  const [draft, setDraft] = useState(NO_FILTERS);
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const [sort, setSort] = useState<{ key: SortKey; asc: boolean } | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
   const [page, setPage] = useState(0);
 
   // Dialogs
   const [assignTarget, setAssignTarget] = useState<Assignment['profile'] | null>(null);
+  const [editing, setEditing] = useState<Assignment | null>(null);
   const [transferFrom, setTransferFrom] = useState<Assignment | null>(null);
   const [historyFor, setHistoryFor] = useState<{ id: string; name: string } | null>(null);
+  const [showPicker, setShowPicker] = useState(false);
   const [showBulk, setShowBulk] = useState(false);
 
   const isAdmin = ['super_admin', 'admin', 'cg', 'dc', 'sda'].includes(user?.role ?? '');
@@ -1237,6 +1329,7 @@ export default function AssignmentsPage() {
     try {
       const res = await api.getAccountAssignments({ status: 'active' });
       setAssignments(res.items || []);
+      setSelected(new Set());
       setError(null);
     } catch (e: any) {
       setError(e.message || 'Failed to load assignments.');
@@ -1256,8 +1349,15 @@ export default function AssignmentsPage() {
     api.getDsDivisions(user.districtId || undefined).then((rows) => {
       setDsDivisions(isSdo && user.dsId ? rows.filter((ds) => ds.id === user.dsId) : rows);
     }).catch(() => { });
-    api.getGnDivisions(isSdo && user.dsId ? user.dsId : undefined).then(setGnDivisions).catch(() => { });
-    api.getTeams().then(setTeams).catch(() => { });
+    api.getGnDivisions(isSdo && user.dsId ? user.dsId : undefined).then((rows) => {
+      setGnDivisions(rows);
+      setAllGn(rows);
+    }).catch(() => { });
+    api.getTeams().then((rows) => {
+      setTeams(rows);
+      setAllTeams(rows);
+    }).catch(() => { });
+    api.getProgressStats().then((res) => setSummary(res?.summary ?? null)).catch(() => { });
 
     let cancelled = false;
     (async () => {
@@ -1295,6 +1395,19 @@ export default function AssignmentsPage() {
     setTeams(ts);
   };
 
+  const openAssign = (profile: Assignment['profile'], row: Assignment | null) => {
+    setModalError(null);
+    handleDsChange('');
+    setEditing(row);
+    setAssignTarget(profile);
+  };
+
+  const closeAssign = () => {
+    setAssignTarget(null);
+    setEditing(null);
+    setModalError(null);
+  };
+
   const handleAssign = async (territory: any) => {
     if (!assignTarget) return;
     setSubmitting(true);
@@ -1302,7 +1415,7 @@ export default function AssignmentsPage() {
     try {
       await api.assignAccount(assignTarget.id, territory);
       flash(`Territory assigned to ${assignTarget.fullName}.`);
-      setAssignTarget(null);
+      closeAssign();
       fetchAssignments();
     } catch (e: any) {
       setModalError(e.message || 'Assignment failed.');
@@ -1318,7 +1431,7 @@ export default function AssignmentsPage() {
       activeCount > 1
         ? `End assignment "${label}" for ${assignment.profile.fullName}? Their other ${activeCount - 1} active assignment(s) will remain active.`
         : `End the active assignment "${label}" for ${assignment.profile.fullName}? They will see nothing until reassigned.`;
-    if (!confirm(message)) return;
+    if (!(await askConfirm({ title: t('assignments.end_assignment'), message, confirmLabel: t('assignments.end_assignment'), danger: true }))) return;
     try {
       await api.endAccountAssignment(assignment.profileId, assignment.id);
       flash(`Assignment (${label}) ended for ${assignment.profile.fullName}.`);
@@ -1348,25 +1461,63 @@ export default function AssignmentsPage() {
     }
   };
 
-  const activeCountByProfile = new Map<string, number>();
-  for (const a of assignments) {
-    activeCountByProfile.set(a.profileId, (activeCountByProfile.get(a.profileId) ?? 0) + 1);
-  }
+  // GN and DS rows carry only their own area, so look up the parents for filtering.
+  const dsIdOf = (a: Assignment): string | undefined => {
+    if (a.ds) return a.ds.id;
+    const gn = a.gn && allGn.find((g) => g.id === a.gn!.id);
+    return gn ? gn.dsId ?? gn.ds_id : undefined;
+  };
+  const districtIdOf = (a: Assignment): string | undefined => {
+    if (a.district) return a.district.id;
+    const ds = dsDivisions.find((d) => d.id === dsIdOf(a));
+    return ds ? ds.districtId ?? ds.district_id : undefined;
+  };
 
-  const roles = [...new Set(assignments.map((a) => a.profile.role))];
+  const q = searchQuery.trim().toLowerCase();
   const filtered = assignments.filter((a) => {
-    if (roleFilter && a.profile.role !== roleFilter) return false;
-    if (!searchQuery) return true;
-    const q = searchQuery.toLowerCase();
-    return (
-      (a.profile.fullName || '').toLowerCase().includes(q) ||
-      (a.profile.userCode || '').toLowerCase().includes(q) ||
-      territoryLabel(a).toLowerCase().includes(q)
-    );
+    if (filters.districtId && districtIdOf(a) !== filters.districtId) return false;
+    if (filters.dsId && dsIdOf(a) !== filters.dsId) return false;
+    if (filters.teamId && a.team?.id !== filters.teamId) return false;
+    if (!q) return true;
+    return [a.profile.fullName, a.profile.userCode, territoryLabel(a)].some((v) => (v || '').toLowerCase().includes(q));
   });
+  if (sort) {
+    const value = SORT_VALUE[sort.key];
+    filtered.sort((a, b) => value(a).localeCompare(value(b), undefined, { numeric: true }) * (sort.asc ? 1 : -1));
+  }
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount - 1);
+  const rows = filtered.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
+  const allTicked = rows.length > 0 && rows.every((a) => selected.has(a.id));
+  const selectedProfiles = [...new Set(assignments.filter((a) => selected.has(a.id)).map((a) => a.profileId))];
+  const activeTeams = new Set(assignments.flatMap((a) => (a.team ? [a.team.id] : []))).size;
+  const rate = summary?.completionRate === undefined ? null : Number(summary.completionRate);
+
+  const toggle = (ids: string[], on: boolean) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      for (const id of ids) {
+        if (on) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+
+  // Changing the visible rows drops the ticks, so hidden rows are never acted on.
+  const resetView = () => {
+    setPage(0);
+    setSelected(new Set());
+  };
+
+  const sortHeader = (key: SortKey, label: string) => (
+    <th aria-sort={sort?.key === key ? (sort.asc ? 'ascending' : 'descending') : undefined}>
+      <button type="button" onClick={() => { setSort({ key, asc: sort?.key === key ? !sort.asc : true }); setPage(0); }}>
+        {label}
+        {sort?.key !== key ? <ArrowDownUp size={12} /> : sort.asc ? <ArrowUp size={12} /> : <ArrowDown size={12} />}
+      </button>
+    </th>
+  );
 
   if (!isAdmin) {
     return (
@@ -1381,209 +1532,211 @@ export default function AssignmentsPage() {
 
   return (
     <Shell>
-      <div className="dash">
-        {/* Header */}
-        <PageHeader title={t('assignments.title')} description={t('assignments.subtitle')}>
-          <button
-            type="button"
-            onClick={() => { handleDsChange(''); setShowBulk(true); }}
-            className="btn-primary"
-          >
-            <Users size={14} />
-            <span>{t('assignments.bulk_assign')}</span>
-          </button>
-          <button type="button" onClick={() => fetchAssignments()} className="btn-secondary" title="Refresh">
-            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-          </button>
-        </PageHeader>
-
-        {/* Alerts */}
-        {error && (
-          <div style={{ background: 'var(--danger-bg)', border: '1px solid var(--danger-border)', borderRadius: 'var(--radius-sm)', padding: '12px 16px', color: 'var(--danger-text)', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13.5px' }}>
-            <AlertCircle size={18} style={{ flexShrink: 0 }} />
-            <span>{error}</span>
+      <div className="dash ta">
+        <PageHero
+          icon={<MapPin size={32} />}
+          title={t('assignments.title')}
+          current={t('assignments.title')}
+          description={t('assignments.subtitle')}
+        >
+          <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+            <button type="button" className="btn-secondary page-hero-btn" onClick={() => { handleDsChange(''); setShowBulk(true); }}>
+              <Users size={18} />
+              <span>{t('assignments.bulk_assign')}{selectedProfiles.length > 0 ? ` (${selectedProfiles.length})` : ''}</span>
+            </button>
+            <button type="button" className="btn-primary page-hero-btn" style={{ color: '#fff' }} onClick={() => setShowPicker(true)}>
+              <Plus size={18} />
+              <span>{t('assignments.add')}</span>
+            </button>
           </div>
+        </PageHero>
+
+        {error && (
+          <p role="alert" className="dash-alert bad"><AlertCircle size={18} />{error}</p>
         )}
         {success && (
-          <div style={{ background: 'var(--success-bg)', border: '1px solid var(--success-border)', borderRadius: 'var(--radius-sm)', padding: '12px 16px', color: 'var(--success-text)', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13.5px' }}>
-            <CheckCircle size={18} style={{ flexShrink: 0 }} />
-            <span>{success}</span>
-          </div>
+          <p role="status" className="dash-alert dash-pill ok"><CheckCircle size={18} />{success}</p>
         )}
 
-        {/* Toolbar */}
-        <div className="dash-card dash-toolbar">
-          <div style={{ position: 'relative', flex: 1, minWidth: '240px' }}>
-            <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--slate-400)' }} />
+        <div className="ta-kpis">
+          <div className="ta-kpi green">
+            <i className="ta-kpi-icon" aria-hidden="true"><Users size={26} /></i>
+            <div>
+              <span className="ta-kpi-label">{t('assignments.total')}</span>
+              <strong>{loading ? '—' : assignments.length.toLocaleString()}</strong>
+              <span>{t('assignments.all_territories')}</span>
+            </div>
+          </div>
+          <div className="ta-kpi blue">
+            <i className="ta-kpi-icon" aria-hidden="true"><CheckCircle size={26} /></i>
+            <div>
+              <span className="ta-kpi-label">{t('assignments.active_teams')}</span>
+              <strong>{loading ? '—' : activeTeams.toLocaleString()}</strong>
+              <span>{t('assignments.field_teams')}</span>
+            </div>
+          </div>
+          <div className="ta-kpi violet">
+            <i className="ta-kpi-icon" aria-hidden="true"><Home size={26} /></i>
+            <div>
+              <span className="ta-kpi-label">{t('assignments.assigned_houses')}</span>
+              <strong>{summary?.housesAssigned === undefined ? '—' : Number(summary.housesAssigned).toLocaleString()}</strong>
+              <span>{t('progress.total_target')}</span>
+            </div>
+          </div>
+          <div className="ta-kpi orange">
+            <i className="ta-ring" aria-hidden="true" style={{ '--pct': Math.min(rate ?? 0, 100) } as React.CSSProperties} />
+            <div>
+              <span className="ta-kpi-label">{t('progress.completion_rate')}</span>
+              <strong>{rate === null ? '—' : `${rate.toFixed(1)}%`}</strong>
+              <span>{t('assignments.overall')}</span>
+            </div>
+          </div>
+        </div>
+
+        <form
+          className="ta-filters"
+          onSubmit={(e) => { e.preventDefault(); setFilters(draft); resetView(); }}
+        >
+          <div className="ta-search">
+            <Search size={16} />
             <input
-              type="text"
+              type="search"
               className="input-field"
               placeholder={t('assignments.search_placeholder')}
+              aria-label={t('assignments.search_placeholder')}
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              style={{ paddingLeft: '32px' }}
+              onChange={(e) => { setSearchQuery(e.target.value); resetView(); }}
             />
           </div>
-          <div style={{ fontSize: '12px', color: 'var(--slate-400)', whiteSpace: 'nowrap' }}>
-            {filtered.length} active assignment{filtered.length !== 1 ? 's' : ''}
-          </div>
-        </div>
+          <select className="select-field" aria-label={t('assignments.level_district')} value={draft.districtId} onChange={(e) => setDraft({ ...draft, districtId: e.target.value, dsId: '' })}>
+            <option value="">{t('assignments.all_districts')}</option>
+            {districts.map((d) => <option key={d.id} value={d.id}>{d.nameEn || d.name_en}</option>)}
+          </select>
+          <select className="select-field" aria-label={t('assignments.level_ds')} value={draft.dsId} onChange={(e) => setDraft({ ...draft, dsId: e.target.value })}>
+            <option value="">{t('assignments.all_ds')}</option>
+            {dsDivisions
+              .filter((d) => !draft.districtId || (d.districtId ?? d.district_id ?? draft.districtId) === draft.districtId)
+              .map((d) => <option key={d.id} value={d.id}>{d.nameEn || d.name_en}</option>)}
+          </select>
+          <select className="select-field" aria-label={t('assignments.col_team')} value={draft.teamId} onChange={(e) => setDraft({ ...draft, teamId: e.target.value })}>
+            <option value="">{t('assignments.all_teams')}</option>
+            {allTeams.map((tm) => <option key={tm.id} value={tm.id}>Team {tm.teamNo}</option>)}
+          </select>
+          <button type="submit" className="btn-secondary ta-filter-btn">
+            <Filter size={15} />
+            <span>{t('assignments.filter')}</span>
+          </button>
+          <button type="button" className="btn-secondary" onClick={() => { setSearchQuery(''); setDraft(NO_FILTERS); setFilters(NO_FILTERS); setSort(null); resetView(); }}>
+            <RefreshCw size={15} />
+            <span>{t('assignments.bulk_clear')}</span>
+          </button>
+        </form>
 
-        <div className="dash-tabs" role="group">
-          {['', ...roles].map((r) => (
-            <button key={r || 'all'} type="button" aria-pressed={roleFilter === r} onClick={() => { setRoleFilter(r); setPage(0); }}>
-              {r ? roleLabel(r) : t('dash.all')}
-              <span className="dash-count">{r ? assignments.filter((a) => a.profile.role === r).length : assignments.length}</span>
-            </button>
-          ))}
-        </div>
-
-        {/* Assign unassigned accounts shortcut */}
-        <div className="panel" style={{ padding: '0.875rem 1.25rem', marginBottom: '1.5rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
-            <div>
-              <p style={{ fontWeight: 600, fontSize: '13.5px', color: 'var(--slate-900)', margin: 0 }}>{t('assignments.assign_account')}</p>
-              <p style={{ fontSize: '12px', color: 'var(--slate-500)', margin: '3px 0 0 0' }}>
-                {t('assignments.assign_shortcut_desc')}
-              </p>
-            </div>
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-              <select
-                className="select-field"
-                style={{ minWidth: '280px' }}
-                onChange={(e) => {
-                  const acc = accounts.find((a) => a.id === e.target.value);
-                  if (acc) {
-                    setModalError(null);
-                    handleDsChange('');
-                    setAssignTarget({ id: acc.id, userCode: acc.userCode || acc.user_code, fullName: acc.fullName || acc.full_name, role: acc.role });
-                  }
-                  e.target.value = '';
-                }}
-                defaultValue=""
-              >
-                <option value="">{t('assignments.select_account')}</option>
-                {accounts.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.fullName || a.full_name} ({a.userCode || a.user_code}) · {roleLabel(a.role)}
-                  </option>
+        <section className="ta-card">
+          <div className="ta-card-head">
+            <h2><Contact size={22} />{t('assignments.list_title')}</h2>
+            <div className="ta-card-tools">
+              <span>
+                {t('assignments.showing')
+                  .replace('{from}', String(filtered.length === 0 ? 0 : currentPage * PAGE_SIZE + 1))
+                  .replace('{to}', String(currentPage * PAGE_SIZE + rows.length))
+                  .replace('{total}', filtered.length.toLocaleString())}
+              </span>
+              <nav className="ta-pager" aria-label="Pagination">
+                <button type="button" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)} aria-label={t('dash.prev')}><ChevronLeft size={14} /></button>
+                {pageList(currentPage, pageCount).map((n, i, list) => (
+                  <React.Fragment key={n}>
+                    {i > 0 && n - list[i - 1] > 1 && <span>…</span>}
+                    <button type="button" aria-current={n === currentPage ? 'page' : undefined} onClick={() => setPage(n)}>{n + 1}</button>
+                  </React.Fragment>
                 ))}
-              </select>
+                <button type="button" disabled={currentPage >= pageCount - 1} onClick={() => setPage(currentPage + 1)} aria-label={t('dash.next')}><ChevronRight size={14} /></button>
+              </nav>
             </div>
           </div>
-        </div>
 
-        {/* Assignments table */}
-        <div className="dash-card dash-scroll">
-          <table className="data-table dash-table">
-            <thead>
-              <tr>
-                <th>{t('assignments.col_account')}</th>
-                <th>{t('assignments.col_role')}</th>
-                <th>{t('assignments.col_territory')}</th>
-                <th>{t('assignments.col_team')}</th>
-                <th style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><Clock size={13} /> {t('assignments.col_since')}</th>
-                <th>{t('assignments.col_assigned_by')}</th>
-                <th style={{ textAlign: 'right' }}>{t('common.actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.length === 0 ? (
+          <div className="ta-scroll">
+            <table className="data-table ta-table">
+              <thead>
                 <tr>
-                  <td colSpan={7} style={{ textAlign: 'center', color: 'var(--slate-400)', padding: '2.5rem' }}>
-                    {loading ? 'Loading assignments…' : 'No active assignments found.'}
-                  </td>
+                  <th style={{ width: 36 }}>
+                    <input type="checkbox" aria-label={t('assignments.bulk_select_shown')} checked={allTicked} onChange={(e) => toggle(rows.map((a) => a.id), e.target.checked)} />
+                  </th>
+                  {sortHeader('account', t('assignments.col_account'))}
+                  {sortHeader('role', t('assignments.col_role'))}
+                  {sortHeader('territory', t('assignments.col_territory'))}
+                  {sortHeader('team', t('assignments.col_team'))}
+                  {sortHeader('since', t('assignments.col_since'))}
+                  {sortHeader('assignedBy', t('assignments.col_assigned_by'))}
+                  <th>{t('assignments.col_status')}</th>
+                  <th style={{ textAlign: 'center' }}>{t('common.actions')}</th>
                 </tr>
-              ) : (
-                filtered.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE).map((a) => (
-                  <tr key={a.id}>
-                    <td>
-                      <div style={{ fontWeight: 600, fontSize: '13px', color: 'var(--slate-900)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span>{a.profile.fullName}</span>
-                        {(activeCountByProfile.get(a.profileId) ?? 0) > 1 && (
-                          <span className="badge badge-info" style={{ fontSize: '10px' }}>
-                            {activeCountByProfile.get(a.profileId)} active
-                          </span>
-                        )}
-                      </div>
-                      <div style={{ fontSize: '11px', fontFamily: 'monospace', color: 'var(--primary)' }}>{a.profile.userCode}</div>
-                    </td>
-                    <td>
-                      <span className="badge badge-neutral" style={{ textTransform: 'uppercase', fontSize: '10px' }}>
-                        {roleLabel(a.profile.role)}
-                      </span>
-                    </td>
-                    <td style={{ fontWeight: 500, fontSize: '13px', color: 'var(--slate-700)' }}>
-                      {territoryLabel(a)}
-                    </td>
-                    <td style={{ fontSize: '12.5px', color: 'var(--slate-500)' }}>
-                      {a.team ? `Team ${a.team.teamNo}` : '—'}
-                    </td>
-                    <td style={{ fontSize: '12px', color: 'var(--slate-500)' }}>{formatDate(a.validFrom)}</td>
-                    <td style={{ fontSize: '12px', color: 'var(--slate-500)' }}>{a.assignedByProfile.fullName}</td>
-                    <td>
-                      <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
-                        {/* History */}
-                        <button
-                          type="button"
-                          title="View assignment history"
-                          className="btn-secondary"
-                          style={{ padding: '5px 8px', fontSize: '11px' }}
-                          onClick={() => setHistoryFor({ id: a.profileId, name: a.profile.fullName })}
-                        >
-                          <Clock size={13} />
-                        </button>
-
-                        {/* Reassign / Add GN (opens assign dialog) */}
-                        <button
-                          type="button"
-                          title={a.profile.role === 'cdc_secretary' ? 'Add GN / assign territory' : 'Reassign territory'}
-                          className="btn-secondary"
-                          style={{ padding: '5px 8px', fontSize: '11px' }}
-                          onClick={() => { setModalError(null); handleDsChange(''); setAssignTarget(a.profile); }}
-                        >
-                          <MapPin size={13} />
-                        </button>
-
-                        {/* Transfer */}
-                        <button
-                          type="button"
-                          title="Transfer to another account"
-                          className="btn-secondary"
-                          style={{ padding: '5px 8px', fontSize: '11px' }}
-                          onClick={() => { setModalError(null); setTransferFrom(a); }}
-                        >
-                          <ArrowRightLeft size={13} />
-                        </button>
-
-                        {/* End assignment */}
-                        <button
-                          type="button"
-                          title="End assignment (removes territory access)"
-                          className="btn-danger"
-                          style={{ padding: '5px 8px', fontSize: '11px' }}
-                          onClick={() => handleEndAssignment(a)}
-                        >
-                          <XCircle size={13} />
-                        </button>
-                      </div>
+              </thead>
+              <tbody>
+                {rows.length === 0 ? (
+                  <tr>
+                    <td colSpan={9} style={{ textAlign: 'center', color: 'var(--slate-500)', padding: '2.5rem' }}>
+                      {loading ? t('assignments.loading') : t('assignments.empty')}
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ) : (
+                  rows.map((a) => (
+                    <tr key={a.id}>
+                      <td>
+                        <input type="checkbox" aria-label={a.profile.fullName} checked={selected.has(a.id)} onChange={(e) => toggle([a.id], e.target.checked)} />
+                      </td>
+                      <td>
+                        <div className="ta-name">{a.profile.fullName}</div>
+                        <div className="ta-code">{a.profile.userCode}</div>
+                      </td>
+                      <td><span className="ta-role">{roleLabel(a.profile.role)}</span></td>
+                      <td>{territoryLabel(a)}</td>
+                      <td>{a.team ? `Team ${a.team.teamNo}` : '—'}</td>
+                      <td style={{ whiteSpace: 'nowrap' }}>{formatDate(a.validFrom)}</td>
+                      <td style={{ fontSize: '12px', maxWidth: 160 }}>{a.assignedByProfile.fullName}</td>
+                      <td><span className="ta-status"><i />{t('assignments.status_active')}</span></td>
+                      <td>
+                        <div className="ta-actions">
+                          <button type="button" title={t('assignments.edit')} aria-label={t('assignments.edit')} onClick={() => openAssign(a.profile, a)}>
+                            <Pencil size={14} />
+                          </button>
+                          <button type="button" title={t('assignments.view_history')} aria-label={t('assignments.view_history')} onClick={() => setHistoryFor({ id: a.profileId, name: a.profile.fullName })}>
+                            <Eye size={14} />
+                          </button>
+                          <button type="button" className="danger" title={t('assignments.end_assignment')} aria-label={t('assignments.end_assignment')} onClick={() => handleEndAssignment(a)}>
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div className="ta-records">
+          <RecordsPanel
+            hideAreaSelectors
+            showHeader={false}
+            districtId={filters.districtId || undefined}
+            dsId={filters.dsId || undefined}
+          />
         </div>
 
-        {pageCount > 1 && (
-          <div className="dash-pager">
-            <span>{currentPage + 1} / {pageCount}</span>
-            <button type="button" className="btn-secondary" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>{t('dash.prev')}</button>
-            <button type="button" className="btn-secondary" disabled={currentPage >= pageCount - 1} onClick={() => setPage(currentPage + 1)}>{t('dash.next')}</button>
-          </div>
+        {/* Side panels */}
+        {showPicker && (
+          <AccountPicker
+            accounts={accounts}
+            onClose={() => setShowPicker(false)}
+            onPick={(acc) => {
+              setShowPicker(false);
+              openAssign({ id: acc.id, userCode: accCode(acc), fullName: accName(acc), role: acc.role }, null);
+            }}
+          />
         )}
 
-        {/* Modals */}
         {assignTarget && (
           <AssignDialog
             profile={assignTarget}
@@ -1593,12 +1746,13 @@ export default function AssignmentsPage() {
             teams={teams}
             callerRole={user?.role}
             callerDsId={user?.dsId}
-            onClose={() => { setAssignTarget(null); setModalError(null); }}
+            onClose={closeAssign}
             onDsChange={handleDsChange}
             onGnChange={handleGnChange}
             onSubmit={handleAssign}
             submitting={submitting}
             error={modalError}
+            onTransfer={editing ? () => { const row = editing; closeAssign(); setTransferFrom(row); } : undefined}
           />
         )}
 
@@ -1613,6 +1767,7 @@ export default function AssignmentsPage() {
             callerRole={user?.role}
             callerDistrictId={user?.districtId}
             callerDsId={user?.dsId}
+            initialSelected={selectedProfiles}
             onClose={() => setShowBulk(false)}
             onDsChange={handleDsChange}
             onGnChange={handleGnChange}
@@ -1649,4 +1804,3 @@ export default function AssignmentsPage() {
     </Shell>
   );
 }
-

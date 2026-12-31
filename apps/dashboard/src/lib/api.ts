@@ -1145,8 +1145,16 @@ export class ApiClient {
     if (params.dsId) p.append('dsId', params.dsId);
     if (params.districtId) p.append('districtId', params.districtId);
     if (params.status) p.append('status', params.status);
-    const q = p.toString() ? `?${p.toString()}` : '';
-    return this.request(`/v1/accounts/assignments${q}`);
+    const items: any[] = [];
+    let cursor: string | undefined;
+    do {
+      if (cursor) p.set('cursor', cursor);
+      const q = p.toString() ? `?${p.toString()}` : '';
+      const page = await this.request<{ items?: any[]; nextCursor?: string }>(`/v1/accounts/assignments${q}`);
+      items.push(...(page.items || []));
+      cursor = page.nextCursor;
+    } while (cursor);
+    return { items, total: items.length };
   }
 
   async getProfileAssignmentHistory(profileId: string): Promise<{ profileId: string; items: any[] }> {
