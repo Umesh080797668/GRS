@@ -85,7 +85,8 @@ export class StatsRefreshService {
         FROM "team_stats"
         UNION ALL
         SELECT "gn_id", "ds_id", "district_id", COUNT(*)::int,
-          (COUNT(*) FILTER (WHERE "visit_status" IN ('in_progress', 'completed') OR "finished_at" IS NOT NULL))::int,
+          (COUNT(*) FILTER (WHERE "visit_status" IN ('in_progress', 'completed') OR "finished_at" IS NOT NULL
+            OR EXISTS (SELECT 1 FROM "clients" c WHERE c."household_id" = "households"."id" AND c."deleted_at" IS NULL)))::int,
           (COUNT(*) FILTER (WHERE "visit_status" = 'completed' OR "finished_at" IS NOT NULL))::int,
           0, 0, 0, 0, 0, 0
         FROM "households"

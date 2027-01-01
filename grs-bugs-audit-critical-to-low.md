@@ -10,13 +10,13 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 | :--- | :---: | :---: | :---: | :---: |
 | **Critical** | 1 | 1 | 0 | 0 |
 | **High** | 49 | 49 | 0 | 0 |
-| **Medium** | 130 | 72 | 0 | 58 |
-| **Low** | 136 | 79 | 0 | 57 |
-| **Total** | **316** | **201** | **0** | **115** |
+| **Medium** | 130 | 70 | 0 | 60 |
+| **Low** | 135 | 105 | 0 | 30 |
+| **Total** | **315** | **225** | **0** | **90** |
 
 ---
 
-**Fix status:** 201 fixed (✅), 0 partly fixed, 115 open (⬜).
+**Fix status:** 225 fixed (✅), 0 partly fixed, 90 open (⬜).
 
 ---
 
@@ -799,7 +799,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 
 ---
 
-## Low (136)
+## Low (135)
 
   1. ✅ **\[FIXED\] Web corrections replace the typed phone number with the +94 form, even if you didn't touch it.**\
      *(Files: `RecordsPanel.tsx`)*
@@ -915,9 +915,10 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      Skills analytics takes today's date in UTC rather than Sri Lanka time.\
      *(Files: `stats.service.ts`)*
 
- 31. ⬜ **\[OPEN\] The old "Other" informant text stays after a correction.**\
+ 31. ✅ **\[FIXED\] The old "Other" informant text stays after a correction.**\
      If "information provided by" changes from Other to Self or Mother, the form leaves the text field out of the request, so the server keeps the old text, which may be someone's name.\
-     *(Files: `RecordsPanel.tsx`, `client.service.ts`)*
+     *(Files: `RecordsPanel.tsx`, `client.service.ts`)*\
+    *Status:* The correction form now sends an empty value when the informant is not Other, which clears the old text. Records already saved keep it until corrected again.
 
  32. ✅ **\[FIXED\] Duplicate mistakes are counted under two names.**\
      Duplicate detection uses `duplicate` and back-checks use `duplicate_record`. Two of each won't reach the threshold of 3.\
@@ -932,10 +933,11 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      Sending `ageGroupMin: null` with a new maximum still validates against the old minimum, because of `??`.\
      *(Files: `household.service.ts` `updateHousehold`)*
 
- 35. ⬜ **\[OPEN\] Team assignment still credits the wrong person.**\
+ 35. ✅ **\[FIXED\] Team assignment still credits the wrong person.**\
      `assignHousesToTeam` updates clients with raw SQL that doesn't set `updated_by`, so the audit trigger names the previous editor. The version trigger also bumps `server_version`, which can make someone's unsent edit on those records come back as stale.\
      *Fix:* set `updated_by` to the caller. The stale-edit side needs a separate decision, for example not counting a team change as a content change.\
-     *(Files: `household.service.ts` line 845)*
+     *(Files: `household.service.ts` line 845)*\
+    *Status:* The client team update now sets `updated_by` to the caller. The stale-edit side (version bump on a team change) is unchanged and still needs a decision.
 
  36. ⬜ **\[OPEN\] The server leaves houses with records as "Not started".**\
      Adding a record through sync or web entry never changes the house's `visitStatus`. The only place setting `in_progress` is reopening a house. Progress totals make up for this by also counting records, but the API still returns `not_started`, so other phones show the house that way.\
@@ -946,8 +948,9 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      Low #21 was fixed only in the dashboard's copy.\
      *(Files: `import.service.ts`)*
 
- 38. ⬜ **\[OPEN\] A school programme created with only a GN can be edited to have no place at all, because it's mistaken for a deleted school.**\
-     *(Files: `sda-entries.service.ts`)*
+ 38. ✅ **\[FIXED\] A school programme created with only a GN can be edited to have no place at all, because it's mistaken for a deleted school.**\
+     *(Files: `sda-entries.service.ts`)*\
+    *Status:* API and dashboard now treat the school as deleted only when the entry has no school and no GN. An entry whose school was deleted but still has a GN must keep a school or GN.
 
  39. ✅ **\[FIXED\] An export that crashes the worker is reclaimed forever, since claiming ignores the maximum attempts.**\
      *(Files: `export-job.service.ts`)*
@@ -971,23 +974,27 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
  45. ✅ **\[FIXED\] Switching GN quickly on the Areas page can show the previous GN's teams.**\
      *(Files: `areas/page.tsx`)*
 
- 46. ⬜ **\[OPEN\] Removed area locks stay in the list as "Unlocked".**\
-     *(Files: `platform-lock/page.tsx`, `app-config.service.ts`)*
+ 46. ✅ **\[FIXED\] Removed area locks stay in the list as "Unlocked".**\
+     *(Files: `platform-lock/page.tsx`, `app-config.service.ts`)*\
+    *Status:* The list shows active locks only.
 
- 47. ⬜ **\[OPEN\] Pilot import ignores new contact details for existing GNs but reports success.**\
-     *(Files: `area.service.ts`)*
+ 47. ✅ **\[FIXED\] Pilot import ignores new contact details for existing GNs but reports success.**\
+     *(Files: `area.service.ts`)*\
+    *Status:* Import now updates the secretary name, phone and email of an existing GN when the file gives them. Blank cells keep the stored value.
 
  48. ✅ **\[FIXED\] The Houses page GN setup form always opens blank and can't clear a field.**\
      *(Files: `houses/page.tsx`)*
 
- 49. ⬜ **\[OPEN\] GitHub release sync can reset the minimum version to 1.0.0 when a release has no `manifest.json`.**\
-     *(Files: `releases.service.ts`)*
+ 49. ✅ **\[FIXED\] GitHub release sync can reset the minimum version to 1.0.0 when a release has no `manifest.json`.**\
+     *(Files: `releases.service.ts`)*\
+    *Status:* Without `minSupportedVersion` in `manifest.json`, the sync keeps the latest stored minimum for that app flavor.
 
  50. ⬜ **\[OPEN\] Exported phone numbers starting with `+` get a visible apostrophe in Excel files.**\
      *(Files: `export-row-mappers.ts`, `export-formatters.ts`)*
 
- 51. ⬜ **\[OPEN\] A read just after a cache invalidation can get old data, because it joins a load that started before the change.**\
-     *(Files: `cache.service.ts`)*
+ 51. ✅ **\[FIXED\] A read just after a cache invalidation can get old data, because it joins a load that started before the change.**\
+     *(Files: `cache.service.ts`)*\
+    *Status:* A read after an invalidation on the same server instance starts a new load.
 
  52. ⬜ **\[OPEN\] The cache can be invalidated before a long transaction commits, so old area data gets cached again.**\
      *(Files: `prisma-cache-extension.ts`, `cache-invalidation.ts`)*
@@ -995,9 +1002,10 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
  53. ✅ **\[FIXED\] Re-seeding lookups reactivates codes you had retired.**\
      *(Files: `lookup.service.ts` `seed`)*
 
- 54. ⬜ **\[OPEN\] The action log records some 404 and 409 errors as 500.**\
+ 54. ✅ **\[FIXED\] The action log records some 404 and 409 errors as 500.**\
      This affects database errors that the exception filter converts later.\
-     *(Files: `action-log.interceptor.ts`)*
+     *(Files: `action-log.interceptor.ts`)*\
+    *Status:* The action log now uses the exception filter's status mapping.
 
  55. ✅ **\[FIXED\] A failed device integrity report isn't retried for 24 hours, because the time is saved before sending.**\
      *(Files: `device_integrity_service.dart`)*\
@@ -1016,9 +1024,10 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      A slow reply for one tab can overwrite another, between Open and Done.\
      *(Files: `back-checks/page.tsx`, `load`)*
 
- 59. ⬜ **\[OPEN\] Changing the month leaves old SDA rows visible while loading.**\
+ 59. ✅ **\[FIXED\] Changing the month leaves old SDA rows visible while loading.**\
      Edit and Delete still act on those rows.\
-     *(Files: `ProgrammeEntryManager.tsx`)*
+     *(Files: `ProgrammeEntryManager.tsx`)*\
+    *Status:* Already fixed in the code before this pass: the old rows are cleared when the month or list changes. Not counted among this pass's 10.
 
  60. ✅ **\[FIXED\] "Send code" can do nothing.**\
      If you press "Change email" within 60 seconds, the button looks active but silently ignores the click.\
@@ -1052,9 +1061,10 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
  66. ✅ **\[FIXED\] "Household not found" can flash while the house is still loading.**\
      *(Files: `house_detail_screen.dart`)*
 
- 67. ⬜ **\[OPEN\] Houses with no team but with records may not count as started.**\
+ 67. ✅ **\[FIXED\] Houses with no team but with records may not count as started.**\
      The new query ignores records, unlike the team totals, so the "Unassigned" row can show more started houses than the totals include.\
-     *(Files: `stats-refresh.service.ts`, line 88)*
+     *(Files: `stats-refresh.service.ts`, line 88)*\
+    *Status:* Houses with no team now count as started when they have a record. Takes effect at the next stats refresh.
 
  68. ✅ **\[FIXED\] Transfer can go to a hidden account.**\
      A selected recipient stays selected after your search filters it out of the list.\
@@ -1063,8 +1073,9 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
  69. ✅ **\[FIXED\] A failed history load says "No assignment history".**\
      *(Files: `assignments/page.tsx`)*
 
- 70. ⬜ **\[OPEN\] The team filter repeats names such as "Team 1" from different GN divisions, with nothing to tell them apart.**\
-     *(Files: `assignments/page.tsx`)*
+ 70. ✅ **\[FIXED\] The team filter repeats names such as "Team 1" from different GN divisions, with nothing to tell them apart.**\
+     *(Files: `assignments/page.tsx`)*\
+    *Status:* The team filter now shows the GN division name and number with each team. Other team lists are unchanged.
 
  71. ✅ **\[FIXED\] The bulk-assign failure banner disappears as soon as the list reloads.**\
      The dialog still lists the failures.\
@@ -1076,8 +1087,9 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
  73. ✅ **\[FIXED\] `admin` users see account-creation buttons, though the server lets them create no roles.**\
      *(Files: `users/page.tsx`)*
 
- 74. ⬜ **\[OPEN\] Account creation errors appear on the page behind the open dialog.**\
-     *(Files: `users/page.tsx`)*
+ 74. ✅ **\[FIXED\] Account creation errors appear on the page behind the open dialog.**\
+     *(Files: `users/page.tsx`)*\
+    *Status:* Create, bulk create and batch reissue dialogs now show the error inside the dialog.
 
  75. ✅ **\[FIXED\] Clearing the bulk count field puts back 1, so typing 5 gives 15.**\
      *(Files: `users/page.tsx`)*
@@ -1097,26 +1109,31 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `signed_in_devices_screen.dart`)*\
      *Status:* Fixed in `grs-30-fixes.zip`. Now shows an error.
 
- 80. ⬜ **\[OPEN\] Passwords and the authenticator secret stay on the clipboard.**\
+ 80. ✅ **\[FIXED\] Passwords and the authenticator secret stay on the clipboard.**\
      The web slips dialog and the mobile MFA setup copy them and never clear them, unlike the team members screen.\
-     *(Files: `PrintableSlipsModal.tsx`, `mfa_panel.dart`)*
+     *(Files: `PrintableSlipsModal.tsx`, `mfa_panel.dart`)*\
+    *Status:* Web and mobile clear the copied value after 30 seconds. A browser can block this if the page is not focused. Mobile change not run with `flutter test`.
 
- 81. ⬜ **\[OPEN\] A network failure can look like a sign-in error.**\
+ 81. ✅ **\[FIXED\] A network failure can look like a sign-in error.**\
      If the retry after a token refresh fails, `_sendWithAuthRetry` returns the old 401.\
-     *(Files: `api_client.dart`)*
+     *(Files: `api_client.dart`)*\
+    *Status:* Only a failed token refresh returns the old 401; a failed retry now throws its own error. Not run with `flutter test`.
 
  82. ⬜ **\[OPEN\] Required fields aren't enforced.**\
      Highest education and the "Other" informant text show `*` on mobile but can be left empty.\
      *(Files: `client_form_screen.dart`)*
 
- 83. ⬜ **\[OPEN\] The "(only 18-35)" note is on the Gender label, hardcoded in English.**\
-     *(Files: `client_form_screen.dart`, `RecordsPanel.tsx`)*
+ 83. ✅ **\[FIXED\] The "(only 18-35)" note is on the Gender label, hardcoded in English.**\
+     *(Files: `client_form_screen.dart`, `RecordsPanel.tsx`)*\
+    *Status:* The note is removed from the Gender label on web and mobile. The Age field still states 18-35. Mobile change not run with `flutter test`.
 
- 84. ⬜ **\[OPEN\] Mobile welfare checkboxes don't expose their checked state to screen readers (`_CheckRow`).**\
-     *(Files: `client_form_screen.dart`)*
+ 84. ✅ **\[FIXED\] Mobile welfare checkboxes don't expose their checked state to screen readers (`_CheckRow`).**\
+     *(Files: `client_form_screen.dart`)*\
+    *Status:* The row reports its checked state to screen readers. Not run with `flutter test`.
 
- 85. ⬜ **\[OPEN\] "Supervisor correction" shows to roles that can't edit (details window).**\
-     *(Files: `RecordsPanel.tsx`)*
+ 85. ✅ **\[FIXED\] "Supervisor correction" shows to roles that can't edit (details window).**\
+     *(Files: `RecordsPanel.tsx`)*\
+    *Status:* The button is shown only to roles that can edit.
 
  86. ✅ **\[FIXED\] The records table leaves out ETF.**\
      Someone with only ETF shows "—" under welfare.\
@@ -1136,9 +1153,10 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
  90. ⬜ **\[OPEN\] Exported phone numbers get a leading apostrophe (`'+94…`), because formula protection treats `+` as dangerous.**\
      *(Files: `export-row-mappers.ts`)*
 
- 91. ⬜ **\[OPEN\] Latent access leak in `scoped.repository.ts`: a search replaces the area filter's `OR`.**\
+ 91. ✅ **\[FIXED\] Latent access leak in `scoped.repository.ts`: a search replaces the area filter's `OR`.**\
      No code was found calling it, so it isn't exploitable today.\
-     *(Files: `scoped.repository.ts`)*
+     *(Files: `scoped.repository.ts`)*\
+    *Status:* The search is added under `AND`, so the area filter's `OR` stays.
 
  92. ✅ **\[FIXED\] Failed sign-out of a device on the web shows no error.**\
      *(Files: `security/page.tsx`)*
@@ -1185,11 +1203,13 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 105. ⬜ **\[OPEN\] Programme names appear in English when the language is Tamil.**\
      *(Files: `SdaReportView.tsx`)*
 
-106. ⬜ **\[OPEN\] The unread announcement badge doesn't drop when you mark one as read, until you leave the page.**\
-     *(Files: `Shell.tsx`)*
+106. ✅ **\[FIXED\] The unread announcement badge doesn't drop when you mark one as read, until you leave the page.**\
+     *(Files: `Shell.tsx`)*\
+    *Status:* The top bar reloads the unread count after an announcement action.
 
-107. ⬜ **\[OPEN\] The role name, "GN Area" and the area-switch error stay in English in Sinhala and Tamil.**\
-     *(Files: `Shell.tsx`)*
+107. ✅ **\[FIXED\] The role name, "GN Area" and the area-switch error stay in English in Sinhala and Tamil.**\
+     *(Files: `Shell.tsx`)*\
+    *Status:* Role name, "GN Area" and the switch error are translated. The Sinhala and Tamil text needs a review.
 
 108. ✅ **\[FIXED\] If the country outline fails to load before the counts arrive, the error is cleared and "Loading map…" stays forever.**\
      *(Files: `SriLankaExplorer.tsx`)*
@@ -1197,8 +1217,9 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 109. ✅ **\[FIXED\] The progress page's Refresh button doesn't reload the map counts.**\
      *(Files: `SriLankaExplorer.tsx`)*
 
-110. ⬜ **\[OPEN\] The household import template includes sample households. If someone adds rows below them without deleting them, the fake ones can be imported.**\
-     *(Files: `utils.ts`)*
+110. ✅ **\[FIXED\] The household import template includes sample households. If someone adds rows below them without deleting them, the fake ones can be imported.**\
+     *(Files: `utils.ts`)*\
+    *Status:* The template now has the header row only.
 
 111. ✅ **\[FIXED\] Drafts can be deleted while syncing, but a deleted one is still sent.**\
      *(Files: `data-entry/page.tsx`)*
@@ -1212,8 +1233,9 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 114. ✅ **\[FIXED\] The selected area's summary stays on screen after you switch district.**\
      *(Files: `GnMap.tsx`)*
 
-115. ⬜ **\[OPEN\] A slow row expansion can show old-language or old-filter data, or reopen a row you closed.**\
-     *(Files: `ReportWidgets.tsx`)*
+115. ✅ **\[FIXED\] A slow row expansion can show old-language or old-filter data, or reopen a row you closed.**\
+     *(Files: `ReportWidgets.tsx`)*\
+    *Status:* A response is ignored if the row was closed or the report changed after it was requested.
 
 116. ⬜ **\[OPEN\] "Clients surveyed, % of target" divides people by houses, so it can pass 100%.**\
      *(Files: `ReportWidgets.tsx`)*
@@ -1284,9 +1306,10 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *Fix:* pass the language to `SectionHead` and translate both "Section" and "of".\
      *(Files: `DataEntryChrome.tsx`)*
 
-132. ⬜ **\[OPEN\] Sync badges are hard to read in dark mode.**\
+132. ✅ **\[FIXED\] Sync badges are hard to read in dark mode.**\
      The badges keep their light-mode text colour on dark backgrounds. The colours are defined in `colors.dart` and used by `sync_badge.dart`.\
-     *(Files: `colors.dart`, `sync_badge.dart`)*
+     *(Files: `colors.dart`, `sync_badge.dart`)*\
+    *Status:* Dark mode uses lighter badge text colours. Not run with `flutter test`.
 
 133. ✅ **\[FIXED\] Two Tamil strings contain Sinhala characters.**\
      `records.col_contact` (தொடர்பු) and `areas.name_si` (சிங்களப் பெயர்) can render with broken letters.\

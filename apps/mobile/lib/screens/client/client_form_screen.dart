@@ -668,7 +668,7 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '1.3. ${l10n.get('genderLabel')} (only 18-35) *',
+                                  '1.3. ${l10n.get('genderLabel')} *',
                                   style: GrsTypography.labelMedium(
                                     color: isDark
                                         ? GrsColors.textSecondaryDark
@@ -1508,50 +1508,57 @@ class _CheckRow extends StatelessWidget {
         : (isDark ? GrsColors.textPrimaryDark : GrsColors.textPrimaryLight);
     final checkColor = isDark ? GrsColors.primaryDark : GrsColors.primaryLight;
 
-    return InkWell(
-      onTap: enabled ? () => onChanged(!value) : null,
-      borderRadius: BorderRadius.circular(0),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                label,
-                style: GrsTypography.bodyLarge(color: labelColor).copyWith(
-                  fontSize: 14,
-                  fontWeight: value ? FontWeight.w600 : FontWeight.w400,
+    // Screen readers hear the label together with its checked state.
+    return MergeSemantics(
+      child: Semantics(
+        checked: value,
+        enabled: enabled,
+        child: InkWell(
+          onTap: enabled ? () => onChanged(!value) : null,
+          borderRadius: BorderRadius.circular(0),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    style: GrsTypography.bodyLarge(color: labelColor).copyWith(
+                      fontSize: 14,
+                      fontWeight: value ? FontWeight.w600 : FontWeight.w400,
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            AnimatedContainer(
-              duration: GrsMotion.durationFast,
-              curve: GrsMotion.curveEnter,
-              width: 22,
-              height: 22,
-              decoration: BoxDecoration(
-                color: value
-                    ? (isAlert ? GrsColors.duplicateAlert : checkColor)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(
-                  color: value
-                      ? (isAlert ? GrsColors.duplicateAlert : checkColor)
-                      : (isDark
-                            ? GrsColors.outlineDark
-                            : GrsColors.outlineLight),
-                  width: 1.5,
+                AnimatedContainer(
+                  duration: GrsMotion.durationFast,
+                  curve: GrsMotion.curveEnter,
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    color: value
+                        ? (isAlert ? GrsColors.duplicateAlert : checkColor)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: value
+                          ? (isAlert ? GrsColors.duplicateAlert : checkColor)
+                          : (isDark
+                                ? GrsColors.outlineDark
+                                : GrsColors.outlineLight),
+                      width: 1.5,
+                    ),
+                  ),
+                  child: value
+                      ? const Icon(
+                          Icons.check_rounded,
+                          size: 14,
+                          color: Colors.white,
+                        )
+                      : null,
                 ),
-              ),
-              child: value
-                  ? const Icon(
-                      Icons.check_rounded,
-                      size: 14,
-                      color: Colors.white,
-                    )
-                  : null,
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

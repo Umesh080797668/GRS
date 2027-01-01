@@ -50,7 +50,8 @@ export default function PlatformLockPage() {
         api.getAreaLocks().catch(() => [] as AreaLock[]),
       ]);
       setPlatformLocked(cfg?.platformLocked ?? false);
-      setAreaLocks(Array.isArray(locks) ? locks : []);
+      // A removed lock is still stored as unlocked, so list only the active ones.
+      setAreaLocks(Array.isArray(locks) ? locks.filter((l) => l.locked) : []);
     } catch (err: any) {
       setError(err.message || t('lock.load_failed'));
     } finally {

@@ -339,21 +339,20 @@ class GrsApiClient {
     if (response.statusCode == 401 &&
         _refreshToken != null &&
         _refreshToken!.isNotEmpty) {
-      try {
-        // 2. If another concurrent request already refreshed the access token while
-        // this request was in flight, retry immediately without another refresh call
-        if (_accessToken != null && _accessToken != tokenBefore) {
-          return await requestFn();
+      // 2. If another concurrent request already refreshed the access token while
+      // this request was in flight, retry without another refresh call
+      if (_accessToken == null || _accessToken == tokenBefore) {
+        try {
+          // 3. Single-flight deduplication: all concurrent 401s join the same in-flight refresh
+          await refreshSession();
+        } catch (_) {
+          return response;
         }
-
-        // 3. Single-flight deduplication: all concurrent 401s join the same in-flight refresh
-        await refreshSession();
-
-        // 4. Retry the original request with the fresh access token
-        return await requestFn();
-      } catch (_) {
-        return response;
       }
+
+      // 4. Retry with the fresh access token. A failure here is thrown as itself,
+      // so a network error is not reported as a sign-in error.
+      return await requestFn();
     }
     return response;
   }

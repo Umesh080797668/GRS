@@ -95,7 +95,12 @@ export class CacheService implements OnModuleInit {
   private readonly l1: MemoryStore;
   private readonly l2: SharedCacheStore | null;
   private readonly breaker: CircuitBreaker;
-  private readonly inflight = new Map<string, Promise<unknown>>();
+  private readonly inflight = new Map<
+    string,
+    { promise: Promise<unknown>; generation: number }
+  >();
+  /** Bumped by every invalidation, so later reads do not join a load that began before it. */
+  private generation = 0;
   private readonly tags = new Map<string, { v: string; at: number }>();
   private readonly counters = new Map<string, Counters>();
   private tagInvalidations = 0;
@@ -229,6 +234,7 @@ export class CacheService implements OnModuleInit {
     if (unique.length === 0 || !this.enabled) return true;
     const version = `${this.now().toString(36)}${randomBytes(4).toString('hex')}`;
     const t = this.now();
+    this.generation++;
     for (const tag of unique) this.tags.set(tag, { v: version, at: t });
     this.tagInvalidations += unique.length;
     cacheInvalidations.inc({ kind: 'tag' }, unique.length);
@@ -273,6 +279,7 @@ export class CacheService implements OnModuleInit {
     if (!this.enabled) return;
     const key = this.buildKey(namespace, keyParts);
     this.l1.delete(key);
+    this.generation++;
     this.keyInvalidations++;
     cacheInvalidations.inc({ kind: 'key' });
     if (this.l2) await this.l2Try('del', () => this.l2!.del([key]));
@@ -513,10 +520,11 @@ export class CacheService implements OnModuleInit {
     options: LoadOptions<T>,
     c: Counters,
   ): Promise<T> {
-    const running = this.inflight.get(key) as Promise<T> | undefined;
-    if (running) {
+    const generation = this.generation;
+    const running = this.inflight.get(key);
+    if (running && running.generation === generation) {
       c.coalesced++;
-      return running;
+      return running.promise as Promise<T>;
     }
     const p = (async () => {
       // Snapshot BEFORE loading (see class comment).
@@ -538,9 +546,10 @@ export class CacheService implements OnModuleInit {
       this.store(key, value, policy, snapshot ?? {}, options.shouldCache);
       return value;
     })().finally(() => {
-      this.inflight.delete(key);
+      // A newer load may have replaced this one.
+      if (this.inflight.get(key)?.promise === p) this.inflight.delete(key);
     });
-    this.inflight.set(key, p);
+    this.inflight.set(key, { promise: p, generation });
     return p;
   }
 
@@ -552,7 +561,7 @@ export class CacheService implements OnModuleInit {
     options: LoadOptions<T>,
     c: Counters,
   ): void {
-    if (this.inflight.has(key)) return;
+    if (this.inflight.get(key)?.generation === this.generation) return;
     const p = this.load(ns, key, policy, loader, options, c).catch((err) => {
       // The stale value stays in place until its hard expiry.
       c.staleOnError++;

@@ -29,27 +29,27 @@ class GrsSyncBadge extends StatelessWidget {
 
     final (textColor, bgColor, icon) = switch (status) {
       GrsSyncStatus.draft => (
-        GrsColors.syncDraft,
+        isDark ? GrsColors.syncDraftTextDark : GrsColors.syncDraft,
         isDark ? GrsColors.syncDraftBgDark : GrsColors.syncDraftBg,
         Icons.edit_note_rounded,
       ),
       GrsSyncStatus.pending => (
-        GrsColors.syncPending,
+        isDark ? GrsColors.syncPendingTextDark : GrsColors.syncPending,
         isDark ? GrsColors.syncPendingBgDark : GrsColors.syncPendingBg,
         Icons.schedule_rounded,
       ),
       GrsSyncStatus.synced => (
-        GrsColors.syncSynced,
+        isDark ? GrsColors.syncSyncedTextDark : GrsColors.syncSynced,
         isDark ? GrsColors.syncSyncedBgDark : GrsColors.syncSyncedBg,
         Icons.check_circle_rounded,
       ),
       GrsSyncStatus.rejected => (
-        GrsColors.syncRejected,
+        isDark ? GrsColors.syncRejectedTextDark : GrsColors.syncRejected,
         isDark ? GrsColors.syncRejectedBgDark : GrsColors.syncRejectedBg,
         Icons.error_rounded,
       ),
       GrsSyncStatus.failed => (
-        GrsColors.syncRejected,
+        isDark ? GrsColors.syncRejectedTextDark : GrsColors.syncRejected,
         isDark ? GrsColors.syncRejectedBgDark : GrsColors.syncRejectedBg,
         Icons.refresh_rounded,
       ),

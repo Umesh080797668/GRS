@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight, ArrowUp, BarChart3, CheckCircle, CheckCircle2, ChevronsLeft, ChevronRight, Home, Lightbulb, Minus, Plus, Users, UsersRound } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { api } from '../lib/api';
@@ -66,7 +66,11 @@ export function ProgressReport({ kind, lang, summary, rows, level, districtId }:
   const [showRows, setShowRows] = useState(true);
   const [open, setOpen] = useState<Record<string, Row[] | 'loading' | 'error'>>({});
 
+  // The latest request per row; closing a row or changing the report drops it.
+  const requests = useRef(new Map<string, symbol>());
+
   useEffect(() => {
+    requests.current.clear();
     setPage(0);
     setShowRows(true);
     setOpen({});
@@ -81,9 +85,12 @@ export function ProgressReport({ kind, lang, summary, rows, level, districtId }:
     if (open[id] && open[id] !== 'error') {
       const next = { ...open };
       delete next[id];
+      requests.current.delete(id);
       setOpen(next);
       return;
     }
+    const request = Symbol();
+    requests.current.set(id, request);
     setOpen((o) => ({ ...o, [id]: 'loading' }));
     try {
       const data = await api.getReportPreview({
@@ -91,8 +98,10 @@ export function ProgressReport({ kind, lang, summary, rows, level, districtId }:
         lang,
         ...(level === 'district' ? { districtId: id } : { districtId, dsId: id }),
       });
+      if (requests.current.get(id) !== request) return;
       setOpen((o) => ({ ...o, [id]: (data as any).rows || [] }));
     } catch {
+      if (requests.current.get(id) !== request) return;
       setOpen((o) => ({ ...o, [id]: 'error' }));
     }
   };

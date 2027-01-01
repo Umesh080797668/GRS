@@ -1631,7 +1631,11 @@ export default function AssignmentsPage() {
           </select>
           <select className="select-field" aria-label={t('assignments.col_team')} value={draft.teamId} onChange={(e) => setDraft({ ...draft, teamId: e.target.value })}>
             <option value="">{t('assignments.all_teams')}</option>
-            {allTeams.map((tm) => <option key={tm.id} value={tm.id}>Team {tm.teamNo}</option>)}
+            {allTeams.map((tm) => {
+              // Team numbers repeat between GN divisions, so name the division too.
+              const gn = allGn.find((g) => g.id === tm.gnId);
+              return <option key={tm.id} value={tm.id}>Team {tm.teamNo}{gn ? ` · ${gn.gnName} (${gn.gnNumber})` : ''}</option>;
+            })}
           </select>
           <button type="submit" className="btn-secondary ta-filter-btn">
             <Filter size={15} />

@@ -9,6 +9,8 @@ import { getAreaScopeLocks } from '../../lib/area-scope';
 import { gridToCsv, parseCsvToGrid, type PilotGridRow } from '../../lib/pilot-csv';
 import {
   MapPin,
+  ChevronRight,
+  Search,
   Layers,
   Users,
   Upload,
@@ -33,7 +35,7 @@ import {
   getPilotAreaTemplateCsv,
   downloadFile,
 } from '../../lib/utils';
-import PageHeader from '../../components/PageHeader';
+import PageHero from '../../components/PageHero';
 
 const DEFAULT_PILOT_GRID_ROWS: PilotGridRow[] = [
   {
@@ -126,6 +128,10 @@ export default function AreasPage() {
   const [gnDivisions, setGnDivisions] = useState<any[]>([]);
   const [teams, setTeams] = useState<any[]>([]);
   const [find, setFind] = useState('');
+  const [districtFind, setDistrictFind] = useState('');
+  const [dsFind, setDsFind] = useState('');
+  const [gnFind, setGnFind] = useState('');
+  const [teamFind, setTeamFind] = useState('');
 
   const [selectedDistrictId, setSelectedDistrictId] = useState<string>('');
   const [selectedDsId, setSelectedDsId] = useState<string>('');
@@ -297,17 +303,23 @@ export default function AreasPage() {
   const handleDistrictChange = (id: string) => {
     if (areaLocks.isDistrictLocked) return;
     setSelectedDistrictId(id);
+    setDsFind('');
+    setGnFind('');
+    setTeamFind('');
     loadDsDivisions(id);
   };
 
   const handleDsChange = (id: string) => {
     if (areaLocks.isDsLocked) return;
     setSelectedDsId(id);
+    setGnFind('');
+    setTeamFind('');
     loadGnDivisions(id);
   };
 
   const handleGnChange = (id: string) => {
     setSelectedGnId(id);
+    setTeamFind('');
     loadTeams(id);
   };
 
@@ -809,29 +821,38 @@ export default function AreasPage() {
       </div>
     ) : null;
 
-  // One search box narrows all four columns by name, number or code.
-  const matches = (item: object) =>
-    !find.trim() || Object.values(item).some((v) => typeof v === 'string' && v.toLocaleLowerCase().includes(find.trim().toLocaleLowerCase()));
+  // The top search narrows all four columns; each column also has its own.
+  const matches = (item: object, term = find) =>
+    !term.trim() || Object.values(item).some((v) => typeof v === 'string' && v.toLocaleLowerCase().includes(term.trim().toLocaleLowerCase()));
+  const searchBox = (value: string, onChange: (value: string) => void, label: string) => (
+    <label className="at-search">
+      <Search size={16} aria-hidden="true" />
+      <input type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={label} aria-label={label} />
+    </label>
+  );
   const selectedName = (list: any[], id: string) => list.find((x) => x.id === id);
 
   return (
     <Shell activePath="/areas">
-      <div className="dash">
-        {/* Title & Actions Bar */}
-        <PageHeader title={t('areas.title')} description={isSdo
-          ? 'Manage GN metadata and Field Teams within your assigned DS division (SDA Officer — Level 3).'
-          : isDc
-            ? 'Monitor DS divisions, GN divisions, and Field Teams within your assigned district (DC Officer — Level 2, Read-Only).'
-            : 'Administrative boundaries, team allocations, capacity limits, and system releases (Level 00).'}>
+      <div className="dash at">
+        <PageHero
+          icon={<MapPin size={52} fill="currentColor" />}
+          title={t('areas.title')}
+          current={t('nav.areas')}
+          description={isSdo
+            ? 'Manage GN metadata and Field Teams within your assigned DS division (SDA Officer — Level 3).'
+            : isDc
+              ? 'Monitor DS divisions, GN divisions, and Field Teams within your assigned district (DC Officer — Level 2, Read-Only).'
+              : 'Manage administrative boundaries, team allocations, capacity limits, and system releases (Level 00).'}
+        >
           {(isSuperAdmin || canManageAreas) && (
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <div className="at-actions">
               {isSuperAdmin && (
-                <button type="button" onClick={handleOpenConfigModal} className="btn-secondary">
-                  <Settings size={15} />
+                <button type="button" onClick={handleOpenConfigModal} className="btn-secondary page-hero-btn">
+                  <Settings size={16} />
                   <span>{t('areas.system_config')}</span>
                 </button>
               )}
-
               {canManageAreas && (
                 <button
                   type="button"
@@ -840,548 +861,271 @@ export default function AreasPage() {
                     setImportResult(null);
                     setShowPilotImport(true);
                   }}
-                  className="btn-primary"
+                  className="btn-primary page-hero-btn at-import"
                 >
-                  <Upload size={15} />
+                  <Upload size={16} />
                   <span>{t('areas.import_pilot')}</span>
                 </button>
               )}
             </div>
           )}
-        </PageHeader>
+        </PageHero>
 
         {errorBanner && (
-          <div
-            style={{
-              background: 'var(--danger-bg)',
-              border: '1px solid var(--danger-border)',
-              borderRadius: 'var(--radius-sm)',
-              padding: '12px 16px',
-              color: 'var(--danger-text)',
-              marginBottom: '1.5rem',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-              fontSize: '13.5px',
-            }}
-          >
-            <AlertCircle size={18} style={{ flexShrink: 0 }} />
+          <div role="alert" className="dash-alert bad">
+            <AlertCircle size={18} />
             <span>{errorBanner}</span>
           </div>
         )}
 
         {successBanner && (
-          <div
-            style={{
-              background: 'var(--success-bg)',
-              border: '1px solid var(--success-border)',
-              borderRadius: 'var(--radius-sm)',
-              padding: '12px 16px',
-              color: 'var(--success-text)',
-              marginBottom: '1.5rem',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-              fontSize: '13.5px',
-            }}
-          >
-            <CheckCircle size={18} style={{ flexShrink: 0 }} />
+          <div role="status" className="dash-alert at-ok">
+            <CheckCircle size={18} />
             <span>{successBanner}</span>
           </div>
         )}
 
-        <dl className="dash-tiles">
-          <div><dt>{t('areas.districts')}</dt><dd>{districts.length}</dd></div>
-          <div><dt>{t('areas.ds')}</dt><dd>{dsDivisions.length}</dd></div>
-          <div><dt>{t('areas.gn')}</dt><dd>{gnDivisions.length}</dd></div>
-          <div><dt>{t('areas.teams')}</dt><dd>{teams.length}</dd></div>
+        <dl className="at-kpis">
+          {[
+            { tone: 'green', icon: <MapPin size={28} />, label: t('areas.districts'), value: districts.length, sub: t('areas.total_districts') },
+            { tone: 'blue', icon: <Layers size={28} />, label: t('areas.ds_divisions'), value: dsDivisions.length, sub: t('areas.total_ds') },
+            { tone: 'violet', icon: <MapPin size={28} />, label: t('areas.gn_divisions'), value: gnDivisions.length, sub: t('areas.total_gn') },
+            { tone: 'amber', icon: <Users size={28} />, label: t('areas.teams'), value: teams.length, sub: t('areas.active_teams') },
+          ].map((k) => (
+            <div key={k.tone} className={`at-kpi ${k.tone}`}>
+              <span className="at-kpi-icon" aria-hidden="true">{k.icon}</span>
+              <div>
+                <dt>{k.label}</dt>
+                <dd>{k.value}</dd>
+                <dd className="at-kpi-sub">{k.sub}</dd>
+              </div>
+            </div>
+          ))}
         </dl>
 
-        <div className="dash-card dash-toolbar">
-          <nav className="dash-path">
+        <div className="at-bar">
+          <MapPin size={22} aria-hidden="true" />
+          <ol className="at-path">
             {[
               selectedName(districts, selectedDistrictId)?.nameEn,
               selectedName(dsDivisions, selectedDsId)?.nameEn,
               selectedName(gnDivisions, selectedGnId)?.gnName,
-            ].filter(Boolean).map((name, i) => <span key={i}>{name}</span>)}
-          </nav>
-          <label className="dash-search">
-            <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder={t('dash.search')} aria-label={t('dash.search')} />
-          </label>
+            ].filter(Boolean).map((name, i) => (
+              <li key={i}>
+                {i > 0 && <ChevronRight size={15} aria-hidden="true" />}
+                {name}
+              </li>
+            ))}
+          </ol>
+          {searchBox(find, setFind, t('dash.search'))}
         </div>
 
-        {/* 4-Column Geographic Hierarchy View (M5.3) */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-            gap: '1.125rem',
-            marginBottom: '2rem',
-          }}
-        >
+        <div className="at-cols">
           {/* Column 1: Districts */}
-          <div className="panel" style={{ padding: '1.125rem', display: 'flex', flexDirection: 'column' }}>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                paddingBottom: '0.75rem',
-                borderBottom: '1px solid var(--slate-100)',
-                marginBottom: '0.75rem',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <MapPin size={17} style={{ color: 'var(--primary)' }} />
-                <h3 style={{ fontSize: '14px', fontWeight: 700, margin: 0, color: 'var(--slate-900)' }}>
-                  {t('areas.districts')}
-                </h3>
-              </div>
-              <span className="badge badge-neutral">{districts.length}</span>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', maxHeight: '480px', overflowY: 'auto' }}>
-              {districts.filter(matches).map((d) => {
+          <section className="at-col">
+            <header className="at-head">
+              <MapPin size={22} aria-hidden="true" />
+              <h3>{t('areas.districts')}</h3>
+              <span className="at-count">{districts.length}</span>
+            </header>
+            {searchBox(districtFind, setDistrictFind, t('areas.search_district'))}
+            <ul className="at-list">
+              {districts.filter((d) => matches(d) && matches(d, districtFind)).map((d) => {
                 const isSelected = selectedDistrictId === d.id;
                 return (
-                  <button
-                    key={d.id}
-                    type="button"
-                    onClick={() => handleDistrictChange(d.id)}
-                    style={{
-                      padding: '9px 12px',
-                      borderRadius: 'var(--radius-sm)',
-                      border: '1px solid',
-                      borderColor: isSelected ? 'var(--primary)' : 'transparent',
-                      background: isSelected ? 'var(--primary-subtle)' : 'transparent',
-                      color: isSelected ? 'var(--primary-text)' : 'var(--slate-700)',
-                      fontWeight: isSelected ? 600 : 500,
-                      textAlign: 'left',
-                      cursor: 'pointer',
-                      fontSize: '13px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      transition: 'all 0.12s ease',
-                    }}
-                    onMouseEnter={(e) => {
-                      if (!isSelected) e.currentTarget.style.background = 'var(--slate-100)';
-                    }}
-                    onMouseLeave={(e) => {
-                      if (!isSelected) e.currentTarget.style.background = 'transparent';
-                    }}
-                  >
-                    <span>{d.nameEn || d.name}</span>
-                    {isSelected && <CheckCircle size={14} style={{ color: 'var(--primary)' }} />}
-                  </button>
+                  <li key={d.id} className={`at-row${isSelected ? ' is-selected' : ''}`}>
+                    <button type="button" className="at-pick" aria-current={isSelected || undefined} onClick={() => handleDistrictChange(d.id)}>
+                      <MapPin size={15} aria-hidden="true" />
+                      <span className="at-name">{d.nameEn || d.name}</span>
+                      {isSelected && <CheckCircle size={16} className="at-check" aria-hidden="true" />}
+                    </button>
+                  </li>
                 );
               })}
-            </div>
-          </div>
+            </ul>
+          </section>
 
           {/* Column 2: DS Divisions */}
-          <div className="panel" style={{ padding: '1.125rem', display: 'flex', flexDirection: 'column' }}>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                paddingBottom: '0.75rem',
-                borderBottom: '1px solid var(--slate-100)',
-                marginBottom: '0.75rem',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Layers size={17} style={{ color: 'var(--success)' }} />
-                <h3 style={{ fontSize: '14px', fontWeight: 700, margin: 0, color: 'var(--slate-900)' }}>
-                  {t('areas.ds_divisions')}
-                </h3>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span className="badge badge-neutral">{dsDivisions.length}</span>
-                {canManageAreas && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setModalError(null);
-                      setShowDsModal(true);
-                    }}
-                    disabled={!selectedDistrictId}
-                    className="btn-secondary"
-                    style={{ padding: '2px 7px', fontSize: '11px', height: '24px' }}
-                    title="Add DS Division"
-                  >
-                    <Plus size={12} />
-                    <span>DS</span>
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', maxHeight: '480px', overflowY: 'auto' }}>
-              {dsDivisions.length === 0 ? (
-                <div style={{ color: 'var(--slate-400)', fontSize: '13px', padding: '1.5rem', textAlign: 'center' }}>
-                  No DS Divisions
-                </div>
-              ) : (
-                dsDivisions.filter(matches).map((ds) => {
-                  const isSelected = selectedDsId === ds.id;
-                  return (
-                    <div
-                      key={ds.id}
-                      style={{
-                        borderRadius: 'var(--radius-sm)',
-                        border: '1px solid',
-                        borderColor: isSelected ? 'var(--success-border)' : 'transparent',
-                        background: isSelected ? 'var(--success-bg)' : 'transparent',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        transition: 'all 0.12s ease',
-                      }}
-                      onMouseEnter={(e) => {
-                        if (!isSelected) e.currentTarget.style.background = 'var(--slate-100)';
-                      }}
-                      onMouseLeave={(e) => {
-                        if (!isSelected) e.currentTarget.style.background = 'transparent';
-                      }}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => handleDsChange(ds.id)}
-                        style={{
-                          flex: 1,
-                          minWidth: 0,
-                          padding: '9px 10px 9px 12px',
-                          border: 'none',
-                          background: 'transparent',
-                          color: isSelected ? 'var(--success-text)' : 'var(--slate-700)',
-                          fontWeight: isSelected ? 600 : 500,
-                          textAlign: 'left',
-                          cursor: 'pointer',
-                          fontSize: '13px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: '6px',
-                        }}
-                      >
-                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {ds.nameEn || ds.name}
-                        </span>
-                        {isSelected && <CheckCircle size={14} style={{ color: 'var(--success)', flexShrink: 0 }} />}
-                      </button>
-                      {canManageAreas && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '2px', paddingRight: '6px', flexShrink: 0 }}>
-                          <button
-                            type="button"
-                            onClick={() => openEditDs(ds)}
-                            title={t('areas.edit_ds')}
-                            aria-label={t('areas.edit_ds')}
-                            style={{
-                              background: 'none',
-                              border: 'none',
-                              cursor: 'pointer',
-                              color: 'var(--slate-500)',
-                              padding: '4px',
-                              borderRadius: '4px',
-                              display: 'inline-flex',
-                            }}
-                          >
-                            <Edit2 size={13} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => openDeleteConfirm('ds', ds)}
-                            title={t('areas.delete_ds')}
-                            aria-label={t('areas.delete_ds')}
-                            style={{
-                              background: 'none',
-                              border: 'none',
-                              cursor: 'pointer',
-                              color: 'var(--danger-text)',
-                              padding: '4px',
-                              borderRadius: '4px',
-                              display: 'inline-flex',
-                            }}
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })
+          <section className="at-col">
+            <header className="at-head">
+              <Layers size={22} aria-hidden="true" />
+              <h3>{t('areas.ds_divisions')}</h3>
+              <span className="at-count">{dsDivisions.length}</span>
+              {canManageAreas && (
+                <button
+                  type="button"
+                  className="at-add"
+                  onClick={() => {
+                    setModalError(null);
+                    setShowDsModal(true);
+                  }}
+                  disabled={!selectedDistrictId}
+                  title={t('areas.create_ds')}
+                  aria-label={t('areas.create_ds')}
+                >
+                  <Plus size={15} />
+                </button>
               )}
-            </div>
-          </div>
+            </header>
+            {searchBox(dsFind, setDsFind, t('areas.search_ds'))}
+            <ul className="at-list">
+              {dsDivisions.length === 0 && <li className="at-empty">No DS Divisions</li>}
+              {dsDivisions.filter((ds) => matches(ds) && matches(ds, dsFind)).map((ds) => {
+                const isSelected = selectedDsId === ds.id;
+                return (
+                  <li key={ds.id} className={`at-row${isSelected ? ' is-selected' : ''}`}>
+                    <button type="button" className="at-pick" aria-current={isSelected || undefined} onClick={() => handleDsChange(ds.id)}>
+                      <MapPin size={15} aria-hidden="true" />
+                      <span className="at-name">{ds.nameEn || ds.name}</span>
+                    </button>
+                    {canManageAreas && (
+                      <span className="at-tools">
+                        <button type="button" onClick={() => openEditDs(ds)} title={t('areas.edit_ds')} aria-label={t('areas.edit_ds')}>
+                          <Edit2 size={13} />
+                        </button>
+                        <button type="button" className="is-danger" onClick={() => openDeleteConfirm('ds', ds)} title={t('areas.delete_ds')} aria-label={t('areas.delete_ds')}>
+                          <Trash2 size={13} />
+                        </button>
+                      </span>
+                    )}
+                    {isSelected
+                      ? <CheckCircle size={16} className="at-check" aria-hidden="true" />
+                      : <ChevronRight size={16} className="at-chevron" aria-hidden="true" />}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
 
           {/* Column 3: GN Divisions */}
-          <div className="panel" style={{ padding: '1.125rem', display: 'flex', flexDirection: 'column' }}>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                paddingBottom: '0.75rem',
-                borderBottom: '1px solid var(--slate-100)',
-                marginBottom: '0.75rem',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <MapPin size={17} style={{ color: 'var(--warning)' }} />
-                <h3 style={{ fontSize: '14px', fontWeight: 700, margin: 0, color: 'var(--slate-900)' }}>
-                  {t('areas.gn_divisions')}
-                </h3>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span className="badge badge-neutral">{gnDivisions.length}</span>
-                {canManageAreas && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setModalError(null);
-                      setShowGnModal(true);
-                    }}
-                    disabled={!selectedDsId}
-                    className="btn-secondary"
-                    style={{ padding: '2px 7px', fontSize: '11px', height: '24px' }}
-                    title="Add GN Division"
-                  >
-                    <Plus size={12} />
-                    <span>GN</span>
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', maxHeight: '480px', overflowY: 'auto' }}>
-              {gnDivisions.length === 0 ? (
-                <div style={{ color: 'var(--slate-400)', fontSize: '13px', padding: '1.5rem', textAlign: 'center' }}>
-                  No GN Divisions
-                </div>
-              ) : (
-                gnDivisions.filter(matches).map((gn) => {
-                  const isSelected = selectedGnId === gn.id;
-                  return (
-                    <div
-                      key={gn.id}
-                      style={{
-                        borderRadius: 'var(--radius-sm)',
-                        border: '1px solid',
-                        borderColor: isSelected ? 'var(--warning-border)' : 'transparent',
-                        background: isSelected ? 'var(--warning-bg)' : 'transparent',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        transition: 'all 0.12s ease',
-                      }}
-                      onMouseEnter={(e) => {
-                        if (!isSelected) e.currentTarget.style.background = 'var(--slate-100)';
-                      }}
-                      onMouseLeave={(e) => {
-                        if (!isSelected) e.currentTarget.style.background = 'transparent';
-                      }}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => handleGnChange(gn.id)}
-                        style={{
-                          flex: 1,
-                          minWidth: 0,
-                          padding: '8px 10px 8px 12px',
-                          border: 'none',
-                          background: 'transparent',
-                          color: isSelected ? 'var(--warning-text)' : 'var(--slate-700)',
-                          fontWeight: isSelected ? 600 : 500,
-                          textAlign: 'left',
-                          cursor: 'pointer',
-                          fontSize: '13px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: '6px',
-                        }}
-                      >
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ color: isSelected ? 'var(--warning-text)' : 'var(--slate-900)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {gn.gnName || gn.nameEn || gn.name || gn.gnNumber}
-                          </div>
-                          <div style={{ fontSize: '11px', color: 'var(--slate-500)', marginTop: '1px' }}>
-                            GN No: {gn.gnNumber || gn.code || '—'}
-                          </div>
-                        </div>
-                        {isSelected && <CheckCircle size={14} style={{ color: 'var(--warning)', flexShrink: 0 }} />}
-                      </button>
-                      {canManageGnMeta && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '2px', paddingRight: '6px', flexShrink: 0 }}>
-                          <button
-                            type="button"
-                            onClick={() => openEditGn(gn)}
-                            title={t('areas.edit_gn')}
-                            aria-label={t('areas.edit_gn')}
-                            style={{
-                              background: 'none',
-                              border: 'none',
-                              cursor: 'pointer',
-                              color: 'var(--slate-500)',
-                              padding: '4px',
-                              borderRadius: '4px',
-                              display: 'inline-flex',
-                            }}
-                          >
-                            <Edit2 size={13} />
-                          </button>
-                          {canManageAreas && (
-                            <button
-                              type="button"
-                              onClick={() => openDeleteConfirm('gn', gn)}
-                              title={t('areas.delete_gn')}
-                              aria-label={t('areas.delete_gn')}
-                              style={{
-                                background: 'none',
-                                border: 'none',
-                                cursor: 'pointer',
-                                color: 'var(--danger-text)',
-                                padding: '4px',
-                                borderRadius: '4px',
-                                display: 'inline-flex',
-                              }}
-                            >
-                              <Trash2 size={13} />
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })
+          <section className="at-col">
+            <header className="at-head">
+              <MapPin size={22} aria-hidden="true" />
+              <h3>{t('areas.gn_divisions')}</h3>
+              <span className="at-count">{gnDivisions.length}</span>
+              {canManageAreas && (
+                <button
+                  type="button"
+                  className="at-add"
+                  onClick={() => {
+                    setModalError(null);
+                    setShowGnModal(true);
+                  }}
+                  disabled={!selectedDsId}
+                  title={t('areas.create_gn')}
+                  aria-label={t('areas.create_gn')}
+                >
+                  <Plus size={15} />
+                </button>
               )}
-            </div>
-          </div>
+            </header>
+            {searchBox(gnFind, setGnFind, t('areas.search_gn'))}
+            <ul className="at-list">
+              {gnDivisions.length === 0 && <li className="at-empty">No GN Divisions</li>}
+              {gnDivisions.filter((gn) => matches(gn) && matches(gn, gnFind)).map((gn) => {
+                const isSelected = selectedGnId === gn.id;
+                return (
+                  <li key={gn.id} className={`at-row two-line${isSelected ? ' is-selected' : ''}`}>
+                    <button type="button" className="at-pick" aria-current={isSelected || undefined} onClick={() => handleGnChange(gn.id)}>
+                      <span className="at-name">
+                        {gn.gnName || gn.nameEn || gn.name || gn.gnNumber}
+                        <small>GN No: {gn.gnNumber || gn.code || '—'}</small>
+                      </span>
+                    </button>
+                    {canManageGnMeta && (
+                      <span className="at-tools">
+                        <button type="button" onClick={() => openEditGn(gn)} title={t('areas.edit_gn')} aria-label={t('areas.edit_gn')}>
+                          <Edit2 size={13} />
+                        </button>
+                        {canManageAreas && (
+                          <button type="button" className="is-danger" onClick={() => openDeleteConfirm('gn', gn)} title={t('areas.delete_gn')} aria-label={t('areas.delete_gn')}>
+                            <Trash2 size={13} />
+                          </button>
+                        )}
+                      </span>
+                    )}
+                    {isSelected
+                      ? <CheckCircle size={16} className="at-check" aria-hidden="true" />
+                      : <ChevronRight size={16} className="at-chevron" aria-hidden="true" />}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
 
           {/* Column 4: Field Teams with Limits (M5.3) */}
-          <div className="panel" style={{ padding: '1.125rem', display: 'flex', flexDirection: 'column' }}>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                paddingBottom: '0.75rem',
-                borderBottom: '1px solid var(--slate-100)',
-                marginBottom: '0.75rem',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Users size={17} style={{ color: '#7c3aed' }} />
-                <h3 style={{ fontSize: '14px', fontWeight: 700, margin: 0, color: 'var(--slate-900)' }}>
-                  {t('areas.teams')}
-                </h3>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span className="badge badge-neutral">{teams.length}</span>
-                {canManageTeams && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setModalError(null);
-                      const maxTeamNo = teams.reduce((max, tm) => Math.max(max, Number(tm.teamNo ?? 0)), 0);
-                      setTeamNo(maxTeamNo + 1);
-                      setShowTeamModal(true);
-                    }}
-                    disabled={!selectedGnId}
-                    className="btn-secondary"
-                    style={{ padding: '2px 7px', fontSize: '11px', height: '24px' }}
-                    title="Add Field Team"
-                  >
-                    <Plus size={12} />
-                    <span>Team</span>
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '480px', overflowY: 'auto' }}>
-              {teams.length === 0 ? (
-                <div style={{ color: 'var(--slate-400)', fontSize: '13px', padding: '1.5rem', textAlign: 'center' }}>
-                  No Teams in this GN
-                </div>
-              ) : (
-                teams.filter(matches).map((tm) => {
+          <section className="at-col">
+            <header className="at-head">
+              <Users size={22} aria-hidden="true" />
+              <h3>{t('areas.teams')}</h3>
+              <span className="at-count">{teams.length}</span>
+              {canManageTeams && (
+                <button
+                  type="button"
+                  className="at-add"
+                  onClick={() => {
+                    setModalError(null);
+                    const maxTeamNo = teams.reduce((max, tm) => Math.max(max, Number(tm.teamNo ?? 0)), 0);
+                    setTeamNo(maxTeamNo + 1);
+                    setShowTeamModal(true);
+                  }}
+                  disabled={!selectedGnId}
+                  title={t('areas.create_team')}
+                  aria-label={t('areas.create_team')}
+                >
+                  <Plus size={15} />
+                </button>
+              )}
+            </header>
+            {searchBox(teamFind, setTeamFind, t('areas.search_team'))}
+            <ul className="at-list">
+              {teams.length === 0 && <li className="at-empty">No Teams in this GN</li>}
+              {teams
+                .map((tm) => ({ tm, label: String(tm.name || tm.teamCode || `Team ${tm.teamNo}`) }))
+                .filter(({ tm, label }) => matches({ ...tm, label }) && matches({ ...tm, label }, teamFind))
+                .map(({ tm, label }) => {
                   const active = tm.activeMembers ?? tm.active_members ?? 0;
                   const limit = tm.maxMembers ?? tm.memberLimit ?? tm.member_limit ?? 10;
-                  const isFull = active >= limit;
                   return (
-                    <div
-                      key={tm.id}
-                      style={{
-                        padding: '10px 12px',
-                        borderRadius: 'var(--radius-sm)',
-                        border: '1px solid var(--border-subtle)',
-                        background: 'var(--slate-50)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: '8px',
-                      }}
-                    >
+                    <li key={tm.id} className="at-team">
                       <div>
-                        <div style={{ fontWeight: 600, fontSize: '13.5px', color: 'var(--slate-900)' }}>
-                          {tm.name || tm.teamCode || `Team ${tm.teamNo}`}
-                        </div>
-                        <div
-                          style={{
-                            fontSize: '12px',
-                            color: isFull ? 'var(--danger-text)' : 'var(--success-text)',
-                            marginTop: '2px',
-                            fontWeight: 500,
-                          }}
-                        >
-                          Capacity: {active} / {limit} Members
-                        </div>
+                        <strong>{label}</strong>
+                        <span className={active >= limit ? 'is-full' : undefined}>Capacity: {active} / {limit} Members</span>
                       </div>
-
                       {canManageTeams && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+                        <>
                           <button
                             type="button"
+                            className="at-edit"
                             onClick={() => {
                               setModalError(null);
                               setEditingTeam(tm);
                               setEditTeamNo(tm.teamNo ?? tm.team_no ?? 1);
                               setNewTeamLimit(limit);
                             }}
-                            className="btn-secondary"
-                            style={{ padding: '5px 8px', fontSize: '11px' }}
                             title={t('areas.edit_team')}
-                            aria-label={t('areas.edit_team')}
                           >
-                            <Edit2 size={12} />
+                            <Edit2 size={14} />
                             <span>{t('common.edit')}</span>
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => openDeleteConfirm('team', tm)}
-                            className="btn-secondary"
-                            style={{
-                              padding: '5px 7px',
-                              fontSize: '11px',
-                              color: 'var(--danger-text)',
-                              borderColor: 'var(--danger-border)',
-                            }}
-                            title={t('areas.delete_team')}
-                            aria-label={t('areas.delete_team')}
-                          >
-                            <Trash2 size={12} />
+                          <button type="button" className="at-delete" onClick={() => openDeleteConfirm('team', tm)} title={t('areas.delete_team')} aria-label={t('areas.delete_team')}>
+                            <Trash2 size={15} />
                           </button>
-                        </div>
+                        </>
                       )}
-                    </div>
+                    </li>
                   );
-                })
-              )}
-            </div>
-          </div>
+                })}
+            </ul>
+            <aside className="at-note">
+              <Info size={18} aria-hidden="true" />
+              <div>
+                <strong>{t('areas.team_mgmt')}</strong>
+                <p>{t('areas.team_mgmt_hint')}</p>
+              </div>
+              <Users size={58} className="at-note-art" aria-hidden="true" />
+            </aside>
+          </section>
         </div>
 
         {/* Pilot Area CSV Import Modal */}

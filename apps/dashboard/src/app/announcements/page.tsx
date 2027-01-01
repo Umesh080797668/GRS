@@ -37,6 +37,7 @@ export default function AnnouncementsPage() {
     try {
       await action();
       load();
+      window.dispatchEvent(new Event('grs:announcements-updated'));
     } catch {
       setFailed(true);
     } finally {

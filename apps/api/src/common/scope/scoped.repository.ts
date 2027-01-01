@@ -21,7 +21,7 @@ export class ScopedRepository {
   constructor(
     private readonly prisma: PrismaService,
     private readonly scopeService: ScopeService,
-  ) {}
+  ) { }
 
   /**
    * Finds households strictly within the caller's territory (Invariant 4).
@@ -40,11 +40,17 @@ export class ScopedRepository {
 
     if (params.search && typeof params.search === 'string') {
       const searchStr = params.search.trim();
-      where.OR = [
-        { houseNo: { contains: searchStr, mode: 'insensitive' } },
-        { houseLeaderName: { contains: searchStr, mode: 'insensitive' } },
-        { address: { contains: searchStr, mode: 'insensitive' } },
-      ];
+      // Added under AND so the search cannot replace the area filter's own OR.
+      where.AND = [
+        scopeFilter.AND ?? [],
+        {
+          OR: [
+            { houseNo: { contains: searchStr, mode: 'insensitive' } },
+            { houseLeaderName: { contains: searchStr, mode: 'insensitive' } },
+            { address: { contains: searchStr, mode: 'insensitive' } },
+          ],
+        },
+      ].flat();
     }
 
     const cursorId =

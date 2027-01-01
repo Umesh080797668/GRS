@@ -61,6 +61,16 @@ export default function PrintableSlipsModal({
   const handleCopy = (text: string, fieldId: string) => {
     if (!text) return;
     navigator.clipboard.writeText(text);
+    // Do not leave a password on the clipboard. Reading it back needs permission in some
+    // browsers; if that is refused, clear it anyway.
+    window.setTimeout(async () => {
+      try {
+        const current = await navigator.clipboard.readText().catch(() => text);
+        if (current === text) await navigator.clipboard.writeText('');
+      } catch {
+        // The page is no longer focused, so the browser blocks clipboard access.
+      }
+    }, 30000);
     setCopiedField(fieldId);
     setTimeout(() => {
       setCopiedField((prev) => (prev === fieldId ? null : prev));

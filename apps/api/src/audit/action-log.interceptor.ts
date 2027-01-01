@@ -2,7 +2,6 @@ import type { Request } from 'express';
 import {
   CallHandler,
   ExecutionContext,
-  HttpException,
   Injectable,
   Logger,
   NestInterceptor,
@@ -10,6 +9,7 @@ import {
 import { from, Observable, throwError } from 'rxjs';
 import { catchError, map, mergeMap } from 'rxjs/operators';
 import { PrismaService } from '../prisma/prisma.service';
+import { exceptionStatus } from '../common/filters/prisma-client-exception.filter';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -89,7 +89,8 @@ export class ActionLogInterceptor implements NestInterceptor {
     return next.handle().pipe(
       mergeMap((body) => from(this.write(req, actorId, method, route, okStatus, started)).pipe(map(() => body))),
       catchError((err: unknown) => {
-        const status = err instanceof HttpException ? err.getStatus() : 500;
+        // Same mapping the exception filter applies later, so the log matches the response.
+        const status = exceptionStatus(err);
         return from(this.write(req, actorId, method, route, status, started)).pipe(
           mergeMap(() => throwError(() => err)),
         );

@@ -55,14 +55,19 @@ export function Shell({ children, activePath }: ShellProps) {
   useEffect(() => {
     if (!canSeeNotices) return;
     let cancelled = false;
-    api
-      .getAnnouncements()
-      .then((list) => {
-        if (!cancelled) setUnreadNotices(list.filter((a) => !a.read).length);
-      })
-      .catch(() => { });
+    const refresh = () => {
+      api
+        .getAnnouncements()
+        .then((list) => {
+          if (!cancelled) setUnreadNotices(list.filter((a) => !a.read).length);
+        })
+        .catch(() => { });
+    };
+    refresh();
+    window.addEventListener('grs:announcements-updated', refresh);
     return () => {
       cancelled = true;
+      window.removeEventListener('grs:announcements-updated', refresh);
     };
   }, [canSeeNotices]);
 
@@ -125,7 +130,7 @@ export function Shell({ children, activePath }: ShellProps) {
       await switchArea(nextGnId);
       window.location.reload();
     } catch (err: any) {
-      notifyError(`Failed to switch GN area: ${err.message}`);
+      notifyError(`${t('shell.area_switch_failed')} ${err.message}`);
       setSwitchingArea(false);
     }
   };
@@ -290,7 +295,7 @@ export function Shell({ children, activePath }: ShellProps) {
             {user?.role === 'cdc_secretary' && activeGnList.length > 1 && (
               <label className="area-switch">
                 <MapPin size={14} />
-                <span className="sr-only">GN Area</span>
+                <span className="sr-only">{t('shell.gn_area')}</span>
                 <select value={user.gnId || ''} onChange={handleAreaSwitch} disabled={switchingArea}>
                   {activeGnList.map((a) => (
                     <option key={a.gnId} value={a.gnId}>
@@ -341,7 +346,7 @@ export function Shell({ children, activePath }: ShellProps) {
                     <div className="menu-pop">
                       <div className="menu-head">
                         <strong>{displayName}</strong>
-                        <span>{formatRoleLabel(user.role)}</span>
+                        <span>{t(`role.${user.role}`) === `role.${user.role}` ? formatRoleLabel(user.role) : t(`role.${user.role}`)}</span>
                       </div>
                       <button type="button" onClick={() => go('/security')}>
                         <ShieldCheck size={15} /> {t('nav.security')}

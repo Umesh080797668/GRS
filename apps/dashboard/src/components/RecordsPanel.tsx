@@ -371,10 +371,12 @@ export default function RecordsPanel({
           isSamurdhi: editIsSamurdhi,
           hasSpecialNeeds: editHasSpecialNeeds,
           infoProvidedBy: editInfoProvidedBy || undefined,
-          infoProvidedByOther:
-            editInfoProvidedBy === 'other'
+          // An empty string clears the old "Other" text after switching to another informant.
+          infoProvidedByOther: !editInfoProvidedBy
+            ? undefined
+            : editInfoProvidedBy === 'other'
               ? editInfoProvidedByOther.trim() || undefined
-              : undefined,
+              : '',
         },
         auditReason.trim()
       );
@@ -1028,19 +1030,21 @@ export default function RecordsPanel({
             </div>
 
             <div className="modal-footer">
-              <button
-                type="button"
-                onClick={() => {
-                  const rec = selectedRecord;
-                  setSelectedRecord(null);
-                  openEditModal(rec);
-                }}
-                className="btn-primary"
-                style={{ fontSize: '12.5px' }}
-              >
-                <Edit3 size={13} />
-                <span>{t('records.supervisor_correction')}</span>
-              </button>
+              {canEditRecords && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const rec = selectedRecord;
+                    setSelectedRecord(null);
+                    openEditModal(rec);
+                  }}
+                  className="btn-primary"
+                  style={{ fontSize: '12.5px' }}
+                >
+                  <Edit3 size={13} />
+                  <span>{t('records.supervisor_correction')}</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setSelectedRecord(null)}
@@ -1106,7 +1110,7 @@ export default function RecordsPanel({
                   />
                 </div>
                 <div>
-                  <label className="form-label">Gender (only 18-35) *</label>
+                  <label className="form-label">Gender *</label>
                   <select
                     className="select-field"
                     value={editGender}

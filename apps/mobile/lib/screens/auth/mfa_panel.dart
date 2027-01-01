@@ -20,6 +20,20 @@ class _MfaPanelState extends ConsumerState<MfaPanel> {
   final _code = TextEditingController();
   bool _recovery = false;
 
+  /// Copies the authenticator key and clears it from the clipboard after 30 seconds.
+  Future<void> _copySecret(String secret) async {
+    await Clipboard.setData(ClipboardData(text: secret));
+    // Not tied to this widget: the clipboard must be cleared even after leaving the screen.
+    Future<void>.delayed(const Duration(seconds: 30), () async {
+      try {
+        final current = await Clipboard.getData(Clipboard.kTextPlain);
+        if (current?.text == secret) {
+          await Clipboard.setData(const ClipboardData(text: ''));
+        }
+      } catch (_) {}
+    });
+  }
+
   @override
   void dispose() {
     _code.dispose();
@@ -204,9 +218,7 @@ class _MfaPanelState extends ConsumerState<MfaPanel> {
                     IconButton(
                       tooltip: l10n.get('mfaCopyKey'),
                       icon: const Icon(Icons.copy_rounded),
-                      onPressed: () => Clipboard.setData(
-                        ClipboardData(text: pending.secret!),
-                      ),
+                      onPressed: () => _copySecret(pending.secret!),
                     ),
                   ],
                 ),

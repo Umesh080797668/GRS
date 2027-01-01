@@ -165,7 +165,6 @@ export class ReleasesService {
         manifestData.releaseNotes ||
         data.body ||
         `Release ${tag} from GitHub Releases`;
-      const minSupportedVersion = manifestData.minSupportedVersion || '1.0.0';
       const releasedAt = manifestData.releasedAt
         ? new Date(manifestData.releasedAt)
         : data.published_at
@@ -220,6 +219,24 @@ export class ReleasesService {
           (isFull
             ? manifestData.fileSize
             : manifestData.flavors?.[flavor]?.fileSize) || apkAsset?.size;
+
+        // Without a value in manifest.json, keep the minimum already in force.
+        let minSupportedVersion = manifestData.minSupportedVersion;
+        if (!minSupportedVersion) {
+          try {
+            const previous = await this.prisma.appRelease.findFirst({
+              where: { flavor },
+              orderBy: { releasedAt: 'desc' },
+              select: { minSupportedVersion: true },
+            });
+            minSupportedVersion = previous?.minSupportedVersion;
+          } catch (dbErr) {
+            this.logger.warn(
+              `Could not read the current ${flavor} minimum version: ${dbErr}`,
+            );
+          }
+        }
+        minSupportedVersion ||= '1.0.0';
 
         const manifest: ReleaseManifest = {
           version,

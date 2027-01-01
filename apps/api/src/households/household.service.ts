@@ -842,9 +842,10 @@ export class HouseholdService {
 
         // When reassigning or assigning houses that already have clients, update those clients' team_id
         await tx.$queryRawUnsafe(
-          `UPDATE clients SET team_id = $1::uuid, updated_at = now() WHERE household_id = ANY($2::uuid[])`,
+          `UPDATE clients SET team_id = $1::uuid, updated_by = $3::uuid, updated_at = now() WHERE household_id = ANY($2::uuid[])`,
           teamId,
           houseIds,
+          caller.userId,
         );
 
         // Mark team stats dirty for async roll-up (Build Plan §8.5)

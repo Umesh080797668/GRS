@@ -75,6 +75,12 @@ abstract final class GrsColors {
   static const Color duplicateAlertBg = Color(0xFFFEF3C7);
 
   // ─── Semantic Status — Dark backgrounds ──────────────────────────────────
+  // Lighter text for the dark badge backgrounds.
+  static const Color syncDraftTextDark = Color(0xFFCBD5E1); // Slate 300
+  static const Color syncPendingTextDark = Color(0xFFFCD34D); // Amber 300
+  static const Color syncSyncedTextDark = Color(0xFF6EE7B7); // Emerald 300
+  static const Color syncRejectedTextDark = Color(0xFFFCA5A5); // Red 300
+
   static const Color syncDraftBgDark = Color(0xFF1E293B);
   static const Color syncPendingBgDark = Color(0xFF292109);
   static const Color syncSyncedBgDark = Color(0xFF064E3B);

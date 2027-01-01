@@ -139,6 +139,7 @@ export default function UsersPage() {
     .filter((r) => ['team_member', 'cdc_secretary'].includes(r));
 
   const handleOpenSingleModal = () => {
+    setError(null);
     const initialRole = allowedSingleRoles[0] || 'team_member';
     setFormData({
       fullName: '',
@@ -151,6 +152,7 @@ export default function UsersPage() {
   };
 
   const handleOpenBulkModal = () => {
+    setError(null);
     const initialRole = allowedBulkRoles[0] || 'team_member';
     setBulkData({
       role: initialRole,
@@ -509,7 +511,7 @@ export default function UsersPage() {
         <PageHeader title={t('users.title')} description={<>
           {t('acc.intro')}
         </>}>
-          <button type="button" onClick={() => setShowReissueModal(true)} className="btn-secondary">
+          <button type="button" onClick={() => { setError(null); setShowReissueModal(true); }} className="btn-secondary">
             <KeyRound size={15} />
             <span>{t('users.reissue_batch')}</span>
           </button>
@@ -744,6 +746,7 @@ export default function UsersPage() {
             </div>
             <form onSubmit={handleCreateSingle}>
               <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                {error && <div role="alert" className="dash-alert bad"><AlertCircle size={16} /> {error}</div>}
                 <div>
                   <label className="form-label">
                     {t('users.name')} *
@@ -934,6 +937,7 @@ export default function UsersPage() {
             </div>
             <form onSubmit={handleCreateBulk}>
               <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                {error && <div role="alert" className="dash-alert bad"><AlertCircle size={16} /> {error}</div>}
                 <div>
                   <label className="form-label">
                     {t('acc.batch_role')}
@@ -1095,6 +1099,7 @@ export default function UsersPage() {
             </div>
             <form onSubmit={handleReissueBatch}>
               <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                {error && <div role="alert" className="dash-alert bad"><AlertCircle size={16} /> {error}</div>}
                 <div>
                   <label className="form-label">
                     {t('acc.batch_id')}

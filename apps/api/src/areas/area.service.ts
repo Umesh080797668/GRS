@@ -1471,6 +1471,16 @@ export class AreaService {
             },
           })) as NonNullable<typeof existingGn>;
           importedGn++;
+        } else {
+          // Apply only the contact details the file actually gives; blanks keep what is stored.
+          const contacts = {
+            ...(row.secName ? { secretaryName: row.secName } : {}),
+            ...(row.secContact ? { secretaryContact: row.secContact } : {}),
+            ...(row.secEmail ? { secretaryEmail: row.secEmail } : {}),
+          };
+          if (Object.keys(contacts).length > 0) {
+            await tx.gnDivision.update({ where: { id: existingGn!.id }, data: contacts });
+          }
         }
 
         // 4. Provision initial teams

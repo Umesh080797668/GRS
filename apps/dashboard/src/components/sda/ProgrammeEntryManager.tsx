@@ -159,8 +159,9 @@ export default function ProgrammeEntryManager({ mode, context, programmes, group
       setFormError(t('sda.entry.required'));
       return;
     }
-    // A saved school programme without a school had it deleted; keep it editable.
-    const schoolDeleted = !!editing && !editing.schoolId && editing.programmeCode === form.programmeCode;
+    // A saved school programme with no school or GN had its school deleted; keep it editable.
+    const schoolDeleted =
+      !!editing && !editing.schoolId && !editing.gnId && editing.programmeCode === form.programmeCode;
     const placeErr = validatePlace(
       programme,
       schoolDeleted ? { ...form, schoolId: form.schoolId || 'deleted' } : form,

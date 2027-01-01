@@ -219,9 +219,9 @@ export class SdaEntriesService {
       schoolId: dto.schoolId !== undefined ? dto.schoolId : existing.schoolId,
       placeText: dto.placeText !== undefined ? dto.placeText : existing.placeText,
     },
-      // A school programme always starts with a school, so an empty one on the
-      // same programme means the school was deleted later.
-      programme.code === existing.programmeCode && !existing.schoolId,
+      // No school and no GN on the same programme means the school was deleted later.
+      // A GN with no school may have been saved that way, so the place stays required.
+      programme.code === existing.programmeCode && !existing.schoolId && !existing.gnId,
     );
 
     // Upcoming programmes: cancellation requires a reason
