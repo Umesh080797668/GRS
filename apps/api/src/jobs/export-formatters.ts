@@ -13,11 +13,14 @@ export interface TrilingualText {
 }
 
 const FORMULA_LEADING_PATTERN = /^[=+\-@\t\r]/;
+/** "+", digits and spaces only: it cannot call a function or refer to a cell. */
+const PHONE_PATTERN = /^\+\d[\d ]{5,18}\d$/;
 
 /**
  * Invariants 8 & 9:
  * - Normalizes Unicode strings to NFC for consistent Sinhala/Tamil rendering.
  * - Prefixes any cell starting with =, +, -, @, \t, or \r with ' to neutralize spreadsheet formula injection.
+ *   International phone numbers (+94...) are left as they are.
  */
 export function sanitizeSpreadsheetCell(value: unknown): string | number {
   if (value === null || value === undefined) {
@@ -37,7 +40,10 @@ export function sanitizeSpreadsheetCell(value: unknown): string | number {
   if (normalized.length === 0) {
     return '';
   }
-  if (FORMULA_LEADING_PATTERN.test(normalized)) {
+  if (
+    FORMULA_LEADING_PATTERN.test(normalized) &&
+    !PHONE_PATTERN.test(normalized)
+  ) {
     return `'${normalized}`;
   }
   return normalized;

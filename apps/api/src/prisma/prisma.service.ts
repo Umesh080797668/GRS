@@ -9,6 +9,7 @@ import { FieldEncryptionService } from '../common/crypto/field-encryption.servic
 import { PiiCodec } from '../common/crypto/pii-codec';
 import { createPiiExtension } from '../common/crypto/pii-extension';
 import { createCacheInvalidationExtension } from '../common/cache/prisma-cache-extension';
+import { announceAfterCommit } from '../common/cache/cache-invalidation';
 import * as dotenv from 'dotenv';
 dotenv.config();
 dotenv.config({ path: '.env.local' });
@@ -95,6 +96,9 @@ export class PrismaService
     const extended: any = this.$extends(createPiiExtension(codec)).$extends(
       createCacheInvalidationExtension(),
     );
+    const transaction = extended.$transaction.bind(extended);
+    extended.$transaction = (...args: unknown[]) =>
+      announceAfterCommit(() => transaction(...args));
     extended.onModuleInit = () => this.onModuleInit();
     extended.onModuleDestroy = () => this.onModuleDestroy();
     return extended as this;

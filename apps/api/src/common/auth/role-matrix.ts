@@ -1045,6 +1045,14 @@ export const ROLE_ENDPOINT_POLICIES: EndpointPolicy[] = [
   },
   {
     method: 'GET',
+    path: '/visits',
+    category: 'clients',
+    allowedRoles: ['team_member', 'cdc_secretary'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Latest visit of each house in the area',
+  },
+  {
+    method: 'GET',
     path: '/visits/coverage',
     category: 'clients',
     allowedRoles: ['sda', 'cdc_secretary', 'super_admin'],

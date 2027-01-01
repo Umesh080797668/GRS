@@ -8,6 +8,8 @@ import { COLUMNS, CoverageRow, scopeSql, shapeCoverage } from './coverage';
 import { AreaInput, planRedeployment, REDEPLOY_NOTE } from './redeployment';
 import { Activity, Pace, planForecast, WINDOW_DAYS } from './forecast';
 
+const LATEST_PAGE = 500;
+
 @Injectable()
 export class VisitService {
   constructor(
@@ -45,6 +47,41 @@ export class VisitService {
         id: v.id,
         status: ids.has(v.householdId) ? 'ok' : 'rejected',
       })),
+    };
+  }
+
+  /**
+   * The newest visit of each visited house in the caller's area, a page of houses at a time.
+   * Who made the visit is not returned.
+   */
+  async latest(user: ScopeContext, after?: string) {
+    const houses = await this.prisma.household.findMany({
+      where: this.scopeService.combineConditions(
+        this.scopeService.getHouseholdScopeFilter(user),
+        { visits: { some: {} }, ...(after ? { id: { gt: after } } : {}) },
+      ),
+      orderBy: { id: 'asc' },
+      take: LATEST_PAGE,
+      select: {
+        id: true,
+        visits: {
+          orderBy: { visitedAt: 'desc' },
+          take: 1,
+          select: {
+            id: true,
+            householdId: true,
+            outcome: true,
+            visitedAt: true,
+            missedCount: true,
+            missedReason: true,
+            revisitAt: true,
+          },
+        },
+      },
+    });
+    return {
+      visits: houses.flatMap((h) => h.visits),
+      next: houses.length === LATEST_PAGE ? houses[houses.length - 1].id : null,
     };
   }
 

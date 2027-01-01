@@ -29,6 +29,8 @@ export default function BackChecksPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
+  const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
   const latestLoad = useRef(0);
   const load = useCallback(async () => {
     const request = ++latestLoad.current;
@@ -39,10 +41,21 @@ export default function BackChecksPage() {
       const queued = await api.getReviewQueue();
       if (request === latestLoad.current) setQueue(queued);
     } else {
-      const page = await api.getBackChecks(status);
-      if (request === latestLoad.current) setItems(page.items);
+      // Every page shown is read again, so saving a result cannot skip an item.
+      const shown: BackCheckItem[] = [];
+      let count = 0;
+      for (let i = 0; i < pages; i++) {
+        const page = await api.getBackChecks(status, shown.length);
+        shown.push(...page.items);
+        count = page.total;
+        if (shown.length >= count || !page.items.length) break;
+      }
+      if (request === latestLoad.current) {
+        setItems(shown);
+        setTotal(count);
+      }
     }
-  }, [status]);
+  }, [status, pages]);
 
   useEffect(() => {
     if (!user) return;
@@ -92,7 +105,7 @@ export default function BackChecksPage() {
 
         <div className="dash-tabs" role="group">
           {(['risk', 'open', 'done'] as const).map((s) => (
-            <button key={s} type="button" aria-pressed={view === 'work' && status === s} onClick={() => { setStatus(s); setView('work'); }}>
+            <button key={s} type="button" aria-pressed={view === 'work' && status === s} onClick={() => { if (s !== status) { setPages(1); setItems([]); setTotal(0); } setStatus(s); setView('work'); }}>
               {t(`back_checks.${s}`)}
               {s === 'risk' && queue.total > 0 && <span className="dash-count">{queue.total}</span>}
             </button>
@@ -325,6 +338,11 @@ export default function BackChecksPage() {
             </article>
           );
         })}
+        {view === 'work' && status !== 'risk' && items.length < total && (
+          <button type="button" className="btn-secondary" disabled={busy} onClick={() => setPages((p) => p + 1)}>
+            {t('audit.load_more')} ({items.length}/{total})
+          </button>
+        )}
       </div>
     </Shell>
   );

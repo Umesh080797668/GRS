@@ -1084,6 +1084,22 @@ class GrsApiClient {
     _handleError(response);
   }
 
+  /// GET /v1/visits?after= : the latest visit of each house in the caller's area.
+  Future<Map<String, dynamic>> getLatestVisits({String? after}) async {
+    final uri = Uri.parse(
+      '$baseUrl/v1/visits',
+    ).replace(queryParameters: after == null ? null : {'after': after});
+    final response = await _sendWithAuthRetry(
+      () => _client.get(uri, headers: _headers(authenticated: true)),
+    );
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return jsonDecode(response.body) as Map<String, dynamic>;
+    }
+
+    _handleError(response);
+  }
+
   /// GET /v1/sync/changes?since=&cursor=&limit=
   Future<Map<String, dynamic>> getChanges({
     String? since,

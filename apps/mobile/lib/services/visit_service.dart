@@ -62,3 +62,19 @@ Future<void> flushVisits(AppDatabase db, GrsApiClient api) async {
     // Offline or server unavailable.
   }
 }
+
+/// Fetches teammates' visits, so a house they completed stops showing a reminder.
+Future<void> pullVisits(AppDatabase db, GrsApiClient api) async {
+  try {
+    String? after;
+    do {
+      final page = await api.getLatestVisits(after: after);
+      for (final v in page['visits'] as List) {
+        await db.addServerVisit(v as Map<String, dynamic>);
+      }
+      after = page['next'] as String?;
+    } while (after != null);
+  } catch (_) {
+    // Offline or server unavailable: the next sync tries again.
+  }
+}

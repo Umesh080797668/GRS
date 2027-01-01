@@ -507,7 +507,7 @@ export class AreaService {
         });
     }
 
-    const limit = Math.min(query.limit || 50, 100);
+    const limit = Math.min(query.limit || 50, 1000);
     const cursor = query.cursor ? { id: query.cursor } : undefined;
     const skip = query.cursor ? 1 : 0;
 

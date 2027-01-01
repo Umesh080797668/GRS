@@ -61,6 +61,13 @@ export class RecordVisitsDto {
   visits!: VisitDto[];
 }
 
+export class LatestVisitsDto {
+  /** The last household id of the previous page. */
+  @IsOptional()
+  @IsUUID()
+  after?: string;
+}
+
 export class SetTargetsDto {
   @IsArray()
   @ArrayMinSize(1)

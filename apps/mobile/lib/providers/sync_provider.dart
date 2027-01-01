@@ -398,6 +398,9 @@ class SyncNotifier extends StateNotifier<SyncState> {
         },
       );
 
+      // Redraws visit lists and reminders with any visits just received.
+      _ref.read(recordsRevisionProvider.notifier).increment();
+
       // Sync succeeded: reset backoff failure count
       _consecutiveFailures = 0;
       _retryAfterUntil = null;

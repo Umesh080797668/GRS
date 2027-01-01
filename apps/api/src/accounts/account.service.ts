@@ -75,7 +75,9 @@ export class AccountService {
   /** A phone number can only be searched exactly (blind index) once it is encrypted at rest. */
   private exactPhoneCondition(search: string): Prisma.ProfileWhereInput[] {
     const normalised = GrsValidators.normalizePhone(search);
-    return normalised.isValid && normalised.value ? [{ phoneE164: normalised.value }] : [];
+    return normalised.isValid && normalised.value
+      ? [{ phoneE164: normalised.value }]
+      : [];
   }
 
   /**
@@ -115,122 +117,106 @@ export class AccountService {
     const { raw, display } = this.credentialService.generateInitialPassword();
     const passwordHash = await this.credentialService.hashInitialPassword(raw);
 
-    const created = await this.prisma.$transaction(
-      async (tx) => {
-        let teamGnId: string | undefined;
+    const created = await this.retryOnUserCodeConflict(() =>
+      this.prisma.$transaction(
+        async (tx) => {
+          let teamGnId: string | undefined;
 
-        // Atomic team member limit enforcement (C8)
-        if (dto.role === UserRole.team_member && resolvedTerritory.teamId) {
-          teamGnId = await this.assertTeamCapacity(
-            tx,
-            resolvedTerritory.teamId,
-            1,
-          );
-        }
+          // Atomic team member limit enforcement (C8)
+          if (dto.role === UserRole.team_member && resolvedTerritory.teamId) {
+            teamGnId = await this.assertTeamCapacity(
+              tx,
+              resolvedTerritory.teamId,
+              1,
+            );
+          }
 
-        const gnId = resolvedTerritory.gnId || teamGnId || undefined;
-        let profile: any;
-        for (let retry = 0; retry < 5; retry++) {
-          const userCode = this.credentialService.generateUserCode();
-          try {
-            profile = await tx.profile.create({
+          const gnId = resolvedTerritory.gnId || teamGnId || undefined;
+          const profile: any = await tx.profile.create({
+            data: {
+              userCode: this.credentialService.generateUserCode(),
+              fullName: dto.fullName,
+              role: dto.role,
+              passwordHash,
+              phoneE164,
+              preferredLanguage: dto.preferredLanguage || 'si',
+              districtId: resolvedTerritory.districtId,
+              dsId: resolvedTerritory.dsId,
+              gnId,
+              teamId: resolvedTerritory.teamId,
+              createdBy: creatorScope.userId,
+              mustChangePassword: true,
+              passwordExpiresAt,
+              isActive: true,
+            },
+          });
+
+          // Keep teams.leader_id in sync when creating a CDC secretary (team leader)
+          if (dto.role === UserRole.cdc_secretary && resolvedTerritory.teamId) {
+            await tx.team.update({
+              where: { id: resolvedTerritory.teamId },
+              data: { leaderId: profile.id },
+            });
+          }
+
+          // Record initial active GN assignment in profile_assignments table
+          if (
+            dto.role === UserRole.cdc_secretary &&
+            resolvedTerritory.gnId &&
+            tx.profileAssignment
+          ) {
+            await tx.profileAssignment.create({
               data: {
-                userCode,
-                fullName: dto.fullName,
-                role: dto.role,
-                passwordHash,
-                phoneE164,
-                preferredLanguage: dto.preferredLanguage || 'si',
-                districtId: resolvedTerritory.districtId,
-                dsId: resolvedTerritory.dsId,
-                gnId,
+                profileId: profile.id,
+                gnId: resolvedTerritory.gnId,
                 teamId: resolvedTerritory.teamId,
-                createdBy: creatorScope.userId,
-                mustChangePassword: true,
-                passwordExpiresAt,
-                isActive: true,
+                validFrom: new Date(),
               },
             });
-            break;
-          } catch (err: any) {
-            const isUserCodeConflict =
-              err?.code === 'P2002' ||
-              (typeof err?.message === 'string' &&
-                (err.message.includes('user_code') ||
-                  err.message.includes('userCode') ||
-                  err.message.includes('Unique constraint')));
-            if (isUserCodeConflict && retry < 4) {
-              continue;
-            }
-            throw err;
           }
-        }
 
-        // Keep teams.leader_id in sync when creating a CDC secretary (team leader)
-        if (dto.role === UserRole.cdc_secretary && resolvedTerritory.teamId) {
-          await tx.team.update({
-            where: { id: resolvedTerritory.teamId },
-            data: { leaderId: profile.id },
-          });
-        }
+          // Record initial active territory assignment in account_assignments
+          if (
+            (resolvedTerritory.districtId ||
+              resolvedTerritory.dsId ||
+              gnId ||
+              resolvedTerritory.teamId) &&
+            (tx as any).accountAssignment
+          ) {
+            await (tx as any).accountAssignment.create({
+              data: {
+                profileId: profile.id,
+                districtId: resolvedTerritory.districtId ?? null,
+                dsId: resolvedTerritory.dsId ?? null,
+                gnId: gnId ?? null,
+                teamId: resolvedTerritory.teamId ?? null,
+                assignedBy: creatorScope.userId,
+                validFrom: new Date(),
+              },
+            });
+          }
 
-        // Record initial active GN assignment in profile_assignments table
-        if (
-          dto.role === UserRole.cdc_secretary &&
-          resolvedTerritory.gnId &&
-          tx.profileAssignment
-        ) {
-          await tx.profileAssignment.create({
+          await tx.accountAudit.create({
             data: {
-              profileId: profile.id,
-              gnId: resolvedTerritory.gnId,
-              teamId: resolvedTerritory.teamId,
-              validFrom: new Date(),
+              actorId: creatorScope.userId,
+              targetId: profile.id,
+              action: 'created',
             },
           });
-        }
 
-        // Record initial active territory assignment in account_assignments
-        if (
-          (resolvedTerritory.districtId ||
-            resolvedTerritory.dsId ||
-            gnId ||
-            resolvedTerritory.teamId) &&
-          (tx as any).accountAssignment
-        ) {
-          await (tx as any).accountAssignment.create({
-            data: {
-              profileId: profile.id,
-              districtId: resolvedTerritory.districtId ?? null,
-              dsId: resolvedTerritory.dsId ?? null,
-              gnId: gnId ?? null,
-              teamId: resolvedTerritory.teamId ?? null,
-              assignedBy: creatorScope.userId,
-              validFrom: new Date(),
-            },
-          });
-        }
-
-        await tx.accountAudit.create({
-          data: {
-            actorId: creatorScope.userId,
-            targetId: profile.id,
-            action: 'created',
-          },
-        });
-
-        return {
-          id: profile.id,
-          userCode: profile.userCode,
-          fullName: profile.fullName,
-          role: profile.role,
-          teamId: profile.teamId,
-          gnId: profile.gnId,
-          initialPassword: display,
-          passwordExpiresAt,
-        };
-      },
-      { maxWait: 45000, timeout: 45000 },
+          return {
+            id: profile.id,
+            userCode: profile.userCode,
+            fullName: profile.fullName,
+            role: profile.role,
+            teamId: profile.teamId,
+            gnId: profile.gnId,
+            initialPassword: display,
+            passwordExpiresAt,
+          };
+        },
+        { maxWait: 45000, timeout: 45000 },
+      ),
     );
 
     return { user: created };
@@ -286,135 +272,125 @@ export class AccountService {
       })),
     );
 
-    return this.prisma.$transaction(
-      async (tx) => {
-        let teamGnId: string | undefined;
+    return this.retryOnUserCodeConflict(() =>
+      this.prisma.$transaction(
+        async (tx) => {
+          let teamGnId: string | undefined;
 
-        // Atomic team member limit enforcement (C8)
-        if (dto.role === UserRole.team_member && resolvedTerritory.teamId) {
-          teamGnId = await this.assertTeamCapacity(
-            tx,
-            resolvedTerritory.teamId,
-            count,
-          );
-        }
-
-        const gnId = resolvedTerritory.gnId || teamGnId || undefined;
-
-        const batch = await tx.accountBatch.create({
-          data: {
-            createdBy: creatorScope.userId,
-            role: dto.role,
-            teamId: resolvedTerritory.teamId,
-            count,
-          },
-        });
-
-        const results: CreatedAccountResponse[] = [];
-
-        for (let i = 0; i < count; i++) {
-          const m = hashedMembers[i];
-          let profile: any;
-          for (let retry = 0; retry < 5; retry++) {
-            const userCode = this.credentialService.generateUserCode();
-            try {
-              profile = await tx.profile.create({
-                data: {
-                  userCode,
-                  fullName: m.fullName,
-                  role: dto.role,
-                  passwordHash: m.passwordHash,
-                  phoneE164: m.phoneE164,
-                  preferredLanguage: m.preferredLanguage,
-                  districtId: resolvedTerritory.districtId,
-                  dsId: resolvedTerritory.dsId,
-                  gnId,
-                  teamId: resolvedTerritory.teamId,
-                  createdBy: creatorScope.userId,
-                  mustChangePassword: true,
-                  passwordExpiresAt,
-                  isActive: true,
-                },
-              });
-              break;
-            } catch (err: unknown) {
-              if (isUserCodeConflict(err) && retry < 4) {
-                continue;
-              }
-              throw err;
-            }
+          // Atomic team member limit enforcement (C8)
+          if (dto.role === UserRole.team_member && resolvedTerritory.teamId) {
+            teamGnId = await this.assertTeamCapacity(
+              tx,
+              resolvedTerritory.teamId,
+              count,
+            );
           }
 
-          await tx.accountAudit.create({
+          const gnId = resolvedTerritory.gnId || teamGnId || undefined;
+
+          const batch = await tx.accountBatch.create({
             data: {
-              actorId: creatorScope.userId,
-              targetId: profile.id,
-              action: 'created',
-              batchId: batch.id,
+              createdBy: creatorScope.userId,
+              role: dto.role,
+              teamId: resolvedTerritory.teamId,
+              count,
             },
           });
 
-          if (
-            (resolvedTerritory.districtId ||
-              resolvedTerritory.dsId ||
-              gnId ||
-              resolvedTerritory.teamId) &&
-            (tx as any).accountAssignment
-          ) {
-            await (tx as any).accountAssignment.create({
+          const results: CreatedAccountResponse[] = [];
+
+          for (let i = 0; i < count; i++) {
+            const m = hashedMembers[i];
+            const profile: any = await tx.profile.create({
               data: {
-                profileId: profile.id,
-                districtId: resolvedTerritory.districtId ?? null,
-                dsId: resolvedTerritory.dsId ?? null,
-                gnId: gnId ?? null,
-                teamId: resolvedTerritory.teamId ?? null,
-                assignedBy: creatorScope.userId,
+                userCode: this.credentialService.generateUserCode(),
+                fullName: m.fullName,
+                role: dto.role,
+                passwordHash: m.passwordHash,
+                phoneE164: m.phoneE164,
+                preferredLanguage: m.preferredLanguage,
+                districtId: resolvedTerritory.districtId,
+                dsId: resolvedTerritory.dsId,
+                gnId,
+                teamId: resolvedTerritory.teamId,
+                createdBy: creatorScope.userId,
+                mustChangePassword: true,
+                passwordExpiresAt,
+                isActive: true,
+              },
+            });
+
+            await tx.accountAudit.create({
+              data: {
+                actorId: creatorScope.userId,
+                targetId: profile.id,
+                action: 'created',
+                batchId: batch.id,
+              },
+            });
+
+            if (
+              (resolvedTerritory.districtId ||
+                resolvedTerritory.dsId ||
+                gnId ||
+                resolvedTerritory.teamId) &&
+              (tx as any).accountAssignment
+            ) {
+              await (tx as any).accountAssignment.create({
+                data: {
+                  profileId: profile.id,
+                  districtId: resolvedTerritory.districtId ?? null,
+                  dsId: resolvedTerritory.dsId ?? null,
+                  gnId: gnId ?? null,
+                  teamId: resolvedTerritory.teamId ?? null,
+                  assignedBy: creatorScope.userId,
+                  validFrom: new Date(),
+                },
+              });
+            }
+
+            results.push({
+              id: profile.id,
+              userCode: profile.userCode,
+              fullName: profile.fullName,
+              role: profile.role,
+              teamId: profile.teamId,
+              gnId: profile.gnId,
+              initialPassword: m.displayPassword,
+              passwordExpiresAt,
+            });
+          }
+
+          if (dto.role === UserRole.cdc_secretary && resolvedTerritory.teamId) {
+            await tx.team.update({
+              where: { id: resolvedTerritory.teamId },
+              data: { leaderId: results[0].id },
+            });
+          }
+
+          if (
+            dto.role === UserRole.cdc_secretary &&
+            resolvedTerritory.gnId &&
+            results.length > 0 &&
+            tx.profileAssignment
+          ) {
+            await tx.profileAssignment.create({
+              data: {
+                profileId: results[0].id,
+                gnId: resolvedTerritory.gnId,
+                teamId: resolvedTerritory.teamId,
                 validFrom: new Date(),
               },
             });
           }
 
-          results.push({
-            id: profile.id,
-            userCode: profile.userCode,
-            fullName: profile.fullName,
-            role: profile.role,
-            teamId: profile.teamId,
-            gnId: profile.gnId,
-            initialPassword: m.displayPassword,
-            passwordExpiresAt,
-          });
-        }
-
-        if (dto.role === UserRole.cdc_secretary && resolvedTerritory.teamId) {
-          await tx.team.update({
-            where: { id: resolvedTerritory.teamId },
-            data: { leaderId: results[0].id },
-          });
-        }
-
-        if (
-          dto.role === UserRole.cdc_secretary &&
-          resolvedTerritory.gnId &&
-          results.length > 0 &&
-          tx.profileAssignment
-        ) {
-          await tx.profileAssignment.create({
-            data: {
-              profileId: results[0].id,
-              gnId: resolvedTerritory.gnId,
-              teamId: resolvedTerritory.teamId,
-              validFrom: new Date(),
-            },
-          });
-        }
-
-        return {
-          batchId: batch.id,
-          users: results,
-        };
-      },
-      { maxWait: 45000, timeout: 45000 },
+          return {
+            batchId: batch.id,
+            users: results,
+          };
+        },
+        { maxWait: 45000, timeout: 45000 },
+      ),
     );
   }
 
@@ -1208,7 +1184,8 @@ export class AccountService {
 
     for (const profile of profiles) {
       try {
-        const { display, raw } = this.credentialService.generateInitialPassword();
+        const { display, raw } =
+          this.credentialService.generateInitialPassword();
         const passwordHash =
           await this.credentialService.hashInitialPassword(raw);
 
@@ -1340,7 +1317,14 @@ export class AccountService {
           { userCode: { contains: query.search, mode: 'insensitive' } },
           ...(this.pii?.encrypting
             ? this.exactPhoneCondition(query.search)
-            : [{ phoneE164: { contains: query.search, mode: 'insensitive' as const } }]),
+            : [
+              {
+                phoneE164: {
+                  contains: query.search,
+                  mode: 'insensitive' as const,
+                },
+              },
+            ]),
         ],
       };
     }
@@ -1686,5 +1670,19 @@ export class AccountService {
 
       return newAssignment;
     });
+  }
+
+  /**
+   * A clash on the generated user code aborts the PostgreSQL transaction, so the
+   * whole transaction is run again with fresh codes.
+   */
+  private async retryOnUserCodeConflict<T>(run: () => Promise<T>): Promise<T> {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await run();
+      } catch (err: unknown) {
+        if (!isUserCodeConflict(err) || attempt >= 5) throw err;
+      }
+    }
   }
 }

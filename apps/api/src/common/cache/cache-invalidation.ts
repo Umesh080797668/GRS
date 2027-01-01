@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument -- ORM write args are untyped by nature */
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { CacheTags } from './cache.policies';
 
 /**
@@ -29,7 +30,26 @@ export function onDataWrite(listener: Listener): () => void {
   return () => listeners.delete(listener);
 }
 
+/** Writes made inside the current transaction, to be announced again once it ends. */
+const pendingWrites = new AsyncLocalStorage<DataWriteEvent[]>();
+
+/**
+ * Runs a transaction and then repeats the invalidation for everything it wrote. A write is first
+ * announced before the commit, so a reader in that gap can cache the old row again however long
+ * the transaction stays open. After a rollback the extra invalidation is harmless.
+ */
+export async function announceAfterCommit<T>(run: () => Promise<T>): Promise<T> {
+  if (pendingWrites.getStore()) return run(); // the outer call announces
+  const writes: DataWriteEvent[] = [];
+  try {
+    return await pendingWrites.run(writes, run);
+  } finally {
+    for (const event of writes) await emitDataWrite(event);
+  }
+}
+
 export async function emitDataWrite(event: DataWriteEvent): Promise<void> {
+  if (tagsForWrite(event).length > 0) pendingWrites.getStore()?.push(event);
   for (const l of listeners) {
     try {
       await l(event);

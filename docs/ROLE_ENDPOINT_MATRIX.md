@@ -99,6 +99,7 @@
 | `/back-checks/rounds` | **GET** | ❌ 401 | ❌ 401 | ❌ 403 | ✅ Allow | ✅ Allow | ❌ 403 | ❌ 403 | ❌ 403 | ✅ Allow | `hierarchical` |
 | `/back-checks/return-reasons` | **GET** | ❌ 401 | ❌ 401 | ❌ 403 | ✅ Allow | ✅ Allow | ❌ 403 | ❌ 403 | ❌ 403 | ✅ Allow | `hierarchical` |
 | `/visits` | **POST** | ❌ 401 | ❌ 401 | ✅ Allow | ✅ Allow | ❌ 403 | ❌ 403 | ❌ 403 | ❌ 403 | ❌ 403 | `hierarchical` |
+| `/visits` | **GET** | ❌ 401 | ❌ 401 | ✅ Allow | ✅ Allow | ❌ 403 | ❌ 403 | ❌ 403 | ❌ 403 | ❌ 403 | `hierarchical` |
 | `/visits/coverage` | **GET** | ❌ 401 | ❌ 401 | ❌ 403 | ✅ Allow | ✅ Allow | ❌ 403 | ❌ 403 | ❌ 403 | ✅ Allow | `hierarchical` |
 | `/visits/redeployment` | **GET** | ❌ 401 | ❌ 401 | ❌ 403 | ❌ 403 | ✅ Allow | ❌ 403 | ❌ 403 | ❌ 403 | ✅ Allow | `hierarchical` |
 | `/sync/area` | **GET** | ❌ 401 | ❌ 401 | ✅ Allow | ✅ Allow | ❌ 403 | ❌ 403 | ❌ 403 | ❌ 403 | ❌ 403 | `hierarchical` |

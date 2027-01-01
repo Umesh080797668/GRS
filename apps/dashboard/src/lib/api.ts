@@ -1251,12 +1251,14 @@ export class ApiClient {
     const collected: any[] = [];
     let cursor: string | undefined;
 
-    for (let page = 0; page < 20; page++) {
+    // GN divisions number in the thousands, so they are read in larger pages.
+    const pageSize = path === '/v1/areas/gn' ? 1000 : 100;
+    for (; ;) {
       const search = new URLSearchParams();
       for (const [k, v] of Object.entries(params)) {
         if (v) search.set(k, v);
       }
-      search.set('limit', '100');
+      search.set('limit', String(pageSize));
       if (cursor) search.set('cursor', cursor);
 
       const res = await this.request(`${path}?${search.toString()}`);
@@ -1266,7 +1268,7 @@ export class ApiClient {
       const items = res?.items || [];
       collected.push(...items);
       cursor = res?.nextCursor;
-      if (!cursor || items.length < 100) {
+      if (!cursor || items.length < pageSize) {
         break;
       }
     }
@@ -1569,8 +1571,8 @@ export class ApiClient {
     });
   }
 
-  async getBackChecks(status: 'open' | 'done'): Promise<{ items: BackCheckItem[] }> {
-    return this.request(`/v1/back-checks?status=${status}`);
+  async getBackChecks(status: 'open' | 'done', offset = 0): Promise<{ items: BackCheckItem[]; total: number }> {
+    return this.request(`/v1/back-checks?status=${status}${offset ? `&offset=${offset}` : ''}`);
   }
 
   async startBackCheckRound(): Promise<{ population: number; random: number; risk: number }> {

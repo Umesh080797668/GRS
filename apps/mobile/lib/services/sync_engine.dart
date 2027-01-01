@@ -225,6 +225,7 @@ class SyncEngine {
     );
     // After the records, so the server knows each client.
     await flushFormAnswers(db, apiClient);
+    await pullVisits(db, apiClient);
     await db.saveClockAnchor();
     return result;
   }

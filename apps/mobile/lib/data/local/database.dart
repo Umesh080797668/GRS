@@ -535,6 +535,21 @@ class AppDatabase {
     );
   }
 
+  /// A visit from the server. One already on this phone is left as it is.
+  Future<void> addServerVisit(Map<String, dynamic> v) => _executor.runCustom(
+    'INSERT OR IGNORE INTO household_visits (id, household_id, outcome, visited_at, missed_count, missed_reason, revisit_at, synced) '
+    'VALUES (?, ?, ?, ?, ?, ?, ?, 1);',
+    [
+      v['id'],
+      v['householdId'],
+      v['outcome'],
+      v['visitedAt'],
+      v['missedCount'],
+      v['missedReason'],
+      v['revisitAt'],
+    ],
+  );
+
   /// Newest first.
   Future<List<Map<String, dynamic>>> getVisits(
     String householdId,

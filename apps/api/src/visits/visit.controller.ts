@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Put, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -6,7 +6,11 @@ import { Roles } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { UserRole } from '../common/scope/scope.types';
 import type { ScopeContext } from '../common/scope/scope.types';
-import { RecordVisitsDto, SetTargetsDto } from './visit.dto';
+import {
+  LatestVisitsDto,
+  RecordVisitsDto,
+  SetTargetsDto,
+} from './visit.dto';
 import { VisitService } from './visit.service';
 
 @ApiTags('visits')
@@ -20,6 +24,13 @@ export class VisitController {
   @Post()
   record(@CurrentUser() user: ScopeContext, @Body() dto: RecordVisitsDto) {
     return this.service.record(user, dto);
+  }
+
+  /** Lets a phone see visits its teammates recorded. */
+  @Roles(UserRole.team_member, UserRole.cdc_secretary)
+  @Get()
+  latest(@CurrentUser() user: ScopeContext, @Query() query: LatestVisitsDto) {
+    return this.service.latest(user, query.after);
   }
 
   @Roles(UserRole.cdc_secretary, UserRole.sda, UserRole.super_admin)

@@ -50,6 +50,13 @@ export class ListBackChecksDto {
   @IsOptional()
   @IsIn(['open', 'done'])
   status?: 'open' | 'done';
+
+  /** Items already shown; the next page starts after them. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  offset?: number;
 }
 
 export class CompleteBackCheckDto {

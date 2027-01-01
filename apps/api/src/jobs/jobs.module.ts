@@ -7,11 +7,29 @@ import { ExportJobService } from './export-job.service';
 import { ExportStorageService } from './export-storage.service';
 import { ExportController } from './export.controller';
 import { StatsRefreshService } from './stats-refresh.service';
+import { MaintenanceService } from './maintenance.service';
+import { AppConfigModule } from '../config/app-config.module';
 
 @Module({
-  imports: [PrismaModule, ConfigModule, AuthModule, LookupModule],
+  imports: [
+    PrismaModule,
+    ConfigModule,
+    AuthModule,
+    LookupModule,
+    AppConfigModule,
+  ],
   controllers: [ExportController],
-  providers: [StatsRefreshService, ExportStorageService, ExportJobService],
-  exports: [StatsRefreshService, ExportStorageService, ExportJobService],
+  providers: [
+    StatsRefreshService,
+    ExportStorageService,
+    ExportJobService,
+    MaintenanceService,
+  ],
+  exports: [
+    StatsRefreshService,
+    ExportStorageService,
+    ExportJobService,
+    MaintenanceService,
+  ],
 })
 export class JobsModule { }

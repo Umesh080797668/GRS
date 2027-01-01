@@ -22,6 +22,7 @@ import { summariseReturns } from './return-reasons';
 
 /** Newest records considered per selection run. */
 const MAX_CANDIDATES = 2000;
+export const BACK_CHECK_PAGE = 100;
 
 const CLIENT_SUMMARY = {
   name: true,
@@ -218,13 +219,19 @@ export class BackCheckService {
   /** No collector and no coordinates are returned: this is a list of records, not of agents. */
   async list(user: ScopeContext, query: ListBackChecksDto) {
     const done = query.status === 'done';
+    const where = {
+      outcome: done ? { not: null } : null,
+      client: this.scope(user),
+    };
+    const total = await this.prisma.backCheck.count({ where });
     const items = await this.prisma.backCheck.findMany({
-      where: { outcome: done ? { not: null } : null, client: this.scope(user) },
+      where,
       orderBy: [
         done ? { checkedAt: 'desc' } : { selectedAt: 'asc' },
         { id: 'asc' },
       ],
-      take: 100,
+      skip: query.offset ?? 0,
+      take: BACK_CHECK_PAGE,
       select: {
         id: true,
         reasons: true,
@@ -236,7 +243,7 @@ export class BackCheckService {
         client: { select: CLIENT_SUMMARY },
       },
     });
-    return { items };
+    return { items, total };
   }
 
   /** Records what the human found. It changes nothing on the record or on any account. */

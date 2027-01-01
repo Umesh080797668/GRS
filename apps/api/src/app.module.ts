@@ -15,6 +15,7 @@ import { VersionGateGuard } from './config/version-gate.guard';
 import { ActivityInterceptor } from './auth/activity.interceptor';
 import { ReleasesModule } from './releases/releases.module';
 import { JobsModule } from './jobs/jobs.module';
+import { MaintenanceInterceptor } from './jobs/maintenance.interceptor';
 import { SyncModule } from './sync/sync.module';
 import { HouseholdModule } from './households/household.module';
 import { ClientModule } from './clients/client.module';
@@ -86,6 +87,10 @@ import { AuditModule } from './audit/audit.module';
     {
       provide: APP_INTERCEPTOR,
       useClass: IdempotencyInterceptor,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: MaintenanceInterceptor,
     },
   ],
 })

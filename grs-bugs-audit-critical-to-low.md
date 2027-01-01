@@ -11,12 +11,12 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 | **Critical** | 1 | 1 | 0 | 0 |
 | **High** | 49 | 49 | 0 | 0 |
 | **Medium** | 130 | 115 | 0 | 15 |
-| **Low** | 135 | 121 | 0 | 14 |
-| **Total** | **315** | **286** | **0** | **29** |
+| **Low** | 135 | 130 | 0 | 5 |
+| **Total** | **315** | **295** | **0** | **20** |
 
 ---
 
-**Fix status:** 286 fixed (✅), 0 partly fixed, 29 open (⬜).
+**Fix status:** 295 fixed (✅), 0 partly fixed, 20 open (⬜).
 
 ---
 
@@ -945,13 +945,15 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      A half-finished entry with the age still blank is refused as "out of range", although unfinished entries are what drafts are for.\
      *(Files: `data-entry/page.tsx`, `handleSaveDraft`)*
 
- 27. ⬜ **\[OPEN\] Phones don't receive each other's visits.**\
+ 27. ✅ **\[FIXED\] Phones don't receive each other's visits.**\
      Visits are uploaded but never downloaded, so a phone can keep showing a revisit reminder after a teammate has completed that house. This may be by design.\
-     *(Files: `visit_service.dart`, `database.dart`, `getRevisits`)*
+     *(Files: `visit_service.dart`, `database.dart`, `getRevisits`)*\
+     *Status:* The server has a new `GET /v1/visits`, and the phone downloads teammates' visits on sync. Deploy the API first. Flutter code not compiled or run.
 
- 28. ⬜ **\[OPEN\] The back-check list stops at 100.**\
+ 28. ✅ **\[FIXED\] The back-check list stops at 100.**\
      It returns only the 100 oldest pending items, with no next page, so newer ones stay hidden until older ones are completed.\
-     *(Files: `back-check.service.ts`, `list`)*
+     *(Files: `back-check.service.ts`, `list`)*\
+     *Status:* The list is paged and the dashboard has "Load more". Type-checked; not tried in a browser.
 
  29. ✅ **\[FIXED\] An announcement read offline shows as unread again.**\
      The read receipt is queued, but the cached list isn't updated, so reopening the app offline shows it unread.\
@@ -1007,8 +1009,9 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `account.service.ts`)*\
      *Status:* A partial failure now returns the passwords already reset, with the number left. Not yet tested against a live database.
 
- 41. ⬜ **\[OPEN\] The retry for a duplicate user code runs inside the same transaction, which PostgreSQL has already aborted.**\
-     *(Files: `account.service.ts`)*
+ 41. ✅ **\[FIXED\] The retry for a duplicate user code runs inside the same transaction, which PostgreSQL has already aborted.**\
+     *(Files: `account.service.ts`)*\
+     *Status:* The whole transaction is retried with a new code.
 
  42. ✅ **\[FIXED\] Deleting a DS division doesn't check for SDA data, which then cascade-deletes.**\
      This only happens if no accounts, assignments, GNs or records block the deletion.\
@@ -1017,8 +1020,9 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
  43. ✅ **\[FIXED\] The SDA overview lists deactivated officers.**\
      *(Files: `sda-admin.service.ts`)*
 
- 44. ⬜ **\[OPEN\] Assignment pickers are capped at 2,000 GN divisions and 500 accounts.**\
-     *(Files: `assignments/page.tsx`, `api.ts`)*
+ 44. ✅ **\[FIXED\] Assignment pickers are capped at 2,000 GN divisions and 500 accounts.**\
+     *(Files: `assignments/page.tsx`, `api.ts`)*\
+     *Status:* The pickers now read every page. Type-checked; not tried with large data.
 
  45. ✅ **\[FIXED\] Switching GN quickly on the Areas page can show the previous GN's teams.**\
      *(Files: `areas/page.tsx`)*
@@ -1038,15 +1042,17 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `releases.service.ts`)*\
     *Status:* Without `minSupportedVersion` in `manifest.json`, the sync keeps the latest stored minimum for that app flavor.
 
- 50. ⬜ **\[OPEN\] Exported phone numbers starting with `+` get a visible apostrophe in Excel files.**\
-     *(Files: `export-row-mappers.ts`, `export-formatters.ts`)*
+ 50. ✅ **\[FIXED\] Exported phone numbers starting with `+` get a visible apostrophe in Excel files.**\
+     *(Files: `export-row-mappers.ts`, `export-formatters.ts`)*\
+     *Status:* International `+` numbers are no longer prefixed. A CSV opened directly in Excel may show them without the `+`.
 
  51. ✅ **\[FIXED\] A read just after a cache invalidation can get old data, because it joins a load that started before the change.**\
      *(Files: `cache.service.ts`)*\
     *Status:* A read after an invalidation on the same server instance starts a new load.
 
- 52. ⬜ **\[OPEN\] The cache can be invalidated before a long transaction commits, so old area data gets cached again.**\
-     *(Files: `prisma-cache-extension.ts`, `cache-invalidation.ts`)*
+ 52. ✅ **\[FIXED\] The cache can be invalidated before a long transaction commits, so old area data gets cached again.**\
+     *(Files: `prisma-cache-extension.ts`, `cache-invalidation.ts`)*\
+     *Status:* Invalidation is repeated after the transaction ends.
 
  53. ✅ **\[FIXED\] Re-seeding lookups reactivates codes you had retired.**\
      *(Files: `lookup.service.ts` `seed`)*
@@ -1203,8 +1209,9 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `diagnostics_service.dart`)*\
     *Status:* Entries trimmed during an upload are no longer counted again when dropping. Not yet compiled or tested.
 
- 90. ⬜ **\[OPEN\] Exported phone numbers get a leading apostrophe (`'+94…`), because formula protection treats `+` as dangerous.**\
-     *(Files: `export-row-mappers.ts`)*
+ 90. ✅ **\[FIXED\] Exported phone numbers get a leading apostrophe (`'+94…`), because formula protection treats `+` as dangerous.**\
+     *(Files: `export-row-mappers.ts`)*\
+     *Status:* Same change as Low #50.
 
  91. ✅ **\[FIXED\] Latent access leak in `scoped.repository.ts`: a search replaces the area filter's `OR`.**\
      No code was found calling it, so it isn't exploitable today.\
@@ -1300,18 +1307,20 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `charts.tsx`)*\
     *Status:* Labels are shortened only as far as the chart width requires. Long labels in narrow groups are still cut. Not yet tested by running it.
 
-118. ⬜ **\[OPEN\] `rpc_house_availability` lets any active user list house numbers for any GN.**\
+118. ✅ **\[FIXED\] `rpc_house_availability` lets any active user list house numbers for any GN.**\
      This matters only if users can reach the database API directly.\
-     *(Files: `02_rls_and_rpc.sql`)*
+     *(Files: `02_rls_and_rpc.sql`)*\
+     *Status:* Needs migration `49_house_availability_scope.sql`. Tested on a local PostgreSQL.
 
 119. ✅ **\[FIXED\] An older clean-up job overrides the retention policy.**\
      The job from `04_cron.sql` still deletes expired or revoked refresh tokens after 7 days, while `18_security_hardening.sql` and the retention policy say 30. Migration 18 adds its own job but never removes the old one.\
      *(Files: `04_cron.sql`, `18_security_hardening.sql`)*\
     *Status:* Migration 45 makes the old job keep tokens for 30 days. Apply it to the database. Not yet compiled or tested.
 
-120. ⬜ **\[OPEN\] Two jobs run only if `pg_cron` is available.**\
+120. ✅ **\[FIXED\] Two jobs run only if `pg_cron` is available.**\
      They delete GPS locations after 180 days (`28_gps_back_checks.sql`) and refresh national coverage (`33_visit_stats.sql`). Nothing in the API does either, so without `pg_cron` locations are kept and national coverage goes stale. Check `cron.job` on the live database.\
-     *(Files: `28_gps_back_checks.sql`, `33_visit_stats.sql`)*
+     *(Files: `28_gps_back_checks.sql`, `33_visit_stats.sql`)*\
+     *Status:* The API now does both jobs when it receives requests. Not tested on a live database.
 
 121. ✅ **\[FIXED\] Device lock/wipe acknowledgements aren't in the audit ledger.**\
      The comment in `25_device_commands.sql` says they are, but the trigger runs only when a command is created, not when it's updated.\

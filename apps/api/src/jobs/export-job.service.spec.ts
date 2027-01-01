@@ -445,7 +445,7 @@ describe('ExportJobService (M7.1 & Spike S7)', () => {
     // Formula injection checks (Invariant 9)
     expect(dataRow.getCell(col('house_leader_name')).value).toBe(`'=CMD|"/C calc"!A0`); // house_leader_name
     expect(dataRow.getCell(col('client_address')).value).toBe(`'@SUM(1+1)`); // client_address
-    expect(dataRow.getCell(col('phone_e164')).value).toBe(`'+94771234567`); // phone_e164
+    expect(dataRow.getCell(col('phone_e164')).value).toBe('+94771234567'); // phone_e164
     expect(dataRow.getCell(col('whatsapp_raw')).value).toBe(`'\t0771234567`); // whatsapp_raw
 
     // Sinhala/Tamil NFC preservation & translated labels
@@ -471,7 +471,8 @@ describe('ExportJobService (M7.1 & Spike S7)', () => {
     expect(text).toContain('மாவட்டம்');
     expect(text).toContain('கொழும்பு');
     expect(text).toContain('பெண்'); // Female in Tamil
-    expect(text).toContain("'+94771234567");
+    expect(text).toContain('+94771234567');
+    expect(text).not.toContain("'+94");
     expect(text).toContain("'@SUM(1+1)");
   });
 
@@ -630,7 +631,7 @@ describe('ExportJobService (M7.1 & Spike S7)', () => {
     );
 
     const csvLine = formatCsvRow(['=1+1', 'Hello, "World"', '+94770001111']);
-    expect(csvLine).toBe(`'=1+1,"Hello, ""World""",'+94770001111\r\n`);
+    expect(csvLine).toBe(`'=1+1,"Hello, ""World""",+94770001111\r\n`);
 
     const dirtyRes = await service.refreshDirtySummaries();
     expect(dirtyRes.teamsCount).toBe(1);

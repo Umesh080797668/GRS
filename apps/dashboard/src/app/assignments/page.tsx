@@ -1375,14 +1375,16 @@ export default function AssignmentsPage() {
       try {
         const collected: any[] = [];
         let cursor: string | undefined;
-        for (let page = 0; page < 5; page++) {
+        for (; ;) {
           const res = await api.getAccounts({ limit: 100, cursor });
           const items = res?.items || [];
           collected.push(...items);
           cursor = res?.nextCursor;
+          if (cancelled) return;
+          // Shown page by page, so a later failure keeps what has already arrived.
+          setAccounts([...collected]);
           if (!cursor || items.length < 100) break;
         }
-        if (!cancelled) setAccounts(collected);
       } catch {
         // Ignore background pre-fetch failure; user sees assignment list above.
       }

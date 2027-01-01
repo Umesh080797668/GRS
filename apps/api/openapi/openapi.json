@@ -4874,6 +4874,23 @@
       }
     },
     "/v1/visits": {
+      "get": {
+        "operationId": "VisitController_latest",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "visits"
+        ]
+      },
       "post": {
         "operationId": "VisitController_record",
         "parameters": [],
