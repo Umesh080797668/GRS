@@ -735,6 +735,22 @@ describe('Security Vulnerability Fixes Verification', () => {
       });
     });
 
+    it('lets the dashboard through after the mobile minimum version is raised, but not on sync', async () => {
+      const { VersionGateGuard } = require('../config/version-gate.guard');
+      const guard = new VersionGateGuard({
+        getConfig: jest.fn().mockResolvedValue({ minSupportedVersion: '9.0.0' }),
+        compareSemver: jest.fn().mockReturnValue(-1),
+      });
+      const ctx = (path: string) => ({
+        switchToHttp: () => ({
+          getRequest: () => ({ path, headers: { 'x-client-type': 'web', 'x-web-version': '1.0.0' } }),
+        }),
+      });
+
+      await expect(guard.canActivate(ctx('/v1/auth/login'))).resolves.toBe(true);
+      await expect(guard.canActivate(ctx('/v1/sync/changes'))).rejects.toMatchObject({ status: 426 });
+    });
+
     const gateFor = () => {
       const { VersionGateGuard } = require('../config/version-gate.guard');
       const { JwtService } = require('@nestjs/jwt');

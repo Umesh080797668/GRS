@@ -385,6 +385,9 @@ export default function DataEntryPage() {
         if (gnList.length > 0) {
           setSelectedGn(gnList[0].id);
           loadHouseholdsForGn(gnList[0].id);
+        } else {
+          setSelectedGn('');
+          setExistingHouseholds([]);
         }
       } else {
         setSelectedDs('');
@@ -659,7 +662,7 @@ export default function DataEntryPage() {
       setSubmitError('Please select District, DS, and GN Division before saving a draft.');
       return;
     }
-    if (!clientAge || clientAge < 18 || clientAge > 35) {
+    if (clientAge && (clientAge < 18 || clientAge > 35)) {
       setSubmitError(t('entry.error.age_out_of_range'));
       return;
     }
@@ -763,11 +766,23 @@ export default function DataEntryPage() {
               }
             } catch (hErr) {
               console.error('Failed to load households for draft:', hErr);
+              // Never leave the previously chosen house selected.
+              setExistingHouseholds([]);
+              setSelectedHouseholdId('');
             }
           }
         }
       } catch (err) {
         console.error('Failed to cascade geographic divisions for draft:', err);
+        // Stop here: filling the form now could save the person to the wrong house.
+        setEditingDraftId(null);
+        setSelectedDs('');
+        setSelectedGn('');
+        setSelectedHouseholdId('');
+        setGnDivisions([]);
+        setExistingHouseholds([]);
+        setSubmitError('Could not load this draft’s area. Check your connection and open the draft again.');
+        return;
       }
     }
 

@@ -283,6 +283,9 @@ function TransferDialog({ fromProfile, currentTerritory, accounts, onClose, onSu
     return !q || (a.fullName || '').toLowerCase().includes(q) || (a.userCode || '').toLowerCase().includes(q);
   });
 
+  // A recipient hidden by the search no longer counts as selected.
+  const recipientId = filtered.some((a) => a.id === toProfileId) ? toProfileId : '';
+
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true">
       <div className="modal-content" style={{ maxWidth: '480px' }}>
@@ -315,7 +318,7 @@ function TransferDialog({ fromProfile, currentTerritory, accounts, onClose, onSu
               <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--slate-400)' }} />
               <input type="text" className="input-field" placeholder="Search by name or code…" value={search} onChange={(e) => setSearch(e.target.value)} style={{ paddingLeft: '32px' }} />
             </div>
-            <select value={toProfileId} onChange={(e) => setToProfileId(e.target.value)} className="select-field" required size={5} style={{ height: '130px' }}>
+            <select value={recipientId} onChange={(e) => setToProfileId(e.target.value)} className="select-field" required size={5} style={{ height: '130px' }}>
               <option value="">{t('assignments.select_recipient')}</option>
               {filtered.map((a) => (
                 <option key={a.id} value={a.id}>
@@ -333,7 +336,7 @@ function TransferDialog({ fromProfile, currentTerritory, accounts, onClose, onSu
 
         <div className="modal-footer">
           <button type="button" onClick={onClose} className="btn-secondary">{t('common.cancel')}</button>
-          <button type="button" disabled={submitting || !toProfileId} className="btn-primary" onClick={() => onSubmit(toProfileId, note)}>
+          <button type="button" disabled={submitting || !recipientId} className="btn-primary" onClick={() => onSubmit(recipientId, note)}>
             {submitting ? <Loader2 size={16} className="animate-spin" /> : t('assignments.transfer_assignment')}
           </button>
         </div>
@@ -354,12 +357,17 @@ function HistoryPanel({ profileId, profileName, onClose }: HistoryPanelProps) {
   const { t } = useLanguage();
   const [history, setHistory] = useState<Assignment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     setLoading(true);
+    setFailed(false);
     api.getProfileAssignmentHistory(profileId)
       .then((res) => setHistory(res.items || []))
-      .catch(() => setHistory([]))
+      .catch(() => {
+        setHistory([]);
+        setFailed(true);
+      })
       .finally(() => setLoading(false));
   }, [profileId]);
 
@@ -381,6 +389,8 @@ function HistoryPanel({ profileId, profileName, onClose }: HistoryPanelProps) {
         <div className="modal-body">
           {loading ? (
             <div style={{ textAlign: 'center', padding: '2rem' }}><Loader2 size={24} className="animate-spin" style={{ color: 'var(--primary)' }} /></div>
+          ) : failed ? (
+            <p role="alert" style={{ color: 'var(--slate-500)', textAlign: 'center', padding: '1.5rem' }}>{t('assignments.history_failed')}</p>
           ) : history.length === 0 ? (
             <p style={{ color: 'var(--slate-400)', textAlign: 'center', padding: '1.5rem' }}>{t('assignments.no_history')}</p>
           ) : (

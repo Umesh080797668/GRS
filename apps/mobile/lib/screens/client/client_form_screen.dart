@@ -1034,8 +1034,9 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
                               status: SyncStatus.pending,
                             );
                             if (ok && context.mounted) {
+                              // The next person has to give their own consent.
                               context.pushReplacement(
-                                '/houses/${widget.houseId}/client/new?consent=true',
+                                '/houses/${widget.houseId}/consent',
                               );
                             }
                           },

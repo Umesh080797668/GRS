@@ -256,6 +256,12 @@ describe('AreaService (M1.7)', () => {
     profileAssignment: { count: jest.fn().mockResolvedValue(0) },
     accountAssignment: { count: jest.fn().mockResolvedValue(0) },
     areaStat: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
+    sdaDsProfile: { count: jest.fn().mockResolvedValue(0) },
+    sdaSchool: { count: jest.fn().mockResolvedValue(0) },
+    sdaVocationalInstitute: { count: jest.fn().mockResolvedValue(0) },
+    sdaPlanEntry: { count: jest.fn().mockResolvedValue(0) },
+    sdaProgrammeEntry: { count: jest.fn().mockResolvedValue(0) },
+    sdaFormAnswer: { count: jest.fn().mockResolvedValue(0) },
     teamStat: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
     $transaction: jest
       .fn()
@@ -934,6 +940,10 @@ Colombo,Thimbirigasyaya,514Z,ZeroTeamGN,0
       // Delete bottom-up succeeds cleanly
       await service.deleteTeam(team.id);
       await service.deleteGnDivision(gn.id);
+
+      // SDA data would cascade-delete with the DS, so it blocks deletion too.
+      mockPrisma.sdaSchool.count.mockResolvedValueOnce(1);
+      await expect(service.deleteDivisionalSecretariat(ds1.id)).rejects.toThrow('SDA data');
       await service.deleteDivisionalSecretariat(ds1.id);
       expect(inMemoryTeams).toHaveLength(0);
       expect(inMemoryGn).toHaveLength(0);

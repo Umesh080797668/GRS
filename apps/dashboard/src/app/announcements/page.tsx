@@ -14,6 +14,7 @@ export default function AnnouncementsPage() {
   const [list, setList] = useState<Awaited<ReturnType<typeof api.getAnnouncements>>>([]);
   const [hints, setHints] = useState<Awaited<ReturnType<typeof api.getAnnouncementSuggestions>> | null>(null);
   const [gnId, setGnId] = useState('');
+  const [areaSearch, setAreaSearch] = useState('');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
@@ -60,6 +61,13 @@ export default function AnnouncementsPage() {
     return a ? `${a.gnNumber} ${a.gnName}` : id;
   };
 
+  // The national list is long: filter it, and render at most 200 matches.
+  const query = areaSearch.trim().toLowerCase();
+  const matches = (hints?.areas ?? []).filter((a) => `${a.gnNumber} ${a.gnName}`.toLowerCase().includes(query));
+  const shown = matches.slice(0, 200);
+  const selected = hints?.areas.find((a) => a.id === gnId);
+  if (selected && !shown.includes(selected)) shown.unshift(selected);
+
   return (
     <Shell activePath="/announcements">
       <div className="page dash">
@@ -71,10 +79,14 @@ export default function AnnouncementsPage() {
             <form className="dash-card dash-stack" onSubmit={send}>
               <h2>{t('ann.send')}</h2>
               <label className="dash-field">
+                {t('ann.search_area')}
+                <input type="search" className="input-field" value={areaSearch} onChange={(e) => setAreaSearch(e.target.value)} />
+              </label>
+              <label className="dash-field">
                 {t('ann.area')}
                 <select value={gnId} required={user?.role !== 'sda'} onChange={(e) => setGnId(e.target.value)}>
                   <option value="">{user?.role === 'sda' ? t('ann.whole') : t('ann.area')}</option>
-                  {hints.areas.map((a) => <option key={a.id} value={a.id}>{a.gnNumber} {a.gnName}</option>)}
+                  {shown.map((a) => <option key={a.id} value={a.id}>{a.gnNumber} {a.gnName}</option>)}
                 </select>
               </label>
               <label className="dash-field">

@@ -498,6 +498,13 @@ export class ExportJobService {
       data: { status: JobStatus.running, lockedAt: new Date(), error: null },
     });
 
+    // Masking depends on who asked, so restore the requester's role (H35).
+    const requester = await this.prisma.profile.findUnique({
+      where: { id: job.requestedBy },
+      select: { role: true },
+    });
+    filters.callerRole = requester?.role;
+
     const tmpFilePath = path.join(os.tmpdir(), `grs-export-${jobId}.${format}`);
 
     // A national export runs longer than STALE_RUNNING_MS. Without this, a second
@@ -634,6 +641,16 @@ export class ExportJobService {
 
     if (!candidate) {
       return false;
+    }
+
+    // A job that keeps killing its worker must not be reclaimed forever (L39).
+    const { attempts, maxAttempts } = candidate as any;
+    if (maxAttempts && attempts >= maxAttempts) {
+      await this.prisma.exportJob.updateMany({
+        where: { id: candidate.id, ...claimable },
+        data: { status: JobStatus.failed, error: 'Export failed after the maximum number of attempts' },
+      });
+      return true;
     }
 
     // Atomic claim: only one worker wins even if several poll at once.

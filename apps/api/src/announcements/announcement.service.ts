@@ -93,7 +93,7 @@ export class AnnouncementService {
       const later = x.createdAt > y.createdAt ? x : y;
       // A pair can cross divisions; it counts only where the repeat was entered.
       if (dsId && later.dsId !== dsId) continue;
-      mistakes.push({ gnId: later.gnId, reason: 'duplicate' });
+      mistakes.push({ gnId: later.gnId, reason: 'duplicate_record' });
     }
 
     const logs = await this.prisma.syncLog.findMany({
@@ -116,7 +116,7 @@ export class AnnouncementService {
     }
     const repeated = repeatedMistakes(mistakes);
     const areas = await this.prisma.gnDivision.findMany({
-      where: dsId ? { dsId } : { id: { in: repeated.map((r) => r.gnId) } },
+      where: dsId ? { dsId } : {}, // no dsId means super admin: any area
       select: { id: true, gnNumber: true, gnName: true },
       orderBy: { gnName: 'asc' },
     });

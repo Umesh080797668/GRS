@@ -233,21 +233,10 @@ class HouseDetailScreen extends ConsumerWidget {
                               ),
                               GrsBounceTouch(
                                 onTap: () async {
-                                  final hasConsent =
-                                      clients.isNotEmpty ||
-                                      clients.any(
-                                        (c) =>
-                                            (c['consent_given'] as int?) == 1,
-                                      );
-                                  if (hasConsent) {
-                                    await context.push(
-                                      '/houses/$houseId/client/new?consent=true',
-                                    );
-                                  } else {
-                                    await context.push(
-                                      '/houses/$houseId/consent',
-                                    );
-                                  }
+                                  // Consent is per person, so every new beneficiary sees it.
+                                  await context.push(
+                                    '/houses/$houseId/consent',
+                                  );
                                   ref
                                       .read(recordsRevisionProvider.notifier)
                                       .increment();

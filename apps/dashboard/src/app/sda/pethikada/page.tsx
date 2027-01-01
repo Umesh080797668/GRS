@@ -194,7 +194,8 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
       return;
     }
     setP('noVocationalInstitute', checked);
-    await saveProfile({ noVocationalInstitute: checked });
+    const saved = await saveProfile({ noVocationalInstitute: checked });
+    if (!saved) setP('noVocationalInstitute', !checked);
   };
 
   // ---- Schools --------------------------------------------------------------

@@ -281,11 +281,15 @@ export default function AreasPage() {
     }
   };
 
+  const teamsRequest = useRef(0);
   const loadTeams = async (gnId: string) => {
+    const request = ++teamsRequest.current;
     try {
       const data = await api.getTeams(gnId);
+      if (request !== teamsRequest.current) return; // a newer GN was selected
       setTeams(data);
     } catch (err: any) {
+      if (request !== teamsRequest.current) return;
       setErrorBanner(`Failed to load field teams: ${err.message}`);
     }
   };
@@ -399,8 +403,8 @@ export default function AreasPage() {
     try {
       const cfg = await api.getConfig();
       setAppConfig(cfg);
-      setConfigMinVersion(cfg.minimumAppVersion || cfg.minimum_app_version || '1.0.0');
-      setConfigJitter(cfg.syncJitterSeconds || cfg.sync_jitter_seconds || 30);
+      setConfigMinVersion(cfg.minSupportedVersion || '1.0.0');
+      setConfigJitter(cfg.syncJitterMaxS ?? 120);
       setConfigWebRoles(cfg.webEntryRoles || cfg.web_entry_roles || ['cdc_secretary', 'sda', 'admin']);
     } catch (err: any) {
       setModalError(`Failed to load config: ${err.message}`);
@@ -415,8 +419,8 @@ export default function AreasPage() {
     setSuccessBanner(null);
     try {
       await api.updateConfig({
-        minimum_app_version: configMinVersion.trim(),
-        sync_jitter_seconds: Number(configJitter),
+        min_supported_version: configMinVersion.trim(),
+        sync_jitter_max_s: Number(configJitter),
         web_entry_roles: configWebRoles,
       });
       setShowConfigModal(false);
@@ -484,6 +488,8 @@ export default function AreasPage() {
     }
   };
 
+  const secretaryRequest = useRef(0);
+  const [secretaryLoading, setSecretaryLoading] = useState(false);
   const openEditGn = (gn: any) => {
     setModalError(null);
     setEditingGn(gn);
@@ -492,6 +498,31 @@ export default function AreasPage() {
     setEditGnSecName(gn.secretaryName || gn.secretary_name || '');
     setEditGnSecContact(gn.secretaryContact || gn.secretary_contact || '');
     setEditGnSecEmail(gn.secretaryEmail || gn.secretary_email || '');
+    void loadGnSecretary(gn.id);
+  };
+
+  // Fill the form with the stored secretary details, which the list does not carry.
+  const loadGnSecretary = async (gnId: string) => {
+    const request = ++secretaryRequest.current;
+    setSecretaryLoading(true);
+    try {
+      const full = await api.getGnDivision(gnId);
+      if (request !== secretaryRequest.current) return;
+      setEditingGn((current: any) =>
+        current?.id === gnId
+          ? { ...current, secretaryName: full.secretaryName, secretaryContact: full.secretaryContact, secretaryEmail: full.secretaryEmail }
+          : current,
+      );
+      setEditGnSecName(full.secretaryName || '');
+      setEditGnSecContact(full.secretaryContact || '');
+      setEditGnSecEmail(full.secretaryEmail || '');
+    } catch (err: any) {
+      if (request === secretaryRequest.current) {
+        setModalError(`Could not load the secretary details: ${err.message}`);
+      }
+    } finally {
+      if (request === secretaryRequest.current) setSecretaryLoading(false);
+    }
   };
 
   const handleUpdateGn = async (e: React.FormEvent) => {
@@ -505,9 +536,11 @@ export default function AreasPage() {
       await api.updateGnDivision(editingGn.id, {
         gnNumber: editGnNumber.trim(),
         gnName: editGnName.trim(),
-        secretaryName: editGnSecName.trim(),
-        secretaryContact: editGnSecContact.trim(),
-        secretaryEmail: editGnSecEmail.trim(),
+        // The GN list omits secretary details, so a blank untouched field
+        // must not be sent, or it would erase the stored value.
+        secretaryName: editGnSecName.trim() === (editingGn.secretaryName || '') ? undefined : editGnSecName.trim(),
+        secretaryContact: editGnSecContact.trim() === (editingGn.secretaryContact || '') ? undefined : editGnSecContact.trim(),
+        secretaryEmail: editGnSecEmail.trim() === (editingGn.secretaryEmail || '') ? undefined : editGnSecEmail.trim(),
       });
       const updatedId = editingGn.id;
       setEditingGn(null);
@@ -2233,6 +2266,7 @@ export default function AreasPage() {
                       className="input-field"
                       value={editGnSecName}
                       onChange={(e) => setEditGnSecName(e.target.value)}
+                      disabled={secretaryLoading}
                     />
                   </div>
                   <div>
@@ -2242,6 +2276,7 @@ export default function AreasPage() {
                       className="input-field"
                       value={editGnSecContact}
                       onChange={(e) => setEditGnSecContact(e.target.value)}
+                      disabled={secretaryLoading}
                     />
                   </div>
                   <div>
@@ -2251,6 +2286,7 @@ export default function AreasPage() {
                       className="input-field"
                       value={editGnSecEmail}
                       onChange={(e) => setEditGnSecEmail(e.target.value)}
+                      disabled={secretaryLoading}
                     />
                   </div>
                 </div>
@@ -2258,7 +2294,7 @@ export default function AreasPage() {
                   <button type="button" onClick={() => { setEditingGn(null); setModalError(null); }} className="btn-secondary">
                     Cancel
                   </button>
-                  <button type="submit" disabled={submitting} className="btn-primary">
+                  <button type="submit" disabled={submitting || secretaryLoading} className="btn-primary">
                     {submitting ? <Loader2 size={16} className="animate-spin" /> : t('common.save_changes')}
                   </button>
                 </div>

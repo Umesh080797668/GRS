@@ -308,10 +308,22 @@ export class DuplicatesService {
       record && !this.isInCallerArea(caller, record)
         ? maskDuplicateClient(record)
         : record;
+    // Client has no GN or team relation, so look the display values up by id.
+    const records = rows.flatMap((row: any) => [row.clientARecord, row.clientBRecord]).filter(Boolean);
+    const idsOf = (key: string): string[] => [...new Set<string>(records.map((r: any) => r[key]).filter(Boolean))];
+    const [gns, teams] = await Promise.all([
+      this.prisma.gnDivision?.findMany({ where: { id: { in: idsOf('gnId') } }, select: { id: true, gnName: true } }),
+      this.prisma.team?.findMany({ where: { id: { in: idsOf('teamId') } }, select: { id: true, teamNo: true } }),
+    ]);
+    const gnNames = new Map((gns ?? []).map((g) => [g.id, g.gnName]));
+    const teamNos = new Map((teams ?? []).map((t) => [t.id, t.teamNo]));
+    const named = (record: any) =>
+      record && visible({ ...record, gnName: gnNames.get(record.gnId) ?? null, teamNo: teamNos.get(record.teamId) ?? null });
+
     const items = rows.map((row: any) => ({
       ...row,
-      clientARecord: visible(row.clientARecord),
-      clientBRecord: visible(row.clientBRecord),
+      clientARecord: named(row.clientARecord),
+      clientBRecord: named(row.clientBRecord),
       classification: classifyDuplicateScore(row.score),
     }));
 

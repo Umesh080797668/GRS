@@ -138,7 +138,7 @@ class _TeamMembersScreenState extends ConsumerState<TeamMembersScreen> {
   Future<void> _showAddSingleMemberDialog() async {
     final createdCreds = await showDialog<Map<String, String>>(
       context: context,
-      barrierDismissible: true,
+      barrierDismissible: false,
       builder: (dialogCtx) => _AddSingleMemberDialog(
         onSubmit: (name, phone, lang) async {
           final auth = ref.read(authProvider);
@@ -200,7 +200,7 @@ class _TeamMembersScreenState extends ConsumerState<TeamMembersScreen> {
     final availableSlots = _maxMembers - _activeCount;
     final bulkCreds = await showDialog<List<Map<String, String>>>(
       context: context,
-      barrierDismissible: true,
+      barrierDismissible: false,
       builder: (dialogCtx) => _BulkAddDialog(
         availableSlots: availableSlots,
         onSubmit: (count, lang) async {
@@ -889,113 +889,119 @@ class _AddSingleMemberDialogState extends State<_AddSingleMemberDialog> {
   @override
   Widget build(BuildContext context) {
     final dlgL10n = GrsL10n.of(context);
-    return AlertDialog(
-      title: Text(dlgL10n.get('addTeamMember')),
-      content: SingleChildScrollView(
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              GrsTextField(
-                controller: _nameCtrl,
-                suffixIcon: VoiceInputButton(controller: _nameCtrl),
-                label: dlgL10n.get('fullName'),
-                hint: GrsL10n.of(context).get('fullNameExample'),
-                prefixIcon: const Icon(Icons.person_outline),
-                validator: (val) {
-                  if (val == null || val.trim().isEmpty) {
-                    return dlgL10n.get('pleaseEnterFullName');
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: GrsSpacing.md),
-              GrsTextField(
-                controller: _phoneCtrl,
-                suffixIcon: VoiceInputButton(
+    // The Android back button must not discard the new password either.
+    return PopScope(
+      canPop: !_isLoading,
+      child: AlertDialog(
+        title: Text(dlgL10n.get('addTeamMember')),
+        content: SingleChildScrollView(
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                GrsTextField(
+                  controller: _nameCtrl,
+                  suffixIcon: VoiceInputButton(controller: _nameCtrl),
+                  label: dlgL10n.get('fullName'),
+                  hint: GrsL10n.of(context).get('fullNameExample'),
+                  prefixIcon: const Icon(Icons.person_outline),
+                  validator: (val) {
+                    if (val == null || val.trim().isEmpty) {
+                      return dlgL10n.get('pleaseEnterFullName');
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: GrsSpacing.md),
+                GrsTextField(
                   controller: _phoneCtrl,
-                  kind: VoiceKind.phone,
+                  suffixIcon: VoiceInputButton(
+                    controller: _phoneCtrl,
+                    kind: VoiceKind.phone,
+                  ),
+                  label: dlgL10n.get('phoneNumber'),
+                  hint: 'e.g. +94771234567',
+                  prefixIcon: const Icon(Icons.phone_outlined),
+                  keyboardType: TextInputType.phone,
                 ),
-                label: dlgL10n.get('phoneNumber'),
-                hint: 'e.g. +94771234567',
-                prefixIcon: const Icon(Icons.phone_outlined),
-                keyboardType: TextInputType.phone,
-              ),
-              const SizedBox(height: GrsSpacing.md),
-              DropdownButtonFormField<String>(
-                initialValue: _selectedLang,
-                decoration: InputDecoration(
-                  labelText: dlgL10n.get('preferredLanguage'),
-                  border: const OutlineInputBorder(),
+                const SizedBox(height: GrsSpacing.md),
+                DropdownButtonFormField<String>(
+                  initialValue: _selectedLang,
+                  decoration: InputDecoration(
+                    labelText: dlgL10n.get('preferredLanguage'),
+                    border: const OutlineInputBorder(),
+                  ),
+                  items: [
+                    DropdownMenuItem(
+                      value: 'si',
+                      child: Text(dlgL10n.get('sinhalaOption')),
+                    ),
+                    DropdownMenuItem(
+                      value: 'ta',
+                      child: Text(dlgL10n.get('tamilOption')),
+                    ),
+                    DropdownMenuItem(
+                      value: 'en',
+                      child: Text(dlgL10n.get('englishOption')),
+                    ),
+                  ],
+                  onChanged: (val) {
+                    if (val != null) {
+                      setState(() => _selectedLang = val);
+                    }
+                  },
                 ),
-                items: [
-                  DropdownMenuItem(
-                    value: 'si',
-                    child: Text(dlgL10n.get('sinhalaOption')),
-                  ),
-                  DropdownMenuItem(
-                    value: 'ta',
-                    child: Text(dlgL10n.get('tamilOption')),
-                  ),
-                  DropdownMenuItem(
-                    value: 'en',
-                    child: Text(dlgL10n.get('englishOption')),
-                  ),
-                ],
-                onChanged: (val) {
-                  if (val != null) {
-                    setState(() => _selectedLang = val);
-                  }
-                },
-              ),
-            ],
+              ],
+            ),
           ),
         ),
+        actions: [
+          TextButton(
+            onPressed: _isLoading
+                ? null
+                : () => Navigator.of(context).pop(null),
+            child: Text(dlgL10n.get('cancel')),
+          ),
+          ElevatedButton(
+            onPressed: _isLoading
+                ? null
+                : () async {
+                    if (!_formKey.currentState!.validate()) {
+                      return;
+                    }
+                    setState(() => _isLoading = true);
+                    try {
+                      final res = await widget.onSubmit(
+                        _nameCtrl.text.trim(),
+                        _phoneCtrl.text.trim().isEmpty
+                            ? null
+                            : _phoneCtrl.text.trim(),
+                        _selectedLang,
+                      );
+                      if (context.mounted) {
+                        Navigator.of(context).pop(res);
+                      }
+                    } catch (e) {
+                      if (mounted) {
+                        setState(() => _isLoading = false);
+                      }
+                      if (context.mounted) {
+                        Navigator.of(context).pop(null);
+                      }
+                      widget.onError(e);
+                    }
+                  },
+            child: _isLoading
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(dlgL10n.get('create')),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: _isLoading ? null : () => Navigator.of(context).pop(null),
-          child: Text(dlgL10n.get('cancel')),
-        ),
-        ElevatedButton(
-          onPressed: _isLoading
-              ? null
-              : () async {
-                  if (!_formKey.currentState!.validate()) {
-                    return;
-                  }
-                  setState(() => _isLoading = true);
-                  try {
-                    final res = await widget.onSubmit(
-                      _nameCtrl.text.trim(),
-                      _phoneCtrl.text.trim().isEmpty
-                          ? null
-                          : _phoneCtrl.text.trim(),
-                      _selectedLang,
-                    );
-                    if (context.mounted) {
-                      Navigator.of(context).pop(res);
-                    }
-                  } catch (e) {
-                    if (mounted) {
-                      setState(() => _isLoading = false);
-                    }
-                    if (context.mounted) {
-                      Navigator.of(context).pop(null);
-                    }
-                    widget.onError(e);
-                  }
-                },
-          child: _isLoading
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Text(dlgL10n.get('create')),
-        ),
-      ],
     );
   }
 }
@@ -1045,126 +1051,132 @@ class _BulkAddDialogState extends State<_BulkAddDialog> {
         ? GrsColors.onPrimaryContainerDark
         : GrsColors.primaryLight;
 
-    return AlertDialog(
-      title: Text(dlgL10n.get('bulkAddMembers')),
-      content: SingleChildScrollView(
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(GrsSpacing.sm),
-                decoration: BoxDecoration(
-                  color: bannerBg,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  dlgL10n.translate('availableCapacity', {
-                    'count': '${widget.availableSlots}',
-                  }),
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: bannerTextColor,
-                    fontWeight: FontWeight.bold,
+    // The Android back button must not discard the new password either.
+    return PopScope(
+      canPop: !_isLoading,
+      child: AlertDialog(
+        title: Text(dlgL10n.get('bulkAddMembers')),
+        content: SingleChildScrollView(
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(GrsSpacing.sm),
+                  decoration: BoxDecoration(
+                    color: bannerBg,
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                ),
-              ),
-              const SizedBox(height: GrsSpacing.md),
-              GrsTextField(
-                controller: _countCtrl,
-                suffixIcon: VoiceInputButton(
-                  controller: _countCtrl,
-                  kind: VoiceKind.number,
-                ),
-                label: dlgL10n.get('numberOfMembers'),
-                hint: 'e.g. 3',
-                prefixIcon: const Icon(Icons.group_add_outlined),
-                keyboardType: TextInputType.number,
-                validator: (val) {
-                  if (val == null || val.trim().isEmpty) {
-                    return dlgL10n.get('pleaseEnterCount');
-                  }
-                  final parsed = int.tryParse(val.trim());
-                  if (parsed == null || parsed < 1 || parsed > 10) {
-                    return dlgL10n.get('countBetween1And10');
-                  }
-                  if (parsed > widget.availableSlots) {
-                    return dlgL10n.translate('exceedsAvailableCapacity', {
+                  child: Text(
+                    dlgL10n.translate('availableCapacity', {
                       'count': '${widget.availableSlots}',
-                    });
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: GrsSpacing.md),
-              DropdownButtonFormField<String>(
-                initialValue: _selectedLang,
-                decoration: InputDecoration(
-                  labelText: dlgL10n.get('preferredLanguage'),
-                  border: const OutlineInputBorder(),
+                    }),
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: bannerTextColor,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
-                items: [
-                  DropdownMenuItem(
-                    value: 'si',
-                    child: Text(dlgL10n.get('sinhalaOption')),
+                const SizedBox(height: GrsSpacing.md),
+                GrsTextField(
+                  controller: _countCtrl,
+                  suffixIcon: VoiceInputButton(
+                    controller: _countCtrl,
+                    kind: VoiceKind.number,
                   ),
-                  DropdownMenuItem(
-                    value: 'ta',
-                    child: Text(dlgL10n.get('tamilOption')),
+                  label: dlgL10n.get('numberOfMembers'),
+                  hint: 'e.g. 3',
+                  prefixIcon: const Icon(Icons.group_add_outlined),
+                  keyboardType: TextInputType.number,
+                  validator: (val) {
+                    if (val == null || val.trim().isEmpty) {
+                      return dlgL10n.get('pleaseEnterCount');
+                    }
+                    final parsed = int.tryParse(val.trim());
+                    if (parsed == null || parsed < 1 || parsed > 10) {
+                      return dlgL10n.get('countBetween1And10');
+                    }
+                    if (parsed > widget.availableSlots) {
+                      return dlgL10n.translate('exceedsAvailableCapacity', {
+                        'count': '${widget.availableSlots}',
+                      });
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: GrsSpacing.md),
+                DropdownButtonFormField<String>(
+                  initialValue: _selectedLang,
+                  decoration: InputDecoration(
+                    labelText: dlgL10n.get('preferredLanguage'),
+                    border: const OutlineInputBorder(),
                   ),
-                  DropdownMenuItem(
-                    value: 'en',
-                    child: Text(dlgL10n.get('englishOption')),
-                  ),
-                ],
-                onChanged: (val) {
-                  if (val != null) {
-                    setState(() => _selectedLang = val);
-                  }
-                },
-              ),
-            ],
+                  items: [
+                    DropdownMenuItem(
+                      value: 'si',
+                      child: Text(dlgL10n.get('sinhalaOption')),
+                    ),
+                    DropdownMenuItem(
+                      value: 'ta',
+                      child: Text(dlgL10n.get('tamilOption')),
+                    ),
+                    DropdownMenuItem(
+                      value: 'en',
+                      child: Text(dlgL10n.get('englishOption')),
+                    ),
+                  ],
+                  onChanged: (val) {
+                    if (val != null) {
+                      setState(() => _selectedLang = val);
+                    }
+                  },
+                ),
+              ],
+            ),
           ),
         ),
+        actions: [
+          TextButton(
+            onPressed: _isLoading
+                ? null
+                : () => Navigator.of(context).pop(null),
+            child: Text(dlgL10n.get('cancel')),
+          ),
+          ElevatedButton(
+            onPressed: _isLoading
+                ? null
+                : () async {
+                    if (!_formKey.currentState!.validate()) return;
+                    final count = int.parse(_countCtrl.text.trim());
+                    setState(() => _isLoading = true);
+                    try {
+                      final res = await widget.onSubmit(count, _selectedLang);
+                      if (context.mounted) {
+                        Navigator.of(context).pop(res);
+                      }
+                    } catch (e) {
+                      if (mounted) {
+                        setState(() => _isLoading = false);
+                      }
+                      if (context.mounted) {
+                        Navigator.of(context).pop(null);
+                      }
+                      widget.onError(e);
+                    }
+                  },
+            child: _isLoading
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(dlgL10n.get('createBatch')),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: _isLoading ? null : () => Navigator.of(context).pop(null),
-          child: Text(dlgL10n.get('cancel')),
-        ),
-        ElevatedButton(
-          onPressed: _isLoading
-              ? null
-              : () async {
-                  if (!_formKey.currentState!.validate()) return;
-                  final count = int.parse(_countCtrl.text.trim());
-                  setState(() => _isLoading = true);
-                  try {
-                    final res = await widget.onSubmit(count, _selectedLang);
-                    if (context.mounted) {
-                      Navigator.of(context).pop(res);
-                    }
-                  } catch (e) {
-                    if (mounted) {
-                      setState(() => _isLoading = false);
-                    }
-                    if (context.mounted) {
-                      Navigator.of(context).pop(null);
-                    }
-                    widget.onError(e);
-                  }
-                },
-          child: _isLoading
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Text(dlgL10n.get('createBatch')),
-        ),
-      ],
     );
   }
 }

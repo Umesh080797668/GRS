@@ -69,6 +69,14 @@ export class VersionGateGuard implements CanActivate {
       !isSyncEndpoint &&
       !clientVersion;
 
+    // The minimum version is the mobile app's. The dashboard has its own version
+    // header, so raising the minimum cannot lock web users out. Sync stays gated.
+    const isDashboard =
+      headers['x-client-type'] === 'web' &&
+      !!headers['x-web-version'] &&
+      !isSyncEndpoint &&
+      !clientVersion;
+
     const isDocsEndpoint =
       process.env.NODE_ENV !== 'production' &&
       (path.startsWith('/api/docs') ||
@@ -85,7 +93,8 @@ export class VersionGateGuard implements CanActivate {
       path.startsWith('/v1/config') ||
       path.startsWith('/v1/releases') ||
       isDocsEndpoint ||
-      isExemptWebClient
+      isExemptWebClient ||
+      isDashboard
     ) {
       return true;
     }

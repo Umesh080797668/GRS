@@ -813,10 +813,11 @@ export default function RecordsPanel({
                           {r.isAswesuma && <span className="badge badge-info" style={{ fontSize: '9px', padding: '1px 4px' }}>Aswesuma</span>}
                           {r.isSamurdhi && <span className="badge badge-info" style={{ fontSize: '9px', padding: '1px 4px' }}>Samurdhi</span>}
                           {r.isEpf && <span className="badge badge-success" style={{ fontSize: '9px', padding: '1px 4px' }}>EPF</span>}
+                          {r.isEtf && <span className="badge badge-success" style={{ fontSize: '9px', padding: '1px 4px' }}>ETF</span>}
                           {r.hasSpecialNeeds && (
                             <span className="badge badge-warning" style={{ fontSize: '9px', padding: '1px 4px' }}>Special</span>
                           )}
-                          {!r.isAswesuma && !r.isSamurdhi && !r.isEpf && !r.hasSpecialNeeds && (
+                          {!r.isAswesuma && !r.isSamurdhi && !r.isEpf && !r.isEtf && !r.hasSpecialNeeds && (
                             <span style={{ color: 'var(--slate-400)', fontSize: '12px' }}>—</span>
                           )}
                         </div>

@@ -499,8 +499,8 @@ export class HouseholdService {
     const household = await this.getHouseholdById(caller, id);
     this.assertValidDetails(
       dto.houseLeaderName,
-      dto.ageGroupMin ?? household.ageGroupMin,
-      dto.ageGroupMax ?? household.ageGroupMax,
+      dto.ageGroupMin !== undefined ? dto.ageGroupMin : household.ageGroupMin,
+      dto.ageGroupMax !== undefined ? dto.ageGroupMax : household.ageGroupMax,
     );
 
     let houseNoNorm = household.houseNoNorm;

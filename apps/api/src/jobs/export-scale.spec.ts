@@ -18,6 +18,7 @@ describe('ExportJobService at scale', () => {
   });
 
   const fakePrisma = (rows: () => Promise<unknown[]>) => ({
+    profile: { findUnique: jest.fn().mockResolvedValue({ role: 'sda' }) },
     exportJob: {
       findUnique: jest.fn().mockResolvedValue({
         id: 'job-12345678',

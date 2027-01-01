@@ -60,6 +60,16 @@ export class PiiScrubber {
       return this.scrubString(data);
     }
 
+    // Error's name, message and stack are not enumerable, so copy them explicitly (H46).
+    if (data instanceof Error) {
+      return {
+        ...this.scrub({ ...data }),
+        name: data.name,
+        message: this.scrubString(data.message),
+        stack: data.stack ? this.scrubString(data.stack) : undefined,
+      };
+    }
+
     if (Array.isArray(data)) {
       return data.map((item) => this.scrub(item));
     }

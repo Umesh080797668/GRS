@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { Shell } from '../../components/Shell';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -29,11 +29,19 @@ export default function BackChecksPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
+  const latestLoad = useRef(0);
   const load = useCallback(async () => {
+    const request = ++latestLoad.current;
     setReport(await api.getBackCheckRounds());
     setReturns(await api.getReturnReasons());
-    if (status === 'risk') setQueue(await api.getReviewQueue());
-    else setItems((await api.getBackChecks(status)).items);
+    // Drop replies that arrive after the tab has changed.
+    if (status === 'risk') {
+      const queued = await api.getReviewQueue();
+      if (request === latestLoad.current) setQueue(queued);
+    } else {
+      const page = await api.getBackChecks(status);
+      if (request === latestLoad.current) setItems(page.items);
+    }
   }, [status]);
 
   useEffect(() => {

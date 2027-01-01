@@ -28,9 +28,10 @@ interface DuplicateClientSummary {
   gender: string;
   phoneRaw?: string | null;
   phoneE164?: string | null;
-  whatsapp?: string | null;
+  whatsappRaw?: string | null;
+  whatsappE164?: string | null;
+  household?: { houseNo?: string | null } | null;
   houseId?: string | null;
-  houseNo?: string | null;
   address?: string | null;
   gnId: string;
   gnName?: string | null;
@@ -384,7 +385,7 @@ export default function DuplicatesPage() {
           <div>
             <span style={{ display: 'block', fontSize: '11px', color: 'var(--slate-500)' }}>{t('duplicates.house')}</span>
             <span style={{ color: 'var(--slate-800)', fontFamily: 'monospace', fontWeight: 600 }}>
-              {client?.houseNo ? `#${client.houseNo}` : '—'}
+              {client?.household?.houseNo ? `#${client.household.houseNo}` : '—'}
             </span>
           </div>
           <div>
@@ -396,7 +397,7 @@ export default function DuplicatesPage() {
           <div>
             <span style={{ display: 'block', fontSize: '11px', color: 'var(--slate-500)' }}>{t('duplicates.whatsapp')}</span>
             <span style={{ color: 'var(--slate-800)', fontFamily: 'monospace' }}>
-              {client?.whatsapp || '—'}
+              {client?.whatsappE164 || client?.whatsappRaw || '—'}
             </span>
           </div>
           <div>

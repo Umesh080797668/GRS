@@ -503,7 +503,7 @@ export class ApiClient {
     const headers: Record<string, string> = {
       Accept: 'application/json',
       'X-Client-Type': 'web',
-      'X-App-Version': APP_VERSION,
+      'X-Web-Version': APP_VERSION,
       ...((options.headers as Record<string, string>) || {}),
     };
 
@@ -938,7 +938,7 @@ export class ApiClient {
             headers: {
               'Content-Type': 'application/json',
               'X-Client-Type': 'web',
-              'X-App-Version': APP_VERSION,
+              'X-Web-Version': APP_VERSION,
             },
             body: JSON.stringify({}),
           });
@@ -1321,6 +1321,11 @@ export class ApiClient {
       method: 'POST',
       body: JSON.stringify(data),
     });
+  }
+
+  // The GN list leaves out secretary details; this scoped read includes them.
+  async getGnDivision(id: string): Promise<any> {
+    return this.request(`/v1/areas/gn/${id}`);
   }
 
   async updateGnDivision(id: string, data: {

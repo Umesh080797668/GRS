@@ -4,6 +4,7 @@ import {
   BadRequestException,
   Optional,
 } from '@nestjs/common';
+import { todayColombo } from '../sda/sda-scope';
 import { RateLimitService } from '../config/rate-limit.service';
 import { scopedRead } from '../prisma/rls-context';
 import { PrismaService } from '../prisma/prisma.service';
@@ -154,7 +155,7 @@ export class StatsService {
         where,
         _count: { _all: true },
       });
-      const today = new Date(new Date().toISOString().slice(0, 10));
+      const today = new Date(todayColombo());
       const offered = await db.sdaVocationalCourse.findMany({
         where: { OR: [{ endDate: null }, { endDate: { gte: today } }] },
         select: { vocationalStream: true, institute: { select: { dsId: true } } },

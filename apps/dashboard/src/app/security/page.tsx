@@ -39,13 +39,21 @@ export default function SecurityPage() {
   }, [load]);
 
   const revoke = async (id: string) => {
-    await api.revokeSession(id);
-    await load();
+    try {
+      await api.revokeSession(id);
+      await load();
+    } catch (err: any) {
+      setError(err?.messageKey ? t(err.messageKey) : err?.message || String(err));
+    }
   };
 
   const revokeOthers = async () => {
-    await api.revokeOtherSessions();
-    await load();
+    try {
+      await api.revokeOtherSessions();
+      await load();
+    } catch (err: any) {
+      setError(err?.messageKey ? t(err.messageKey) : err?.message || String(err));
+    }
   };
 
   return (

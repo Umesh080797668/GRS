@@ -1042,9 +1042,9 @@ export default function UsersPage() {
                     min="1"
                     max={bulkData.role === 'cdc_secretary' && bulkData.teamId ? 1 : 100}
                     className="input-field"
-                    value={bulkData.count}
+                    value={bulkData.count || ''}
                     disabled={bulkData.role === 'cdc_secretary' && !!bulkData.teamId}
-                    onChange={(e) => setBulkData({ ...bulkData, count: Math.min(100, Math.max(1, parseInt(e.target.value) || 1)) })}
+                    onChange={(e) => setBulkData({ ...bulkData, count: Math.min(100, Math.max(0, parseInt(e.target.value, 10) || 0)) })}
                     required
                   />
                   {bulkData.role === 'cdc_secretary' && bulkData.teamId && (

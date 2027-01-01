@@ -36,6 +36,13 @@ export default function SdaRecordsPage() {
   const [selected, setSelected] = useState<any>(null);
   const [tab, setTab] = useState<Tab>('pethikada');
   const [year, setYear] = useState(new Date().getFullYear());
+  // What is typed; `year` only changes once it is a complete, valid year.
+  const [yearText, setYearText] = useState(String(year));
+  const typeYear = (text: string) => {
+    setYearText(text);
+    const y = Number(text);
+    if (y >= 2020 && y <= 2100) setYear(y);
+  };
   const [month, setMonth] = useState(currentMonthValue());
   const [data, setData] = useState<any>(null);
   // Which tab the loaded data belongs to — avoids rendering one tab with another tab's data
@@ -187,7 +194,7 @@ export default function SdaRecordsPage() {
               </div>
               <div className="dash-field">
                 <label htmlFor="adm-year">{t('sda.year')}</label>
-                <input id="adm-year" type="number" min={2020} max={2100} value={year} onChange={(e) => { const y = Number(e.target.value); if (y >= 2020 && y <= 2100) setYear(y); }} />
+                <input id="adm-year" type="number" min={2020} max={2100} value={yearText} onChange={(e) => typeYear(e.target.value)} onBlur={() => setYearText(String(year))} />
               </div>
             </div>
             {loading ? (
@@ -235,7 +242,7 @@ export default function SdaRecordsPage() {
             </div>
             <div className="dash-tools">
               {tab === 'plan' && (
-                <input type="number" aria-label={t('sda.year')} min={2020} max={2100} className="input-field" style={{ width: 100 }} value={year} onChange={(e) => { const y = Number(e.target.value); if (y >= 2020 && y <= 2100) setYear(y); }} />
+                <input type="number" aria-label={t('sda.year')} min={2020} max={2100} className="input-field" style={{ width: 100 }} value={yearText} onChange={(e) => typeYear(e.target.value)} onBlur={() => setYearText(String(year))} />
               )}
               {(tab === 'activities' || tab === 'upcoming') && (
                 <input type="month" aria-label={t('sda.month')} className="input-field" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />

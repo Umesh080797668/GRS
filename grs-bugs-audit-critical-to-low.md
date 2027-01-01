@@ -9,14 +9,14 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 | Severity | Total | Fixed | Partly Fixed | Open |
 | :--- | :---: | :---: | :---: | :---: |
 | **Critical** | 1 | 1 | 0 | 0 |
-| **High** | 49 | 31 | 0 | 18 |
+| **High** | 49 | 48 | 0 | 1 |
 | **Medium** | 130 | 43 | 0 | 87 |
-| **Low** | 136 | 43 | 1 | 92 |
-| **Total** | **316** | **118** | **1** | **197** |
+| **Low** | 136 | 66 | 1 | 69 |
+| **Total** | **316** | **158** | **1** | **157** |
 
 ---
 
-**Fix status:** 118 fixed (✅), 1 partly fixed (🟡), 197 open (⬜).
+**Fix status:** 158 fixed (✅), 1 partly fixed (🟡), 157 open (⬜).
 
 ---
 
@@ -162,7 +162,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     The area dropdowns stay enabled while a file uploads. If you change GN then, the old GN's preview appears under the new selection, and Confirm imports into the old one.\
     *(Files: `import/page.tsx`)*
 
-32. ⬜ **\[OPEN\] A super admin often can't send announcements.**\
+32. ✅ **\[FIXED\] A super admin often can't send announcements.**\
     The area dropdown is required for them, but the API lists only areas that have repeated mistakes. With no repeated mistakes, the dropdown is empty and nothing can be sent.\
     *(Files: `announcement.service.ts` `suggestions`, `announcements/page.tsx`)*
 
@@ -170,67 +170,75 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
     "Finish house" doesn't create a visit record, but coverage and forecasting look only at visits. A house finished without a recorded visit stays `no_visit`, which can cause false "at risk" warnings and wrong redeployment suggestions.\
     *(Files: `household.service.ts` `finishHousehold`, `33_visit_stats.sql`, `visit.service.ts`)*
 
-34. ⬜ **\[OPEN\] An SDA or DC can strip the area from accounts outside their own.**\
+34. ✅ **\[FIXED\] An SDA or DC can strip the area from accounts outside their own.**\
     If the source account has no open assignment row, transfer clears its area and signs it out without checking where it is. It checks only rank. Older non-secretary accounts may have no row, because migration 07 backfilled only from the legacy secretary assignments.\
     *(Files: `assignment.service.ts` `transfer`)*
 
-35. ⬜ **\[OPEN\] Downloaded duplicate reports aren't masked for CDC secretaries.**\
+35. ✅ **\[FIXED\] Downloaded duplicate reports aren't masked for CDC secretaries.**\
     The preview passes `callerRole`, but `processExport` rebuilds the filters without it. The CSV/XLSX file can therefore show names and phone numbers from other GN divisions. This gets around the fix for Medium #32.\
     *(Files: `export-job.service.ts` `processExport`, `fetchDuplicateBatch`)*
 
-36. ⬜ **\[OPEN\] Editing a GN division on the Areas page erases the secretary's name, phone and email.**\
+36. ✅ **\[FIXED\] Editing a GN division on the Areas page erases the secretary's name, phone and email.**\
     The GN list leaves these out, so the edit form opens blank, and saving sends empty strings that the API stores as `null`.\
-    *(Files: `dashboard/.../areas/page.tsx`, `area.service.ts`)*
+    *(Files: `dashboard/.../areas/page.tsx`, `area.service.ts`)*\
+    *Status:* The edit form now loads the stored details from `GET /areas/gn/:id`, and sends only fields you change, so they can also be cleared.
 
-37. ⬜ **\[OPEN\] Raising the minimum app version can lock everyone out of the dashboard.**\
+37. ✅ **\[FIXED\] Raising the minimum app version can lock everyone out of the dashboard.**\
     The web app sends `X-App-Version` (default `1.0.0`), so the version gate blocks login and refresh with a 426. Fixing it then needs a still-valid session calling the API, a database edit or a dashboard redeploy.\
-    *(Files: `version-gate.guard.ts`, `api.ts`)*
+    *(Files: `version-gate.guard.ts`, `api.ts`)*\
+    *Status:* The dashboard now sends `X-Web-Version` and is not held to the mobile minimum. Deploy the API before the dashboard.
 
-38. ⬜ **\[OPEN\] The dashboard's system configuration dialog can't save.**\
+38. ✅ **\[FIXED\] The dashboard's system configuration dialog can't save.**\
     It sends `minimum_app_version` and `sync_jitter_seconds`, but the API expects `min_supported_version` and `sync_jitter_max_s` and rejects unknown fields. It also reads the wrong names, so it shows defaults.\
     *(Files: `areas/page.tsx`)*
 
-39. ⬜ **\[OPEN\] New people can be saved as consented without seeing the consent screen.**\
+39. ✅ **\[FIXED\] New people can be saved as consented without seeing the consent screen.**\
     "Save and next" opens the next blank form with `consent=true`. "Add beneficiary" skips the screen too if the house already has anyone in it. The consent text is personal ("my skills… data"), so the next person never agreed.\
-    *(Files: `client_form_screen.dart`, `house_detail_screen.dart`)*
+    *(Files: `client_form_screen.dart`, `house_detail_screen.dart`)*\
+    *Status:* Not yet compiled or run with Flutter.
 
-40. ⬜ **\[OPEN\] One typed value can break record lists.**\
+40. ✅ **\[FIXED\] One typed value can break record lists.**\
     The API tries to decrypt any returned string starting with `enc:v1:`, including free text such as an address. A value like `enc:v1:x` throws an error on every query that returns that record.\
     *(Files: `pii-codec.ts` `decryptDeep`, `pii-extension.ts`, `field-encryption.service.ts`)*
 
-41. ⬜ **\[OPEN\] The mobile SDA plan can overwrite other people's changes.**\
+41. ✅ **\[FIXED\] The mobile SDA plan can overwrite other people's changes.**\
     It sends all 12 months without `previousCount` or `previousBeneficiaries`, so the server skips its conflict check. The earlier fix covered the dashboard only.\
-    *(Files: `sda_screens.dart`, `sda-plan.service.ts`)*
+    *(Files: `sda_screens.dart`, `sda-plan.service.ts`)*\
+    *Status:* Not yet run with Flutter.
 
-42. ⬜ **\[OPEN\] Mobile SDA screens can show one period's data under another.**\
+42. ✅ **\[FIXED\] Mobile SDA screens can show one period's data under another.**\
     Loads have no request check, so a slow older response can replace a newer one after you switch month or year. On the plan screen, saving then can write one year's figures into another.\
-    *(Files: `sda_screens.dart` `_ModuleState.load`)*
+    *(Files: `sda_screens.dart` `_ModuleState.load`)*\
+    *Status:* Not yet run with Flutter.
 
-43. ⬜ **\[OPEN\] Member contributions never appear on Team Progress.**\
+43. ✅ **\[FIXED\] Member contributions never appear on Team Progress.**\
     `team_progress_screen.dart` reads `accounts` or `data`, but the server returns `items`.\
-    *(Files: `team_progress_screen.dart`)*
+    *(Files: `team_progress_screen.dart`)*\
+    *Status:* Not yet compiled or run with Flutter.
 
-44. ⬜ **\[OPEN\] The duplicates page always shows "—" for house number, WhatsApp, GN and team.**\
+44. ✅ **\[FIXED\] The duplicates page always shows "—" for house number, WhatsApp, GN and team.**\
     `duplicates/page.tsx` expects flat fields, but the API returns `household.houseNo` and `whatsappE164`, with no GN name or team number.\
     *(Files: `duplicates/page.tsx`)*
 
-45. ⬜ **\[OPEN\] A new member's password can be lost.**\
+45. ✅ **\[FIXED\] A new member's password can be lost.**\
     In `team_members_screen.dart`, both add dialogs can be dismissed by tapping outside while creation is running. The account is still created, but its password is never shown.\
-    *(Files: `team_members_screen.dart`)*
+    *(Files: `team_members_screen.dart`)*\
+    *Status:* Not yet compiled or run with Flutter.
 
-46. ⬜ **\[OPEN\] Server crashes are logged as `{}`.**\
+46. ✅ **\[FIXED\] Server crashes are logged as `{}`.**\
     `PiiScrubber.scrub` copies an `Error` with `Object.entries`, which drops its message and stack. Passing a `TypeError` through NestJS's default filter with the logger yields `"message":"{}"`.\
     *(Files: `pii-scrubber.ts`, `structured-logger.service.ts`)*
 
-47. ⬜ **\[OPEN\] Editing an institute on mobile erases every course's vocational stream.**\
+47. ✅ **\[FIXED\] Editing an institute on mobile erases every course's vocational stream.**\
     `courseFields` has no `vocationalStream`, and the server replaces the whole course list.\
-    *(Files: `sda_screens.dart`, `sda-pethikada.service.ts`)*
+    *(Files: `sda_screens.dart`, `sda-pethikada.service.ts`)*\
+    *Status:* Not yet compiled or run with Flutter. Installed apps need the update.
 
-48. ⬜ **\[OPEN\] Loading a web draft can put the person in the wrong house.**\
+48. ✅ **\[FIXED\] Loading a web draft can put the person in the wrong house.**\
     If the area lists fail to load (for example offline), the form keeps the current GN and selected house but fills in the draft's details. Submitting saves the person there.\
     *(Files: `data-entry/page.tsx`, `handleLoadDraft`)*
 
-49. ⬜ **\[OPEN\] Changing district can keep the old GN.**\
+49. ✅ **\[FIXED\] Changing district can keep the old GN.**\
     If the new district's first DS has no GN divisions, `selectedGn` isn't cleared, so records go to the previous GN.\
     *(Files: `data-entry/page.tsx`, `handleDistrictChange`)*
 
@@ -862,7 +870,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      `saveAnswers` never checks the record's GN against `pilotGnIds`, so other areas can end up in the pilot results. Stopped versions are accepted too, which is intended for offline phones but has no date limit.\
      *(Files: `form.service.ts`)*
 
- 26. ⬜ **\[OPEN\] A web draft can't be saved without a valid age.**\
+ 26. ✅ **\[FIXED\] A web draft can't be saved without a valid age.**\
      A half-finished entry with the age still blank is refused as "out of range", although unfinished entries are what drafts are for.\
      *(Files: `data-entry/page.tsx`, `handleSaveDraft`)*
 
@@ -878,7 +886,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      The read receipt is queued, but the cached list isn't updated, so reopening the app offline shows it unread.\
      *(Files: `announcement_store.dart`)*
 
- 30. ⬜ **\[OPEN\] Ended courses count as current until 5:30 a.m.**\
+ 30. ✅ **\[FIXED\] Ended courses count as current until 5:30 a.m.**\
      Skills analytics takes today's date in UTC rather than Sri Lanka time.\
      *(Files: `stats.service.ts`)*
 
@@ -886,7 +894,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      If "information provided by" changes from Other to Self or Mother, the form leaves the text field out of the request, so the server keeps the old text, which may be someone's name.\
      *(Files: `RecordsPanel.tsx`, `client.service.ts`)*
 
- 32. ⬜ **\[OPEN\] Duplicate mistakes are counted under two names.**\
+ 32. ✅ **\[FIXED\] Duplicate mistakes are counted under two names.**\
      Duplicate detection uses `duplicate` and back-checks use `duplicate_record`. Two of each won't reach the threshold of 3.\
      *(Files: `announcement.service.ts`, `back-check.dto.ts`)*
 
@@ -894,7 +902,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      The revisit query doesn't check whether the house has since been finished.\
      *(Files: `database.dart` `getRevisits`)*
 
- 34. ⬜ **\[OPEN\] Clearing an age limit can be wrongly rejected (direct API use).**\
+ 34. ✅ **\[FIXED\] Clearing an age limit can be wrongly rejected (direct API use).**\
      Sending `ageGroupMin: null` with a new maximum still validates against the old minimum, because of `??`.\
      *(Files: `household.service.ts` `updateHousehold`)*
 
@@ -908,14 +916,14 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *Fix:* set `in_progress` when the first record is saved.\
      *(Files: `sync-push-sql.ts`, `client.service.ts` `createClient`)*
 
- 37. ⬜ **\[OPEN\] The API import template still has no `non_beneficiary` column.**\
+ 37. ✅ **\[FIXED\] The API import template still has no `non_beneficiary` column.**\
      Low #21 was fixed only in the dashboard's copy.\
      *(Files: `import.service.ts`)*
 
  38. ⬜ **\[OPEN\] A school programme created with only a GN can be edited to have no place at all, because it's mistaken for a deleted school.**\
      *(Files: `sda-entries.service.ts`)*
 
- 39. ⬜ **\[OPEN\] An export that crashes the worker is reclaimed forever, since claiming ignores the maximum attempts.**\
+ 39. ✅ **\[FIXED\] An export that crashes the worker is reclaimed forever, since claiming ignores the maximum attempts.**\
      *(Files: `export-job.service.ts`)*
 
  40. ⬜ **\[OPEN\] If batch password reissue fails partway, accounts already reset have new passwords that are never returned.**\
@@ -924,17 +932,17 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
  41. ⬜ **\[OPEN\] The retry for a duplicate user code runs inside the same transaction, which PostgreSQL has already aborted.**\
      *(Files: `account.service.ts`)*
 
- 42. ⬜ **\[OPEN\] Deleting a DS division doesn't check for SDA data, which then cascade-deletes.**\
+ 42. ✅ **\[FIXED\] Deleting a DS division doesn't check for SDA data, which then cascade-deletes.**\
      This only happens if no accounts, assignments, GNs or records block the deletion.\
      *(Files: `area.service.ts`)*
 
- 43. ⬜ **\[OPEN\] The SDA overview lists deactivated officers.**\
+ 43. ✅ **\[FIXED\] The SDA overview lists deactivated officers.**\
      *(Files: `sda-admin.service.ts`)*
 
  44. ⬜ **\[OPEN\] Assignment pickers are capped at 2,000 GN divisions and 500 accounts.**\
      *(Files: `assignments/page.tsx`, `api.ts`)*
 
- 45. ⬜ **\[OPEN\] Switching GN quickly on the Areas page can show the previous GN's teams.**\
+ 45. ✅ **\[FIXED\] Switching GN quickly on the Areas page can show the previous GN's teams.**\
      *(Files: `areas/page.tsx`)*
 
  46. ⬜ **\[OPEN\] Removed area locks stay in the list as "Unlocked".**\
@@ -943,7 +951,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
  47. ⬜ **\[OPEN\] Pilot import ignores new contact details for existing GNs but reports success.**\
      *(Files: `area.service.ts`)*
 
- 48. ⬜ **\[OPEN\] The Houses page GN setup form always opens blank and can't clear a field.**\
+ 48. ✅ **\[FIXED\] The Houses page GN setup form always opens blank and can't clear a field.**\
      *(Files: `houses/page.tsx`)*
 
  49. ⬜ **\[OPEN\] GitHub release sync can reset the minimum version to 1.0.0 when a release has no `manifest.json`.**\
@@ -958,7 +966,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
  52. ⬜ **\[OPEN\] The cache can be invalidated before a long transaction commits, so old area data gets cached again.**\
      *(Files: `prisma-cache-extension.ts`, `cache-invalidation.ts`)*
 
- 53. ⬜ **\[OPEN\] Re-seeding lookups reactivates codes you had retired.**\
+ 53. ✅ **\[FIXED\] Re-seeding lookups reactivates codes you had retired.**\
      *(Files: `lookup.service.ts` `seed`)*
 
  54. ⬜ **\[OPEN\] The action log records some 404 and 409 errors as 500.**\
@@ -971,11 +979,12 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
  56. ⬜ **\[OPEN\] The empty "Failed" filter in My Records is labelled as "All".**\
      *(Files: `my_records_screen.dart`)*
 
- 57. ⬜ **\[OPEN\] Mobile duplicates tabs can mix results.**\
+ 57. ✅ **\[FIXED\] Mobile duplicates tabs can mix results.**\
      A slow reply for one tab can overwrite another, so dismissed pairs could show under Open, or the reverse.\
-     *(Files: `team_duplicates_screen.dart`, `_loadQueue`)*
+     *(Files: `team_duplicates_screen.dart`, `_loadQueue`)*\
+     *Status:* Not yet compiled or run with Flutter.
 
- 58. ⬜ **\[OPEN\] Web back-check tabs can mix results.**\
+ 58. ✅ **\[FIXED\] Web back-check tabs can mix results.**\
      A slow reply for one tab can overwrite another, between Open and Done.\
      *(Files: `back-checks/page.tsx`, `load`)*
 
@@ -1014,11 +1023,11 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      The new query ignores records, unlike the team totals, so the "Unassigned" row can show more started houses than the totals include.\
      *(Files: `stats-refresh.service.ts`, line 88)*
 
- 68. ⬜ **\[OPEN\] Transfer can go to a hidden account.**\
+ 68. ✅ **\[FIXED\] Transfer can go to a hidden account.**\
      A selected recipient stays selected after your search filters it out of the list.\
      *(Files: `assignments/page.tsx`)*
 
- 69. ⬜ **\[OPEN\] A failed history load says "No assignment history".**\
+ 69. ✅ **\[FIXED\] A failed history load says "No assignment history".**\
      *(Files: `assignments/page.tsx`)*
 
  70. ⬜ **\[OPEN\] The team filter repeats names such as "Team 1" from different GN divisions, with nothing to tell them apart.**\
@@ -1037,7 +1046,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
  74. ⬜ **\[OPEN\] Account creation errors appear on the page behind the open dialog.**\
      *(Files: `users/page.tsx`)*
 
- 75. ⬜ **\[OPEN\] Clearing the bulk count field puts back 1, so typing 5 gives 15.**\
+ 75. ✅ **\[FIXED\] Clearing the bulk count field puts back 1, so typing 5 gives 15.**\
      *(Files: `users/page.tsx`)*
 
  76. ⬜ **\[OPEN\] Voice input silently cuts text at the field's length limit.**\
@@ -1075,15 +1084,15 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
  85. ⬜ **\[OPEN\] "Supervisor correction" shows to roles that can't edit (details window).**\
      *(Files: `RecordsPanel.tsx`)*
 
- 86. ⬜ **\[OPEN\] The records table leaves out ETF.**\
+ 86. ✅ **\[FIXED\] The records table leaves out ETF.**\
      Someone with only ETF shows "—" under welfare.\
      *(Files: `RecordsPanel.tsx`)*
 
- 87. ⬜ **\[OPEN\] You can't type a year on SDA Records.**\
+ 87. ✅ **\[FIXED\] You can't type a year on SDA Records.**\
      Partial numbers are rejected, the same problem already fixed on the plan page.\
      *(Files: `sda-records/page.tsx`)*
 
- 88. ⬜ **\[OPEN\] "No vocational institute" stays ticked if saving it fails.**\
+ 88. ✅ **\[FIXED\] "No vocational institute" stays ticked if saving it fails.**\
      *(Files: `sda/pethikada/page.tsx`)*
 
  89. ⬜ **\[OPEN\] Unsent crash reports can be lost.**\
@@ -1097,13 +1106,13 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      No code was found calling it, so it isn't exploitable today.\
      *(Files: `scoped.repository.ts`)*
 
- 92. ⬜ **\[OPEN\] Failed sign-out of a device on the web shows no error.**\
+ 92. ✅ **\[FIXED\] Failed sign-out of a device on the web shows no error.**\
      *(Files: `security/page.tsx`)*
 
  93. ⬜ **\[OPEN\] Withdrawing an announcement has no confirmation.**\
      *(Files: `announcements/page.tsx`)*
 
- 94. ⬜ **\[OPEN\] After a failed import, choosing a file with the same name again does nothing.**\
+ 94. ✅ **\[FIXED\] After a failed import, choosing a file with the same name again does nothing.**\
      *(Files: `import/page.tsx`)*
 
  95. ⬜ **\[OPEN\] SDA mobile: invalid numbers such as 1,000 are saved as blank, dates can't be cleared, and failed writes are deleted without confirmation.**\
@@ -1118,11 +1127,11 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
  98. ⬜ **\[OPEN\] Home screen: houses not yet started are labelled "Draft", the sync icon never spins, and some text is hardcoded in English.**\
      *(Files: `home_screen.dart`)*
 
- 99. ⬜ **\[OPEN\] `GET /accounts` with `isActive=false` is read as `true`.**\
+ 99. ✅ **\[FIXED\] `GET /accounts` with `isActive=false` is read as `true`.**\
      No client checked sends it.\
      *(Files: `list-accounts.dto.ts`)*
 
-100. ⬜ **\[OPEN\] Typing in GN Setup and pressing Cancel leaves the unsaved secretary name and phone showing in the support section.**\
+100. ✅ **\[FIXED\] Typing in GN Setup and pressing Cancel leaves the unsaved secretary name and phone showing in the support section.**\
      *(Files: `houses/page.tsx`)*
 
 101. ✅ **\[FIXED\] Ticked houses stay selected after you search or filter, so you can assign houses you can no longer see.**\

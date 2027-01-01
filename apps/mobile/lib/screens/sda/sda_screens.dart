@@ -183,6 +183,13 @@ final instituteFields = [
   F('courses', 'pk.courses', 'list', null, null, courseFields),
 ];
 
+/// Stored values the phone has no input for. The server replaces the whole
+/// course list on save, so they must be sent back unchanged.
+Json hiddenValues(Json row) => {
+  if (row['vocationalStream'] != null)
+    'vocationalStream': row['vocationalStream'],
+};
+
 Json pick(Json row, List<F> fields) => {
   for (final f in fields) f.key: row[f.key],
 };
@@ -615,7 +622,10 @@ class _FormPageState extends State<FormPage> {
       if (f.type == 'bool') x = x == true;
       if (f.type == 'multi') x = x ?? [];
       if (f.type == 'list') {
-        x = [for (final r in (x ?? []) as List) pick(Json.from(r), f.sub!)];
+        x = [
+          for (final r in (x ?? []) as List)
+            {...pick(Json.from(r), f.sub!), ...hiddenValues(Json.from(r))},
+        ];
       }
       if (f.type == 'int') x = int.tryParse('${x ?? ''}');
       if (x == '') x = null;
@@ -925,7 +935,9 @@ class _FormPageState extends State<FormPage> {
                 i == null ? {} : Json.from(rows[i]),
                 (r) async {
                   setState(() {
-                    i == null ? rows.add(r) : rows[i] = r;
+                    i == null
+                        ? rows.add(r)
+                        : rows[i] = {...r, ...hiddenValues(Json.from(rows[i]))};
                     v[f.key] = rows;
                   });
                 },
@@ -1681,7 +1693,13 @@ class _ModuleState extends State<ModulePage> {
     load();
   }
 
+  int _latestLoad = 0;
+
   Future<void> load() async {
+    // A slower, older load must not replace the period now on screen.
+    final request = ++_latestLoad;
+    final year = month.year;
+    final period = ym;
     setState(() {
       data = null;
       error = null;
@@ -1700,24 +1718,24 @@ class _ModuleState extends State<ModulePage> {
       } else {
         d.addAll(Json.from(await c('GET', 'programmes')));
         if (widget.index == 1) {
-          final plan = await c('GET', 'plan?year=${month.year}');
+          final plan = await c('GET', 'plan?year=$year');
           d['cells'] = plan['cells'];
           d['extra'] = plan['extra'];
         } else {
           d.addAll(Json.from(await c('GET', 'context')));
-          final res = await c('GET', '$kind?month=$ym');
+          final res = await c('GET', '$kind?month=$period');
           d['rows'] = res['items']
             ..sort(
               (a, b) => '${a['entryDate']}'.compareTo('${b['entryDate']}'),
             );
           d['cells'] = widget.index == 3
-              ? (await c('GET', 'plan?year=${month.year}'))['cells']
+              ? (await c('GET', 'plan?year=$year'))['cells']
               : [];
         }
       }
-      if (mounted) setState(() => data = d);
+      if (mounted && request == _latestLoad) setState(() => data = d);
     } catch (e) {
-      if (mounted) {
+      if (mounted && request == _latestLoad) {
         setState(
           () => error = e is SocketException || '$e'.contains('ClientException')
               ? t('x.offline')
@@ -1908,18 +1926,33 @@ class _ModuleState extends State<ModulePage> {
               'b${c['month']}': c['beneficiaries'],
             },
           },
-          (v) async => widget.call('PUT', 'plan', {
-            'year': month.year,
-            'cells': [
-              for (var m = 1; m <= 12; m++)
-                {
-                  'programmeCode': p['code'],
-                  'month': m,
-                  'programmesCount': v['n$m'] ?? 0,
-                  'beneficiaries': v['b$m'],
-                },
-            ],
-          }),
+          (v) async {
+            // Send only edited months, with the values they were edited from,
+            // so the server can refuse to overwrite someone else's change.
+            final before = {for (final c in mine) c['month']: c};
+            final changed = <Map<String, dynamic>>[];
+            for (var m = 1; m <= 12; m++) {
+              final previousCount = _n(before[m]?['programmesCount']);
+              final previousBeneficiaries = _n(before[m]?['beneficiaries']);
+              final count = _n(v['n$m']);
+              if (count == previousCount &&
+                  _n(v['b$m']) == previousBeneficiaries) {
+                continue;
+              }
+              changed.add({
+                'programmeCode': p['code'],
+                'month': m,
+                'programmesCount': count,
+                'beneficiaries': v['b$m'],
+                'previousCount': previousCount,
+                'previousBeneficiaries': previousBeneficiaries,
+              });
+            }
+            await widget.call('PUT', 'plan', {
+              'year': month.year,
+              'cells': changed,
+            });
+          },
         ),
         footer: Wrap(
           spacing: 8,

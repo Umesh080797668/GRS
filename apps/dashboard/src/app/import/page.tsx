@@ -397,6 +397,7 @@ export default function ImportPage() {
               if (e.target.files && e.target.files[0]) {
                 handleFileSelected(e.target.files[0]);
               }
+              e.target.value = ''; // allow choosing the same file again
             }}
           />
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>

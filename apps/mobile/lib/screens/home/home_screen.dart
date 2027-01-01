@@ -223,21 +223,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         ),
                         onTap: () async {
                           Navigator.of(ctx).pop();
-                          final existingClients = await db
-                              .getClientsForHousehold(id);
-                          final hasConsent =
-                              existingClients.isNotEmpty ||
-                              existingClients.any(
-                                (c) => (c['consent_given'] as int?) == 1,
-                              );
+                          // Consent is per person, so every new beneficiary sees it.
                           if (!mounted) return;
-                          if (hasConsent) {
-                            await context.push(
-                              '/houses/$id/client/new?consent=true',
-                            );
-                          } else {
-                            await context.push('/houses/$id/consent');
-                          }
+                          await context.push('/houses/$id/consent');
                           if (!mounted) return;
                           ref
                               .read(recordsRevisionProvider.notifier)
@@ -1204,18 +1192,8 @@ class _HouseCard extends StatelessWidget {
                         const SizedBox(width: 6),
                         InkWell(
                           onTap: () async {
-                            final hasConsent =
-                                clients.isNotEmpty ||
-                                clients.any(
-                                  (c) => (c['consent_given'] as int?) == 1,
-                                );
-                            if (hasConsent) {
-                              await context.push(
-                                '/houses/$houseId/client/new?consent=true',
-                              );
-                            } else {
-                              await context.push('/houses/$houseId/consent');
-                            }
+                            // Consent is per person, so every new beneficiary sees it.
+                            await context.push('/houses/$houseId/consent');
                             onRefresh?.call();
                           },
                           borderRadius: BorderRadius.circular(4),

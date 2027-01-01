@@ -78,6 +78,7 @@ describe('DuplicatesService (M6.2 & M6.4)', () => {
         create: jest.fn(),
       },
       team: {
+        findMany: jest.fn().mockResolvedValue([]),
         updateMany: jest.fn(),
       },
       $queryRawUnsafe: jest.fn(),

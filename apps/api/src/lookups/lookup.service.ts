@@ -187,7 +187,7 @@ export class LookupService implements OnModuleInit {
           labelSi: item.labelSi,
           labelTa: item.labelTa,
           sort: item.sort,
-          isActive: item.isActive !== undefined ? item.isActive : true,
+          // isActive is left alone, so re-seeding keeps retired codes retired.
         },
         create: {
           category: item.category,

@@ -35,6 +35,8 @@ class _TeamDuplicatesScreenState extends ConsumerState<TeamDuplicatesScreen> {
     _loadQueue();
   }
 
+  int _latestRequest = 0;
+
   Future<void> _loadQueue({String? cursor, bool append = false}) async {
     final isOnline = ref.read(connectivityProvider);
     if (!isOnline) {
@@ -49,6 +51,7 @@ class _TeamDuplicatesScreenState extends ConsumerState<TeamDuplicatesScreen> {
       return;
     }
 
+    final request = ++_latestRequest;
     setState(() {
       if (append) {
         _isLoadingMore = true;
@@ -70,7 +73,8 @@ class _TeamDuplicatesScreenState extends ConsumerState<TeamDuplicatesScreen> {
           .whereType<Map<String, dynamic>>()
           .toList();
 
-      if (!mounted) return;
+      // A slow reply for a previous tab must not replace the current one.
+      if (!mounted || request != _latestRequest) return;
       setState(() {
         if (append) {
           _items = [..._items, ...rawItems];
@@ -98,7 +102,7 @@ class _TeamDuplicatesScreenState extends ConsumerState<TeamDuplicatesScreen> {
         }
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || request != _latestRequest) return;
       setState(() {
         _isLoading = false;
         _isLoadingMore = false;

@@ -32,7 +32,7 @@ describe('announcement suggestions', () => {
     });
 
     expect(result.repeated).toEqual([
-      { gnId: 'gn-mine', reason: 'duplicate', count: 3 },
+      { gnId: 'gn-mine', reason: 'duplicate_record', count: 3 },
     ]);
   });
 });

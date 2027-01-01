@@ -314,7 +314,7 @@ describe('ApiClient - Single-flight refresh (Bug 4)', () => {
     assert.strictEqual(result, undefined);
   });
 
-  it('sends X-App-Version and X-Client-Type: web headers on all requests', async () => {
+  it('sends X-Web-Version and X-Client-Type: web headers on all requests', async () => {
     let capturedHeaders: Record<string, string> = {};
     (globalThis as any).fetch = async (_url: string, options: any = {}) => {
       capturedHeaders = options.headers || {};
@@ -328,7 +328,8 @@ describe('ApiClient - Single-flight refresh (Bug 4)', () => {
 
     await (client as any).request('/v1/config', {}, false);
     assert.strictEqual(capturedHeaders['X-Client-Type'], 'web');
-    assert.strictEqual(capturedHeaders['X-App-Version'], '1.0.0');
+    assert.strictEqual(capturedHeaders['X-Web-Version'], '1.0.0');
+    assert.strictEqual(capturedHeaders['X-App-Version'], undefined);
   });
 
   it('downloadImportErrors uses request flow with auth retry and returns CSV text', async () => {

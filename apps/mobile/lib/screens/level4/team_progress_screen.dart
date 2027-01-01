@@ -206,7 +206,8 @@ class _TeamProgressScreenState extends ConsumerState<TeamProgressScreen> {
             gnId: teamId == null || teamId.isEmpty ? gnId : null,
           );
           final serverMembers =
-              (membersRes['accounts'] as List? ??
+              (membersRes['items'] as List? ??
+                      membersRes['accounts'] as List? ??
                       membersRes['data'] as List? ??
                       [])
                   .whereType<Map<String, dynamic>>()

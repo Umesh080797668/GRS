@@ -8,7 +8,7 @@ import {
   Max,
   Min,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Type, Transform } from 'class-transformer';
 import { UserRole } from '../../common/scope/scope.types';
 
 export class ListAccountsDto {
@@ -26,7 +26,9 @@ export class ListAccountsDto {
 
   @IsBoolean()
   @IsOptional()
-  @Type(() => Boolean)
+  @Transform(({ obj }) =>
+    obj.isActive === 'true' ? true : obj.isActive === 'false' ? false : obj.isActive,
+  )
   isActive?: boolean;
 
   @IsString()

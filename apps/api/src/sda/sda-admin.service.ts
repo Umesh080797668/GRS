@@ -43,7 +43,7 @@ export class SdaAdminService {
       this.prisma.sdaProgrammeEntry.groupBy({ by: ['dsId'], where: { ...inIds, kind: 'activity' }, _count: { _all: true } }),
       this.prisma.sdaProgrammeEntry.groupBy({ by: ['dsId'], where: { ...inIds, kind: 'upcoming' }, _count: { _all: true } }),
       this.prisma.profile.findMany({
-        where: { role: 'sda', dsId: { in: ids } },
+        where: { role: 'sda', isActive: true, dsId: { in: ids } },
         select: { dsId: true, fullName: true },
       }),
     ]);

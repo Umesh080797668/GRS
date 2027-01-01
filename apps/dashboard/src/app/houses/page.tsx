@@ -214,12 +214,24 @@ export default function HousesPage() {
 
       // Populate GN setup values
       const gns = currentGnList || gnDivisions;
-      const curGn = gns.find((g) => g.id === gnId);
-      if (curGn) {
-        setGnSecretaryName(curGn.secretaryName || '');
-        setGnSecretaryContact(curGn.secretaryContact || '');
-        setGnSecretaryEmail(curGn.secretaryEmail || '');
-      }
+      // The list omits secretary details, so read this GN on its own.
+      const curGn: any = await api.getGnDivision(gnId).catch(() => gns.find((g) => g.id === gnId));
+      if (seq !== gnSeq.current) return;
+      setGnSecretaryName(curGn?.secretaryName || '');
+      setGnSecretaryContact(curGn?.secretaryContact || '');
+      setGnSecretaryEmail(curGn?.secretaryEmail || '');
+      setGnDivisions((prev) =>
+        prev.map((g) =>
+          g.id === gnId
+            ? {
+              ...g,
+              secretaryName: curGn?.secretaryName || '',
+              secretaryContact: curGn?.secretaryContact || '',
+              secretaryEmail: curGn?.secretaryEmail || '',
+            }
+            : g,
+        ),
+      );
 
       await fetchHouseholds(gnId, reset?.search, reset?.status);
     } catch (err: any) {
@@ -587,6 +599,15 @@ export default function HousesPage() {
   }
 
   // GN Setup
+  // Cancelling drops unsaved typing and shows the saved secretary details again.
+  function closeGnModal() {
+    const saved = gnDivisions.find((g) => g.id === selectedGn);
+    setGnSecretaryName(saved?.secretaryName || '');
+    setGnSecretaryContact(saved?.secretaryContact || '');
+    setGnSecretaryEmail(saved?.secretaryEmail || '');
+    setShowGnModal(false);
+  }
+
   async function handleUpdateGnSetup(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedGn) return;
@@ -594,10 +615,14 @@ export default function HousesPage() {
     setErrorBanner(null);
     setSuccessBanner(null);
     try {
+      // Send only what changed, so a field can be cleared but is never erased by accident.
+      const saved: any = gnDivisions.find((g) => g.id === selectedGn);
+      const changed = (value: string, before?: string) =>
+        value.trim() === (before || '') ? undefined : value.trim();
       await api.updateGnDivision(selectedGn, {
-        secretaryName: gnSecretaryName.trim() || undefined,
-        secretaryContact: gnSecretaryContact.trim() || undefined,
-        secretaryEmail: gnSecretaryEmail.trim() || undefined,
+        secretaryName: changed(gnSecretaryName, saved?.secretaryName),
+        secretaryContact: changed(gnSecretaryContact, saved?.secretaryContact),
+        secretaryEmail: changed(gnSecretaryEmail, saved?.secretaryEmail),
       });
       setShowGnModal(false);
       setSuccessBanner(t('houses.gn_updated'));
@@ -1190,7 +1215,7 @@ export default function HousesPage() {
                 </h3>
                 <button
                   type="button"
-                  onClick={() => setShowGnModal(false)}
+                  onClick={closeGnModal}
                   style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--slate-400)', padding: '4px' }}
                 >
                   <X size={18} />
@@ -1233,7 +1258,7 @@ export default function HousesPage() {
                 </div>
 
                 <div className="modal-footer">
-                  <button type="button" onClick={() => setShowGnModal(false)} className="btn-secondary">
+                  <button type="button" onClick={closeGnModal} className="btn-secondary">
                     Cancel
                   </button>
                   <button type="submit" disabled={actionLoading} className="btn-primary">

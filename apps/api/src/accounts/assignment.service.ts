@@ -197,6 +197,12 @@ export class AssignmentService {
     this.assertCanManage(actor, fromProfile);
     this.assertCanManage(actor, toProfile);
     await this.assertTargetInScope(actor, toProfile);
+    // With no open assignment there is nothing else to check the source against,
+    // and the transfer clears its area, so its profile must be in scope too.
+    const sourceHasAssignment = await (this.prisma as any).accountAssignment.findFirst?.({
+      where: { profileId: fromProfileId, validTo: null },
+    });
+    if (!sourceHasAssignment) await this.assertTargetInScope(actor, fromProfile);
 
     return this.prisma.$transaction(
       async (tx) => {

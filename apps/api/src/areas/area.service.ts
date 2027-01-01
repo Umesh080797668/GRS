@@ -227,6 +227,25 @@ export class AreaService {
       this.prisma.accountAssignment.count({ where: { dsId: id } }),
     ]);
 
+    // These tables cascade-delete with the DS, so any row in them must block it.
+    const sdaCounts = await Promise.all(
+      [
+        this.prisma.sdaDsProfile,
+        this.prisma.sdaSchool,
+        this.prisma.sdaVocationalInstitute,
+        this.prisma.sdaPlanEntry,
+        this.prisma.sdaProgrammeEntry,
+        this.prisma.sdaFormAnswer,
+      ].map((model: any) => model.count({ where: { dsId: id } })),
+    );
+
+    if (sdaCounts.some((count) => count > 0)) {
+      throw new ConflictException({
+        code: 'DS_HAS_DEPENDENCIES',
+        message: 'Cannot delete DS division while it holds SDA data.',
+      });
+    }
+
     if (
       gnCount > 0 ||
       profileCount > 0 ||

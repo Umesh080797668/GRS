@@ -26,6 +26,9 @@ export const PII_CONFIG: Record<string, PiiModelConfig> = {
 
 const PREFIX = 'enc:v1:';
 const WRITE_OPS = new Set(['create', 'createMany', 'createManyAndReturn', 'update', 'updateMany', 'upsert']);
+const PROTECTED_KEYS = new Set(
+  Object.values(PII_CONFIG).flatMap((c) => c.encrypt.map((f) => f.toLowerCase())),
+);
 const STRING_FILTERS = ['contains', 'startsWith', 'endsWith'];
 
 export const last4Digits = (v: string): string | null => {
@@ -180,19 +183,27 @@ export class PiiCodec {
   // ---------------------------------------------------------------- reads
 
   /** Decrypts every sealed string found anywhere in a query result (in place). */
-  decryptDeep<T>(value: T): T {
+  decryptDeep<T>(value: T, key?: string): T {
     if (typeof value === 'string') {
-      return (value.startsWith(PREFIX) ? (this.crypto.decrypt(value) as unknown) : value) as T;
+      if (!value.startsWith(PREFIX)) return value;
+      try {
+        return this.crypto.decrypt(value) as unknown as T;
+      } catch (error) {
+        // A protected column that fails to decrypt is a real fault. Anywhere else
+        // the prefix is just something a person typed, so hand it back unchanged.
+        if (key && PROTECTED_KEYS.has(key.replace(/_/g, '').toLowerCase())) throw error;
+        return value;
+      }
     }
     if (Array.isArray(value)) {
-      for (let i = 0; i < value.length; i++) value[i] = this.decryptDeep(value[i]);
+      for (let i = 0; i < value.length; i++) value[i] = this.decryptDeep(value[i], key);
       return value;
     }
     if (value && typeof value === 'object') {
       const proto = Object.getPrototypeOf(value);
       if (proto !== Object.prototype && proto !== null) return value; // Date, Buffer, Decimal, ...
       const obj = value as Json;
-      for (const key of Object.keys(obj)) obj[key] = this.decryptDeep(obj[key]);
+      for (const field of Object.keys(obj)) obj[field] = this.decryptDeep(obj[field], field);
     }
     return value;
   }
