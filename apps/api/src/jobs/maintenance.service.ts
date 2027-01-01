@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RateLimitService } from '../config/rate-limit.service';
 import { errorMessage } from '../common/util/errors';
+import { ExportStorageService } from './export-storage.service';
 
 /** How often one API instance looks for due work. */
 const CHECK_EVERY_MS = 10 * 60_000;
@@ -19,6 +20,7 @@ export class MaintenanceService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly rateLimit: RateLimitService,
+    private readonly storage?: ExportStorageService,
   ) { }
 
   /** Returns immediately unless a check is due. Never throws. */
@@ -28,6 +30,7 @@ export class MaintenanceService {
     await this.job('location-purge', 86_400, () =>
       this.prisma.$queryRaw`SELECT grs_purge_client_locations()::text`,
     );
+    await this.job('export-expiry', 3600, () => this.expireExports(new Date(now)));
     await this.job('coverage-refresh', 600, async () => {
       const [rollup] = await this.prisma.$queryRaw<{ stale: boolean | null }[]>`
         SELECT max(as_of) < now() - interval '15 minutes' AS stale
@@ -37,6 +40,20 @@ export class MaintenanceService {
       await this.prisma
         .$executeRaw`REFRESH MATERIALIZED VIEW CONCURRENTLY household_coverage_national`;
     });
+  }
+
+  /** Deletes export files past their expiry, whether or not anyone opens the job again. */
+  private async expireExports(now: Date): Promise<void> {
+    if (!this.storage?.isConfigured()) return;
+    const due = await this.prisma.exportJob.findMany({
+      where: { status: 'done', expiresAt: { lte: now } },
+      select: { id: true, filePath: true },
+      take: 100,
+    });
+    for (const job of due) {
+      if (job.filePath) await this.storage.deleteObject(job.filePath);
+      await this.prisma.exportJob.update({ where: { id: job.id }, data: { status: 'expired' } });
+    }
   }
 
   private async job(

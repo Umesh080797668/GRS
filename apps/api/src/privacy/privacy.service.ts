@@ -167,7 +167,7 @@ export class PrivacyService {
     const where = { createdAt: { lt: before }, NOT: { name: '[erased]' } };
 
     const total = await this.prisma.client.count({ where });
-    if (dryRun || total === 0) {
+    if (dryRun) {
       return { dryRun: true, matching: total, anonymised: 0, remaining: total };
     }
 
@@ -223,14 +223,44 @@ export class PrivacyService {
       anonymised += ids.length;
     }
 
+    // Refused and empty houses have no person record to lead the search to them.
+    const housesAnonymised = await this.anonymiseEmptyHouses(before, actorId, batchSize, maxBatches);
+
     await this.events.record({
       type: 'retention_anonymise',
       profileId: actorId,
       ip: ctx?.ip,
       userAgent: ctx?.userAgent,
-      meta: { before: before.toISOString(), anonymised },
+      meta: { before: before.toISOString(), anonymised, housesAnonymised },
     });
-    return { dryRun: false, matching: total, anonymised, remaining: Math.max(total - anonymised, 0) };
+    return {
+      dryRun: false,
+      matching: total,
+      anonymised,
+      remaining: Math.max(total - anonymised, 0),
+      housesAnonymised,
+    };
+  }
+
+  private async anonymiseEmptyHouses(before: Date, actorId: string, batchSize: number, maxBatches: number) {
+    let done = 0;
+    for (let i = 0; i < maxBatches; i++) {
+      const houses = await this.prisma.household.findMany({
+        where: { createdAt: { lt: before }, clients: { none: {} }, NOT: { houseLeaderName: '[erased]' } },
+        select: { id: true, formAnswers: { include: { form: true } } },
+        take: batchSize,
+      });
+      if (houses.length === 0) break;
+      await this.prisma.$transaction([
+        this.prisma.household.updateMany({
+          where: { id: { in: houses.map((h) => h.id) } },
+          data: { houseLeaderName: '[erased]', address: null, updatedBy: actorId, version: { increment: 1 } },
+        }),
+        ...houses.flatMap((h) => this.textAnswerWrites(h.formAnswers)),
+      ]);
+      done += houses.length;
+    }
+    return done;
   }
 
   /** Erased people must drop out of the team totals at the next refresh. */

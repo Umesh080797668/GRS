@@ -308,7 +308,7 @@ export default function LoginPage() {
                 {loading ? (
                   <>
                     <Loader2 size={16} className="animate-spin" />
-                    <span>Verifying...</span>
+                    <span>{t('login.verifying')}</span>
                   </>
                 ) : (
                   <span>{t('auth.login')}</span>
@@ -319,7 +319,7 @@ export default function LoginPage() {
 
           <div style={{ textAlign: 'center', marginTop: '1.5rem', borderTop: '1px solid var(--slate-100)', paddingTop: '1rem' }}>
             <p style={{ fontSize: '11px', color: 'var(--slate-400)', margin: 0, lineHeight: 1.4 }}>
-              Official government enumeration system. Unauthorized access strictly prohibited.
+              {t('login.official_notice')}
             </p>
           </div>
         </div>
@@ -372,7 +372,7 @@ export default function LoginPage() {
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '0.25rem' }}>
                     <button type="button" onClick={() => setShowForgotModal(false)} className="btn-secondary">
-                      Cancel
+                      {t('common.cancel')}
                     </button>
                     <button type="submit" disabled={forgotLoading} className="btn-primary">
                       {forgotLoading ? <Loader2 size={16} className="animate-spin" /> : t('auth.send_code')}
@@ -402,7 +402,7 @@ export default function LoginPage() {
                     <input
                       type="password"
                       className="input-field"
-                      placeholder="At least 8 characters"
+                      placeholder={t('login.min_chars')}
                       value={resetNewPassword}
                       onChange={(e) => setResetNewPassword(e.target.value)}
                       required
@@ -415,7 +415,7 @@ export default function LoginPage() {
                     <input
                       type="password"
                       className="input-field"
-                      placeholder="Re-enter new password"
+                      placeholder={t('login.reenter_password')}
                       value={resetConfirmPassword}
                       onChange={(e) => setResetConfirmPassword(e.target.value)}
                       required
@@ -424,7 +424,7 @@ export default function LoginPage() {
                   <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '0.25rem' }}>
                     <button type="button" onClick={() => setForgotStep('request')} className="btn-secondary">
                       <ArrowLeft size={14} />
-                      <span>Back</span>
+                      <span>{t('login.back')}</span>
                     </button>
                     <button type="submit" disabled={forgotLoading} className="btn-primary">
                       {forgotLoading ? <Loader2 size={16} className="animate-spin" /> : t('auth.reset_password_btn')}

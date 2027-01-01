@@ -304,7 +304,7 @@ export default function ProgrammeEntryManager({ mode, context, programmes, group
                 <tr key={e.id} style={cancelled ? { opacity: 0.7 } : undefined}>
                   <td className="numeric">{idx + 1}</td>
                   <td>{e.entryDate}</td>
-                  <td style={{ textDecoration: cancelled ? 'line-through' : undefined }}>{p ? programmeLabel(p, L) : e.programmeCode}{e.activityText ? ` — ${e.activityText}` : ''}</td>
+                  <td style={{ textDecoration: cancelled ? 'line-through' : undefined }}>{p ? programmeLabel(p, lang) : e.programmeCode}{e.activityText ? ` — ${e.activityText}` : ''}</td>
                   {isUpcoming && <td>{e.programmeCode}</td>}
                   <td className="numeric">{e.beneficiariesCount ?? '—'}</td>
                   <td>{placeCell(e)}</td>
@@ -381,7 +381,7 @@ export default function ProgrammeEntryManager({ mode, context, programmes, group
                   {groups.map((g) => (
                     <optgroup key={g.group} label={`${g.group}. ${L === 'si' ? g.nameSi : g.nameEn}`}>
                       {programmes.filter((p) => p.group === g.group).map((p) => (
-                        <option key={p.code} value={p.code}>{programmeLabel(p, L)}</option>
+                        <option key={p.code} value={p.code}>{programmeLabel(p, lang)}</option>
                       ))}
                     </optgroup>
                   ))}
@@ -487,7 +487,7 @@ export default function ProgrammeEntryManager({ mode, context, programmes, group
             </div>
             <div className="modal-body" style={{ display: 'grid', gap: 8 }}>
               <div style={{ fontSize: 13 }}>
-                {byCode[cancelTarget.programmeCode] ? programmeLabel(byCode[cancelTarget.programmeCode], L) : cancelTarget.programmeCode} — {cancelTarget.entryDate}
+                {byCode[cancelTarget.programmeCode] ? programmeLabel(byCode[cancelTarget.programmeCode], lang) : cancelTarget.programmeCode} — {cancelTarget.entryDate}
               </div>
               <label className="form-label" htmlFor="sda-cancel-reason">{t('sda.up.cancel_reason')} *</label>
               <textarea id="sda-cancel-reason" className="input-field" rows={3} maxLength={2000} value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} autoFocus />

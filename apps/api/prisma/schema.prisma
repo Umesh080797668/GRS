@@ -167,6 +167,7 @@ model UserSession {
   @@index([profileId, endedAt, lastActiveAt])
   @@index([profileId, startedAt])
   @@index([endedAt, lastActiveAt])
+  @@index([profileId, lastActiveAt(sort: Desc), startedAt(sort: Desc)], map: "user_sessions_profile_latest_idx")
   @@map("user_sessions")
 }
 

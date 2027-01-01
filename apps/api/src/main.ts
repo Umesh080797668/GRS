@@ -17,6 +17,7 @@ import { SentryEvent, SentryScrubber } from './common/logging/sentry-scrubber';
 import { StructuredLoggerService } from './common/logging/structured-logger.service';
 import { PrismaClientExceptionFilter } from './common/filters/prisma-client-exception.filter';
 import { requestContextMiddleware } from './common/observability/request-context';
+import { proxyClientIpMiddleware } from './common/security/proxy-client-ip';
 import { allowedOrigins, isOriginAllowed as originMatches } from './common/security/origins';
 
 const expressApp: Express = express();
@@ -44,6 +45,7 @@ export async function createNestServer(server: Express) {
 
   // Request id first, so every log line and error report can be tied to one request.
   app.use(requestContextMiddleware);
+  app.use(proxyClientIpMiddleware);
 
   // Secure CORS policy: exact configured origins (or https://*.example.lk patterns).
   // A bare "*" is never honoured together with credentials.

@@ -293,11 +293,11 @@ function TransferDialog({ fromProfile, currentTerritory, accounts, onClose, onSu
         <div className="modal-header">
           <div>
             <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: 'var(--slate-900)' }}>
-              Transfer Assignment
+              {t('assignments.transfer_assignment')}
             </h3>
             {fromProfile && (
               <p style={{ fontSize: '12px', color: 'var(--slate-500)', marginTop: '3px' }}>
-                From: {fromProfile.fullName} → <strong>{currentTerritory}</strong>
+                {t('assignments.from')} {fromProfile.fullName} → <strong>{currentTerritory}</strong>
               </p>
             )}
           </div>
@@ -317,7 +317,7 @@ function TransferDialog({ fromProfile, currentTerritory, accounts, onClose, onSu
             <label className="form-label">{t('assignments.transfer_to')} *</label>
             <div style={{ position: 'relative', marginBottom: '8px' }}>
               <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--slate-400)' }} />
-              <input type="text" className="input-field" placeholder="Search by name or code…" value={search} onChange={(e) => setSearch(e.target.value)} style={{ paddingLeft: '32px' }} />
+              <input type="text" className="input-field" placeholder={t('assignments.search_name_code')} value={search} onChange={(e) => setSearch(e.target.value)} style={{ paddingLeft: '32px' }} />
             </div>
             <select value={recipientId} onChange={(e) => setToProfileId(e.target.value)} className="select-field" required size={5} style={{ height: '130px' }}>
               <option value="">{t('assignments.select_recipient')}</option>
@@ -331,7 +331,7 @@ function TransferDialog({ fromProfile, currentTerritory, accounts, onClose, onSu
 
           <div>
             <label className="form-label">{t('assignments.note_optional')}</label>
-            <input type="text" className="input-field" placeholder="Reason for transfer" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
+            <input type="text" className="input-field" placeholder={t('assignments.transfer_reason')} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
           </div>
         </div>
 
@@ -378,7 +378,7 @@ function HistoryPanel({ profileId, profileName, onClose }: HistoryPanelProps) {
         <div className="modal-header">
           <div>
             <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: 'var(--slate-900)' }}>
-              Assignment History
+              {t('assignments.history_title')}
             </h3>
             <p style={{ fontSize: '12px', color: 'var(--slate-500)', marginTop: '3px' }}>{profileName}</p>
           </div>
@@ -409,9 +409,9 @@ function HistoryPanel({ profileId, profileName, onClose }: HistoryPanelProps) {
                       <span style={{ fontWeight: 600, fontSize: '13.5px', color: 'var(--slate-900)' }}>
                         {territoryLabel(h)}
                       </span>
-                      {h.team && <span style={{ fontSize: '11px', color: 'var(--slate-500)' }}>· Team {h.team.teamNo}</span>}
+                      {h.team && <span style={{ fontSize: '11px', color: 'var(--slate-500)' }}>· {t('assignments.team_label')} {h.team.teamNo}</span>}
                       {h.validTo === null && (
-                        <span className="badge badge-success" style={{ fontSize: '10px' }}>active</span>
+                        <span className="badge badge-success" style={{ fontSize: '10px' }}>{t('assignments.active_badge')}</span>
                       )}
                     </div>
                     <div style={{ fontSize: '11px', color: 'var(--slate-500)', textAlign: 'right', flexShrink: 0 }}>
@@ -425,8 +425,8 @@ function HistoryPanel({ profileId, profileName, onClose }: HistoryPanelProps) {
                     </p>
                   )}
                   <div style={{ fontSize: '11px', color: 'var(--slate-400)', marginTop: '4px', marginLeft: '22px' }}>
-                    Assigned by {h.assignedByProfile.fullName}
-                    {h.endedByProfile && ` · Ended by ${h.endedByProfile.fullName}`}
+                    {t('assignments.assigned_by')} {h.assignedByProfile.fullName}
+                    {h.endedByProfile && ` · ${t('assignments.ended_by')} ${h.endedByProfile.fullName}`}
                   </div>
                 </div>
               ))}
@@ -763,7 +763,7 @@ function BulkAssignDialog({
         await api.assignAccount(job.profileId, job.territory);
         ok += 1;
       } catch (e: any) {
-        failed.push({ id: job.key, name: job.name, message: e?.message || 'Assignment failed.' });
+        failed.push({ id: job.key, name: job.name, message: e?.message || t('assignments.assign_failed') });
       }
       setProgress(i + 1);
     }
@@ -1343,7 +1343,7 @@ export default function AssignmentsPage() {
       setSelected(new Set());
       setError(null);
     } catch (e: any) {
-      setError(e.message || 'Failed to load assignments.');
+      setError(e.message || t('assignments.load_failed'));
     } finally {
       setLoading(false);
     }
@@ -1427,11 +1427,11 @@ export default function AssignmentsPage() {
     setModalError(null);
     try {
       await api.assignAccount(assignTarget.id, territory);
-      flash(`Territory assigned to ${assignTarget.fullName}.`);
+      flash(t('assignments.assigned_to').replace('{name}', assignTarget.fullName));
       closeAssign();
       fetchAssignments();
     } catch (e: any) {
-      setModalError(e.message || 'Assignment failed.');
+      setModalError(e.message || t('assignments.assign_failed'));
     } finally {
       setSubmitting(false);
     }
@@ -1440,17 +1440,17 @@ export default function AssignmentsPage() {
   const handleEndAssignment = async (assignment: Assignment) => {
     const label = territoryLabel(assignment);
     const activeCount = assignments.filter((row) => row.profileId === assignment.profileId).length;
-    const message =
-      activeCount > 1
-        ? `End assignment "${label}" for ${assignment.profile.fullName}? Their other ${activeCount - 1} active assignment(s) will remain active.`
-        : `End the active assignment "${label}" for ${assignment.profile.fullName}? They will see nothing until reassigned.`;
+    const message = t(activeCount > 1 ? 'assignments.end_one_of_many' : 'assignments.end_last')
+      .replace('{label}', label)
+      .replace('{name}', assignment.profile.fullName)
+      .replace('{count}', String(activeCount - 1));
     if (!(await askConfirm({ title: t('assignments.end_assignment'), message, confirmLabel: t('assignments.end_assignment'), danger: true }))) return;
     try {
       await api.endAccountAssignment(assignment.profileId, assignment.id);
       flash(`Assignment (${label}) ended for ${assignment.profile.fullName}.`);
       fetchAssignments();
     } catch (e: any) {
-      flash(e.message || 'Could not end assignment.', true);
+      flash(e.message || t('assignments.end_failed'), true);
     }
   };
 
@@ -1468,7 +1468,7 @@ export default function AssignmentsPage() {
       setTransferFrom(null);
       fetchAssignments();
     } catch (e: any) {
-      setModalError(e.message || 'Transfer failed.');
+      setModalError(e.message || t('assignments.transfer_failed'));
     } finally {
       setSubmitting(false);
     }

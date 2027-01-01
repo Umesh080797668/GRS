@@ -91,14 +91,17 @@ void callbackDispatcher() {
             deviceId: 'mobile-${profile.id}',
           );
 
+          final otherPending =
+              (await db.getUnsentVisits()).length + await db.countUnsentExtra();
+
           if (result.remainingPendingCount > 0) {
             // Records are still unsent: ask WorkManager to retry.
             if (taskName == kBackgroundSyncTask) return false;
           } else {
-            if (result.pendingHouseCount == 0) {
+            if (result.pendingHouseCount == 0 && otherPending == 0) {
               await BackgroundSyncService.cancel();
             } else if (taskName == kBackgroundSyncTask) {
-              return false; // Ask WorkManager to retry the finish or reopen.
+              return false; // Ask WorkManager to retry the remaining work.
             }
           }
         } finally {

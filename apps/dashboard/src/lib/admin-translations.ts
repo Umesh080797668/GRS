@@ -10,9 +10,9 @@ const ROWS: Record<string, [string, string, string]> = {
 
   'target.client': ['Client form', 'පුද්ගල පෝරමය', 'நபர் படிவம்'],
   'target.household': ['Household form', 'නිවාස පෝරමය', 'வீட்டுப் படிவம்'],
-  'target.sda_profile': ['SDA: Pethikada', 'SDA: පෙතිකඩ', 'SDA: பெத்திகட'],
-  'target.sda_school': ['SDA: Pethikada school', 'SDA: පෙතිකඩ පාසල', 'SDA: பெத்திகட பாடசாலை'],
-  'target.sda_institute': ['SDA: Pethikada vocational institute', 'SDA: පෙතිකඩ වෘත්තීය පුහුණු ආයතනය', 'SDA: பெத்திகட தொழிற்பயிற்சி நிறுவனம்'],
+  'target.sda_profile': ['SDA: Pethikada', 'SDA: පැතිකඩ', 'SDA: வள விபரம்'],
+  'target.sda_school': ['SDA: Pethikada school', 'SDA: පැතිකඩ පාසල', 'SDA: வள விபரம் பாடசாலை'],
+  'target.sda_institute': ['SDA: Pethikada vocational institute', 'SDA: පැතිකඩ වෘත්තීය පුහුණු ආයතනය', 'SDA: வள விபரம் தொழிற்பயிற்சி நிறுவனம்'],
   'target.sda_plan': ['SDA: Programme plan', 'SDA: වැඩසටහන් සැලැස්ම', 'SDA: நிகழ்ச்சித் திட்டம்'],
   'target.sda_activity': ['SDA: Activities', 'SDA: ක්‍රියාකාරකම්', 'SDA: செயற்பாடுகள்'],
   'target.sda_upcoming': ['SDA: Upcoming programmes', 'SDA: ඉදිරි වැඩසටහන්', 'SDA: வரவிருக்கும் நிகழ்ச்சிகள்'],

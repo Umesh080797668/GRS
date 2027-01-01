@@ -5,7 +5,7 @@ import { AlertCircle, Download, Loader2, Printer, RefreshCw } from 'lucide-react
 import { api } from '../../lib/api';
 import { TRANSLATIONS } from '../../lib/translations';
 import { buildSdaSheets } from '../../lib/sda-report-export';
-import { Lang, SdaReport, dsLabel, entryPlaceText } from '../../lib/sda';
+import { programmeLabel, Lang, SdaReport, dsLabel, entryPlaceText } from '../../lib/sda';
 import { BarChart, DonutChart, HBarChart } from './charts';
 
 interface Props {
@@ -72,7 +72,7 @@ export default function SdaReportView({ lang, districtId, dsId }: Props) {
   const ds = (id: string) => dsLabel(dsById[id], lang);
   const progName = (code: string) => {
     const p = byCode[code];
-    return p ? `${p.code}. ${lang === 'si' ? p.nameSi : p.nameEn}` : code;
+    return p ? programmeLabel(p, lang) : code;
   };
   const placeLabels = { dsOffice: tr('sda.entry.ds_office'), districtSecretariat: tr('sda.entry.district_secretariat') };
 

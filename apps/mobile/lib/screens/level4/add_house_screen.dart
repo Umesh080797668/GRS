@@ -478,7 +478,7 @@ class _AddHouseScreenState extends ConsumerState<AddHouseScreen> {
               ),
               const SizedBox(height: GrsSpacing.lg),
               Text(
-                '3. ${l10n.get('targetDemographics')} (only 18-35)',
+                '3. ${l10n.get('targetDemographics')} ${l10n.get('only1835')}',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
@@ -496,7 +496,8 @@ class _AddHouseScreenState extends ConsumerState<AddHouseScreen> {
                         enabled: isOnline && !_isSaving,
                         kind: VoiceKind.number,
                       ),
-                      label: '3.1. ${l10n.get('female')} (only 18-35)',
+                      label:
+                          '3.1. ${l10n.get('female')} ${l10n.get('only1835')}',
                       hint: '0',
                       prefixIcon: const Icon(Icons.woman),
                       keyboardType: TextInputType.number,
@@ -520,7 +521,7 @@ class _AddHouseScreenState extends ConsumerState<AddHouseScreen> {
                         enabled: isOnline && !_isSaving,
                         kind: VoiceKind.number,
                       ),
-                      label: '3.2. ${l10n.get('male')} (only 18-35)',
+                      label: '3.2. ${l10n.get('male')} ${l10n.get('only1835')}',
                       hint: '0',
                       prefixIcon: const Icon(Icons.man),
                       keyboardType: TextInputType.number,

@@ -109,6 +109,7 @@ describe('PrivacyService retention anonymisation', () => {
       backCheck: { updateMany: jest.fn((a: any) => ({ op: 'check.updateMany', a })) },
       formAnswer: { findMany: jest.fn().mockResolvedValue([]), update: jest.fn((a: any) => ({ op: 'answer.update', a })) },
       deletedRecord: { upsert: jest.fn((a: any) => ({ op: 'deleted.upsert', a })), createMany: jest.fn((a: any) => ({ op: 'deleted.createMany', a })) },
+      household: { findMany: jest.fn().mockResolvedValue([]), updateMany: jest.fn((a: any) => ({ op: 'house.updateMany', a })) },
       $transaction: jest.fn(async (ops: any[]) => ops),
     };
     batches.forEach((b) => prisma.client.findMany.mockResolvedValueOnce(b));
@@ -147,5 +148,16 @@ describe('PrivacyService retention anonymisation', () => {
     const out = await svc.anonymiseCreatedBefore(cutoff, 'admin-1', { dryRun: false, maxBatches: 2 });
     expect(prisma.$transaction).toHaveBeenCalledTimes(2);
     expect(out.remaining).toBe(9_998);
+  });
+
+  it('also blanks old houses that never had a person record', async () => {
+    const { svc, prisma } = make(0, []);
+    prisma.household.findMany.mockResolvedValueOnce([{ id: 'h9', formAnswers: [] }]);
+    const out = await svc.anonymiseCreatedBefore(cutoff, 'admin-1', { dryRun: false });
+    expect(out).toMatchObject({ housesAnonymised: 1 });
+    expect(prisma.household.updateMany.mock.calls[0][0]).toMatchObject({
+      where: { id: { in: ['h9'] } },
+      data: { houseLeaderName: '[erased]', address: null },
+    });
   });
 });

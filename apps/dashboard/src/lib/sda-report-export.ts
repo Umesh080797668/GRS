@@ -2,7 +2,7 @@
  * Builds the Excel workbook sheets for the SDA report (pure — no DOM / xlsx import,
  * so it can be unit-tested). The page turns these sheets into a file with SheetJS.
  */
-import { dsLabel, entryPlaceText } from './sda.ts';
+import { dsLabel, entryPlaceText, programmeLabel } from './sda.ts';
 import type { Lang, SdaProgramme, SdaReport } from './sda.ts';
 
 export type Cell = string | number;
@@ -24,7 +24,7 @@ export function safeCell(value: unknown): Cell {
 }
 
 const progName = (p: SdaProgramme | undefined, code: string, lang: Lang) =>
-  p ? `${p.code}. ${lang === 'si' ? p.nameSi : p.nameEn}` : code;
+  p ? programmeLabel(p, lang) : code;
 
 export function buildSdaSheets(report: SdaReport, t: T, lang: Lang): SheetData[] {
   const L = lang;

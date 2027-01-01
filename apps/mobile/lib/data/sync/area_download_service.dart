@@ -36,6 +36,8 @@ class AreaDownloadService {
   /// Downloads area data in pages (≤500 rows/page) and saves to local SQLite database.
   /// Supports resuming from the last successfully saved cursor (M2.7).
   Future<void> downloadArea({
+    String? areaId,
+    Set<String> otherAreaIds = const {},
     void Function(int downloaded, int total)? onProgress,
   }) async {
     // 1. Check for resumable cursor
@@ -43,6 +45,12 @@ class AreaDownloadService {
     if (cursor != null && cursor.isEmpty) {
       cursor = null;
     }
+    // A checkpoint only resumes the area it was made for.
+    final area = areaId ?? '';
+    if (cursor != null && await _db.getMeta('area_sync_area') != area) {
+      cursor = null;
+    }
+    await _db.setMeta('area_sync_area', area);
 
     int downloadedCount = 0;
     final downloadedIds = <String>{};
@@ -106,7 +114,7 @@ class AreaDownloadService {
         );
       } else {
         // Prune houses deleted or reassigned on the server
-        await _db.removeHouseholdsNotIn(downloadedIds);
+        await _db.removeHouseholdsNotIn(downloadedIds, keepGnIds: otherAreaIds);
         // Download complete: clear cursor, reset count, and record completion timestamp
         await _db.setMeta('area_sync_cursor', '');
         await _db.setMeta('area_sync_count', '0');

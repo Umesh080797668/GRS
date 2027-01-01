@@ -507,7 +507,7 @@ class _TeamDuplicatesScreenState extends ConsumerState<TeamDuplicatesScreen> {
                                           ),
                                         ),
                                         child: Text(
-                                          f.replaceAll('_', ' '),
+                                          l10n.get('dupReason_$f'),
                                           style: GrsTypography.labelSmall(
                                             color: secondary,
                                           ),
@@ -522,7 +522,7 @@ class _TeamDuplicatesScreenState extends ConsumerState<TeamDuplicatesScreen> {
                                       item['clientARecord']
                                           as Map<String, dynamic>?,
                                   fallbackId: item['clientA'].toString(),
-                                  slotLabel: 'Record A',
+                                  slotLabel: l10n.get('recordA'),
                                   isOpen: isOpen,
                                   l10n: l10n,
                                 ),
@@ -533,7 +533,7 @@ class _TeamDuplicatesScreenState extends ConsumerState<TeamDuplicatesScreen> {
                                       item['clientBRecord']
                                           as Map<String, dynamic>?,
                                   fallbackId: item['clientB'].toString(),
-                                  slotLabel: 'Record B',
+                                  slotLabel: l10n.get('recordB'),
                                   isOpen: isOpen,
                                   l10n: l10n,
                                 ),

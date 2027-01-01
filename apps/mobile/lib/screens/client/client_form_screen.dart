@@ -7,6 +7,7 @@ import 'package:grs_ui/grs_ui.dart';
 import 'package:mobile/data/local/canonical_lookups.dart';
 import 'package:uuid/uuid.dart';
 import '../../l10n/l10n.dart';
+import '../../providers/api_client_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/config_provider.dart';
 import '../../providers/database_provider.dart';
@@ -269,11 +270,33 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
         jsonDecode(saved['answers'] as String) as Map<String, dynamic>,
       );
     } else {
-      final household = await db.getHouseholdById(widget.houseId);
-      _pilotForm = pickForm(
-        await db.getActiveForms(),
-        household?['gn_id'] as String?,
-      );
+      // A record downloaded to this phone has no local answers. Fetch them; if
+      // that fails, hide the questions so blanks cannot overwrite saved answers.
+      Map<String, dynamic>? remote;
+      var known = true;
+      if (widget.clientId != null) {
+        final row = await db.getClientById(widget.clientId!);
+        if (row?['sync_status'] == 'synced') {
+          try {
+            remote = await ref
+                .read(apiClientProvider)
+                .getFormAnswers('client', widget.clientId!)
+                .timeout(const Duration(seconds: 8));
+          } catch (_) {
+            known = false;
+          }
+        }
+      }
+      if (remote != null) {
+        _pilotForm = remote['form'] as Map<String, dynamic>;
+        _pilotAnswers.addAll(remote['answers'] as Map<String, dynamic>);
+      } else if (known) {
+        final household = await db.getHouseholdById(widget.houseId);
+        _pilotForm = pickForm(
+          await db.getActiveForms(),
+          household?['gn_id'] as String?,
+        );
+      }
     }
 
     if (mounted) {

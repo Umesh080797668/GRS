@@ -22,6 +22,12 @@ class SdaStore {
   List queue = [];
   File? _file;
   Future<void>? _running;
+  Map? _sending;
+
+  /// Server ids of records created offline, for screens still showing `local-` ids.
+  Map<String, dynamic> get _serverIds =>
+      cache.putIfAbsent('_ids', () => <String, dynamic>{})
+          as Map<String, dynamic>;
 
   /// Shared by every store, so a wipe runs after any write already in progress.
   static Future<void> _saving = Future.value();
@@ -103,12 +109,15 @@ class SdaStore {
         // One key per queued write: if the response is lost and this is retried,
         // the server returns the original result instead of creating a duplicate.
         op['k'] ??= _newKey();
+        _sending = op;
         await save();
         final res = await remote(op['m'], op['p'], op['b'], op['ds'], op['k']);
         queue.remove(op);
         // Later entries may point at a record that was created offline.
         if (op['m'] == 'POST' && res is Map && res['id'] != null) {
+          _serverIds[op['id']] = '${res['id']}';
           for (final q in queue) {
+            q['p'] = (q['p'] as String).replaceAll(op['id'], '${res['id']}');
             q['b'] = jsonDecode(
               jsonEncode(q['b']).replaceAll(op['id'], res['id']),
             );
@@ -117,6 +126,8 @@ class SdaStore {
       } catch (e) {
         if (!_rejected(e)) break;
         op['error'] = '$e';
+      } finally {
+        _sending = null;
       }
       await save();
     }
@@ -139,10 +150,17 @@ class SdaStore {
       }
       return _overlay(jsonDecode(jsonEncode(cache[key])), p, ds);
     }
-    final parts = p.split('/');
-    if (parts.last.startsWith('local-')) {
-      final i = queue.indexWhere((o) => o['id'] == parts.last);
-      if (i >= 0) {
+    var path = p;
+    final last = p.split('/').last;
+    if (last.startsWith('local-')) {
+      final i = queue.indexWhere((o) => o['id'] == last);
+      // An entry being sent, or with later changes behind it, must not be
+      // rewritten: the new change is queued after it instead.
+      final locked =
+          i >= 0 &&
+          (identical(queue[i], _sending) ||
+              queue.any((o) => (o['p'] as String).endsWith('/$last')));
+      if (i >= 0 && !locked) {
         if (m == 'DELETE') {
           queue.removeAt(i);
         } else {
@@ -151,14 +169,23 @@ class SdaStore {
           // The request changed, so it is a different write: new key.
           queue[i].remove('k');
         }
+        await save();
+        return flush();
       }
-      await save();
-      return flush();
+      final serverId = _serverIds[last];
+      if (serverId != null) {
+        path = '${p.substring(0, p.length - last.length)}$serverId';
+      } else if (i < 0) {
+        throw Exception('This item is no longer available. Refresh the list.');
+      }
     }
     final id = 'local-${DateTime.now().microsecondsSinceEpoch}';
-    queue.add({'m': m, 'p': p, 'b': body, 'ds': ds, 'id': id});
+    queue.add({'m': m, 'p': path, 'b': body, 'ds': ds, 'id': id});
     await save();
+    // A send that was already running does not include the entry just added.
+    final busy = _running != null;
     await flush();
+    if (busy) await flush();
     final i = queue.indexWhere((o) => o['id'] == id);
     if (i >= 0 && queue[i]['error'] != null) {
       final error = queue.removeAt(i)['error'];
@@ -170,7 +197,8 @@ class SdaStore {
   dynamic _overlay(dynamic data, String p, String? ds) {
     final base = p.split('?').first;
     final query = p.contains('=') ? p.split('=').last : '';
-    for (final op in queue.where((o) => o['ds'] == ds)) {
+    // Refused changes were not saved, so they are not shown as if they were.
+    for (final op in queue.where((o) => o['ds'] == ds && o['error'] == null)) {
       final parts = (op['p'] as String).split('/');
       void apply(List list, String? id) {
         if (op['m'] == 'POST') {

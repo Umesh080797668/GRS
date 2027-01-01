@@ -910,10 +910,17 @@ class AppDatabase {
 
   /// Removes households from local SQLite database that were deleted or reassigned
   /// on the server, while protecting any households that contain local unsynced clients.
-  Future<void> removeHouseholdsNotIn(Set<String> validIds) async {
+  /// Houses in [keepGnIds] (the user's other areas) are left alone.
+  Future<void> removeHouseholdsNotIn(
+    Set<String> validIds, {
+    Set<String> keepGnIds = const {},
+  }) async {
+    final marks = List.filled(keepGnIds.length, '?').join(',');
     final allLocal = await _executor.runSelect(
-      'SELECT id FROM households;',
-      [],
+      keepGnIds.isEmpty
+          ? 'SELECT id FROM households;'
+          : 'SELECT id FROM households WHERE gn_id IS NULL OR gn_id NOT IN ($marks);',
+      keepGnIds.toList(),
     );
     final localIds = allLocal.map((r) => r.values.first as String).toSet();
     final toDelete = localIds.difference(validIds);

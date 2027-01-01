@@ -58,7 +58,7 @@ interface SessionFindManyArgs {
     OR?: SessionCondition[];
   };
   orderBy?:
-    Record<string, 'asc' | 'desc'> | Array<Record<string, 'asc' | 'desc'>>;
+  Record<string, 'asc' | 'desc'> | Array<Record<string, 'asc' | 'desc'>>;
   distinct?: string[];
   take?: number;
 }
@@ -78,6 +78,24 @@ interface SessionUpdateManyArgs {
   data: Partial<MockSessionRow>;
 }
 
+/** The subset of Prisma `where` that the activity queries use. */
+function matches(row: any, where: any): boolean {
+  return Object.entries(where ?? {}).every(([key, cond]: [string, any]) => {
+    if (key === 'AND') return cond.every((w: any) => matches(row, w));
+    if (key === 'OR') return cond.some((w: any) => matches(row, w));
+    const value = row[key];
+    if (cond === null || typeof cond !== 'object') return value === cond;
+    if ('in' in cond) return cond.in.includes(value);
+    if ('notIn' in cond) return !cond.notIn.includes(value);
+    if ('not' in cond) return value !== cond.not;
+    if ('gte' in cond) return value !== null && value >= cond.gte;
+    if ('contains' in cond) {
+      return (value ?? '').toLowerCase().includes(cond.contains.toLowerCase());
+    }
+    return false;
+  });
+}
+
 function createInMemoryPrisma(
   initialProfiles: MockProfileRow[] = [],
   initialSessions: MockSessionRow[] = [],
@@ -87,8 +105,44 @@ function createInMemoryPrisma(
   let idSeq = 1;
 
   const prisma = {
+    // The latest-platform query: newest session per profile, filtered by client type.
+    $queryRaw: jest.fn((_sql: TemplateStringsArray, clientType: string) => {
+      const latest = new Map<string, MockSessionRow>();
+      for (const s of [...sessions].sort(
+        (a, b) =>
+          b.lastActiveAt.getTime() - a.lastActiveAt.getTime() ||
+          b.startedAt.getTime() - a.startedAt.getTime(),
+      )) {
+        if (!latest.has(s.profileId)) latest.set(s.profileId, s);
+      }
+      return Promise.resolve(
+        [...latest.values()]
+          .filter((s) => s.clientType === clientType)
+          .map((s) => ({ id: s.profileId })),
+      );
+    }),
     profile: {
-      findMany: jest.fn(() => Promise.resolve(profiles.map((p) => ({ ...p })))),
+      findMany: jest.fn((args: any = {}) => {
+        const rows = profiles.filter((p) => matches(p, args.where));
+        for (const order of [...(args.orderBy ?? [])].reverse()) {
+          const [key, spec] = Object.entries(order)[0] as [string, any];
+          const sign = (spec.sort ?? spec) === 'desc' ? -1 : 1;
+          rows.sort((a: any, b: any) => {
+            const x = a[key];
+            const y = b[key];
+            if (x === y) return 0;
+            if (x === null) return 1;
+            if (y === null) return -1;
+            return x < y ? -sign : x > y ? sign : 0;
+          });
+        }
+        const start = args.skip ?? 0;
+        const page = rows.slice(start, args.take ? start + args.take : undefined);
+        return Promise.resolve(page.map((p) => ({ ...p })));
+      }),
+      count: jest.fn((args: any = {}) =>
+        Promise.resolve(profiles.filter((p) => matches(p, args.where)).length),
+      ),
       findUnique: jest.fn((args: { where?: { id?: string } }) => {
         const found = profiles.find((p) => p.id === args?.where?.id);
         return Promise.resolve(found ? { ...found } : null);

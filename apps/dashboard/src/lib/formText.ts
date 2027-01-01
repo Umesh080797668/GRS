@@ -33,7 +33,7 @@ const WORDS = {
   count: { en: 'Count', si: 'ගණන', ta: 'எண்ணிக்கை' },
   client: { en: 'Client', si: 'පුද්ගලයා', ta: 'நபர்' },
   household: { en: 'Household', si: 'නිවස', ta: 'வீடு' },
-  sda_profile: { en: 'Pethikada', si: 'පෙතිකඩ', ta: 'பெத்திகட' },
+  sda_profile: { en: 'Pethikada', si: 'පැතිකඩ', ta: 'வள விபரம்' },
   sda_school: { en: 'School', si: 'පාසල', ta: 'பாடசாலை' },
   sda_institute: { en: 'Vocational institute', si: 'වෘත්තීය පුහුණු ආයතනය', ta: 'தொழிற்பயிற்சி நிறுவனம்' },
   sda_plan: { en: 'Programme plan', si: 'වැඩසටහන් සැලැස්ම', ta: 'நிகழ்ச்சித் திட்டம்' },

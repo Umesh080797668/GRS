@@ -130,8 +130,8 @@ export class GrsValidators {
     }
     let norm = input.trim().toUpperCase().replace(/\\/g, '/');
 
-    // If space before letter/slash: "25 A" -> "25/A"
-    norm = norm.replace(/(\d+)\s+([A-Z])/g, '$1/$2');
+    // A letter suffix is written one way: "25A" and "25 A" -> "25/A"
+    norm = norm.replace(/(\d+)\s*([A-Z])/g, '$1/$2');
     norm = norm.replace(/\s+/g, '');
 
     // Strip leading zeros on numeric parts: "025" -> "25", "007/A" -> "7/A"

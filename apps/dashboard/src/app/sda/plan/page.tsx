@@ -262,7 +262,7 @@ function PlanEditor({ allProgrammes, allGroups }: { allProgrammes: SdaProgramme[
                   </tr>
                   {rows.map((p) => (
                     <tr key={p.code}>
-                      <td style={{ position: 'sticky', left: 0, background: '#fff', zIndex: 1 }}>{programmeLabel(p, L)}</td>
+                      <td style={{ position: 'sticky', left: 0, background: '#fff', zIndex: 1 }}>{programmeLabel(p, lang)}</td>
                       {MONTHS.map((m) => {
                         const c = grid[`${p.code}:${m}`];
                         return (

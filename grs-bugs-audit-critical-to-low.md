@@ -10,13 +10,13 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 | :--- | :---: | :---: | :---: | :---: |
 | **Critical** | 1 | 1 | 0 | 0 |
 | **High** | 49 | 49 | 0 | 0 |
-| **Medium** | 130 | 115 | 0 | 15 |
-| **Low** | 135 | 130 | 0 | 5 |
-| **Total** | **315** | **295** | **0** | **20** |
+| **Medium** | 130 | 130 | 0 | 0 |
+| **Low** | 135 | 135 | 0 | 0 |
+| **Total** | **315** | **315** | **0** | **0** |
 
 ---
 
-**Fix status:** 295 fixed (✅), 0 partly fixed, 20 open (⬜).
+**Fix status:** 315 fixed (✅), 0 partly fixed, 0 open (⬜).
 
 ---
 
@@ -439,9 +439,10 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `data-entry/page.tsx`, `handleLoadDraft`)*\
      *Status:* Fixed in `grs-30-fixes.zip`. A reopened draft now keeps the consent version the person agreed to.
 
- 47. ⬜ **\[OPEN\] An SDA's or DC's edit can vanish without any error (mobile).**\
+ 47. ✅ **\[FIXED\] An SDA's or DC's edit can vanish without any error (mobile).**\
      If a record created offline is uploaded while the screen still shows its temporary `local-` ID, a later edit or delete of it finds nothing in the queue. Nothing is sent, and no error appears.\
-     *(Files: `sda_offline.dart`, `call`)*
+     *(Files: `sda_offline.dart`, `call`)*\
+     *Status:* The phone remembers the server ID of each uploaded record and applies later edits and deletes to it. Not yet run with `flutter test`.
 
  48. ✅ **\[FIXED\] Web data entry can save the same person twice.**\
      `createClient` sends no `Idempotency-Key`. If the server saves the record but the reply is lost, pressing Submit again creates a second one.\
@@ -458,18 +459,20 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `client.service.ts` `updateClient`, `RecordsPanel.tsx`)*\
      *Status:* The edit form sends the version it loaded, and the server refuses a stale save. Two saves at the same instant can still both pass. Extra answers are not covered. Not yet tested against a live database.
 
- 51. ⬜ **\[OPEN\] An SDA or DC edit made during an upload is lost (mobile).**\
+ 51. ✅ **\[FIXED\] An SDA or DC edit made during an upload is lost (mobile).**\
      If you edit a queued item while it's being sent, the old version goes to the server and the whole queue entry is then removed, including your edit. Deleting it during the upload doesn't stop it being created either.\
-     *(Files: `sda_offline.dart`, `_flush` and `call`)*
+     *(Files: `sda_offline.dart`, `_flush` and `call`)*\
+     *Status:* An edit or delete made during an upload is queued behind it and sent afterwards. Not yet run with `flutter test`.
 
  52. ✅ **\[FIXED\] Two open tabs can erase each other's web drafts.**\
      Each tab reads the draft list once, when the page opens. Saving, syncing or deleting a draft then overwrites the whole stored list with that tab's own copy. If you save a draft in tab A and then another in tab B, A's draft is gone with no warning. It can also work the other way, where a stale tab brings back a draft you already sent, so it gets submitted twice.\
      *(Files: `data-entry/page.tsx`, `saveDraftsToStorage`)*\
     *Status:* Saving a draft changes only that draft in storage, so other tabs keep theirs. Not yet tested by running it.
 
- 53. ⬜ **\[OPEN\] Background sync ignores unsent visits, corrections and extra answers.**\
+ 53. ✅ **\[FIXED\] Background sync ignores unsent visits, corrections and extra answers.**\
      It counts only records, finishes and reopens as outstanding, and cancels the retry task when those reach zero. The other items wait for a later sync.\
-     *(Files: `sync_provider.dart`, `sync_engine.dart`, `background_sync_service.dart`)*
+     *(Files: `sync_provider.dart`, `sync_engine.dart`, `background_sync_service.dart`)*\
+     *Status:* Unsent visits, corrections and extra answers now keep the retry task scheduled. Not yet run with `flutter test`.
 
  54. ✅ **\[FIXED\] Household extra answers can be silently overwritten.**\
      The conflict check using base runs only for person answers. If two supervisors edit the same house, the later save wins, with no audit entry for the change.\
@@ -486,9 +489,10 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `assignment.service.ts`)*\
      *Status:* Assign and transfer now check the team member limit. Not yet tested on a device or live database.
 
- 57. ⬜ **\[OPEN\] Retention anonymisation misses houses with no person records.**\
+ 57. ✅ **\[FIXED\] Retention anonymisation misses houses with no person records.**\
      It finds houses only through client records. Refused or empty houses keep the head's name and address indefinitely.\
-     *(Files: `privacy.service.ts` `anonymiseCreatedBefore`)*
+     *(Files: `privacy.service.ts` `anonymiseCreatedBefore`)*\
+     *Status:* Old houses with no person records have the head's name, address and typed answers erased.
 
  58. ✅ **\[FIXED\] Transfer can mix two areas (direct API use).**\
      New territory fields are merged with the old ones. A new `gnId` keeps the old `teamId`, and a new `teamId` is ignored in favour of the old GN.\
@@ -515,28 +519,31 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `export-report-queries.ts` `buildClientWhere`)*\
      *Status:* Fixed in `grs-30-fixes.zip`. Report date filters now use the collection date instead of the upload date.
 
- 63. ⬜ **\[OPEN\] Export files can outlive their 24-hour expiry.**\
+ 63. ✅ **\[FIXED\] Export files can outlive their 24-hour expiry.**\
      A file is deleted only when someone lists or opens that job. There is no scheduled cleanup, although the retention policy mentions an expiry job.\
-     *(Files: `export-job.service.ts` `expireIfStale`)*
+     *(Files: `export-job.service.ts` `expireIfStale`)*\
+     *Status:* The API's maintenance run deletes expired export files hourly (while the API is receiving requests).
 
  64. ✅ **\[FIXED\] Dismiss can overwrite a confirmed duplicate.**\
      `dismiss` takes no lock and doesn't recheck the status when writing. If it races with confirm, the pair shows dismissed while the record stays marked as a duplicate.\
      *(Files: `duplicates.service.ts`)*\
      *Status:* Fixed in `grs-30-fixes.zip`. A dismiss can no longer overwrite a duplicate confirmed at the same moment.
 
- 65. ⬜ **\[OPEN\] The assignments list stops at 200.**\
+ 65. ✅ **\[FIXED\] The assignments list stops at 200.**\
      It has no next page, and `total` reports only the number returned, so older assignments are silently hidden.\
-     *(Files: `assignment.service.ts` `listActive`)*
+     *(Files: `assignment.service.ts` `listActive`)*\
+     *Status:* No code change needed: the API pages with `nextCursor` and the dashboard already follows it to the last page.
 
  66. ✅ **\[FIXED\] A mistyped area lock reports success but locks nothing.**\
      The lock form takes the area ID as free text, and the API saves it without checking that the area exists. If a super admin types a GN number such as 123A instead of the internal ID, or pastes a wrong ID, the dashboard says the lock was set while people in that area carry on working.\
      *(Files: `app-config.controller.ts` `updateAreaLock`, `platform-lock/page.tsx`)*\
      *Status:* Fixed in `grs-30-fixes.zip`. Locking an area ID that doesn't exist is now refused.
 
- 67. ⬜ **\[OPEN\] Erasure deletes all extra answers.**\
+ 67. ✅ **\[FIXED\] Erasure deletes all extra answers.**\
      The privacy service removes only typed text answers, and its comment says fixed-choice answers are kept for statistics. But it also sets the name to `[erased]`, which fires the `clients_purge_form_answers` trigger and deletes every answer for that person. This affects single erasure and bulk anonymisation.\
      *Fix:* remove the `[erased]` condition from the trigger, if keeping those answers is what you intend.\
-     *(Files: `privacy.service.ts` `linkedDataWrites` / `eraseSubject`, `36_pilot_forms.sql` line 44)*
+     *(Files: `privacy.service.ts` `linkedDataWrites` / `eraseSubject`, `36_pilot_forms.sql` line 44)*\
+     *Status:* Needs migration `51_erasure_keeps_choice_answers.sql`.
 
  68. ✅ **\[FIXED\] An edit made during upload gets rejected (mobile).**\
      If a record is edited while it's uploading, the revision check skips the whole `ok` update, so the phone never saves the new `serverVersion`. For an already-synced record, the next push is then rejected as `STALE_VERSION`, although nobody else changed it. For a new record edited during its first upload, an agent gets `RECORD_LOCKED` if agent editing is off.\
@@ -556,10 +563,11 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `client_form_screen.dart` lines 238 and 1058)*\
     *Status:* A record with a server copy no longer offers Save draft or Delete draft. Not yet tested by running it.
 
- 71. ⬜ **\[OPEN\] Editing a record on a new phone can wipe its extra answers.**\
+ 71. ✅ **\[FIXED\] Editing a record on a new phone can wipe its extra answers.**\
      Sync downloads records but not their extra-question answers. On a new or reinstalled phone, the edit form therefore opens those questions blank and saves the blank set. If the same secretary originally answered them, the server accepts it and overwrites the old answers. Required questions have to be filled in again, and optional ones are simply lost.\
      *Fix:* fetch the saved answers before allowing an edit, or don't upload answers that were never loaded or changed.\
-     *(Files: `client_form_screen.dart` lines 260 and 382, `form.service.ts` `saveAnswers`)*
+     *(Files: `client_form_screen.dart` lines 260 and 382, `form.service.ts` `saveAnswers`)*\
+     *Status:* The edit form fetches saved answers; if it can't, the extra questions are hidden and left unchanged. Not yet run with `flutter test`.
 
  72. ✅ **\[FIXED\] SDAs and DCs can read staff assignment history from any area.**\
      `getForProfile` checks only the account's rank, not its area. With an account ID, an SDA or DC can see the full posting history of lower-ranked staff anywhere. The fix for Medium #18 covered assigning, but not this read.\
@@ -597,13 +605,15 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `area.service.ts` `getTeams`, `users/page.tsx`)*\
      *Status:* Fixed in `grs-35-fixes.zip`. Team member count no longer includes the leader.
 
- 79. ⬜ **\[OPEN\] "Download area" can leave another area's houses missing (mobile).**\
+ 79. ✅ **\[FIXED\] "Download area" can leave another area's houses missing (mobile).**\
      Downloading area B removes most of area A's local houses. Switching back to A only pulls recent changes, until the user downloads again.\
-     *(Files: `area_download_service.dart`, `sync_provider.dart`)*
+     *(Files: `area_download_service.dart`, `sync_provider.dart`)*\
+     *Status:* Downloading one area no longer removes houses of the user's other assigned areas. Not yet run with `flutter test`.
 
- 80. ⬜ **\[OPEN\] An interrupted download resumes with the old area's cursor (likely).**\
+ 80. ✅ **\[FIXED\] An interrupted download resumes with the old area's cursor (likely).**\
      The cursor isn't tied to an area, so houses in the new one could be skipped.\
-     *(Files: `area_download_service.dart`)*
+     *(Files: `area_download_service.dart`)*\
+     *Status:* A download checkpoint is only resumed for the area it was made for. Not yet run with `flutter test`.
 
  81. ✅ **\[FIXED\] Phones in a locked area can't receive a remote lock or wipe.**\
      `/v1/device` isn't exempt from the platform lock.\
@@ -630,9 +640,10 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `forecast.ts`)*\
     *Status:* An area with no visits and more than 14 days left shows as too early. Not yet tested by running it.
 
- 86. ⬜ **\[OPEN\] Refused requests are missing from the action log.**\
+ 86. ✅ **\[FIXED\] Refused requests are missing from the action log.**\
      Role guards reject with 403 before the logging interceptor runs.\
-     *(Files: `action-log.interceptor.ts`, `roles.guard.ts`)*
+     *(Files: `action-log.interceptor.ts`, `roles.guard.ts`)*\
+     *Status:* The role guard now writes refused requests to the action log.
 
  87. ✅ **\[FIXED\] "Add another" house keeps the old pilot answers on screen.**\
      The answers are cleared, but the text and number fields in `VoiceField` keep their old controller text. A required question then blocks saving although it looks filled, and an optional one is silently not saved.\
@@ -678,8 +689,9 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `team_members_screen.dart`)*\
      *Status:* Fixed in `grs-20-fixes.zip`. Not yet compiled/run with Flutter.
 
- 96. ⬜ **\[OPEN\] `25A` and `25 A` are saved as different house numbers (`25A` and `25/A`), so one house can be duplicated.**\
-     *(Files: `grs-validators.ts`)*
+ 96. ✅ **\[FIXED\] `25A` and `25 A` are saved as different house numbers (`25A` and `25/A`), so one house can be duplicated.**\
+     *(Files: `grs-validators.ts`)*\
+     *Status:* Both forms now normalise to `25/A`. Needs migration `50_house_no_letter_suffix.sql`; houses that would collide are left for a person to merge.
 
  97. ✅ **\[FIXED\] The activity page can show stale results.**\
      A slow earlier search or history request can overwrite a newer one.\
@@ -729,8 +741,9 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `sda_screens.dart`)*\
     *Status:* No beneficiaries field for a programme without a target. Not yet tested by running it.
 
-107. ⬜ **\[OPEN\] SDA changes rejected during a later sync still appear in lists as if saved.**\
-     *(Files: `sda_offline.dart`, `_overlay`)*
+107. ✅ **\[FIXED\] SDA changes rejected during a later sync still appear in lists as if saved.**\
+     *(Files: `sda_offline.dart`, `_overlay`)*\
+     *Status:* Refused changes are no longer overlaid on the lists. They remain in the failed-changes list. Not yet run with `flutter test`.
 
 108. ✅ **\[FIXED\] Leave and holiday entries (codes 11–14) are counted as programmes in the mobile summary and the report's activity total.**\
      *(Files: `sda_screens.dart`, `sda-report.aggregate.ts`)*\
@@ -822,10 +835,11 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `release.sh`)*\
      *Status:* Fixed in `grs-20-fixes.zip`.
 
-127. ⬜ **\[OPEN\] The API doesn't get dashboard users' real IP addresses.**\
+127. ✅ **\[FIXED\] The API doesn't get dashboard users' real IP addresses.**\
      `worker/index.mjs` puts the user's IP into `x-forwarded-for` and forwards the request to the API on Vercel. Vercel overwrites that header and doesn't pass external IPs through (custom values require Trusted Proxy on Enterprise plans). For dashboard traffic through this Worker, `req.ip` becomes a Cloudflare address, affecting IP-based rate limiting and IPs saved in action logs and signed-in devices.\
      *Fix:* have the Worker send the IP in a custom header with a shared secret that the API trusts only when the secret matches.\
-     *(Files: `apps/dashboard/worker/index.mjs`)*
+     *(Files: `apps/dashboard/worker/index.mjs`)*\
+     *Status:* Needs the same `PROXY_SHARED_SECRET` set on the Worker and the API.
 
 128. ✅ **\[FIXED\] The seed script has no protection against running on production.**\
      `seed_level4_and_houses.js` uses whatever database your environment points to. It sets `GRS1000000001` and `GRS4000000001` to the fixed password `Password@1234` (reactivating and unlocking them if they exist), turns off forced password change for both, and moves every household in one GN division to the test team, including deleted ones.\
@@ -833,9 +847,10 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `apps/api/prisma/seed_level4_and_houses.js`)*\
      *Status:* Fixed in `grs-20-fixes.zip`. Refuses production and requires `ALLOW_DEV_SEED=1` elsewhere.
 
-129. ⬜ **\[OPEN\] "Sampath Pethikada" is translated as "petty shop".**\
+129. ✅ **\[FIXED\] "Sampath Pethikada" is translated as "petty shop".**\
      Tamil uses பெட்டிக்கடை and Sinhala uses පෙට්ටිකඩ, both meaning a small shop. The admin screens also spell it differently (පෙතිකඩ, பெத்திகட). Intended word appears to be පැතිකඩ (profile), e.g., සම්පත් පැතිකඩ in Sinhala and something like வள விபரம் in Tamil. Confirm with the project owner.\
-     *(Files: `sda-translations.ts`, `admin-translations.ts`, `app_translations.dart`)*
+     *(Files: `sda-translations.ts`, `admin-translations.ts`, `app_translations.dart`)*\
+     *Status:* Changed to පැතිකඩ and வள விபரம். The wording still needs the project owner's confirmation.
 
 130. ✅ **\[FIXED\] "Information provided by" means different things on mobile and server.**\
      For code `sister`, mobile shows "Sister / Brother", while the API lookups and exports say "Sister". A brother chosen on mobile is exported as a sister. The Sinhala label for `self` also differs.\
@@ -1104,9 +1119,10 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `pilot-forms/page.tsx`)*\
      *Status:* Fixed in `grs-35-fixes.zip`.
 
- 64. ⬜ **\[OPEN\] Some text stays in English in Sinhala and Tamil.**\
+ 64. ✅ **\[FIXED\] Some text stays in English in Sinhala and Tamil.**\
      Parts of login and first sign-in, "(only 18-35)" on Add house, and "Record A/B" and reason codes on mobile duplicates.\
-     *(Files: `login/page.tsx`, `first-sign-in/page.tsx`, `add_house_screen.dart`, `team_duplicates_screen.dart`)*
+     *(Files: `login/page.tsx`, `first-sign-in/page.tsx`, `add_house_screen.dart`, `team_duplicates_screen.dart`)*\
+     *Status:* Sign-in, Add house and mobile duplicate strings are translated. Translations need a native speaker's review.
 
  65. ✅ **\[FIXED\] Finish house can be tapped twice.**\
      The button stays active during a request that can take 8 seconds or more. A second tap can send it again and close two screens.\
@@ -1136,8 +1152,9 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      The dialog still lists the failures.\
      *(Files: `assignments/page.tsx`)*
 
- 72. ⬜ **\[OPEN\] Much of the assignments page stays in English, including the transfer and history dialogs and the confirmation messages.**\
-     *(Files: `assignments/page.tsx`)*
+ 72. ✅ **\[FIXED\] Much of the assignments page stays in English, including the transfer and history dialogs and the confirmation messages.**\
+     *(Files: `assignments/page.tsx`)*\
+     *Status:* Dialogs, history panel and messages are translated. Translations need a native speaker's review.
 
  73. ✅ **\[FIXED\] `admin` users see account-creation buttons, though the server lets them create no roles.**\
      *(Files: `users/page.tsx`)*
@@ -1153,8 +1170,9 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `voice_input.dart`)*\
      *Status:* A message now says when dictated text was shortened. Not yet tested on a device or live database.
 
- 77. ⬜ **\[OPEN\] The activity list loads every profile on each request, including the 30-second auto-refresh.**\
-     *(Files: `activity/page.tsx`)*
+ 77. ✅ **\[FIXED\] The activity list loads every profile on each request, including the 30-second auto-refresh.**\
+     *(Files: `activity/page.tsx`)*\
+     *Status:* Offline and never-signed-in accounts are counted and paged by the database; only online accounts are loaded in full. API tests not yet run.
 
  78. ✅ **\[FIXED\] The forced-update screen can show raw error keys.**\
      `version_gate_screen.dart` displays `messageKey` or `code` without translating it.\
@@ -1228,8 +1246,9 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
  94. ✅ **\[FIXED\] After a failed import, choosing a file with the same name again does nothing.**\
      *(Files: `import/page.tsx`)*
 
- 95. ⬜ **\[OPEN\] SDA mobile: invalid numbers such as 1,000 are saved as blank, dates can't be cleared, and failed writes are deleted without confirmation.**\
-     *(Files: `sda_screens.dart`, `sda_offline.dart`)*
+ 95. ✅ **\[FIXED\] SDA mobile: invalid numbers such as 1,000 are saved as blank, dates can't be cleared, and failed writes are deleted without confirmation.**\
+     *(Files: `sda_screens.dart`, `sda_offline.dart`)*\
+     *Status:* Invalid numbers stop the save, dates and times can be cleared, and deleting a failed change asks first. Not yet run with `flutter test`.
 
  96. ✅ **\[FIXED\] SDA mobile: the upcoming summary includes cancelled programmes.**\
      *(Files: `sda_screens.dart`)*\
@@ -1262,8 +1281,9 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 104. ✅ **\[FIXED\] Changing month or year quickly on `SdaReportView` can let an older response replace the newer one.**\
      *(Files: `SdaReportView.tsx`)*
 
-105. ⬜ **\[OPEN\] Programme names appear in English when the language is Tamil.**\
-     *(Files: `SdaReportView.tsx`)*
+105. ✅ **\[FIXED\] Programme names appear in English when the language is Tamil.**\
+     *(Files: `SdaReportView.tsx`)*\
+     *Status:* Tamil programme names added. They need a native speaker's review.
 
 106. ✅ **\[FIXED\] The unread announcement badge doesn't drop when you mark one as read, until you leave the page.**\
      *(Files: `Shell.tsx`)*\

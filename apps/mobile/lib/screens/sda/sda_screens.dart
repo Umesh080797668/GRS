@@ -627,7 +627,14 @@ class _FormPageState extends State<FormPage> {
             {...pick(Json.from(r), f.sub!), ...hiddenValues(Json.from(r))},
         ];
       }
-      if (f.type == 'int') x = int.tryParse('${x ?? ''}');
+      if (f.type == 'int') {
+        final text = '${x ?? ''}'.trim();
+        x = int.tryParse(text);
+        // "1,000" must not be silently saved as blank.
+        if (text.isNotEmpty && x == null) {
+          return toast(context, '${t(f.label)} ✗ $text');
+        }
+      }
       if (x == '') x = null;
       out[f.key] = x;
     }
@@ -906,12 +913,18 @@ class _FormPageState extends State<FormPage> {
             isEmpty: false,
             decoration: InputDecoration(
               labelText: t(f.label),
-              suffixIcon: Icon(
-                f.type == 'date'
-                    ? Icons.calendar_today_outlined
-                    : Icons.schedule_rounded,
-                size: 20,
-              ),
+              suffixIcon: x == null
+                  ? Icon(
+                      f.type == 'date'
+                          ? Icons.calendar_today_outlined
+                          : Icons.schedule_rounded,
+                      size: 20,
+                    )
+                  : IconButton(
+                      tooltip: t('delete'),
+                      icon: const Icon(Icons.close_rounded, size: 20),
+                      onPressed: () => setState(() => v[f.key] = null),
+                    ),
             ),
             child: Text(
               x?.toString() ?? t('select'),
@@ -1653,6 +1666,23 @@ class _SdaHomeState extends ConsumerState<SdaHomeScreen> {
                         tooltip: t('delete'),
                         icon: const Icon(Icons.delete_outline_rounded),
                         onPressed: () async {
+                          final ok = await showDialog<bool>(
+                            context: context,
+                            builder: (c) => AlertDialog(
+                              title: Text(t('confirm_delete')),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(c, false),
+                                  child: Text(t('cancel')),
+                                ),
+                                TextButton(
+                                  onPressed: () => Navigator.pop(c, true),
+                                  child: Text(t('delete')),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (ok != true || !mounted) return;
                           store.queue.remove(op);
                           await store.save();
                           setState(() {});

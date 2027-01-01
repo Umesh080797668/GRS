@@ -145,7 +145,7 @@ export class SessionActivityService {
   private readonly logger = new Logger(SessionActivityService.name);
   private readonly touchCache = new Map<string, number>();
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   private hasSessionModel(
     client: PrismaService | Prisma.TransactionClient = this.prisma,
@@ -448,27 +448,27 @@ export class SessionActivityService {
     const [districts, dsDivisions, gnDivisions, teams] = await Promise.all([
       districtIds.length && this.prisma.district?.findMany
         ? this.prisma.district.findMany({
-            where: { id: { in: districtIds } },
-            select: { id: true, nameEn: true },
-          })
+          where: { id: { in: districtIds } },
+          select: { id: true, nameEn: true },
+        })
         : Promise.resolve<Array<{ id: string; nameEn: string }>>([]),
       dsIds.length && this.prisma.divisionalSecretariat?.findMany
         ? this.prisma.divisionalSecretariat.findMany({
-            where: { id: { in: dsIds } },
-            select: { id: true, nameEn: true },
-          })
+          where: { id: { in: dsIds } },
+          select: { id: true, nameEn: true },
+        })
         : Promise.resolve<Array<{ id: string; nameEn: string }>>([]),
       gnIds.length && this.prisma.gnDivision?.findMany
         ? this.prisma.gnDivision.findMany({
-            where: { id: { in: gnIds } },
-            select: { id: true, gnName: true },
-          })
+          where: { id: { in: gnIds } },
+          select: { id: true, gnName: true },
+        })
         : Promise.resolve<Array<{ id: string; gnName: string }>>([]),
       teamIds.length && this.prisma.team?.findMany
         ? this.prisma.team.findMany({
-            where: { id: { in: teamIds } },
-            select: { id: true, teamNo: true },
-          })
+          where: { id: { in: teamIds } },
+          select: { id: true, teamNo: true },
+        })
         : Promise.resolve<Array<{ id: string; teamNo: number }>>([]),
     ]);
 
@@ -492,64 +492,46 @@ export class SessionActivityService {
     const page = query.page ?? 1;
     const limit = Math.min(100, Math.max(1, query.limit ?? 50));
 
-    const [profiles, openActiveSessions, todayDistinctSessions] =
-      await Promise.all([
-        this.prisma.profile.findMany({
+    const [openActiveSessions, todayDistinctSessions] = await Promise.all([
+      this.hasSessionModel()
+        ? this.prisma.userSession.findMany({
+          where: {
+            endedAt: null,
+            lastActiveAt: { gte: idleCutoff },
+          },
           select: {
             id: true,
-            userCode: true,
-            email: true,
-            fullName: true,
-            role: true,
-            isActive: true,
-            districtId: true,
-            dsId: true,
-            gnId: true,
-            teamId: true,
-            lastLoginAt: true,
+            profileId: true,
+            clientType: true,
+            deviceId: true,
+            startedAt: true,
             lastActiveAt: true,
-            createdAt: true,
           },
-        }),
-        this.hasSessionModel()
-          ? this.prisma.userSession.findMany({
-              where: {
-                endedAt: null,
-                lastActiveAt: { gte: idleCutoff },
-              },
-              select: {
-                id: true,
-                profileId: true,
-                clientType: true,
-                deviceId: true,
-                startedAt: true,
-                lastActiveAt: true,
-              },
-              orderBy: { startedAt: 'asc' },
-            })
-          : Promise.resolve<
-              Array<{
-                id: string;
-                profileId: string;
-                clientType: string;
-                deviceId: string | null;
-                startedAt: Date;
-                lastActiveAt: Date;
-              }>
-            >([]),
-        this.hasSessionModel()
-          ? this.prisma.userSession.findMany({
-              where: {
-                OR: [
-                  { endedAt: { gte: todayStart } },
-                  { endedAt: null, lastActiveAt: { gte: todayStart } },
-                ],
-              },
-              select: { profileId: true },
-              distinct: ['profileId'],
-            })
-          : Promise.resolve<Array<{ profileId: string }>>([]),
-      ]);
+          orderBy: { startedAt: 'asc' },
+        })
+        : Promise.resolve<
+          Array<{
+            id: string;
+            profileId: string;
+            clientType: string;
+            deviceId: string | null;
+            startedAt: Date;
+            lastActiveAt: Date;
+          }>
+        >([]),
+      this.hasSessionModel()
+        ? this.prisma.userSession.findMany({
+          where: {
+            OR: [
+              { endedAt: { gte: todayStart } },
+              { endedAt: null, lastActiveAt: { gte: todayStart } },
+            ],
+          },
+          select: { profileId: true },
+          distinct: ['profileId'],
+        })
+        : Promise.resolve<Array<{ profileId: string }>>([]),
+    ]);
 
     const activeSessionsByProfile = new Map<
       string,
@@ -561,60 +543,56 @@ export class SessionActivityService {
       activeSessionsByProfile.set(s.profileId, list);
     }
 
-    const activeTodaySet = new Set(
-      todayDistinctSessions.map((row) => row.profileId),
-    );
+    const select = {
+      id: true,
+      userCode: true,
+      email: true,
+      fullName: true,
+      role: true,
+      isActive: true,
+      districtId: true,
+      dsId: true,
+      gnId: true,
+      teamId: true,
+      lastLoginAt: true,
+      lastActiveAt: true,
+      createdAt: true,
+    } as const;
 
-    let onlineNowCount = 0;
-    let onlineWebCount = 0;
-    let onlineMobileCount = 0;
-    let offlinePreviouslyActiveCount = 0;
-    let neverSignedInCount = 0;
-    let activeTodayCount = 0;
+    // Only online accounts are loaded in full: their order depends on live sessions.
+    // Everyone else is counted and paged by the database.
+    const onlineProfiles = activeSessionsByProfile.size
+      ? await this.prisma.profile.findMany({
+        where: {
+          id: { in: [...activeSessionsByProfile.keys()] },
+          isActive: true,
+        },
+        select,
+      })
+      : [];
+    const onlineIds = onlineProfiles.map((p) => p.id);
+    const notOnline: Prisma.ProfileWhereInput = { id: { notIn: onlineIds } };
+    const signedIn: Prisma.ProfileWhereInput = {
+      OR: [{ lastActiveAt: { not: null } }, { lastLoginAt: { not: null } }],
+    };
+    const neverIn: Prisma.ProfileWhereInput = {
+      lastActiveAt: null,
+      lastLoginAt: null,
+    };
 
-    // Optional lookup map when filtering by clientType across offline accounts
-    let latestClientByProfile = new Map<string, ActivityClientType>();
-    if (
-      this.hasSessionModel() &&
-      query.clientType &&
-      query.clientType !== 'all'
-    ) {
-      const latestRows = await this.prisma.userSession.findMany({
-        distinct: ['profileId'],
-        orderBy: [{ lastActiveAt: 'desc' }, { startedAt: 'desc' }],
-        select: { profileId: true, clientType: true },
-      });
-      latestClientByProfile = new Map(
-        latestRows.map((row) => [
-          row.profileId,
-          normalizeClientType({ clientType: row.clientType }),
-        ]),
-      );
-    }
-
-    const searchNormalized = query.search?.trim().toLowerCase() ?? '';
-
-    const evaluated = profiles.map((p) => {
-      const activeList = p.isActive
-        ? (activeSessionsByProfile.get(p.id) ?? [])
-        : [];
-      const isOnline = activeList.length > 0;
+    type Row = (typeof onlineProfiles)[number];
+    const evaluate = (p: Row, status: ActivityStatus) => {
+      const activeList =
+        status === 'online' ? (activeSessionsByProfile.get(p.id) ?? []) : [];
       const effectiveLastActive =
         activeList.length > 0
           ? new Date(
-              Math.max(
-                p.lastActiveAt?.getTime() ?? 0,
-                ...activeList.map((s) => s.lastActiveAt.getTime()),
-              ),
-            )
+            Math.max(
+              p.lastActiveAt?.getTime() ?? 0,
+              ...activeList.map((s) => s.lastActiveAt.getTime()),
+            ),
+          )
           : (p.lastActiveAt ?? p.lastLoginAt ?? null);
-
-      const status: ActivityStatus = isOnline
-        ? 'online'
-        : effectiveLastActive
-          ? 'offline'
-          : 'never';
-
       const activeClients = Array.from(
         new Set(
           activeList
@@ -622,25 +600,6 @@ export class SessionActivityService {
             .filter((c) => c !== 'unknown'),
         ),
       );
-
-      if (status === 'online') {
-        onlineNowCount += 1;
-        if (activeClients.includes('web')) onlineWebCount += 1;
-        if (activeClients.includes('mobile')) onlineMobileCount += 1;
-      } else if (status === 'offline') {
-        offlinePreviouslyActiveCount += 1;
-      } else {
-        neverSignedInCount += 1;
-      }
-
-      if (
-        isOnline ||
-        activeTodaySet.has(p.id) ||
-        (effectiveLastActive && effectiveLastActive >= todayStart)
-      ) {
-        activeTodayCount += 1;
-      }
-
       return {
         profile: p,
         status,
@@ -648,88 +607,134 @@ export class SessionActivityService {
         activeClients,
         effectiveLastActive,
       };
-    });
+    };
 
-    const filtered = evaluated.filter((item) => {
-      if (
-        query.status &&
-        query.status !== 'all' &&
-        item.status !== query.status
-      ) {
-        return false;
-      }
-      if (query.role && item.profile.role !== query.role) {
-        return false;
-      }
-      if (query.clientType && query.clientType !== 'all') {
-        const hasActiveClient = item.activeClients.includes(query.clientType);
-        const latestClient = latestClientByProfile.get(item.profile.id);
-        if (item.status === 'online') {
-          if (!hasActiveClient) return false;
-        } else if (latestClient !== query.clientType) {
-          return false;
-        }
-      }
-      if (searchNormalized) {
-        const nameMatch = item.profile.fullName
-          .toLowerCase()
-          .includes(searchNormalized);
-        const codeMatch = item.profile.userCode
-          .toLowerCase()
-          .includes(searchNormalized);
-        const emailMatch = (item.profile.email ?? '')
-          .toLowerCase()
-          .includes(searchNormalized);
-        if (!nameMatch && !codeMatch && !emailMatch) return false;
-      }
-      return true;
-    });
+    const search = query.search?.trim() ?? '';
+    const searchNormalized = search.toLowerCase();
+    const clientType =
+      query.clientType && query.clientType !== 'all' ? query.clientType : null;
+    const wants = (s: ActivityStatus) =>
+      !query.status || query.status === 'all' || query.status === s;
 
-    // Sort: Online now first -> Offline previously active -> Never signed in;
-    // within each group sort by most recently active descending, then createdAt desc, id asc.
-    const rankStatus = (s: ActivityStatus): number =>
-      s === 'online' ? 0 : s === 'offline' ? 1 : 2;
+    const onlineAll = onlineProfiles.map((p) => evaluate(p, 'online'));
+    const onlineMatches = !wants('online')
+      ? []
+      : onlineAll.filter(({ profile: p, activeClients }) => {
+        if (query.role && p.role !== query.role) return false;
+        if (clientType && !activeClients.includes(clientType)) return false;
+        return (
+          !searchNormalized ||
+          [p.fullName, p.userCode, p.email ?? ''].some((v) =>
+            v.toLowerCase().includes(searchNormalized),
+          )
+        );
+      });
+    // Most recently active first, then createdAt desc, id asc.
+    onlineMatches.sort(
+      (a, b) =>
+        (b.effectiveLastActive?.getTime() ?? -1) -
+        (a.effectiveLastActive?.getTime() ?? -1) ||
+        b.profile.createdAt.getTime() - a.profile.createdAt.getTime() ||
+        a.profile.id.localeCompare(b.profile.id),
+    );
 
-    filtered.sort((a, b) => {
-      const statusDiff = rankStatus(a.status) - rankStatus(b.status);
-      if (statusDiff !== 0) return statusDiff;
+    const filters: Prisma.ProfileWhereInput[] = [notOnline];
+    if (query.role) filters.push({ role: query.role });
+    if (search) {
+      const contains = { contains: search, mode: 'insensitive' as const };
+      filters.push({
+        OR: [{ fullName: contains }, { userCode: contains }, { email: contains }],
+      });
+    }
+    if (clientType) {
+      // The database picks each account's latest session, so no history is sent back.
+      const latest = this.hasSessionModel()
+        ? await this.prisma.$queryRaw<{ id: string }[]>`
+            SELECT profile_id::text AS id FROM (
+              SELECT DISTINCT ON (profile_id) profile_id, client_type
+              FROM user_sessions
+              ORDER BY profile_id, last_active_at DESC, started_at DESC
+            ) latest
+            WHERE lower(btrim(client_type)) = ${clientType}`
+        : [];
+      filters.push({ id: { in: latest.map((row) => row.id) } });
+    }
+    const offlineWhere: Prisma.ProfileWhereInput = { AND: [...filters, signedIn] };
+    const neverWhere: Prisma.ProfileWhereInput = { AND: [...filters, neverIn] };
 
-      const aTime = a.effectiveLastActive?.getTime() ?? -1;
-      const bTime = b.effectiveLastActive?.getTime() ?? -1;
-      if (bTime !== aTime) return bTime - aTime;
+    const todayIds = todayDistinctSessions.map((row) => row.profileId);
+    const [totalAccounts, neverSignedInCount, activeTodayCount, offlineTotal, neverTotal] =
+      await Promise.all([
+        this.prisma.profile.count(),
+        this.prisma.profile.count({ where: { AND: [notOnline, neverIn] } }),
+        this.prisma.profile.count({
+          where: {
+            OR: [
+              { id: { in: [...onlineIds, ...todayIds] } },
+              { lastActiveAt: { gte: todayStart } },
+              { lastActiveAt: null, lastLoginAt: { gte: todayStart } },
+            ],
+          },
+        }),
+        wants('offline') ? this.prisma.profile.count({ where: offlineWhere }) : 0,
+        wants('never') ? this.prisma.profile.count({ where: neverWhere }) : 0,
+      ]);
 
-      const createdDiff =
-        b.profile.createdAt.getTime() - a.profile.createdAt.getTime();
-      if (createdDiff !== 0) return createdDiff;
-
-      return a.profile.id.localeCompare(b.profile.id);
-    });
-
-    const total = filtered.length;
+    // The page runs through online, then offline, then never signed in.
+    const total = onlineMatches.length + offlineTotal + neverTotal;
     const startIdx = (page - 1) * limit;
-    const paged = filtered.slice(startIdx, startIdx + limit);
+    const paged = onlineMatches.slice(startIdx, startIdx + limit);
+
+    let skip = Math.max(0, startIdx - onlineMatches.length);
+    if (paged.length < limit && skip < offlineTotal) {
+      const rows = await this.prisma.profile.findMany({
+        where: offlineWhere,
+        select,
+        orderBy: [
+          { lastActiveAt: { sort: 'desc', nulls: 'last' } },
+          { lastLoginAt: { sort: 'desc', nulls: 'last' } },
+          { createdAt: 'desc' },
+          { id: 'asc' },
+        ],
+        skip,
+        take: limit - paged.length,
+      });
+      paged.push(...rows.map((p) => evaluate(p, 'offline')));
+    }
+    skip = Math.max(0, startIdx - onlineMatches.length - offlineTotal);
+    if (paged.length < limit && skip < neverTotal) {
+      const rows = await this.prisma.profile.findMany({
+        where: neverWhere,
+        select,
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        skip,
+        take: limit - paged.length,
+      });
+      paged.push(...rows.map((p) => evaluate(p, 'never')));
+    }
+
     const pageProfileIds = paged.map((p) => p.profile.id);
 
     const [latestPageSessions, todayPageSessions, areas] = await Promise.all([
       pageProfileIds.length && this.hasSessionModel()
         ? this.prisma.userSession.findMany({
-            where: { profileId: { in: pageProfileIds } },
-            distinct: ['profileId'],
-            orderBy: [{ lastActiveAt: 'desc' }, { startedAt: 'desc' }],
-          })
+          where: { profileId: { in: pageProfileIds } },
+          distinct: ['profileId'],
+          orderBy: [{ lastActiveAt: 'desc' }, { startedAt: 'desc' }],
+        })
         : Promise.resolve<UserSession[]>([]),
       pageProfileIds.length && this.hasSessionModel()
         ? this.prisma.userSession.findMany({
-            where: {
-              profileId: { in: pageProfileIds },
-              startedAt: { lte: now },
-              OR: [
-                { endedAt: null, lastActiveAt: { gte: todayStart } },
-                { endedAt: { gte: todayStart } },
-              ],
-            },
-            orderBy: { startedAt: 'asc' },
-          })
+          where: {
+            profileId: { in: pageProfileIds },
+            startedAt: { lte: now },
+            OR: [
+              { endedAt: null, lastActiveAt: { gte: todayStart } },
+              { endedAt: { gte: todayStart } },
+            ],
+          },
+          orderBy: { startedAt: 'asc' },
+        })
         : Promise.resolve<UserSession[]>([]),
       this.resolveAreaLookup(paged.map((item) => item.profile)),
     ]);
@@ -804,10 +809,10 @@ export class SessionActivityService {
         lastSessionStartedAt: latestSession?.startedAt.toISOString() ?? null,
         lastSessionEndedAt: latestSession
           ? resolveEffectiveSessionEnd(
-              latestSession,
-              now,
-              p.isActive,
-            ).toISOString()
+            latestSession,
+            now,
+            p.isActive,
+          ).toISOString()
           : null,
         lastSessionDurationSeconds,
         todayActiveSeconds,
@@ -818,11 +823,11 @@ export class SessionActivityService {
       generatedAt: now.toISOString(),
       idleTimeoutSeconds: IDLE_TIMEOUT_SECONDS,
       summary: {
-        totalAccounts: profiles.length,
-        onlineNow: onlineNowCount,
-        onlineWeb: onlineWebCount,
-        onlineMobile: onlineMobileCount,
-        offlinePreviouslyActive: offlinePreviouslyActiveCount,
+        totalAccounts,
+        onlineNow: onlineAll.length,
+        onlineWeb: onlineAll.filter((o) => o.activeClients.includes('web')).length,
+        onlineMobile: onlineAll.filter((o) => o.activeClients.includes('mobile')).length,
+        offlinePreviouslyActive: totalAccounts - onlineAll.length - neverSignedInCount,
         neverSignedIn: neverSignedInCount,
         activeToday: activeTodayCount,
       },
@@ -866,42 +871,42 @@ export class SessionActivityService {
     const [sessions, todaySessions, areas] = await Promise.all([
       this.hasSessionModel()
         ? this.prisma.userSession.findMany({
-            where: { profileId: profile.id },
-            orderBy: { startedAt: 'desc' },
-            take: 50,
-          })
+          where: { profileId: profile.id },
+          orderBy: { startedAt: 'desc' },
+          take: 50,
+        })
         : Promise.resolve<UserSession[]>([]),
       this.hasSessionModel()
         ? this.prisma.userSession.findMany({
-            where: {
-              profileId: profile.id,
-              startedAt: { lte: now },
-              OR: [
-                { endedAt: null, lastActiveAt: { gte: todayStart } },
-                { endedAt: { gte: todayStart } },
-              ],
-            },
-            orderBy: { startedAt: 'asc' },
-          })
+          where: {
+            profileId: profile.id,
+            startedAt: { lte: now },
+            OR: [
+              { endedAt: null, lastActiveAt: { gte: todayStart } },
+              { endedAt: { gte: todayStart } },
+            ],
+          },
+          orderBy: { startedAt: 'asc' },
+        })
         : Promise.resolve<UserSession[]>([]),
       this.resolveAreaLookup([profile]),
     ]);
 
     const openActiveSessions = profile.isActive
       ? sessions.filter(
-          (s) => s.endedAt === null && s.lastActiveAt >= idleCutoff,
-        )
+        (s) => s.endedAt === null && s.lastActiveAt >= idleCutoff,
+      )
       : [];
 
     const isOnline = openActiveSessions.length > 0;
     const effectiveLastActive =
       openActiveSessions.length > 0
         ? new Date(
-            Math.max(
-              profile.lastActiveAt?.getTime() ?? 0,
-              ...openActiveSessions.map((s) => s.lastActiveAt.getTime()),
-            ),
-          )
+          Math.max(
+            profile.lastActiveAt?.getTime() ?? 0,
+            ...openActiveSessions.map((s) => s.lastActiveAt.getTime()),
+          ),
+        )
         : (profile.lastActiveAt ?? profile.lastLoginAt ?? null);
 
     const status: ActivityStatus = isOnline
@@ -964,9 +969,9 @@ export class SessionActivityService {
         currentSessionDurationSeconds:
           earliestActiveStartMs !== null
             ? Math.max(
-                0,
-                Math.floor((now.getTime() - earliestActiveStartMs) / 1000),
-              )
+              0,
+              Math.floor((now.getTime() - earliestActiveStartMs) / 1000),
+            )
             : null,
         lastSessionDurationSeconds: latestSession
           ? computeSessionDurationSeconds(latestSession, now, profile.isActive)

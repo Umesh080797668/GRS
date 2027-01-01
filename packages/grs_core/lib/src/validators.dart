@@ -97,9 +97,9 @@ class GrsValidators {
     }
     var norm = input.trim().toUpperCase().replaceAll('\\', '/');
 
-    // If there is a space before a letter/slash like "25 A" -> "25/A"
+    // A letter suffix is written one way: "25A" and "25 A" -> "25/A"
     norm = norm.replaceAllMapped(
-      RegExp(r'(\d+)\s+([A-Z])'),
+      RegExp(r'(\d+)\s*([A-Z])'),
       (m) => '${m[1]}/${m[2]}',
     );
     // Remove remaining internal spaces

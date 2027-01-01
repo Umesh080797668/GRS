@@ -406,8 +406,12 @@ class SyncNotifier extends StateNotifier<SyncState> {
       _retryAfterUntil = null;
 
       // Manage Workmanager background sync task (§8.5)
+      // Visits, corrections and extra answers also keep the retry task alive.
       final outstanding =
-          result.remainingPendingCount + result.pendingHouseCount;
+          result.remainingPendingCount +
+          result.pendingHouseCount +
+          (await db.getUnsentVisits()).length +
+          await db.countUnsentExtra();
       if (outstanding > 0) {
         await BackgroundSyncService.scheduleSyncIfPending(
           pendingCount: outstanding,
