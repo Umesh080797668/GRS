@@ -65,7 +65,7 @@ export function GnMap({ areas, colours }: { areas: Area[]; colours: Record<Area[
       {districts.length > 1 && (
         <label>
           {t('redeploy.district')}{' '}
-          <select value={district} onChange={(e) => setChosen(e.target.value)}>
+          <select value={district} onChange={(e) => { setChosen(e.target.value); setSelected(null); }}>
             {districts.map((d) => <option key={d}>{d}</option>)}
           </select>
         </label>

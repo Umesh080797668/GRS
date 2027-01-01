@@ -973,7 +973,12 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
                       index: 16,
                       child: GrsDropdown<String>(
                         label: '8.1. ${l10n.get('infoProvidedByLabel')} *',
-                        value: _infoProvidedBy,
+                        value:
+                            _infoProvidedByLookups.any(
+                              (l) => l.code == _infoProvidedBy,
+                            )
+                            ? _infoProvidedBy
+                            : null,
                         enabled: !_isLocked,
                         items: _infoProvidedByLookups.map((l) {
                           return GrsDropdownItem(

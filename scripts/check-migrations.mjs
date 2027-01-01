@@ -16,7 +16,7 @@ import { join } from 'node:path';
 const args = process.argv.slice(2);
 const fromIdx = args.indexOf('--from');
 const from = fromIdx >= 0 ? Number(args[fromIdx + 1]) : 18;
-const dir = args.filter((a, i) => !a.startsWith('--') && i !== fromIdx + 1)[0] || 'apps/api/prisma/migrations';
+const dir = args.filter((a, i) => !a.startsWith('--') && (fromIdx < 0 || i !== fromIdx + 1))[0] || 'apps/api/prisma/migrations';
 
 const RULES = [
   { id: 'drop-table', re: /\bDROP\s+TABLE\b/i, why: 'removes data the previous app version may still read' },

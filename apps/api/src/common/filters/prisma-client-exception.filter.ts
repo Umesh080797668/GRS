@@ -9,6 +9,24 @@ import { Response } from 'express';
 import { Prisma } from '@prisma/client';
 import * as Sentry from '@sentry/node';
 
+/** The status this filter sends, for code that needs it before the filter runs. */
+export function exceptionStatus(exception: any): number {
+  const message = typeof exception?.message === 'string' ? exception.message : '';
+  if (
+    exception?.code === 'P2023' ||
+    message.includes('invalid input syntax for type uuid') ||
+    message.includes('Malformed ObjectID') ||
+    message.includes('Conversion failed when converting from a character string to uniqueidentifier')
+  ) {
+    return HttpStatus.BAD_REQUEST;
+  }
+  if (exception?.code === 'P2002') return HttpStatus.CONFLICT;
+  if (exception instanceof Prisma.PrismaClientKnownRequestError && exception.code === 'P2025') {
+    return HttpStatus.NOT_FOUND;
+  }
+  return typeof exception?.getStatus === 'function' ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
+}
+
 @Catch()
 export class PrismaClientExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(PrismaClientExceptionFilter.name);

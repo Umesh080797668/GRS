@@ -751,6 +751,12 @@ export default function DataEntryPage() {
                   });
                 }
               }
+              // "Load more" must continue from this list, not the previous house's.
+              houseSeqRef.current++;
+              setLoadingHouses(false);
+              setHouseSearch('');
+              setHouseCursor(res?.nextCursor || null);
+              setHasMoreHouses(Boolean(res?.nextCursor));
               setExistingHouseholds(list);
               if (draft.householdMode === 'existing') {
                 setSelectedHouseholdId(draft.selectedHouseholdId || '');
@@ -1016,6 +1022,7 @@ export default function DataEntryPage() {
       <div className="de-page dx">
         {/* Page Header */}
         <PageHero
+          group="nav.group.field"
           icon={<Edit3 size={34} />}
           title={dx('title', language)}
           current={dx('title', language)}
@@ -1203,7 +1210,7 @@ export default function DataEntryPage() {
 
             {/* Section 1: Household Information (DD/S/001) */}
             <div id="entry-household" className="panel de-anchor dx-panel" onFocusCapture={() => setActiveStep(1)}>
-              <SectionHead n={1} icon={<Home size={22} />} title={dx('s1', language)} />
+              <SectionHead n={1} icon={<Home size={22} />} title={dx('s1', language)} language={language} />
               <div className="dx-mode">
                 {/* Mode Switcher */}
                 <div className="de-segmented">
@@ -1561,7 +1568,7 @@ export default function DataEntryPage() {
 
             {/* Section 2: Individual Survey Details (DD/S/002) */}
             <div id="entry-individual" className="panel de-anchor dx-panel" onFocusCapture={() => setActiveStep(2)}>
-              <SectionHead n={2} icon={<User size={22} />} title={dx('s2', language)} />
+              <SectionHead n={2} icon={<User size={22} />} title={dx('s2', language)} language={language} />
 
               <div className="de-section-body">
                 <div className="de-grid-3">
@@ -1648,7 +1655,7 @@ export default function DataEntryPage() {
             </div>
 
             <div id="entry-education" className="panel de-anchor dx-panel" onFocusCapture={() => setActiveStep(3)}>
-              <SectionHead n={3} icon={<GraduationCap size={22} />} title={dx('s3', language)} />
+              <SectionHead n={3} icon={<GraduationCap size={22} />} title={dx('s3', language)} language={language} />
               <div className="de-section-body">
                 <div>
                   <div className="de-grid-3">
@@ -1776,7 +1783,7 @@ export default function DataEntryPage() {
             </div>
 
             <div id="entry-aspirations" className="panel de-anchor dx-panel" onFocusCapture={() => setActiveStep(4)}>
-              <SectionHead n={4} icon={<Briefcase size={22} />} title={dx('s4', language)} />
+              <SectionHead n={4} icon={<Briefcase size={22} />} title={dx('s4', language)} language={language} />
               <div className="de-section-body">
                 <div>
                   <div className="de-grid-cards">

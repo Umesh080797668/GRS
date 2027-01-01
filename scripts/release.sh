@@ -92,7 +92,8 @@ NEW_TAG="v${NEW_VER}"
 NEW_FULL="${NEW_VER}+${NEW_BUILD}"
 
 # Check if tag already exists
-if git rev-parse -q --verify "refs/tags/${NEW_TAG}" >/dev/null; then
+if git rev-parse -q --verify "refs/tags/${NEW_TAG}" >/dev/null \
+  || git ls-remote --exit-code --tags origin "refs/tags/${NEW_TAG}" >/dev/null 2>&1; then
   echo "❌ Error: Git tag ${NEW_TAG} already exists locally or on remote."
   exit 1
 fi

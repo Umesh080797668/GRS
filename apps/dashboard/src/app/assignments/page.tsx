@@ -1534,6 +1534,7 @@ export default function AssignmentsPage() {
     <Shell>
       <div className="dash ta">
         <PageHero
+          group="nav.group.field"
           icon={<MapPin size={32} />}
           title={t('assignments.title')}
           current={t('assignments.title')}

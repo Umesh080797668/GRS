@@ -60,9 +60,11 @@ interface ExplorerProps {
   dsId?: string;
   /** Completion rate by area id, for the areas listed in the page breakdown. */
   rates: Map<string, number>;
+  /** Changes when the page's Refresh button is pressed, to reload the counts. */
+  refreshKey?: number;
 }
 
-export default function SriLankaExplorer({ districtId, dsId, rates }: ExplorerProps) {
+export default function SriLankaExplorer({ districtId, dsId, rates, refreshKey }: ExplorerProps) {
   const [mode, setMode] = useState<'map' | 'regions'>('map');
   const { language, t } = useLanguage();
   const { user } = useAuth();
@@ -73,6 +75,8 @@ export default function SriLankaExplorer({ districtId, dsId, rates }: ExplorerPr
   // What is on screen. It is replaced only once the next level is fully loaded, so nothing blanks in between.
   const [ready, setReady] = useState<(MapData & { gn: Boundary[] }) | null>(null);
   const [failed, setFailed] = useState(false);
+  // Kept apart so that counts arriving later don't clear an outline error.
+  const [outlineFailed, setOutlineFailed] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
   const [box, setBox] = useState<Box | null>(null);
   const boxRef = useRef<Box | null>(null);
@@ -146,7 +150,7 @@ export default function SriLankaExplorer({ districtId, dsId, rates }: ExplorerPr
     fetch('/geo/country.json')
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error())))
       .then(setCountry)
-      .catch(() => setFailed(true));
+      .catch(() => setOutlineFailed(true));
     return () => {
       cancelAnimationFrame(timer.current);
       clearTimeout(hoverTimer.current);
@@ -156,6 +160,15 @@ export default function SriLankaExplorer({ districtId, dsId, rates }: ExplorerPr
   useEffect(() => {
     if (user?.id) show(dsId ? { dsId } : districtId ? { districtId } : {});
   }, [user?.id, districtId, dsId, show]);
+
+  const seenRefresh = useRef(refreshKey);
+  useEffect(() => {
+    if (seenRefresh.current === refreshKey) return;
+    seenRefresh.current = refreshKey;
+    cache.current.clear();
+    // Reload the level on screen, which may be deeper than the page filters.
+    show(ds ? { dsId: ds.id } : district ? { districtId: district.id } : {});
+  }, [refreshKey, ds, district, show]);
 
   const name = (row: MapArea) => (row.code ? `${row.code} ${row.en}` : row[lang] || row.en);
 
@@ -278,8 +291,8 @@ export default function SriLankaExplorer({ districtId, dsId, rates }: ExplorerPr
         )}
         {ds && <span>› {name(ds)}</span>}
       </nav>}
-      {failed && <p role="alert" className="notice notice-error">{text.error}</p>}
-      {!failed && (!ready || !country) && <p>{text.loading}</p>}
+      {(failed || outlineFailed) && <p role="alert" className="notice notice-error">{text.error}</p>}
+      {!failed && !outlineFailed && (!ready || !country) && <p>{text.loading}</p>}
       {ready && country && (
         <div className="sl-body">
           {mode === 'map' && box && (

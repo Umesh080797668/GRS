@@ -42,7 +42,7 @@ class CanonicalLookups {
       sort: 50,
       labelEn: 'G.C.E. A/L passed',
       labelSi: 'අ.පො.ස. උ/පෙ සමත්',
-      labelTa: 'க.பொ.த. උ/தர சித்தி',
+      labelTa: 'க.பொ.த. உ/தர சித்தி',
     ),
     LookupValueModel(
       category: 'education',

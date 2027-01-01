@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, Download, Loader2, Printer, RefreshCw } from 'lucide-react';
 import { api } from '../../lib/api';
 import { TRANSLATIONS } from '../../lib/translations';
@@ -29,21 +29,29 @@ function Kpi({ label, value }: { label: string; value: React.ReactNode }) {
 export default function SdaReportView({ lang, districtId, dsId }: Props) {
   const tr = useCallback((k: string) => TRANSLATIONS[lang]?.[k] ?? TRANSLATIONS.en[k] ?? k, [lang]);
   const [year, setYear] = useState(new Date().getFullYear());
+  // What is typed in the year box; `year` only changes once it is a complete, valid year.
+  const [yearText, setYearText] = useState(String(year));
   const [month, setMonth] = useState<number | ''>('');
   const [report, setReport] = useState<SdaReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Only the latest request may update the screen.
+  const requestRef = useRef(0);
+
   const load = useCallback(async () => {
+    const request = ++requestRef.current;
     setLoading(true);
     setError(null);
     try {
-      setReport(await api.getSdaReport({ year, month: month || undefined, districtId, dsId }));
+      const next = await api.getSdaReport({ year, month: month || undefined, districtId, dsId });
+      if (request === requestRef.current) setReport(next);
     } catch (err: any) {
+      if (request !== requestRef.current) return;
       setReport(null);
       setError(err?.message || 'Failed to load report');
     } finally {
-      setLoading(false);
+      if (request === requestRef.current) setLoading(false);
     }
   }, [year, month, districtId, dsId]);
 
@@ -138,7 +146,7 @@ export default function SdaReportView({ lang, districtId, dsId }: Props) {
       <div className="no-print" style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end', marginBottom: 14 }}>
         <div>
           <label className="form-label" htmlFor="sda-rep-year">{tr('sda.year')}</label>
-          <input id="sda-rep-year" type="number" min={2020} max={2100} className="input-field" style={{ width: 100 }} value={year} onChange={(e) => { const y = Number(e.target.value); if (y >= 2020 && y <= 2100) setYear(y); }} />
+          <input id="sda-rep-year" type="number" min={2020} max={2100} className="input-field" style={{ width: 100 }} value={yearText} onChange={(e) => { const text = e.target.value; setYearText(text); const y = Number(text); if (text.length === 4 && y >= 2020 && y <= 2100) setYear(y); }} onBlur={() => setYearText(String(year))} />
         </div>
         <div>
           <label className="form-label" htmlFor="sda-rep-month">{tr('sda.month')}</label>

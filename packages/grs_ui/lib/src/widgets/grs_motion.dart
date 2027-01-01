@@ -221,8 +221,10 @@ class _GrsFadeInState extends State<GrsFadeIn>
     _opacity = CurvedAnimation(parent: _ctrl, curve: GrsMotion.curveEnter);
 
     final inTest = const bool.fromEnvironment('flutter.test');
-    if (inTest || widget.delay == Duration.zero) {
+    if (inTest) {
       _ctrl.value = 1.0;
+    } else if (widget.delay == Duration.zero) {
+      _ctrl.forward();
     } else {
       Future.delayed(widget.delay, () {
         if (mounted) _ctrl.forward();
@@ -289,8 +291,10 @@ class _GrsRiseInState extends State<GrsRiseIn>
     ).animate(CurvedAnimation(parent: _ctrl, curve: GrsMotion.curveEnter));
 
     final inTest = const bool.fromEnvironment('flutter.test');
-    if (inTest || widget.delay == Duration.zero) {
+    if (inTest) {
       _ctrl.value = 1.0;
+    } else if (widget.delay == Duration.zero) {
+      _ctrl.forward();
     } else {
       Future.delayed(widget.delay, () {
         if (mounted) _ctrl.forward();

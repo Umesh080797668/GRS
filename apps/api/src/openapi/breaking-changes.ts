@@ -62,8 +62,9 @@ export function findBreakingChanges(before: Json, after: Json): string[] {
         }
       }
       for (const q of newParams) {
-        const existed = oldParams.some((p) => p.name === q.name && p.in === q.in);
-        if (q.required && !existed) out.push(`${label}: new required parameter ${q.in}:${q.name}`);
+        const old = oldParams.find((p) => p.name === q.name && p.in === q.in);
+        if (q.required && !old) out.push(`${label}: new required parameter ${q.in}:${q.name}`);
+        else if (q.required && !old.required) out.push(`${label}: parameter ${q.in}:${q.name} is now required`);
       }
       const oldBody = props(before, bodySchema(before, oldOp));
       const newBody = props(after, bodySchema(after, newOp));

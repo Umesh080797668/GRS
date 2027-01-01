@@ -31,6 +31,7 @@ export default function ProgressPage() {
   const { user, isLoading: authLoading } = useAuth();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [mapRefreshKey, setMapRefreshKey] = useState(0);
   const [stats, setStats] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
   const [scopeReady, setScopeReady] = useState(false);
@@ -169,6 +170,7 @@ export default function ProgressPage() {
 
   const handleManualRefresh = async () => {
     setRefreshing(true);
+    setMapRefreshKey((key) => key + 1);
     await fetchStats(true);
   };
 
@@ -369,7 +371,7 @@ export default function ProgressPage() {
 
         <div className={`cp-middle${user && user.role !== 'team_member' ? '' : ' single'}`}>
           {user && user.role !== 'team_member' && (
-            <SriLankaExplorer districtId={selectedDistrict || undefined} dsId={selectedDs || undefined} rates={rates} />
+            <SriLankaExplorer districtId={selectedDistrict || undefined} dsId={selectedDs || undefined} rates={rates} refreshKey={mapRefreshKey} />
           )}
           <section className="dash-card cp-performance">
             <div className="dash-card-head">

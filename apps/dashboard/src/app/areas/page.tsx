@@ -145,8 +145,8 @@ export default function AreasPage() {
 
   // Edit / Delete modals
   const [editingTeam, setEditingTeam] = useState<any>(null);
-  const [editTeamNo, setEditTeamNo] = useState<number>(1);
-  const [newTeamLimit, setNewTeamLimit] = useState<number>(10);
+  const [editTeamNo, setEditTeamNo] = useState<number | ''>(1);
+  const [newTeamLimit, setNewTeamLimit] = useState<number | ''>(10);
 
   const [editingDs, setEditingDs] = useState<any>(null);
   const [editDsNameEn, setEditDsNameEn] = useState('');
@@ -185,8 +185,8 @@ export default function AreasPage() {
   const [gnSecContact, setGnSecContact] = useState('');
   const [gnSecEmail, setGnSecEmail] = useState('');
 
-  const [teamNo, setTeamNo] = useState<number>(1);
-  const [teamMaxMembers, setTeamMaxMembers] = useState<number>(10);
+  const [teamNo, setTeamNo] = useState<number | ''>(1);
+  const [teamMaxMembers, setTeamMaxMembers] = useState<number | ''>(10);
 
   // Config modal states
   const [setAppConfig] = useState<any>(null);
@@ -2076,7 +2076,7 @@ export default function AreasPage() {
                       max="999"
                       className="input-field"
                       value={editTeamNo}
-                      onChange={(e) => setEditTeamNo(parseInt(e.target.value) || 1)}
+                      onChange={(e) => setEditTeamNo(e.target.value === '' ? '' : Number(e.target.value))}
                       required
                     />
                   </div>
@@ -2088,7 +2088,7 @@ export default function AreasPage() {
                       max="100"
                       className="input-field"
                       value={newTeamLimit}
-                      onChange={(e) => setNewTeamLimit(parseInt(e.target.value) || 1)}
+                      onChange={(e) => setNewTeamLimit(e.target.value === '' ? '' : Number(e.target.value))}
                       required
                     />
                   </div>
@@ -2528,7 +2528,7 @@ export default function AreasPage() {
                       max="999"
                       className="input-field"
                       value={teamNo}
-                      onChange={(e) => setTeamNo(parseInt(e.target.value) || 1)}
+                      onChange={(e) => setTeamNo(e.target.value === '' ? '' : Number(e.target.value))}
                       required
                     />
                   </div>
@@ -2540,7 +2540,7 @@ export default function AreasPage() {
                       max="100"
                       className="input-field"
                       value={teamMaxMembers}
-                      onChange={(e) => setTeamMaxMembers(parseInt(e.target.value) || 10)}
+                      onChange={(e) => setTeamMaxMembers(e.target.value === '' ? '' : Number(e.target.value))}
                       required
                     />
                   </div>

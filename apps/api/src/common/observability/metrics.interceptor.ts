@@ -1,6 +1,7 @@
 import { CallHandler, ExecutionContext, Injectable, NestInterceptor } from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
+import { exceptionStatus } from '../filters/prisma-client-exception.filter';
 import { httpDuration, httpRequests, syncOutcomes } from './metrics';
 
 @Injectable()
@@ -26,7 +27,7 @@ export class MetricsInterceptor implements NestInterceptor {
     return next.handle().pipe(
       tap({
         next: () => record(res.statusCode || 200),
-        error: (err) => record(typeof err?.getStatus === 'function' ? err.getStatus() : 500),
+        error: (err) => record(exceptionStatus(err)),
       }),
     );
   }

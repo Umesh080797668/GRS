@@ -298,6 +298,7 @@ export default function HousesPage() {
 
   function chooseStatus(status: typeof statusFilter) {
     setStatusFilter(status);
+    setSelectedHouseIds([]);
     fetchHouseholds(selectedGn, undefined, status);
   }
 
@@ -673,7 +674,7 @@ export default function HousesPage() {
   return (
     <Shell activePath="/houses">
       <div className="page-container dash hs-page">
-        <PageHero icon={<House size={44} strokeWidth={2.4} />} current={t('nav.houses')} title={t('houses.page_title')} description={t(isReadOnlyHouses ? 'houses.subtitle_view' : 'houses.subtitle')}>
+        <PageHero group="nav.group.field" icon={<House size={44} strokeWidth={2.4} />} current={t('nav.houses')} title={t('houses.page_title')} description={t(isReadOnlyHouses ? 'houses.subtitle_view' : 'houses.subtitle')}>
           {!isReadOnlyHouses && (
             <>
               <button type="button" onClick={() => setShowGnModal(true)} className="rp-btn page-hero-btn">
@@ -749,6 +750,7 @@ export default function HousesPage() {
                   <input type="search" value={houseSearch} placeholder={t('houses.search')} aria-label={t('houses.search')}
                     onChange={(e) => {
                       setHouseSearch(e.target.value);
+                      setSelectedHouseIds([]);
                       fetchHouseholds(selectedGn, e.target.value);
                     }} />
                 </label>
@@ -1156,7 +1158,7 @@ export default function HousesPage() {
                   <dt>{t('houses.status')}</dt><dd>{statusOf(viewingHouse)[1]}</dd>
                 </dl>
               </div>
-              {!isReadOnlyHouses && viewingHouse.teamId && (
+              {!isReadOnlyHouses && (viewingHouse.teamId || isHouseholdFinished(viewingHouse)) && (
                 <div className="modal-footer">
                   {isHouseholdFinished(viewingHouse) ? (
                     <button type="button" className="btn-secondary" onClick={() => { setViewingHouse(null); handleReopen(viewingHouse); }}>
@@ -1167,9 +1169,11 @@ export default function HousesPage() {
                       <Check size={13} />{t('houses.finish_house')}
                     </button>
                   )}
-                  <button type="button" className="btn-danger" onClick={() => { setViewingHouse(null); handleUnassign(viewingHouse); }}>
-                    {t('houses.unassign')}
-                  </button>
+                  {viewingHouse.teamId && (
+                    <button type="button" className="btn-danger" onClick={() => { setViewingHouse(null); handleUnassign(viewingHouse); }}>
+                      {t('houses.unassign')}
+                    </button>
+                  )}
                 </div>
               )}
             </div>

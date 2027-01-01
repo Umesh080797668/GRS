@@ -34,12 +34,12 @@ export function Field({ icon, children }: { icon: ReactNode; children: ReactNode
   );
 }
 
-export function SectionHead({ n, icon, title }: { n: number; icon: ReactNode; title: string }) {
+export function SectionHead({ n, icon, title, language }: { n: number; icon: ReactNode; title: string; language: string }) {
   return (
     <div className="dx-head">
       <span className="dx-badge" aria-hidden="true">{icon}</span>
       <h2>{n}. {title}</h2>
-      <span className="dx-pill">Section {n} of 4</span>
+      <span className="dx-pill">{language === 'si' || language === 'ta' ? `${dx('section', language)} ${n} / 4` : `Section ${n} of 4`}</span>
     </div>
   );
 }

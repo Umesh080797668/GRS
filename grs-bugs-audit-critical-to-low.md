@@ -11,12 +11,12 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 | **Critical** | 1 | 1 | 0 | 0 |
 | **High** | 49 | 31 | 0 | 18 |
 | **Medium** | 130 | 43 | 0 | 87 |
-| **Low** | 136 | 23 | 1 | 112 |
-| **Total** | **316** | **98** | **1** | **217** |
+| **Low** | 136 | 43 | 1 | 92 |
+| **Total** | **316** | **118** | **1** | **197** |
 
 ---
 
-**Fix status:** 98 fixed (✅), 1 partly fixed (🟡), 217 open (⬜).
+**Fix status:** 118 fixed (✅), 1 partly fixed (🟡), 197 open (⬜).
 
 ---
 
@@ -1125,16 +1125,16 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 100. ⬜ **\[OPEN\] Typing in GN Setup and pressing Cancel leaves the unsaved secretary name and phone showing in the support section.**\
      *(Files: `houses/page.tsx`)*
 
-101. ⬜ **\[OPEN\] Ticked houses stay selected after you search or filter, so you can assign houses you can no longer see.**\
+101. ✅ **\[FIXED\] Ticked houses stay selected after you search or filter, so you can assign houses you can no longer see.**\
      *(Files: `houses/page.tsx`)*
 
-102. ⬜ **\[OPEN\] A finished house that is then unassigned has no Reopen button, because the buttons only show when a team is set.**\
+102. ✅ **\[FIXED\] A finished house that is then unassigned has no Reopen button, because the buttons only show when a team is set.**\
      *(Files: `houses/page.tsx`)*
 
-103. ⬜ **\[OPEN\] You can't type a new year on `SdaReportView`, because partial numbers are rejected.**\
+103. ✅ **\[FIXED\] You can't type a new year on `SdaReportView`, because partial numbers are rejected.**\
      *(Files: `SdaReportView.tsx`)*
 
-104. ⬜ **\[OPEN\] Changing month or year quickly on `SdaReportView` can let an older response replace the newer one.**\
+104. ✅ **\[FIXED\] Changing month or year quickly on `SdaReportView` can let an older response replace the newer one.**\
      *(Files: `SdaReportView.tsx`)*
 
 105. ⬜ **\[OPEN\] Programme names appear in English when the language is Tamil.**\
@@ -1146,10 +1146,10 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 107. ⬜ **\[OPEN\] The role name, "GN Area" and the area-switch error stay in English in Sinhala and Tamil.**\
      *(Files: `Shell.tsx`)*
 
-108. ⬜ **\[OPEN\] If the country outline fails to load before the counts arrive, the error is cleared and "Loading map…" stays forever.**\
+108. ✅ **\[FIXED\] If the country outline fails to load before the counts arrive, the error is cleared and "Loading map…" stays forever.**\
      *(Files: `SriLankaExplorer.tsx`)*
 
-109. ⬜ **\[OPEN\] The progress page's Refresh button doesn't reload the map counts.**\
+109. ✅ **\[FIXED\] The progress page's Refresh button doesn't reload the map counts.**\
      *(Files: `SriLankaExplorer.tsx`)*
 
 110. ⬜ **\[OPEN\] The household import template includes sample households. If someone adds rows below them without deleting them, the fake ones can be imported.**\
@@ -1158,13 +1158,13 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 111. ⬜ **\[OPEN\] Drafts can be deleted while syncing, but a deleted one is still sent.**\
      *(Files: `data-entry/page.tsx`)*
 
-112. ⬜ **\[OPEN\] After loading a draft, "Load more" uses the previous house list's position.**\
+112. ✅ **\[FIXED\] After loading a draft, "Load more" uses the previous house list's position.**\
      *(Files: `data-entry/page.tsx`)*
 
-113. ⬜ **\[OPEN\] Clearing a team number or member limit snaps it to 1 or 10, which makes retyping awkward.**\
+113. ✅ **\[FIXED\] Clearing a team number or member limit snaps it to 1 or 10, which makes retyping awkward.**\
      *(Files: `areas/page.tsx`)*
 
-114. ⬜ **\[OPEN\] The selected area's summary stays on screen after you switch district.**\
+114. ✅ **\[FIXED\] The selected area's summary stays on screen after you switch district.**\
      *(Files: `GnMap.tsx`)*
 
 115. ⬜ **\[OPEN\] A slow row expansion can show old-language or old-filter data, or reopen a row you closed.**\
@@ -1192,7 +1192,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      The comment in `25_device_commands.sql` says they are, but the trigger runs only when a command is created, not when it's updated.\
      *(Files: `25_device_commands.sql`)*
 
-122. ⬜ **\[OPEN\] Metrics count some client errors as server errors.**\
+122. ✅ **\[FIXED\] Metrics count some client errors as server errors.**\
      `metrics.interceptor.ts` records any error without `getStatus()` as 500. The Prisma exception filter later turns some of these into 400, 404 or 409, so 5xx and sync `server_error` figures can be inflated.\
      *Fix:* use the same status mapping in both places (or record metrics on the response `finish` event in middleware).\
      *(Files: `metrics.interceptor.ts`)*
@@ -1202,17 +1202,17 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *Fix:* record metrics on the response's `finish` event in middleware.\
      *(Files: `metrics.interceptor.ts`)*
 
-124. ⬜ **\[OPEN\] Wrong breadcrumb on three dashboard pages.**\
+124. ✅ **\[FIXED\] Wrong breadcrumb on three dashboard pages.**\
      `PageHero.tsx` always shows the "Overview" group. Houses, Data entry and Assignments use it, but the menu puts them in the field group.\
      *Fix:* pass the group key in as a prop.\
      *(Files: `PageHero.tsx`)*
 
-125. ⬜ **\[OPEN\] `check-migrations.mjs` ignores the folder argument when run without `--from`.**\
+125. ✅ **\[FIXED\] `check-migrations.mjs` ignores the folder argument when run without `--from`.**\
      In that case `fromIdx` is `-1`, so the filter drops the argument at position 0 and the script checks the default migrations folder instead, potentially reporting a pass for a folder it never looked at. Callers found don't pass a folder.\
      *Fix:* skip the value after `--from` only when `--from` is present.\
      *(Files: `scripts/check-migrations.mjs`)*
 
-126. ⬜ **\[OPEN\] `release.sh` only checks for an existing tag locally, although the error message mentions remote too.**\
+126. ✅ **\[FIXED\] `release.sh` only checks for an existing tag locally, although the error message mentions remote too.**\
      Related to Medium #126.\
      *(Files: `release.sh`)*
 
@@ -1220,21 +1220,21 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      In `dd_campaign_constants.dart`, the English version names the Global Research & Survey (GRS) project, but the other two leave it out. Marked as a draft, so fix before finalising.\
      *(Files: `dd_campaign_constants.dart`)*
 
-128. ⬜ **\[OPEN\] The locked-account screen is only in English.**\
+128. ✅ **\[FIXED\] The locked-account screen is only in English.**\
      `PlatformLockedScreen.tsx` hard-codes its title, message, button and footer in English, even for Sinhala and Tamil users.\
      *Fix:* move those strings into the translation file and use `t()` from `useLanguage`.\
      *(Files: `PlatformLockedScreen.tsx`)*
 
-129. ⬜ **\[OPEN\] A retired "Information provided by" code breaks that dropdown.**\
+129. ✅ **\[FIXED\] A retired "Information provided by" code breaks that dropdown.**\
      In `client_form_screen.dart`, the education, job and stream dropdowns check that the saved code is still in the list, but the "Information provided by" dropdown doesn't. Editing a record with a retired code risks an error screen in debug builds and a blank dropdown in release builds.\
      *Fix:* apply the same check there.\
      *(Files: `client_form_screen.dart`)*
 
-130. ⬜ **\[OPEN\] The API compatibility check misses parameters that become required.**\
+130. ✅ **\[FIXED\] The API compatibility check misses parameters that become required.**\
      `breaking-changes.ts` says a newly required parameter counts as breaking, but it only flags one that is both required *and* new. Changing an existing optional parameter to required passes, although it breaks older apps.\
      *(Files: `breaking-changes.ts`)*
 
-131. ⬜ **\[OPEN\] "Section 1 of 4" stays in English.**\
+131. ✅ **\[FIXED\] "Section 1 of 4" stays in English.**\
      In `DataEntryChrome.tsx`, `SectionHead` hard-codes that label on Sinhala and Tamil data entry pages. The file already has an unused translated section word.\
      *Fix:* pass the language to `SectionHead` and translate both "Section" and "of".\
      *(Files: `DataEntryChrome.tsx`)*
@@ -1243,16 +1243,16 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      The badges keep their light-mode text colour on dark backgrounds. The colours are defined in `colors.dart` and used by `sync_badge.dart`.\
      *(Files: `colors.dart`, `sync_badge.dart`)*
 
-133. ⬜ **\[OPEN\] Two Tamil strings contain Sinhala characters.**\
+133. ✅ **\[FIXED\] Two Tamil strings contain Sinhala characters.**\
      `records.col_contact` (தொடர்பු) and `areas.name_si` (சிங்களப் பெயர்) can render with broken letters.\
      *(Files: `translations.ts`)*
 
-134. ⬜ **\[OPEN\] `GrsFadeIn` and `GrsRiseIn` don't animate by default.**\
+134. ✅ **\[FIXED\] `GrsFadeIn` and `GrsRiseIn` don't animate by default.**\
      When `delay` is zero (the default), the controller jumps straight to the end.\
      *(Files: `grs_motion.dart`)*
 
-135. ⬜ **\[OPEN\] A Tamil label has a typo on mobile.**\
-     `EDU_AL_PASSED` is `க.பொ.த. உ/தர` on the server but `க.பொ.த உ/தர` on mobile, missing a dot.\
+135. ✅ **\[FIXED\] A Tamil label has a typo on mobile.**\
+     The `EDU_AL_PASSED` Tamil label on mobile had a Sinhala letter in place of the Tamil letter உ.\
      *(Files: `canonical_lookups.dart`)*
 
 ---
