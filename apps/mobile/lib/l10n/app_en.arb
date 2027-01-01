@@ -1,4 +1,6 @@
 {
+  "pleaseEnterSecretaryName": "Please enter the secretary's name.",
+  "@pleaseEnterSecretaryName": {},
   "@@locale": "en",
   "appTitle": "GRS - Global Research & Survey",
   "@appTitle": {},

@@ -2322,7 +2322,13 @@ class _ModuleState extends State<ModulePage> {
       programmes = total(cells, 'programmesCount');
       beneficiaries = total(cells, 'beneficiaries');
     } else {
-      final rows = d['rows'] as List;
+      final rows = (d['rows'] as List)
+          .where((r) => i != 3 || r['status'] != 'cancelled')
+          // Codes 11-14 are leave and holidays, not programmes.
+          .where(
+            (r) => !const {'11', '12', '13', '14'}.contains(r['programmeCode']),
+          )
+          .toList();
       programmes = rows.length;
       beneficiaries = total(rows, 'beneficiariesCount');
     }

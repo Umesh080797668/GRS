@@ -930,7 +930,8 @@ export class ExportReportQueries {
     if (filters.gender) where.gender = filters.gender;
 
     if (filters.dateFrom || filters.dateTo) {
-      where.createdAt = {
+      // By when the data was collected, not when an offline phone uploaded it.
+      where.collectedAt = {
         ...(filters.dateFrom
           ? { gte: parseColomboDateBoundary(filters.dateFrom, false) }
           : {}),

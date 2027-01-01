@@ -45,10 +45,21 @@ export function ForecastSection() {
     }
   };
 
-  const save = (value: string | null) => {
+  const save = async (value: string | null) => {
     if (!plan) return;
     const ids = gnId ? [gnId] : plan.areas.map((a) => a.gnId);
-    void run(() => api.setTargets(ids, value), 'forecast.save_error');
+    if (!gnId) {
+      const message = value
+        ? `Set the deadline ${value} for all ${ids.length} areas?`
+        : `Clear the deadline for all ${ids.length} areas?`;
+      if (!(await askConfirm({ message, danger: true }))) return;
+    }
+    // The API takes at most 1,000 areas in one request.
+    void run(async () => {
+      for (let i = 0; i < ids.length; i += 1000) {
+        await api.setTargets(ids.slice(i, i + 1000), value);
+      }
+    }, 'forecast.save_error');
   };
 
   const move = async (m: ForecastPlan['moves'][number]) => {

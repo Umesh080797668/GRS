@@ -447,7 +447,14 @@ describe('AppConfigService & VersionGateGuard & RateLimiter (M1.8)', () => {
       expect(statusAllowed.locked).toBe(false);
     });
 
+    it('refuses to lock an area that does not exist', async () => {
+      await expect(
+        controller.updateAreaLock({ type: 'gn', id: '123A', locked: true }),
+      ).rejects.toThrow('No area with this ID exists');
+    });
+
     it('allows super_admin to manage area locks via controller endpoints', async () => {
+      jest.spyOn(configService, 'areaExists').mockResolvedValue(true);
       const res = await controller.updateAreaLock({
         type: 'gn',
         id: 'gn-test-42',

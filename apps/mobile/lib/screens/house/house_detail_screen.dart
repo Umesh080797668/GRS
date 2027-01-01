@@ -14,6 +14,9 @@ import '../../services/background_sync_service.dart';
 import '../../services/sync_engine.dart';
 import '../visits/visit_section.dart';
 
+/// Houses whose finish is in progress, so a second tap does nothing.
+final _finishing = <String>{};
+
 class HouseDetailScreen extends ConsumerWidget {
   final String houseId;
 
@@ -41,7 +44,11 @@ class HouseDetailScreen extends ConsumerWidget {
             if (house == null) {
               return Scaffold(
                 appBar: AppBar(title: Text(l10n.get('houseDetailTitle'))),
-                body: Center(child: Text(l10n.get('householdNotFound'))),
+                body: Center(
+                  child: houseSnapshot.connectionState == ConnectionState.done
+                      ? Text(l10n.get('householdNotFound'))
+                      : const CircularProgressIndicator(),
+                ),
               );
             }
 
@@ -349,69 +356,79 @@ class HouseDetailScreen extends ConsumerWidget {
                                   variant: GrsButtonVariant.outline,
                                   isFullWidth: true,
                                   onPressed: () async {
-                                    if (clients.isEmpty) {
-                                      final confirmed = await showDialog<bool>(
-                                        context: context,
-                                        builder: (ctx) => AlertDialog(
-                                          title: Text(
-                                            l10n.get('finishHouseButton'),
-                                          ),
-                                          content: Text(
-                                            l10n.get(
-                                              'finishHouseNoClientsConfirm',
-                                            ),
-                                          ),
-                                          actions: [
-                                            TextButton(
-                                              onPressed: () =>
-                                                  Navigator.of(ctx).pop(false),
-                                              child: Text(l10n.get('cancel')),
-                                            ),
-                                            FilledButton(
-                                              onPressed: () =>
-                                                  Navigator.of(ctx).pop(true),
-                                              child: Text(l10n.get('confirm')),
-                                            ),
-                                          ],
-                                        ),
-                                      );
-                                      if (confirmed != true) return;
-                                    }
-
-                                    await db.markHouseholdCompletedLocally(
-                                      houseId,
-                                    );
-
+                                    if (!_finishing.add(houseId)) return;
                                     try {
-                                      await SyncEngine.sendFinish(
-                                        db,
-                                        ref.read(apiClientProvider),
+                                      if (clients.isEmpty) {
+                                        final confirmed = await showDialog<bool>(
+                                          context: context,
+                                          builder: (ctx) => AlertDialog(
+                                            title: Text(
+                                              l10n.get('finishHouseButton'),
+                                            ),
+                                            content: Text(
+                                              l10n.get(
+                                                'finishHouseNoClientsConfirm',
+                                              ),
+                                            ),
+                                            actions: [
+                                              TextButton(
+                                                onPressed: () => Navigator.of(
+                                                  ctx,
+                                                ).pop(false),
+                                                child: Text(l10n.get('cancel')),
+                                              ),
+                                              FilledButton(
+                                                onPressed: () =>
+                                                    Navigator.of(ctx).pop(true),
+                                                child: Text(
+                                                  l10n.get('confirm'),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        );
+                                        if (confirmed != true) return;
+                                      }
+
+                                      await db.markHouseholdCompletedLocally(
                                         houseId,
                                       );
-                                    } catch (_) {
-                                      // Still queued: handled below.
-                                    }
-                                    // Also still queued when the house has unsent
-                                    // records: send them now, then the finish.
-                                    if ((await db
-                                            .getPendingFinishedHouseholdIds())
-                                        .contains(houseId)) {
-                                      await BackgroundSyncService.scheduleSyncIfPending(
-                                        pendingCount: 1,
-                                      );
-                                      if (context.mounted) {
-                                        unawaited(
-                                          ref
-                                              .read(syncProvider.notifier)
-                                              .sync(silent: true),
-                                        );
-                                      }
-                                    }
-                                    ref
-                                        .read(recordsRevisionProvider.notifier)
-                                        .increment();
 
-                                    if (context.mounted) context.pop();
+                                      try {
+                                        await SyncEngine.sendFinish(
+                                          db,
+                                          ref.read(apiClientProvider),
+                                          houseId,
+                                        );
+                                      } catch (_) {
+                                        // Still queued: handled below.
+                                      }
+                                      // Also still queued when the house has unsent
+                                      // records: send them now, then the finish.
+                                      if ((await db
+                                              .getPendingFinishedHouseholdIds())
+                                          .contains(houseId)) {
+                                        await BackgroundSyncService.scheduleSyncIfPending(
+                                          pendingCount: 1,
+                                        );
+                                        if (context.mounted) {
+                                          unawaited(
+                                            ref
+                                                .read(syncProvider.notifier)
+                                                .sync(silent: true),
+                                          );
+                                        }
+                                      }
+                                      ref
+                                          .read(
+                                            recordsRevisionProvider.notifier,
+                                          )
+                                          .increment();
+
+                                      if (context.mounted) context.pop();
+                                    } finally {
+                                      _finishing.remove(houseId);
+                                    }
                                   },
                                 ),
                         ),

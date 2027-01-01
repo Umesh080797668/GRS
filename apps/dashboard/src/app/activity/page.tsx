@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
@@ -107,9 +107,13 @@ export default function UserActivityPage() {
     return () => window.clearInterval(timer);
   }, []);
 
+  const listSeq = useRef(0);
+  const historySeq = useRef(0);
+
   const fetchActivity = useCallback(
     async (isBackground = false) => {
       if (!isSuperAdmin) return;
+      const seq = ++listSeq.current;
       if (isBackground) {
         setRefreshing(true);
       } else {
@@ -125,17 +129,21 @@ export default function UserActivityPage() {
           page,
           limit,
         });
+        if (seq !== listSeq.current) return;
         setData(res);
         setNowMs(Date.now());
       } catch (err: unknown) {
+        if (seq !== listSeq.current) return;
         const msg =
           err instanceof ApiError
             ? err.message
             : t('act.load_failed');
         setError(msg);
       } finally {
-        setLoading(false);
-        setRefreshing(false);
+        if (seq === listSeq.current) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       }
     },
     [isSuperAdmin, statusFilter, roleFilter, clientFilter, debouncedSearch, page],
@@ -160,21 +168,23 @@ export default function UserActivityPage() {
   }, [isSuperAdmin, autoRefresh, fetchActivity]);
 
   const handleOpenHistory = async (item: AccountActivityItem) => {
+    const seq = ++historySeq.current;
     setSelectedUser(item);
     setDetail(null);
     setDetailError(null);
     setDetailLoading(true);
     try {
       const res = await api.getAccountActivityDetail(item.id);
-      setDetail(res);
+      if (seq === historySeq.current) setDetail(res);
     } catch (err: unknown) {
+      if (seq !== historySeq.current) return;
       setDetailError(
         err instanceof ApiError
           ? err.message
           : t('act.history_failed'),
       );
     } finally {
-      setDetailLoading(false);
+      if (seq === historySeq.current) setDetailLoading(false);
     }
   };
 
@@ -341,7 +351,7 @@ export default function UserActivityPage() {
             <select value={roleFilter} onChange={(e) => { setRoleFilter(e.target.value); setPage(1); }}>
               <option value="">{t('activity.role_all')}</option>
               {ROLE_OPTIONS.map((roleKey) => (
-                <option key={roleKey} value={roleKey}>{t(`role.roleKey`)}</option>
+                <option key={roleKey} value={roleKey}>{t(`role.${roleKey}`)}</option>
               ))}
             </select>
           </label>
@@ -474,7 +484,7 @@ export default function UserActivityPage() {
                             className="dash-pill"
                             style={{ alignSelf: 'flex-start' }}
                           >
-                            {t(`role.item.role`)}
+                            {t(`role.${item.role}`)}
                           </span>
                           <span
                             style={{ fontSize: '12px', color: 'var(--slate-500)' }}
@@ -774,7 +784,7 @@ export default function UserActivityPage() {
                     }}
                   >
                     {selectedUser.userCode} ·{' '}
-                    {t(`role.selectedUser.role`)}
+                    {t(`role.${selectedUser.role}`)}
                   </p>
                 </div>
                 <button

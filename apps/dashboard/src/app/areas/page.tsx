@@ -134,8 +134,8 @@ export default function AreasPage() {
   const [loading, setLoading] = useState(true);
   const [showPilotImport, setShowPilotImport] = useState(false);
   const [pilotImportMode, setPilotImportMode] = useState<'grid' | 'csv'>('grid');
-  const [pilotGridRows, setPilotGridRows] = useState<PilotGridRow[]>(DEFAULT_PILOT_GRID_ROWS);
-  const [pilotCsv, setPilotCsv] = useState(getPilotAreaTemplateCsv());
+  const [pilotGridRows, setPilotGridRows] = useState<PilotGridRow[]>([]);
+  const [pilotCsv, setPilotCsv] = useState('');
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState<any>(null);
   const [pilotDryRunResult, setPilotDryRunResult] = useState<any>(null);
@@ -189,7 +189,7 @@ export default function AreasPage() {
   const [teamMaxMembers, setTeamMaxMembers] = useState<number | ''>(10);
 
   // Config modal states
-  const [setAppConfig] = useState<any>(null);
+  const [, setAppConfig] = useState<any>(null);
   const [configMinVersion, setConfigMinVersion] = useState('');
   const [configJitter, setConfigJitter] = useState<number>(30);
   const [configWebRoles, setConfigWebRoles] = useState<string[]>([]);
@@ -1502,8 +1502,7 @@ export default function AreasPage() {
                         type="button"
                         onClick={() => {
                           setPilotImportMode('grid');
-                          const parsed = parseCsvToGrid(pilotCsv);
-                          if (parsed.length > 0) setPilotGridRows(parsed);
+                          setPilotGridRows(parseCsvToGrid(pilotCsv));
                         }}
                         className={pilotImportMode === 'grid' ? 'btn-primary' : 'btn-secondary'}
                         style={{
@@ -1980,7 +1979,7 @@ export default function AreasPage() {
                             const val = e.target.value;
                             setPilotCsv(val);
                             const parsed = parseCsvToGrid(val);
-                            if (parsed.length > 0) setPilotGridRows(parsed);
+                            setPilotGridRows(parsed);
                           }}
                           style={{ fontFamily: 'monospace', fontSize: '12px', lineHeight: '1.5' }}
                           placeholder="district,ds_division,gn_number,gn_name,secretary_name,secretary_contact,secretary_email,sdo_name,initial_teams,max_members_per_team"

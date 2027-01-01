@@ -49,6 +49,12 @@ done
 
 cd "$ROOT_DIR"
 
+# Releases are tagged and pushed as main, so they must be built from it.
+if [ "$(git rev-parse --abbrev-ref HEAD)" != "main" ]; then
+  echo "❌ Error: Releases must be made from the main branch."
+  exit 1
+fi
+
 # Ensure git working directory is clean
 if [ -n "$(git status --porcelain)" ]; then
   echo "❌ Error: Working tree has uncommitted changes. Please commit or stash them first."

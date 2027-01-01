@@ -316,7 +316,7 @@ class _GnSetupScreenState extends ConsumerState<GnSetupScreen> {
                   prefixIcon: const Icon(Icons.person_outline),
                   validator: (val) {
                     if (val == null || val.trim().isEmpty) {
-                      return l10n.get('pleaseEnterLeaderName');
+                      return l10n.get('pleaseEnterSecretaryName');
                     }
                     return null;
                   },

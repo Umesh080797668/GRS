@@ -101,6 +101,8 @@ export default function ProgrammeEntryManager({ mode, context, programmes, group
   }, [mode, month]);
 
   useEffect(() => {
+    // Another month or list: drop the old rows so they cannot be edited or deleted.
+    setItems([]);
     load();
   }, [load]);
 

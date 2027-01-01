@@ -561,7 +561,7 @@ class AppDatabase {
   Future<List<Map<String, dynamic>>> getRevisits() => _executor.runSelect(
     'SELECT v.household_id, v.outcome, v.revisit_at, h.house_no, h.house_leader_name '
     'FROM household_visits v JOIN households h ON h.id = v.household_id '
-    'WHERE v.revisit_at IS NOT NULL AND v.visited_at = '
+    "WHERE v.revisit_at IS NOT NULL AND h.status <> 'completed' AND v.visited_at = "
     '(SELECT MAX(visited_at) FROM household_visits WHERE household_id = v.household_id) '
     'ORDER BY v.revisit_at;',
     [],
@@ -1516,7 +1516,7 @@ class AppDatabase {
   Future<Set<String>> getHouseholdIdsAwaitingRecords() async {
     final rows = await _executor.runSelect(
       'SELECT DISTINCT household_id FROM clients '
-      'WHERE (sync_status IN (?, ?) OR (sync_status = ? AND base_version IS NULL)) '
+      'WHERE (sync_status IN (?, ?) OR (sync_status = ? AND base_version = 0)) '
       "AND COALESCE(last_error_code, '') NOT IN ('HOUSE_DELETED', 'HOUSE_UNASSIGNED');",
       [
         SyncStatus.pending.name,

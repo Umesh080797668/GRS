@@ -812,6 +812,14 @@ export class AuthService {
         },
         data: { revokedAt: new Date() },
       });
+      // Already rotated rows too, so none can be replayed as a mobile retry.
+      await this.prisma.refreshToken.updateMany({
+        where: {
+          profileId: tokenRecord.profileId,
+          OR: [{ familyId }, { id: familyId }],
+        },
+        data: { replacedBy: null },
+      });
       await this.securityEvents?.record({
         type: 'refresh_token_reuse',
         profileId: tokenRecord.profileId,

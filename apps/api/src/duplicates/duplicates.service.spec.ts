@@ -410,7 +410,7 @@ describe('DuplicatesService (M6.2 & M6.4)', () => {
       expect(res.status).toBe(DuplicateStatus.dismissed);
       expect(prisma.duplicateCandidate.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: candId },
+          where: { id: candId, status: makeCandidate().status },
           data: expect.objectContaining({
             status: DuplicateStatus.dismissed,
             reviewedBy: l4Caller.userId,

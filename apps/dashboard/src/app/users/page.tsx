@@ -513,14 +513,18 @@ export default function UsersPage() {
             <KeyRound size={15} />
             <span>{t('users.reissue_batch')}</span>
           </button>
-          <button type="button" onClick={handleOpenSingleModal} className="btn-secondary">
-            <UserPlus size={15} />
-            <span>{t('users.create_single')}</span>
-          </button>
-          <button type="button" onClick={handleOpenBulkModal} className="btn-primary">
-            <Layers size={15} />
-            <span>{t('users.create_bulk')}</span>
-          </button>
+          {allowedSingleRoles.length > 0 && (
+            <button type="button" onClick={handleOpenSingleModal} className="btn-secondary">
+              <UserPlus size={15} />
+              <span>{t('users.create_single')}</span>
+            </button>
+          )}
+          {allowedBulkRoles.length > 0 && (
+            <button type="button" onClick={handleOpenBulkModal} className="btn-primary">
+              <Layers size={15} />
+              <span>{t('users.create_bulk')}</span>
+            </button>
+          )}
         </PageHeader>
 
         {error && <div role="alert" className="dash-alert bad"><AlertCircle size={16} /> {error}</div>}

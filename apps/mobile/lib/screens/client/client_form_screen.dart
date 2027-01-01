@@ -279,7 +279,20 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
     }
   }
 
+  bool _saving = false;
+
+  /// A second tap while a save is running must not create a second person.
   Future<bool> _saveRecord({required SyncStatus status}) async {
+    if (_saving) return false;
+    _saving = true;
+    try {
+      return await _writeRecord(status: status);
+    } finally {
+      _saving = false;
+    }
+  }
+
+  Future<bool> _writeRecord({required SyncStatus status}) async {
     final parsedAge = int.tryParse(_ageController.text.trim());
 
     if (status != SyncStatus.draft) {

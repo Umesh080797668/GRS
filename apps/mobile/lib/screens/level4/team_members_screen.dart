@@ -30,12 +30,6 @@ class _TeamMembersScreenState extends ConsumerState<TeamMembersScreen> {
   final int _maxMembers = 10;
   Timer? _clipboardTimer;
 
-  @override
-  void dispose() {
-    _clipboardTimer?.cancel();
-    super.dispose();
-  }
-
   void _copyToClipboardWithAutoClear(
     String text,
     BuildContext ctx,
@@ -313,197 +307,200 @@ class _TeamMembersScreenState extends ConsumerState<TeamMembersScreen> {
               ? const Color(0xFFFDE68A)
               : const Color(0xFF78350F);
 
-          return AlertDialog(
-            title: Row(
-              children: [
-                const Icon(Icons.security, color: GrsColors.syncPending),
-                const SizedBox(width: GrsSpacing.sm),
-                Expanded(
-                  child: Text(
-                    modalL10n.get('oneTimeCredentials'),
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: modalInk,
+          return PopScope(
+            canPop: false,
+            child: AlertDialog(
+              title: Row(
+                children: [
+                  const Icon(Icons.security, color: GrsColors.syncPending),
+                  const SizedBox(width: GrsSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      modalL10n.get('oneTimeCredentials'),
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: modalInk,
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
-            content: SizedBox(
-              width: double.maxFinite,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(GrsSpacing.sm),
-                      decoration: BoxDecoration(
-                        color: warningBg,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: GrsColors.syncPending.withValues(alpha: 0.3),
-                        ),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(
-                            Icons.warning_amber_rounded,
-                            color: GrsColors.syncPending,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              modalL10n.get('credentialsOneTimeWarning'),
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: warningText,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: GrsSpacing.md),
-                    ...credentials.map((c) {
-                      final memberText =
-                          '${modalL10n.get('credentialGrsAccount')}:\n${modalL10n.get('credentialName')}: ${c['fullName']}\n${modalL10n.get('credentialUserId')}: ${c['userCode']}\n${modalL10n.get('credentialPassword')}: ${c['initialPassword']}';
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: GrsSpacing.sm),
+                ],
+              ),
+              content: SizedBox(
+                width: double.maxFinite,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
                         padding: const EdgeInsets.all(GrsSpacing.sm),
                         decoration: BoxDecoration(
-                          color: cardBg,
-                          border: Border.all(color: cardBorder),
+                          color: warningBg,
                           borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: GrsColors.syncPending.withValues(alpha: 0.3),
+                          ),
                         ),
-                        child: Column(
+                        child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    c['fullName'] ?? 'Member',
+                            const Icon(
+                              Icons.warning_amber_rounded,
+                              color: GrsColors.syncPending,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                modalL10n.get('credentialsOneTimeWarning'),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: warningText,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: GrsSpacing.md),
+                      ...credentials.map((c) {
+                        final memberText =
+                            '${modalL10n.get('credentialGrsAccount')}:\n${modalL10n.get('credentialName')}: ${c['fullName']}\n${modalL10n.get('credentialUserId')}: ${c['userCode']}\n${modalL10n.get('credentialPassword')}: ${c['initialPassword']}';
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: GrsSpacing.sm),
+                          padding: const EdgeInsets.all(GrsSpacing.sm),
+                          decoration: BoxDecoration(
+                            color: cardBg,
+                            border: Border.all(color: cardBorder),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      c['fullName'] ?? 'Member',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.bold,
+                                        color: modalInk,
+                                      ),
+                                    ),
+                                  ),
+                                  IconButton(
+                                    icon: const Icon(Icons.copy, size: 16),
+                                    tooltip: modalL10n.get('copy'),
+                                    visualDensity: VisualDensity.compact,
+                                    onPressed: () {
+                                      _copyToClipboardWithAutoClear(
+                                        memberText,
+                                        modalCtx,
+                                        modalL10n.get('credentialsCopied'),
+                                      );
+                                    },
+                                  ),
+                                  IconButton(
+                                    icon: const Icon(Icons.share, size: 16),
+                                    tooltip: modalL10n.get('share'),
+                                    visualDensity: VisualDensity.compact,
+                                    onPressed: () async {
+                                      try {
+                                        await SharePlus.instance.share(
+                                          ShareParams(text: memberText),
+                                        );
+                                      } catch (_) {}
+                                    },
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Row(
+                                children: [
+                                  Text(
+                                    '${modalL10n.get('userId')}: ',
                                     style: TextStyle(
-                                      fontSize: 14,
+                                      fontSize: 12,
+                                      color: modalSecondary,
+                                    ),
+                                  ),
+                                  SelectableText(
+                                    c['userCode'] ?? '',
+                                    style: TextStyle(
+                                      fontSize: 13,
                                       fontWeight: FontWeight.bold,
                                       color: modalInk,
                                     ),
                                   ),
-                                ),
-                                IconButton(
-                                  icon: const Icon(Icons.copy, size: 16),
-                                  tooltip: modalL10n.get('copy'),
-                                  visualDensity: VisualDensity.compact,
-                                  onPressed: () {
-                                    _copyToClipboardWithAutoClear(
-                                      memberText,
-                                      modalCtx,
-                                      modalL10n.get('credentialsCopied'),
-                                    );
-                                  },
-                                ),
-                                IconButton(
-                                  icon: const Icon(Icons.share, size: 16),
-                                  tooltip: modalL10n.get('share'),
-                                  visualDensity: VisualDensity.compact,
-                                  onPressed: () async {
-                                    try {
-                                      await SharePlus.instance.share(
-                                        ShareParams(text: memberText),
-                                      );
-                                    } catch (_) {}
-                                  },
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                Text(
-                                  '${modalL10n.get('userId')}: ',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: modalSecondary,
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Row(
+                                children: [
+                                  Text(
+                                    '${modalL10n.get('password')}: ',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: modalSecondary,
+                                    ),
                                   ),
-                                ),
-                                SelectableText(
-                                  c['userCode'] ?? '',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.bold,
-                                    color: modalInk,
+                                  SelectableText(
+                                    c['initialPassword'] ?? '',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                      color: modalPrimary,
+                                      letterSpacing: 1.2,
+                                    ),
                                   ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 2),
-                            Row(
-                              children: [
-                                Text(
-                                  '${modalL10n.get('password')}: ',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: modalSecondary,
-                                  ),
-                                ),
-                                SelectableText(
-                                  c['initialPassword'] ?? '',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.bold,
-                                    color: modalPrimary,
-                                    letterSpacing: 1.2,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      );
-                    }),
-                  ],
+                                ],
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            actions: [
-              OutlinedButton.icon(
-                icon: const Icon(Icons.copy, size: 18),
-                label: Text(modalL10n.get('copyAll')),
-                onPressed: () {
-                  _copyToClipboardWithAutoClear(
-                    formattedCredentials,
-                    modalCtx,
-                    modalL10n.get('credentialsCopied'),
-                  );
-                },
-              ),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.share, size: 18),
-                label: Text(modalL10n.get('shareAll')),
-                onPressed: () async {
-                  try {
-                    await SharePlus.instance.share(
-                      ShareParams(text: formattedCredentials),
+              actions: [
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.copy, size: 18),
+                  label: Text(modalL10n.get('copyAll')),
+                  onPressed: () {
+                    _copyToClipboardWithAutoClear(
+                      formattedCredentials,
+                      modalCtx,
+                      modalL10n.get('credentialsCopied'),
                     );
-                  } catch (_) {}
-                },
-              ),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: GrsColors.primaryMid,
-                  foregroundColor: Colors.white,
+                  },
                 ),
-                onPressed: () {
-                  Navigator.of(modalCtx).pop();
-                },
-                child: Text(modalL10n.get('savedCredentials')),
-              ),
-            ],
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.share, size: 18),
+                  label: Text(modalL10n.get('shareAll')),
+                  onPressed: () async {
+                    try {
+                      await SharePlus.instance.share(
+                        ShareParams(text: formattedCredentials),
+                      );
+                    } catch (_) {}
+                  },
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: GrsColors.primaryMid,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () {
+                    Navigator.of(modalCtx).pop();
+                  },
+                  child: Text(modalL10n.get('savedCredentials')),
+                ),
+              ],
+            ),
           );
         },
       );

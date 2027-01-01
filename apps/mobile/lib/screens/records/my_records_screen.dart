@@ -152,6 +152,7 @@ class _MyRecordsScreenState extends ConsumerState<MyRecordsScreen> {
                                                 'pending': 'statusPending',
                                                 'synced': 'statusSynced',
                                                 'rejected': 'statusRejected',
+                                                'failed': 'statusFailed',
                                               }[_selectedFilter] ??
                                               'all',
                                         ),

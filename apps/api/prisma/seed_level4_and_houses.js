@@ -11,6 +11,11 @@ const ARGON2_OPTIONS = {
 };
 
 async function seed() {
+  // Sets a known password, so it must be asked for and never run on production.
+  if (process.env.NODE_ENV === 'production' || process.env.ALLOW_DEV_SEED !== '1') {
+    throw new Error('Refusing to seed. For a development database only, set ALLOW_DEV_SEED=1.');
+  }
+
   console.log('--- Setting up Level 4 Admin & Households ---');
 
   const passwordHash = await argon2.hash('Password@1234', ARGON2_OPTIONS);

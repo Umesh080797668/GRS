@@ -266,6 +266,10 @@ export default function DataEntryPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authLoading, user?.id, user?.role, user?.districtId, user?.dsId, user?.gnId]);
 
+  // A reopened draft keeps the consent version the person agreed to.
+  const shownConsentVersion =
+    drafts.find((d) => d.id === editingDraftId && d.consentGiven)?.consentVersion || consentVersion;
+
   const getLookupLabel = (item: any) => {
     if (!item) return '';
     if (language === 'si') return item.labelSi || item.labelEn;
@@ -593,7 +597,7 @@ export default function DataEntryPage() {
         infoProvidedBy,
         infoProvidedByOther: infoProvidedBy === 'other' ? (infoProvidedByOther.trim() || undefined) : undefined,
         consentGiven: true,
-        consentVersion,
+        consentVersion: shownConsentVersion,
       });
 
       await saveAnswers('client', created.id, extraClient, clientName.trim());
@@ -698,7 +702,7 @@ export default function DataEntryPage() {
       infoProvidedBy,
       infoProvidedByOther,
       consentGiven,
-      consentVersion,
+      consentVersion: shownConsentVersion,
       extraHouse,
       extraClient,
     };
@@ -859,7 +863,8 @@ export default function DataEntryPage() {
     setSubmitError('');
   };
 
-  const handleDeleteDraft = (draftId: string) => {
+  const handleDeleteDraft = async (draftId: string) => {
+    if (!(await askConfirm({ message: 'Delete this draft? This cannot be undone.', danger: true }))) return;
     const updated = drafts.filter((d) => d.id !== draftId);
     saveDraftsToStorage(updated);
     if (editingDraftId === draftId) {
@@ -893,6 +898,9 @@ export default function DataEntryPage() {
       const pending = [...(draft.selectedHouseholdId ? [] : draft.extraHouse?.missing ?? []), ...(draft.extraClient?.missing ?? [])];
       if (pending.length) return { success: false, error: `${formText('pleaseAnswer', language)}: ${pending.join(', ')}` };
       let householdId = draft.selectedHouseholdId;
+      if (!householdId && draft.householdMode === 'existing') {
+        return { success: false, error: 'No existing house is chosen. Open the draft and select one.' };
+      }
       if (!householdId) {
         if (user?.role === 'admin') {
           throw new Error('Admin role can only attach records to existing households.');
@@ -986,6 +994,8 @@ export default function DataEntryPage() {
     if (res.success) {
       const updated = drafts.filter((d) => d.id !== draft.id);
       saveDraftsToStorage(updated);
+      // The open form is the draft just sent: clear it so it cannot be sent twice.
+      if (editingDraftId === draft.id) handleCancelEdit();
       setSubmitSuccess(`Draft "${draft.clientName}" synced to server successfully.`);
       if (selectedGn) loadHouseholdsForGn(selectedGn);
     } else {
@@ -1000,7 +1010,7 @@ export default function DataEntryPage() {
     setSyncingDrafts(true);
     setSyncDraftsResult(null);
 
-    const remainingDrafts: WebDraft[] = [];
+    let remainingDrafts: WebDraft[] = [...drafts];
     let successCount = 0;
     let failCount = 0;
 
@@ -1008,13 +1018,18 @@ export default function DataEntryPage() {
       const res = await syncSingleDraft(draft);
       if (res.success) {
         successCount++;
+        remainingDrafts = remainingDrafts.filter((d) => d.id !== draft.id);
+        if (editingDraftId === draft.id) handleCancelEdit();
       } else {
         failCount++;
-        remainingDrafts.push({ ...draft, syncStatus: 'failed', syncError: res.error });
+        remainingDrafts = remainingDrafts.map((d) =>
+          d.id === draft.id ? { ...d, syncStatus: 'failed' as const, syncError: res.error } : d,
+        );
       }
+      // Saved after each one, so a closed tab cannot resend what already arrived.
+      saveDraftsToStorage(remainingDrafts);
     }
 
-    saveDraftsToStorage(remainingDrafts);
     setSyncingDrafts(false);
     setSyncDraftsResult({ success: successCount, failed: failCount });
 
@@ -1866,7 +1881,7 @@ export default function DataEntryPage() {
                           <span>{t('entry.citizen_consent')}</span>
                         </strong>
                         <span className="badge badge-success" style={{ fontSize: '10.5px', fontFamily: 'monospace' }}>
-                          {consentVersion}
+                          {shownConsentVersion}
                         </span>
                       </div>
                       <p style={{ color: 'var(--slate-600)', lineHeight: 1.55, margin: 0 }}>
@@ -2075,6 +2090,7 @@ export default function DataEntryPage() {
                           className="btn-secondary"
                           style={{ padding: '5px 8px', fontSize: '12px', color: '#ef4444' }}
                           onClick={() => handleDeleteDraft(d.id)}
+                          disabled={syncingDrafts}
                           title="Delete draft"
                         >
                           <Trash2 size={14} />

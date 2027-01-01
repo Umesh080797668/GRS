@@ -260,6 +260,13 @@ export class AppConfigController {
         message: 'type must be "gn", "ds", or "district"',
       });
     }
+    // Unlocking stays open, so an earlier mistyped lock can still be removed.
+    if (body.locked && !(await this.configService.areaExists(body.type, body.id.trim()))) {
+      throw new BadRequestException({
+        code: 'AREA_NOT_FOUND',
+        message: 'No area with this ID exists. Nothing was locked.',
+      });
+    }
     const key = `${body.type}_lock:${body.id.trim()}`;
     await this.configService.updateSetting(key, body.locked);
     return { key, locked: body.locked };

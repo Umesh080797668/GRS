@@ -153,7 +153,7 @@ export default function PilotFormsPage() {
               <label className="check"><input type="checkbox" checked={q.required} onChange={(e) => setQ({ ...q, required: e.target.checked })} /> {t('pilot.required')}</label>
               <div className="dash-actions">
                 <button type="button" className="btn-secondary" onClick={addQuestion} disabled={!q.key || !q.en.trim() || !q.si.trim() || !q.ta.trim()
-                  || ((q.type === 'single' || q.type === 'multi') && parseOptions(q.options).some((o) => !o.label.en || !o.label.si || !o.label.ta))}>{t('pilot.add_question')}</button>
+                  || ((q.type === 'single' || q.type === 'multi') && (!parseOptions(q.options).length || parseOptions(q.options).some((o) => !o.label.en || !o.label.si || !o.label.ta)))}>{t('pilot.add_question')}</button>
                 <button type="button" className="btn-primary" disabled={!title || !questions.length} onClick={() => run(async () => {
                   await api.createForm(title, target, questions); setTitle(''); setQuestions([]);
                 })}>{t('pilot.save_draft')}</button>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useDialogs } from '../../components/Dialogs';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Shell } from '../../components/Shell';
 import { useAuth } from '../../context/AuthContext';
@@ -10,6 +11,7 @@ import PageHeader from '../../components/PageHeader';
 export default function AnnouncementsPage() {
   const { user } = useAuth();
   const { t } = useLanguage();
+  const { confirm } = useDialogs();
   const sender = user?.role === 'sda' || user?.role === 'super_admin';
   const [list, setList] = useState<Awaited<ReturnType<typeof api.getAnnouncements>>>([]);
   const [hints, setHints] = useState<Awaited<ReturnType<typeof api.getAnnouncementSuggestions>> | null>(null);
@@ -131,7 +133,9 @@ export default function AnnouncementsPage() {
               )}
               {sender && (
                 <button type="button" className="btn-secondary" disabled={busy}
-                  onClick={() => void run(() => api.removeAnnouncement(a.id))}>{t('ann.remove')}</button>
+                  onClick={async () => {
+                    if (await confirm({ message: `${t('ann.remove')}: ${a.title}?`, danger: true })) void run(() => api.removeAnnouncement(a.id));
+                  }}>{t('ann.remove')}</button>
               )}
             </div>
           </article>

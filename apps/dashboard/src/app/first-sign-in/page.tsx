@@ -318,11 +318,11 @@ export default function FirstSignInPage() {
               </button>
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || cooldown > 0}
                 className="btn-primary"
                 style={{ flex: 1, padding: '0.65rem' }}
               >
-                {loading ? <Loader2 size={16} className="animate-spin" /> : t('auth.send_code')}
+                {loading ? <Loader2 size={16} className="animate-spin" /> : cooldown > 0 ? `${t('auth.send_code')} (${cooldown}s)` : t('auth.send_code')}
               </button>
             </div>
           </form>

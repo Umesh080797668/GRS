@@ -37,7 +37,9 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     if (
       path.endsWith('/v1/auth/logout') ||
       path.includes('/v1/config') ||
-      path.includes('/v1/releases')
+      path.includes('/v1/releases') ||
+      // A locked phone must still receive a remote lock or wipe.
+      /\/v1\/device(\/|$)/.test(path)
     ) {
       return true;
     }

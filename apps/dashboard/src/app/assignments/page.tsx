@@ -1782,12 +1782,12 @@ export default function AssignmentsPage() {
             onClose={() => setShowBulk(false)}
             onDsChange={handleDsChange}
             onGnChange={handleGnChange}
-            onFinished={({ ok, failed }) => {
+            onFinished={async ({ ok, failed }) => {
+              await fetchAssignments();
               flash(
                 failed > 0 ? `${ok} assigned, ${failed} failed.` : `${ok} assignment${ok !== 1 ? 's' : ''} completed.`,
                 failed > 0,
               );
-              fetchAssignments();
             }}
           />
         )}

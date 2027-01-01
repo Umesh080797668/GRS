@@ -264,12 +264,13 @@ export function aggregateActivities(rows: EntryRow[], programmes: SdaProgramme[]
       byProgramme[r.programmeCode].beneficiaries += b;
     }
     const m = byMonth[monthOf(r.entryDate) - 1];
-    m.count += 1;
     m.beneficiaries += b;
+    // Leave and holidays are counted as days off, not as programmes.
     if (r.programmeCode in leaveDays) leaveDays[r.programmeCode] += 1;
+    else m.count += 1;
   }
   return {
-    total: rows.length,
+    total: rows.length - Object.values(leaveDays).reduce((sum, days) => sum + days, 0),
     beneficiaries,
     byProgramme,
     byMonth,

@@ -222,6 +222,19 @@ export class AppConfigService {
     await this.cache.invalidateTags([CacheTags.config]);
   }
 
+  /** Whether a district, DS or GN division with this ID exists. */
+  async areaExists(type: 'gn' | 'ds' | 'district', id: string): Promise<boolean> {
+    if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return false;
+    const args = { where: { id }, select: { id: true } };
+    const row =
+      type === 'gn'
+        ? await this.prisma.gnDivision.findUnique(args)
+        : type === 'ds'
+          ? await this.prisma.divisionalSecretariat.findUnique(args)
+          : await this.prisma.district.findUnique(args);
+    return Boolean(row);
+  }
+
   /**
    * Checks platform lock status for a given user scope.
    * super_admin is never locked.

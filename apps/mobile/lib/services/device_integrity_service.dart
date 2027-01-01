@@ -34,9 +34,12 @@ class DeviceIntegrityService {
       if (lastAt != null && DateTime.now().difference(lastAt) < interval) {
         return;
       }
-      // Recorded before the call so a failing network does not cause a retry on every heartbeat.
+      // Until this succeeds, try again in an hour rather than on every heartbeat.
       await storage.saveLastIntegrityReport(
-        DateTime.now().toUtc().toIso8601String(),
+        DateTime.now()
+            .toUtc()
+            .subtract(interval - const Duration(hours: 1))
+            .toIso8601String(),
       );
 
       final signals = detectIntegritySignals(
@@ -57,12 +60,15 @@ class DeviceIntegrityService {
         },
         isDebugBuild: kDebugMode,
       );
-      if (signals.isEmpty) return;
-
-      await api.reportDeviceIntegrity(
-        deviceId: await installId.get(),
-        signals: signals.toList()..sort(),
-        appVersion: appVersion,
+      if (signals.isNotEmpty) {
+        await api.reportDeviceIntegrity(
+          deviceId: await installId.get(),
+          signals: signals.toList()..sort(),
+          appVersion: appVersion,
+        );
+      }
+      await storage.saveLastIntegrityReport(
+        DateTime.now().toUtc().toIso8601String(),
       );
     } catch (_) {
       // Best effort only.

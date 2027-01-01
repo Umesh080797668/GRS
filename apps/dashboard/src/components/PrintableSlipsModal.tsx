@@ -73,6 +73,10 @@ export default function PrintableSlipsModal({
     downloadFile(csvContent, `grs_credentials_${dateStr}.csv`);
   };
 
+  // Names and codes are written into the print frame as HTML.
+  const esc = (value: string) =>
+    value.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+
   const handlePrint = () => {
     try {
       const printFrame = document.createElement('iframe');
@@ -214,13 +218,13 @@ export default function PrintableSlipsModal({
                   </div>
                   <div class="slip-body">
                     <div class="meta-col">
-                      <div class="full-name">${c.fullName || t('slip.officer')}</div>
-                      <div class="code-row">${t('slips.user_code')} <span class="code-val">${c.userCode || 'N/A'}</span></div>
+                      <div class="full-name">${esc(c.fullName || t('slip.officer'))}</div>
+                      <div class="code-row">${t('slips.user_code')} <span class="code-val">${esc(c.userCode || 'N/A')}</span></div>
                       <div class="role-row">${t('slips.role')} <strong>${t(`role.${c.role}`)}</strong></div>
                     </div>
                     <div class="pwd-box">
                       <div class="pwd-title">${t('slips.initial_password')}</div>
-                      <div class="pwd-val">${c.initialPassword || 'N/A'}</div>
+                      <div class="pwd-val">${esc(c.initialPassword || 'N/A')}</div>
                     </div>
                   </div>
                   <div class="slip-footer">

@@ -867,8 +867,9 @@ export class DuplicatesService {
         ? (candidate.reasons as Record<string, any>)
         : {};
 
+    // The status condition stops a dismiss overwriting a confirm made meanwhile.
     const updated = await this.prisma.duplicateCandidate.update({
-      where: { id: candidateId },
+      where: { id: candidateId, status: candidate.status },
       data: {
         status: DuplicateStatus.dismissed,
         reviewedBy: caller.userId,
@@ -882,6 +883,12 @@ export class DuplicatesService {
           }
           : {}),
       },
+    }).catch((err: { code?: string }) => {
+      if (err?.code !== 'P2025') throw err;
+      throw new ConflictException({
+        code: 'DUPLICATE_ALREADY_REVIEWED',
+        message: 'This duplicate was reviewed by someone else. Reload the list.',
+      });
     });
 
     this.logger.log(

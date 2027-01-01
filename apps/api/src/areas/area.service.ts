@@ -604,6 +604,17 @@ export class AreaService {
 
     this.assertDsScope(caller, gn.dsId);
 
+    // The response holds secretary contacts, so a DC stays inside their district.
+    if (
+      caller.role === UserRole.dc &&
+      (!caller.districtId || gn.ds.districtId !== caller.districtId)
+    ) {
+      throw new ForbiddenException({
+        code: 'OUT_OF_SCOPE_DISTRICT',
+        message: 'GN division is outside your district',
+      });
+    }
+
     return gn;
   }
 
@@ -1106,6 +1117,8 @@ export class AreaService {
           by: ['teamId'],
           where: {
             teamId: { in: teamIds },
+            // The leader does not count against the member limit.
+            role: UserRole.team_member,
             isActive: true,
           },
           _count: {

@@ -75,7 +75,13 @@ class _SignedInDevicesScreenState extends ConsumerState<SignedInDevicesScreen> {
     try {
       await action();
     } catch (_) {
-      // The refreshed list below shows the real state either way.
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(GrsL10n.of(context).get('genericErrorTryAgain')),
+          ),
+        );
+      }
     }
     if (!mounted) return;
     setState(() => _busy = false);

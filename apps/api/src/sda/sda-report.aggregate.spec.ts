@@ -109,11 +109,11 @@ describe('SDA report aggregation', () => {
       ],
       SDA_PROGRAMMES,
     );
-    expect(a.total).toBe(3);
+    expect(a.total).toBe(1);
     expect(a.beneficiaries).toBe(10);
     expect(a.leaveDays).toMatchObject({ '11': 1, '12': 1, '13': 0 });
-    expect(a.byMonth[2].count).toBe(2);
-    expect(a.byMonth[3].count).toBe(1);
+    expect(a.byMonth[2].count).toBe(1);
+    expect(a.byMonth[3].count).toBe(0);
   });
 
   it('aggregates upcoming programmes and cancellation rate', () => {
