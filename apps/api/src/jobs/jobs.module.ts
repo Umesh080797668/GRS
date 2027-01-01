@@ -8,6 +8,8 @@ import { ExportStorageService } from './export-storage.service';
 import { ExportController } from './export.controller';
 import { StatsRefreshService } from './stats-refresh.service';
 import { MaintenanceService } from './maintenance.service';
+import { EmailModule } from '../email/email.module';
+import { DailyReportService } from './daily-report.service';
 import { AppConfigModule } from '../config/app-config.module';
 
 @Module({
@@ -17,6 +19,7 @@ import { AppConfigModule } from '../config/app-config.module';
     AuthModule,
     LookupModule,
     AppConfigModule,
+    EmailModule,
   ],
   controllers: [ExportController],
   providers: [
@@ -24,6 +27,7 @@ import { AppConfigModule } from '../config/app-config.module';
     ExportStorageService,
     ExportJobService,
     MaintenanceService,
+    DailyReportService,
   ],
   exports: [
     StatsRefreshService,

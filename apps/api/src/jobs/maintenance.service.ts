@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RateLimitService } from '../config/rate-limit.service';
 import { errorMessage } from '../common/util/errors';
 import { ExportStorageService } from './export-storage.service';
+import { DailyReportService } from './daily-report.service';
 
 /** How often one API instance looks for due work. */
 const CHECK_EVERY_MS = 10 * 60_000;
@@ -21,6 +22,7 @@ export class MaintenanceService {
     private readonly prisma: PrismaService,
     private readonly rateLimit: RateLimitService,
     private readonly storage?: ExportStorageService,
+    private readonly reports?: DailyReportService,
   ) { }
 
   /** Returns immediately unless a check is due. Never throws. */
@@ -31,6 +33,8 @@ export class MaintenanceService {
       this.prisma.$queryRaw`SELECT grs_purge_client_locations()::text`,
     );
     await this.job('export-expiry', 3600, () => this.expireExports(new Date(now)));
+    // Gated inside: it claims its own daily and cooldown slots.
+    await this.job('reports', 600, async () => this.reports?.runIfDue(new Date(now)));
     await this.job('coverage-refresh', 600, async () => {
       const [rollup] = await this.prisma.$queryRaw<{ stale: boolean | null }[]>`
         SELECT max(as_of) < now() - interval '15 minutes' AS stale

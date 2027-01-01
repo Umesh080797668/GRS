@@ -58,7 +58,7 @@ Powering the *Door-to-Door National Skills Census 2026*
 9. [Security & Compliance](#-security--compliance)
 10. [Quality Engineering](#-quality-engineering)
 11. [Deployment & Operations](#-deployment--operations)
-12. [Project Status](#-project-status)
+12. [Daily Reports & Sync Alerts](#-daily-reports--sync-alerts) · [Project Status](#-project-status)
 13. [Documentation Hub](#-documentation-hub)
 14. [FAQ](#-faq)
 15. [Contributing](#-contributing)
@@ -531,6 +531,22 @@ pnpm ci:local
 | [Cache engine](docs/runbooks/cache-engine.md) | In-memory and shared cache |
 
 </details>
+
+---
+
+## 📬 Daily Reports & Sync Alerts
+
+Off by default. Set these on the API (SMTP must also be configured):
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `DAILY_REPORTS_ENABLED` | unset (off) | `true` turns on both emails |
+| `SYNC_ALERT_THRESHOLD` | `20` | Rejected records in one hour, per area, that trigger an alert |
+
+- **Daily summary:** after 07:00 Sri Lanka time, active DS (`sda`) and district (`dc`) users with an email get the previous day's households, people and rejected records for their own area.
+- **Sync alert:** sent with rejection counts by error code, at most once every 6 hours per area. A record retried by a phone counts once.
+- Emails carry totals and error codes only, never citizen fields.
+- **Limits:** checks run when the API receives requests (about every 10 minutes), so an idle API sends nothing. A failed email is logged and not retried. Failures that never reach the server, such as a phone with no network, are not counted.
 
 ---
 
