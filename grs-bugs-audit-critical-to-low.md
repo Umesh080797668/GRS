@@ -10,13 +10,13 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 | :--- | :---: | :---: | :---: | :---: |
 | **Critical** | 1 | 1 | 0 | 0 |
 | **High** | 49 | 31 | 0 | 18 |
-| **Medium** | 128 | 43 | 0 | 85 |
-| **Low** | 133 | 23 | 1 | 109 |
-| **Total** | **311** | **98** | **1** | **212** |
+| **Medium** | 130 | 43 | 0 | 87 |
+| **Low** | 136 | 23 | 1 | 112 |
+| **Total** | **316** | **98** | **1** | **217** |
 
 ---
 
-**Fix status:** 98 fixed (✅), 1 partly fixed (🟡), 212 open (⬜).
+**Fix status:** 98 fixed (✅), 1 partly fixed (🟡), 217 open (⬜).
 
 ---
 
@@ -236,7 +236,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 
 ---
 
-## Medium (128)
+## Medium (130)
 
   1. ✅ **\[FIXED\] Mobile corrections invent "Self" for a blank "information provided by" field and save it.**\
      This is the same kind of bug fixed on the web.\
@@ -756,9 +756,17 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *Fix:* refuse to run in production, require an explicit confirmation setting, and take the password from an environment variable.\
      *(Files: `apps/api/prisma/seed_level4_and_houses.js`)*
 
+129. ⬜ **\[OPEN\] "Sampath Pethikada" is translated as "petty shop".**\
+     Tamil uses பெட்டிக்கடை and Sinhala uses පෙට්ටිකඩ, both meaning a small shop. The admin screens also spell it differently (පෙතිකඩ, பெத்திகட). Intended word appears to be පැතිකඩ (profile), e.g., සම්පත් පැතිකඩ in Sinhala and something like வள விபரம் in Tamil. Confirm with the project owner.\
+     *(Files: `sda-translations.ts`, `admin-translations.ts`, `app_translations.dart`)*
+
+130. ⬜ **\[OPEN\] "Information provided by" means different things on mobile and server.**\
+     For code `sister`, mobile shows "Sister / Brother", while the API lookups and exports say "Sister". A brother chosen on mobile is exported as a sister. The Sinhala label for `self` also differs.\
+     *(Files: `canonical_lookups.dart`, `lookup.data.ts`, `export-formatters.ts`)*
+
 ---
 
-## Low (133)
+## Low (136)
 
   1. ✅ **\[FIXED\] Web corrections replace the typed phone number with the +94 form, even if you didn't touch it.**\
      *(Files: `RecordsPanel.tsx`)*
@@ -1235,6 +1243,18 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      The badges keep their light-mode text colour on dark backgrounds. The colours are defined in `colors.dart` and used by `sync_badge.dart`.\
      *(Files: `colors.dart`, `sync_badge.dart`)*
 
+133. ⬜ **\[OPEN\] Two Tamil strings contain Sinhala characters.**\
+     `records.col_contact` (தொடர்பු) and `areas.name_si` (சிங்களப் பெயர்) can render with broken letters.\
+     *(Files: `translations.ts`)*
+
+134. ⬜ **\[OPEN\] `GrsFadeIn` and `GrsRiseIn` don't animate by default.**\
+     When `delay` is zero (the default), the controller jumps straight to the end.\
+     *(Files: `grs_motion.dart`)*
+
+135. ⬜ **\[OPEN\] A Tamil label has a typo on mobile.**\
+     `EDU_AL_PASSED` is `க.பொ.த. உ/தர` on the server but `க.பொ.த உ/தர` on mobile, missing a dot.\
+     *(Files: `canonical_lookups.dart`)*
+
 ---
 
 ## Minor Notes & Cleanup (Not Counted as Bugs)
@@ -1263,21 +1283,26 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 
 * All previously logged files across API (`accounts/`, `announcements/`, `areas/`, `audit/`, `auth/`, `back-checks/`, `clients/`, `common/`, `config/`, `duplicates/`, `email/`, `forms/`, `households/`, `imports/`, `jobs/`, `lookups/`, `prisma/`, `privacy/`, `releases/`, `scripts/`, `sda/`, `stats/`, `sync/`, `visits/`), Dashboard pages/components/libs, Mobile (`lib/`), `packages/grs_core`, `packages/grs_ui`, and all SQL migrations (`01`–`43`).
 
-### Partly read (3, unchanged)
+### Newly completed reads (10 — previously partly read or unread)
 
 * `apps/api/src/jobs/export-formatters.ts`
 * `apps/mobile/lib/data/local/canonical_lookups.dart`
 * `apps/mobile/lib/l10n/app_translations.dart`
+* `packages/grs_ui/lib/src/tokens/motions.dart` (`grs_motion.dart`)
+* `apps/api/src/sda/sda-programmes.data.ts`
+* `apps/api/src/lookups/lookup.data.ts`
+* `packages/grs_ui/lib/src/tokens/theme.dart`
+* `apps/dashboard/src/lib/sda-translations.ts`
+* `apps/dashboard/src/lib/admin-translations.ts`
+* `apps/dashboard/src/lib/translations.ts` *(\~300 KB)*
 
-### Remaining unread (7)
+### Partly read
 
-* `grs_motion.dart`
-* `sda-programmes.data.ts`
-* `lookup.data.ts`
-* `theme.dart`
-* `sda-translations.ts`
-* `admin-translations.ts`
-* `translations.ts` *(\~300 KB — recommended to check mostly by script)*
+* None.
+
+### Remaining unread
+
+* None.
 
 ### Excluded: module files (26)
 
