@@ -6,17 +6,17 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 
 ## Summary
 
-| Severity | Total | Fixed | Open |
-| :--- | :---: | :---: | :---: |
-| **Critical** | 1 | 1 | 0 |
-| **High** | 49 | 31 | 18 |
-| **Medium** | 125 | 43 | 82 |
-| **Low** | 121 | 24 | 97 |
-| **Total** | **296** | **99** | **197** |
+| Severity | Total | Fixed | Partly Fixed | Open |
+| :--- | :---: | :---: | :---: | :---: |
+| **Critical** | 1 | 1 | 0 | 0 |
+| **High** | 49 | 31 | 0 | 18 |
+| **Medium** | 128 | 43 | 0 | 85 |
+| **Low** | 133 | 23 | 1 | 109 |
+| **Total** | **311** | **98** | **1** | **212** |
 
 ---
 
-**Fix status:** 99 fixed (✅), 0 partly fixed, 197 open (⬜).
+**Fix status:** 98 fixed (✅), 1 partly fixed (🟡), 212 open (⬜).
 
 ---
 
@@ -236,7 +236,7 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 
 ---
 
-## Medium (125)
+## Medium (128)
 
   1. ✅ **\[FIXED\] Mobile corrections invent "Self" for a blank "information provided by" field and save it.**\
      This is the same kind of bug fixed on the web.\
@@ -741,9 +741,24 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      `23_user_action_log.sql` creates `grs_run_action_log_retention()` for the 400-day limit, but no migration schedules it and the API never calls it. Unless scheduled by hand, the rows stay forever.\
      *(Files: `23_user_action_log.sql`)*
 
+126. ⬜ **\[OPEN\] A release can be built from code that isn't in `main`.**\
+     `release.sh` never checks which branch you're on. Run from a feature branch, it commits and tags there, runs `git push origin main` (which doesn't include that commit), then pushes the tag. The tag starts the release workflow, so an APK can be built from unmerged code.\
+     *Fix:* stop at the start unless the current branch is `main`.\
+     *(Files: `release.sh`)*
+
+127. ⬜ **\[OPEN\] The API doesn't get dashboard users' real IP addresses.**\
+     `worker/index.mjs` puts the user's IP into `x-forwarded-for` and forwards the request to the API on Vercel. Vercel overwrites that header and doesn't pass external IPs through (custom values require Trusted Proxy on Enterprise plans). For dashboard traffic through this Worker, `req.ip` becomes a Cloudflare address, affecting IP-based rate limiting and IPs saved in action logs and signed-in devices.\
+     *Fix:* have the Worker send the IP in a custom header with a shared secret that the API trusts only when the secret matches.\
+     *(Files: `apps/dashboard/worker/index.mjs`)*
+
+128. ⬜ **\[OPEN\] The seed script has no protection against running on production.**\
+     `seed_level4_and_houses.js` uses whatever database your environment points to. It sets `GRS1000000001` and `GRS4000000001` to the fixed password `Password@1234` (reactivating and unlocking them if they exist), turns off forced password change for both, and moves every household in one GN division to the test team, including deleted ones.\
+     *Fix:* refuse to run in production, require an explicit confirmation setting, and take the password from an environment variable.\
+     *(Files: `apps/api/prisma/seed_level4_and_houses.js`)*
+
 ---
 
-## Low (121)
+## Low (133)
 
   1. ✅ **\[FIXED\] Web corrections replace the typed phone number with the +94 form, even if you didn't touch it.**\
      *(Files: `RecordsPanel.tsx`)*
@@ -820,8 +835,8 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      The Deactivate action clears this, but editing the account to inactive doesn't.\
      *(Files: `account.service.ts`, `updateAccount`)*
 
- 21. ✅ **\[FIXED\] The import template has no `non_beneficiary` column, although the importer reads it.**\
-     People using the template can't set it.\
+ 21. 🟡 **\[PARTLY FIXED\] The import template has no `non_beneficiary` column, although the importer reads it.**\
+     The dashboard's template in `utils.ts` has the column, but `getTemplateCsv` in `apps/api/src/imports/import.service.ts` still leaves it out. Direct API users downloading from `GET /imports/template` can't set it (no dashboard, mobile, or `grs_core` code calls that endpoint). *Fix:* add the column after `num_members` and a value to the end of each of the three sample rows.\
      *(Files: `utils.ts`, `import.service.ts`)*
 
  22. ✅ **\[FIXED\] A mistyped `MFA_ENFORCE_AFTER` date turns off mandatory MFA enrolment without any error.**\
@@ -1169,519 +1184,101 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      The comment in `25_device_commands.sql` says they are, but the trigger runs only when a command is created, not when it's updated.\
      *(Files: `25_device_commands.sql`)*
 
+122. ⬜ **\[OPEN\] Metrics count some client errors as server errors.**\
+     `metrics.interceptor.ts` records any error without `getStatus()` as 500. The Prisma exception filter later turns some of these into 400, 404 or 409, so 5xx and sync `server_error` figures can be inflated.\
+     *Fix:* use the same status mapping in both places (or record metrics on the response `finish` event in middleware).\
+     *(Files: `metrics.interceptor.ts`)*
+
+123. ⬜ **\[OPEN\] Rejected requests are missing from HTTP and sync metrics.**\
+     NestJS guards run before interceptors, so requests a guard refuses (401, 403, 429) never reach `metrics.interceptor.ts`.\
+     *Fix:* record metrics on the response's `finish` event in middleware.\
+     *(Files: `metrics.interceptor.ts`)*
+
+124. ⬜ **\[OPEN\] Wrong breadcrumb on three dashboard pages.**\
+     `PageHero.tsx` always shows the "Overview" group. Houses, Data entry and Assignments use it, but the menu puts them in the field group.\
+     *Fix:* pass the group key in as a prop.\
+     *(Files: `PageHero.tsx`)*
+
+125. ⬜ **\[OPEN\] `check-migrations.mjs` ignores the folder argument when run without `--from`.**\
+     In that case `fromIdx` is `-1`, so the filter drops the argument at position 0 and the script checks the default migrations folder instead, potentially reporting a pass for a folder it never looked at. Callers found don't pass a folder.\
+     *Fix:* skip the value after `--from` only when `--from` is present.\
+     *(Files: `scripts/check-migrations.mjs`)*
+
+126. ⬜ **\[OPEN\] `release.sh` only checks for an existing tag locally, although the error message mentions remote too.**\
+     Related to Medium #126.\
+     *(Files: `release.sh`)*
+
+127. ⬜ **\[OPEN\] The Sinhala and Tamil consent text doesn't say who collects the data.**\
+     In `dd_campaign_constants.dart`, the English version names the Global Research & Survey (GRS) project, but the other two leave it out. Marked as a draft, so fix before finalising.\
+     *(Files: `dd_campaign_constants.dart`)*
+
+128. ⬜ **\[OPEN\] The locked-account screen is only in English.**\
+     `PlatformLockedScreen.tsx` hard-codes its title, message, button and footer in English, even for Sinhala and Tamil users.\
+     *Fix:* move those strings into the translation file and use `t()` from `useLanguage`.\
+     *(Files: `PlatformLockedScreen.tsx`)*
+
+129. ⬜ **\[OPEN\] A retired "Information provided by" code breaks that dropdown.**\
+     In `client_form_screen.dart`, the education, job and stream dropdowns check that the saved code is still in the list, but the "Information provided by" dropdown doesn't. Editing a record with a retired code risks an error screen in debug builds and a blank dropdown in release builds.\
+     *Fix:* apply the same check there.\
+     *(Files: `client_form_screen.dart`)*
+
+130. ⬜ **\[OPEN\] The API compatibility check misses parameters that become required.**\
+     `breaking-changes.ts` says a newly required parameter counts as breaking, but it only flags one that is both required *and* new. Changing an existing optional parameter to required passes, although it breaks older apps.\
+     *(Files: `breaking-changes.ts`)*
+
+131. ⬜ **\[OPEN\] "Section 1 of 4" stays in English.**\
+     In `DataEntryChrome.tsx`, `SectionHead` hard-codes that label on Sinhala and Tamil data entry pages. The file already has an unused translated section word.\
+     *Fix:* pass the language to `SectionHead` and translate both "Section" and "of".\
+     *(Files: `DataEntryChrome.tsx`)*
+
+132. ⬜ **\[OPEN\] Sync badges are hard to read in dark mode.**\
+     The badges keep their light-mode text colour on dark backgrounds. The colours are defined in `colors.dart` and used by `sync_badge.dart`.\
+     *(Files: `colors.dart`, `sync_badge.dart`)*
+
+---
+
+## Minor Notes & Cleanup (Not Counted as Bugs)
+
+* `getTemplateCsv` accepts `lang` (from `import.dto.ts`) but ignores it. Sample rows already cover all three languages, so this may be intentional.
+* `components/T.tsx` isn't imported anywhere searched, and `grs_core_base.dart` is leftover starter code.
+* `l10n_text.dart` defines `L10nText`, but nothing found in the mobile app uses it.
+* In `db-safety.sql`, the commented-out `grs_worker` example won't inherit `grs_app`'s timeout settings just by being a member; lock and idle timeouts need setting on that role too if enabled.
+* `api_endpoint_resolver.dart` replaces a localhost API address with the hosted backend (appears intentional, but could send local test data to production unnoticed).
+* `release.sh` stops with an unclear "unbound variable" error for a version such as `1.2.x`.
+* `s1_cold_start_payload.ts` prints "PASSED" without checking the start time or database status.
+
 ---
 
 ## Review Coverage
 
-### Read this round (10)
+### Latest batch read (71 files + script check)
 
-* `apps/dashboard/src/app/data-entry/page.tsx`
-* `apps/dashboard/src/app/areas/page.tsx`
-* `apps/dashboard/src/lib/gn-map.ts`
-* `apps/dashboard/src/components/GnMap.tsx`
-* `apps/dashboard/src/components/MapPeople.tsx`
-* `apps/dashboard/src/components/CommandPalette.tsx`
-* `apps/dashboard/src/components/ReportWidgets.tsx`
-* `apps/dashboard/src/components/sda/charts.tsx`
-* `apps/api/src/jobs/export-columns.registry.ts`
-* `apps/api/prisma/migrations/02_rls_and_rpc.sql`
+* **API:** `api/index.ts`, `roles.decorator.ts`, `current-user.decorator.ts`, `auth.types.ts`, `role-label.ts`, `announcement.dto.ts`, `import.dto.ts`, `sync-area.dto.ts`, `release-manifest.interface.ts`, `common/cache/index.ts`, `app.controller.ts`, `sync-push-seal.ts`, `request-context.ts`, `metrics.controller.ts`, `errors.ts`, `origins.ts`, `sync-changes.dto.ts`, `sync-push.types.ts`, `form.dto.ts`, `metrics.ts`, `metrics.interceptor.ts`, `duplicate.dto.ts`, `back-check.dto.ts`, `eslint.config.mjs`, `fake-shared-store.ts`, `app.service.ts`, `export-job.types.ts`, `sda-context.service.ts`, `form-answers.ts`, `cache.metrics.ts`, `districts.data.ts`, `scope.types.ts`, `breaking-changes.ts`, `cache.types.ts`, `seed_level4_and_houses.js`
+* **Dashboard:** `next.config.ts`, `ClientRoot.tsx`, `PageHeader.tsx`, `T.tsx`, `eslint.config.mjs`, `HouseArt.tsx`, `KPICard.tsx`, `PageHero.tsx`, `LanguageContext.tsx`, `worker/index.mjs`, `SkillsArt.tsx`, `LanguageSwitch.tsx`, `PlatformLockedScreen.tsx`, `layout.tsx`, `device-security.ts`, `DataEntryChrome.tsx`, `formText.ts`
+* **Mobile & Packages:** `updater_provider.dart`, `build_flavors.sh`, `grs_core.dart`, `grs_core_base.dart`, `grs_ui.dart`, `theme_provider.dart`, `env.dart`, `device_models.dart`, `l10n_text.dart`, `lookup_models.dart`, `date_formatters.dart`, `api_exception.dart`, `offline_banner.dart`, `api_endpoint_resolver.dart`, `l10n.dart`, `build_voice_model.py`, `dd_campaign_constants.dart`, `area.dart`, `spacing.dart`, `grs_card.dart`, `sync_badge.dart`, `grs_dropdown.dart`, `motions.dart`, `grs_scaffold.dart`, `grs_text_field.dart`, `form_widgets.dart`, `colors.dart`, `typography.dart`
+* **Scripts:** `lock-gradle.sh`, `db-safety.sql`, `security-scan.sh`, `check-migrations.mjs`, `ci.sh`, `export-pinned-ca.sh`, `local-test-db.sh`, `release.sh`, `build_country_map.py`, `verify-rls.sql`, `s1_cold_start_payload.ts`
+* **Script-checked:** `app_translations.dart` (826 entries in each language; no missing keys or mismatched placeholders, all searched keys exist; wording not proofread).
 
-### Read earlier (301)
+### Read earlier (360)
 
-* **Migrations:**
-  * `apps/api/prisma/migrations/03_triggers.sql`
-  * `apps/api/prisma/migrations/32_household_visits.sql`
-  * `apps/api/prisma/migrations/33_visit_stats.sql`
-  * `apps/api/prisma/migrations/43_audit_once_and_member_count.sql`
-* **API:**
-  * `apps/api/src/accounts/account-bulk-policy.ts`
-  * `apps/api/src/accounts/account-create-policy.ts`
-  * `apps/api/src/accounts/account-update-policy.ts`
-  * `apps/api/src/accounts/account.controller.ts`
-  * `apps/api/src/accounts/account.service.ts`
-  * `apps/api/src/accounts/assignment.service.ts`
-  * `apps/api/src/accounts/dto/assign-account.dto.ts`
-  * `apps/api/src/accounts/dto/create-account.dto.ts`
-  * `apps/api/src/accounts/dto/create-bulk-accounts.dto.ts`
-  * `apps/api/src/accounts/dto/end-assignment.dto.ts`
-  * `apps/api/src/accounts/dto/list-account-activity.dto.ts`
-  * `apps/api/src/accounts/dto/list-accounts.dto.ts`
-  * `apps/api/src/accounts/dto/list-assignments.dto.ts`
-  * `apps/api/src/accounts/dto/transfer-account.dto.ts`
-  * `apps/api/src/accounts/dto/update-account.dto.ts`
-  * `apps/api/src/announcements/announcement.controller.ts`
-  * `apps/api/src/announcements/announcement.service.ts`
-  * `apps/api/src/announcements/repeated.ts`
-  * `apps/api/src/areas/area.controller.ts`
-  * `apps/api/src/areas/area.service.ts`
-  * `apps/api/src/areas/dto/area.dto.ts`
-  * `apps/api/src/audit/action-log.interceptor.ts`
-  * `apps/api/src/audit/audit-feed.dto.ts`
-  * `apps/api/src/audit/audit-feed.service.ts`
-  * `apps/api/src/audit/audit.controller.ts`
-  * `apps/api/src/auth/activity.interceptor.ts`
-  * `apps/api/src/auth/auth-lockout.ts`
-  * `apps/api/src/auth/auth.constants.ts`
-  * `apps/api/src/auth/auth.controller.ts`
-  * `apps/api/src/auth/auth.service.ts`
-  * `apps/api/src/auth/client-channel.policy.ts`
-  * `apps/api/src/auth/credential.service.ts`
-  * `apps/api/src/auth/device-binding.ts`
-  * `apps/api/src/auth/device-commands.service.ts`
-  * `apps/api/src/auth/device.controller.ts`
-  * `apps/api/src/auth/draft-key.controller.ts`
-  * `apps/api/src/auth/dto/add-email.dto.ts`
-  * `apps/api/src/auth/dto/change-password.dto.ts`
-  * `apps/api/src/auth/dto/device-command.dto.ts`
-  * `apps/api/src/auth/dto/forgot-password.dto.ts`
-  * `apps/api/src/auth/dto/heartbeat.dto.ts`
-  * `apps/api/src/auth/dto/login.dto.ts`
-  * `apps/api/src/auth/dto/logout.dto.ts`
-  * `apps/api/src/auth/dto/refresh-token.dto.ts`
-  * `apps/api/src/auth/dto/reset-password.dto.ts`
-  * `apps/api/src/auth/dto/switch-area.dto.ts`
-  * `apps/api/src/auth/dto/update-profile.dto.ts`
-  * `apps/api/src/auth/dto/verify-email.dto.ts`
-  * `apps/api/src/auth/jwt-auth.guard.ts`
-  * `apps/api/src/auth/jwt-keys.service.ts`
-  * `apps/api/src/auth/jwt.strategy.ts`
-  * `apps/api/src/auth/login-rate-limits.ts`
-  * `apps/api/src/auth/mfa/mfa.controller.ts`
-  * `apps/api/src/auth/mfa/mfa.dto.ts`
-  * `apps/api/src/auth/mfa/mfa.service.ts`
-  * `apps/api/src/auth/mfa/totp.ts`
-  * `apps/api/src/auth/refresh-cookie.ts`
-  * `apps/api/src/auth/roles.guard.ts`
-  * `apps/api/src/auth/security-admin.controller.ts`
-  * `apps/api/src/auth/session-activity.service.ts`
-  * `apps/api/src/auth/sessions.service.ts`
-  * `apps/api/src/back-checks/back-check.controller.ts`
-  * `apps/api/src/back-checks/back-check.service.ts`
-  * `apps/api/src/back-checks/gps-fix.ts`
-  * `apps/api/src/back-checks/return-reasons.ts`
-  * `apps/api/src/back-checks/risk.ts`
-  * `apps/api/src/back-checks/rounds.ts`
-  * `apps/api/src/back-checks/selection.ts`
-  * `apps/api/src/clients/client.controller.ts`
-  * `apps/api/src/clients/client.service.ts`
-  * `apps/api/src/clients/dto/client.dto.ts`
-  * `apps/api/src/common/audit/access-log.interceptor.ts`
-  * `apps/api/src/common/cache/cache-invalidation.ts`
-  * `apps/api/src/common/cache/cache.controller.ts`
-  * `apps/api/src/common/cache/cache.policies.ts`
-  * `apps/api/src/common/cache/cache.service.ts`
-  * `apps/api/src/common/cache/circuit-breaker.ts`
-  * `apps/api/src/common/cache/memory.store.ts`
-  * `apps/api/src/common/cache/prisma-cache-extension.ts`
-  * `apps/api/src/common/cache/upstash.store.ts`
-  * `apps/api/src/common/crypto/field-encryption.service.ts`
-  * `apps/api/src/common/crypto/pii-codec.ts`
-  * `apps/api/src/common/crypto/pii-extension.ts`
-  * `apps/api/src/common/crypto/secret-source.ts`
-  * `apps/api/src/common/filters/prisma-client-exception.filter.ts`
-  * `apps/api/src/common/idempotency/idempotency.interceptor.ts`
-  * `apps/api/src/common/logging/pii-scrubber.ts`
-  * `apps/api/src/common/logging/structured-logger.service.ts`
-  * `apps/api/src/common/scope/scope.service.ts`
-  * `apps/api/src/common/scope/scoped.repository.ts`
-  * `apps/api/src/common/security/device-tracking.service.ts`
-  * `apps/api/src/common/security/password-policy.service.ts`
-  * `apps/api/src/common/security/rate-limit.guard.ts`
-  * `apps/api/src/common/security/security-events.service.ts`
-  * `apps/api/src/common/util/scrub-text.ts`
-  * `apps/api/src/common/validators/grs-validators.ts`
-  * `apps/api/src/config/app-config.controller.ts`
-  * `apps/api/src/config/app-config.service.ts`
-  * `apps/api/src/config/dto/update-config.dto.ts`
-  * `apps/api/src/config/rate-limit.service.ts`
-  * `apps/api/src/config/version-gate.guard.ts`
-  * `apps/api/src/duplicates/duplicate-privacy.ts`
-  * `apps/api/src/duplicates/duplicate-scoring.ts`
-  * `apps/api/src/duplicates/duplicates.controller.ts`
-  * `apps/api/src/duplicates/duplicates.service.ts`
-  * `apps/api/src/email/email.service.ts`
-  * `apps/api/src/forms/form-rules.ts`
-  * `apps/api/src/forms/form.controller.ts`
-  * `apps/api/src/forms/form.service.ts`
-  * `apps/api/src/households/dto/household.dto.ts`
-  * `apps/api/src/households/household.controller.ts`
-  * `apps/api/src/households/household.service.ts`
-  * `apps/api/src/households/tap-time.ts`
-  * `apps/api/src/households/team-houses.controller.ts`
-  * `apps/api/src/imports/import.controller.ts`
-  * `apps/api/src/imports/import.service.ts`
-  * `apps/api/src/jobs/dto/export.dto.ts`
-  * `apps/api/src/jobs/export-job.service.ts`
-  * `apps/api/src/jobs/export-job.utils.ts`
-  * `apps/api/src/jobs/export-report-queries.ts`
-  * `apps/api/src/jobs/export-row-mappers.ts`
-  * `apps/api/src/jobs/export-storage.service.ts`
-  * `apps/api/src/jobs/export-worker.ts`
-  * `apps/api/src/jobs/export.controller.ts`
-  * `apps/api/src/jobs/stats-refresh.service.ts`
-  * `apps/api/src/lookups/lookup.controller.ts`
-  * `apps/api/src/lookups/lookup.service.ts`
-  * `apps/api/src/main.ts`
-  * `apps/api/src/prisma/prisma.service.ts`
-  * `apps/api/src/prisma/rls-context.ts`
-  * `apps/api/src/privacy/privacy.controller.ts`
-  * `apps/api/src/privacy/privacy.service.ts`
-  * `apps/api/src/releases/release-flavor.ts`
-  * `apps/api/src/releases/releases.controller.ts`
-  * `apps/api/src/releases/releases.service.ts`
-  * `apps/api/src/scripts/field-encryption.cli.ts`
-  * `apps/api/src/scripts/field-encryption.plan.ts`
-  * `apps/api/src/sda/dc-ds.guard.ts`
-  * `apps/api/src/sda/dto/sda.dto.ts`
-  * `apps/api/src/sda/sda-admin.controller.ts`
-  * `apps/api/src/sda/sda-admin.service.ts`
-  * `apps/api/src/sda/sda-entries.service.ts`
-  * `apps/api/src/sda/sda-extra.service.ts`
-  * `apps/api/src/sda/sda-pethikada.service.ts`
-  * `apps/api/src/sda/sda-plan.service.ts`
-  * `apps/api/src/sda/sda-report.aggregate.ts`
-  * `apps/api/src/sda/sda-report.controller.ts`
-  * `apps/api/src/sda/sda-report.service.ts`
-  * `apps/api/src/sda/sda-scope.ts`
-  * `apps/api/src/sda/sda.controller.ts`
-  * `apps/api/src/stats/dto/get-progress.dto.ts`
-  * `apps/api/src/stats/skills-demand.ts`
-  * `apps/api/src/stats/stats.controller.ts`
-  * `apps/api/src/stats/stats.service.ts`
-  * `apps/api/src/sync/dto/sync-push.dto.ts`
-  * `apps/api/src/sync/sync-changes.ts`
-  * `apps/api/src/sync/sync-content-hash.ts`
-  * `apps/api/src/sync/sync-push-scope.ts`
-  * `apps/api/src/sync/sync-push-sql.ts`
-  * `apps/api/src/sync/sync-push-validation.ts`
-  * `apps/api/src/sync/sync.controller.ts`
-  * `apps/api/src/sync/sync.service.ts`
-  * `apps/api/src/tracing.ts`
-  * `apps/api/src/visits/coverage.ts`
-  * `apps/api/src/visits/forecast.ts`
-  * `apps/api/src/visits/redeployment.ts`
-  * `apps/api/src/visits/visit.controller.ts`
-  * `apps/api/src/visits/visit.dto.ts`
-  * `apps/api/src/visits/visit.service.ts`
-* **Dashboard:**
-  * `apps/dashboard/src/app/activity/page.tsx`
-  * `apps/dashboard/src/app/announcements/page.tsx`
-  * `apps/dashboard/src/app/assignments/page.tsx`
-  * `apps/dashboard/src/app/audit/page.tsx`
-  * `apps/dashboard/src/app/back-checks/page.tsx`
-  * `apps/dashboard/src/app/coverage/page.tsx`
-  * `apps/dashboard/src/app/device-security/page.tsx`
-  * `apps/dashboard/src/app/duplicates/page.tsx`
-  * `apps/dashboard/src/app/first-sign-in/page.tsx`
-  * `apps/dashboard/src/app/houses/page.tsx`
-  * `apps/dashboard/src/app/import/page.tsx`
-  * `apps/dashboard/src/app/login/page.tsx`
-  * `apps/dashboard/src/app/page.tsx`
-  * `apps/dashboard/src/app/pilot-forms/page.tsx`
-  * `apps/dashboard/src/app/platform-lock/page.tsx`
-  * `apps/dashboard/src/app/progress/page.tsx`
-  * `apps/dashboard/src/app/reports/page.tsx`
-  * `apps/dashboard/src/app/sda-records/page.tsx`
-  * `apps/dashboard/src/app/sda/activities/page.tsx`
-  * `apps/dashboard/src/app/sda/pethikada/page.tsx`
-  * `apps/dashboard/src/app/sda/plan/page.tsx`
-  * `apps/dashboard/src/app/sda/upcoming/page.tsx`
-  * `apps/dashboard/src/app/security/page.tsx`
-  * `apps/dashboard/src/app/showcase/page.tsx`
-  * `apps/dashboard/src/app/skills/page.tsx`
-  * `apps/dashboard/src/app/users/page.tsx`
-  * `apps/dashboard/src/components/DataTable.tsx`
-  * `apps/dashboard/src/components/Dialogs.tsx`
-  * `apps/dashboard/src/components/ExtraQuestions.tsx`
-  * `apps/dashboard/src/components/ForecastSection.tsx`
-  * `apps/dashboard/src/components/FormResults.tsx`
-  * `apps/dashboard/src/components/PrintableSlipsModal.tsx`
-  * `apps/dashboard/src/components/RecordsPanel.tsx`
-  * `apps/dashboard/src/components/RedeploymentSection.tsx`
-  * `apps/dashboard/src/components/Shell.tsx`
-  * `apps/dashboard/src/components/SriLankaExplorer.tsx`
-  * `apps/dashboard/src/components/auth/MfaStep.tsx`
-  * `apps/dashboard/src/components/sda/ProgrammeEntryManager.tsx`
-  * `apps/dashboard/src/components/sda/SdaPage.tsx`
-  * `apps/dashboard/src/components/sda/SdaReportView.tsx`
-  * `apps/dashboard/src/context/AuthContext.tsx`
-  * `apps/dashboard/src/lib/api.ts`
-  * `apps/dashboard/src/lib/area-scope.ts`
-  * `apps/dashboard/src/lib/draft-crypto.ts`
-  * `apps/dashboard/src/lib/navigation.tsx`
-  * `apps/dashboard/src/lib/pilot-csv.ts`
-  * `apps/dashboard/src/lib/provinces.ts`
-  * `apps/dashboard/src/lib/sda-report-export.ts`
-  * `apps/dashboard/src/lib/sda.ts`
-  * `apps/dashboard/src/lib/sidebar-state.ts`
-  * `apps/dashboard/src/lib/utils.ts`
-* **Mobile & Packages:**
-  * `apps/mobile/lib/data/local/database.dart`
-  * `apps/mobile/lib/data/local/secure_storage_service.dart`
-  * `apps/mobile/lib/data/sync/area_download_service.dart`
-  * `apps/mobile/lib/main.dart`
-  * `apps/mobile/lib/providers/api_client_provider.dart`
-  * `apps/mobile/lib/providers/area_download_provider.dart`
-  * `apps/mobile/lib/providers/auth_provider.dart`
-  * `apps/mobile/lib/providers/config_provider.dart`
-  * `apps/mobile/lib/providers/connectivity_provider.dart`
-  * `apps/mobile/lib/providers/database_provider.dart`
-  * `apps/mobile/lib/providers/device_security_provider.dart`
-  * `apps/mobile/lib/providers/duplicates_provider.dart`
-  * `apps/mobile/lib/providers/permission_provider.dart`
-  * `apps/mobile/lib/providers/sync_provider.dart`
-  * `apps/mobile/lib/router/app_router.dart`
-  * `apps/mobile/lib/screens/auth/add_email_screen.dart`
-  * `apps/mobile/lib/screens/auth/change_password_screen.dart`
-  * `apps/mobile/lib/screens/auth/forgot_password_screen.dart`
-  * `apps/mobile/lib/screens/auth/login_screen.dart`
-  * `apps/mobile/lib/screens/auth/mfa_panel.dart`
-  * `apps/mobile/lib/screens/client/client_form_screen.dart`
-  * `apps/mobile/lib/screens/client/consent_screen.dart`
-  * `apps/mobile/lib/screens/client/extra_answers_dialog.dart`
-  * `apps/mobile/lib/screens/client/pilot_questions.dart`
-  * `apps/mobile/lib/screens/guard/app_lock_gate.dart`
-  * `apps/mobile/lib/screens/guard/deactivated_screen.dart`
-  * `apps/mobile/lib/screens/guard/permission_gate_screen.dart`
-  * `apps/mobile/lib/screens/guard/platform_locked_screen.dart`
-  * `apps/mobile/lib/screens/guard/splash_screen.dart`
-  * `apps/mobile/lib/screens/guard/version_gate_screen.dart`
-  * `apps/mobile/lib/screens/home/announcement_banner.dart`
-  * `apps/mobile/lib/screens/home/home_screen.dart`
-  * `apps/mobile/lib/screens/house/house_detail_screen.dart`
-  * `apps/mobile/lib/screens/level4/add_house_screen.dart`
-  * `apps/mobile/lib/screens/level4/choose_houses_screen.dart`
-  * `apps/mobile/lib/screens/level4/gn_setup_screen.dart`
-  * `apps/mobile/lib/screens/level4/team_duplicates_screen.dart`
-  * `apps/mobile/lib/screens/level4/team_members_screen.dart`
-  * `apps/mobile/lib/screens/level4/team_progress_screen.dart`
-  * `apps/mobile/lib/screens/level4/team_records_screen.dart`
-  * `apps/mobile/lib/screens/records/my_records_screen.dart`
-  * `apps/mobile/lib/screens/sda/sda_offline.dart`
-  * `apps/mobile/lib/screens/sda/sda_screens.dart`
-  * `apps/mobile/lib/screens/settings/report_problem_screen.dart`
-  * `apps/mobile/lib/screens/settings/settings_screen.dart`
-  * `apps/mobile/lib/screens/settings/signed_in_devices_screen.dart`
-  * `apps/mobile/lib/screens/settings/update_dialog.dart`
-  * `apps/mobile/lib/screens/visits/revisits_screen.dart`
-  * `apps/mobile/lib/screens/visits/visit_section.dart`
-  * `apps/mobile/lib/services/announcement_store.dart`
-  * `apps/mobile/lib/services/app_lock_service.dart`
-  * `apps/mobile/lib/services/app_updater_service.dart`
-  * `apps/mobile/lib/services/background_sync_service.dart`
-  * `apps/mobile/lib/services/certificate_pinning.dart`
-  * `apps/mobile/lib/services/device_command_service.dart`
-  * `apps/mobile/lib/services/device_descriptor.dart`
-  * `apps/mobile/lib/services/device_integrity_service.dart`
-  * `apps/mobile/lib/services/device_integrity_signals.dart`
-  * `apps/mobile/lib/services/diagnostics_outbox.dart`
-  * `apps/mobile/lib/services/diagnostics_scrub.dart`
-  * `apps/mobile/lib/services/diagnostics_service.dart`
-  * `apps/mobile/lib/services/diagnostics_upload_service.dart`
-  * `apps/mobile/lib/services/form_service.dart`
-  * `apps/mobile/lib/services/install_id_service.dart`
-  * `apps/mobile/lib/services/location_service.dart`
-  * `apps/mobile/lib/services/offline_expiry.dart`
-  * `apps/mobile/lib/services/offline_expiry_service.dart`
-  * `apps/mobile/lib/services/permission_service.dart`
-  * `apps/mobile/lib/services/security_service.dart`
-  * `apps/mobile/lib/services/sync_engine.dart`
-  * `apps/mobile/lib/services/tap_clock.dart`
-  * `apps/mobile/lib/services/visit_reminders.dart`
-  * `apps/mobile/lib/services/visit_service.dart`
-  * `apps/mobile/lib/services/voice_engine.dart`
-  * `apps/mobile/lib/widgets/voice_input.dart`
-  * `packages/grs_core/lib/src/api/api_client.dart`
-  * `packages/grs_ui/lib/src/widgets/grs_button.dart`
+* All previously logged files across API (`accounts/`, `announcements/`, `areas/`, `audit/`, `auth/`, `back-checks/`, `clients/`, `common/`, `config/`, `duplicates/`, `email/`, `forms/`, `households/`, `imports/`, `jobs/`, `lookups/`, `prisma/`, `privacy/`, `releases/`, `scripts/`, `sda/`, `stats/`, `sync/`, `visits/`), Dashboard pages/components/libs, Mobile (`lib/`), `packages/grs_core`, `packages/grs_ui`, and all SQL migrations (`01`–`43`).
 
-### Read in the migrations round (38)
-
-* `apps/api/prisma/migrations/01_baseline_schema.sql`
-* `apps/api/prisma/migrations/04_cron.sql`
-* `apps/api/prisma/migrations/05_household_unassignments.sql`
-* `apps/api/prisma/migrations/06_profile_assignments.sql`
-* `apps/api/prisma/migrations/07_account_assignments.sql`
-* `apps/api/prisma/migrations/08_gn_division_number_name_unique.sql`
-* `apps/api/prisma/migrations/09_multi_gn_account_assignments.sql`
-* `apps/api/prisma/migrations/10_user_sessions_activity.sql`
-* `apps/api/prisma/migrations/11_duplicate_detection.sql`
-* `apps/api/prisma/migrations/12_household_is_non_beneficiary.sql`
-* `apps/api/prisma/migrations/13_sda_modules.sql`
-* `apps/api/prisma/migrations/14_sda_programme_text.sql`
-* `apps/api/prisma/migrations/15_access_log.sql`
-* `apps/api/prisma/migrations/16_hard_delete.sql`
-* `apps/api/prisma/migrations/17_sda_remove_entry_time.sql`
-* `apps/api/prisma/migrations/18_security_hardening.sql`
-* `apps/api/prisma/migrations/19_sync_keyset_indexes.sql`
-* `apps/api/prisma/migrations/20_field_encryption_columns.sql`
-* `apps/api/prisma/migrations/21_field_encryption_indexes.sql`
-* `apps/api/prisma/migrations/22_sda_rls_dc.sql`
-* `apps/api/prisma/migrations/23_user_action_log.sql`
-* `apps/api/prisma/migrations/24_app_release_flavor.sql`
-* `apps/api/prisma/migrations/25_device_commands.sql`
-* `apps/api/prisma/migrations/26_client_diagnostics.sql`
-* `apps/api/prisma/migrations/27_device_command_acks.sql`
-* `apps/api/prisma/migrations/28_gps_back_checks.sql`
-* `apps/api/prisma/migrations/29_back_check_no_action.sql`
-* `apps/api/prisma/migrations/30_back_check_rounds.sql`
-* `apps/api/prisma/migrations/31_back_check_return_reasons.sql`
-* `apps/api/prisma/migrations/34_mfa_rls.sql`
-* `apps/api/prisma/migrations/35_gn_targets.sql`
-* `apps/api/prisma/migrations/36_pilot_forms.sql`
-* `apps/api/prisma/migrations/37_sda_forms.sql`
-* `apps/api/prisma/migrations/38_course_stream.sql`
-* `apps/api/prisma/migrations/39_announcements.sql`
-* `apps/api/prisma/migrations/40_household_reopened_at.sql`
-* `apps/api/prisma/migrations/41_release_mandatory.sql`
-* `apps/api/prisma/migrations/42_lookup_retired_at.sql`
-
-### Read in the latest round (10)
-
-* `apps/api/src/auth/device-diagnostics.service.ts`
-* `apps/api/src/common/auth/role-matrix.ts`
-* `apps/api/src/common/logging/sentry-scrubber.ts`
-* `packages/grs_core/lib/src/duplicates.dart`
-* `packages/grs_core/lib/src/models/auth_models.dart`
-* `packages/grs_core/lib/src/models/client.dart`
-* `packages/grs_core/lib/src/models/config_models.dart`
-* `packages/grs_core/lib/src/models/household.dart`
-* `packages/grs_core/lib/src/models/sync_models.dart`
-* `packages/grs_core/lib/src/validators.dart`
-* `apps/api/src/auth/device-info.ts`
-
-### Partly read (2)
+### Partly read (3, unchanged)
 
 * `apps/api/src/jobs/export-formatters.ts`
 * `apps/mobile/lib/data/local/canonical_lookups.dart`
-
-### Not yet read (101)
-
-* `apps/api/api/index.ts`
-* `apps/api/eslint.config.mjs`
-* `apps/api/prisma/seed_level4_and_houses.js`
-* `apps/api/src/accounts/role-label.ts`
-* `apps/api/src/announcements/announcement.dto.ts`
-* `apps/api/src/app.controller.ts`
-* `apps/api/src/app.service.ts`
-* `apps/api/src/areas/districts.data.ts`
-* `apps/api/src/auth/auth.types.ts`
-* `apps/api/src/auth/current-user.decorator.ts`
-* `apps/api/src/auth/roles.decorator.ts`
-* `apps/api/src/back-checks/back-check.dto.ts`
-* `apps/api/src/common/cache/cache.metrics.ts`
-* `apps/api/src/common/cache/cache.types.ts`
-* `apps/api/src/common/cache/fake-shared-store.ts`
-* `apps/api/src/common/cache/index.ts`
-* `apps/api/src/common/observability/metrics.controller.ts`
-* `apps/api/src/common/observability/metrics.interceptor.ts`
-* `apps/api/src/common/observability/metrics.ts`
-* `apps/api/src/common/observability/request-context.ts`
-* `apps/api/src/common/scope/scope.types.ts`
-* `apps/api/src/common/security/origins.ts`
-* `apps/api/src/common/util/errors.ts`
-* `apps/api/src/duplicates/dto/duplicate.dto.ts`
-* `apps/api/src/forms/form-answers.ts`
-* `apps/api/src/forms/form.dto.ts`
-* `apps/api/src/imports/dto/import.dto.ts`
-* `apps/api/src/jobs/export-job.types.ts`
-* `apps/api/src/lookups/lookup.data.ts`
-* `apps/api/src/openapi/breaking-changes.ts`
-* `apps/api/src/releases/release-manifest.interface.ts`
-* `apps/api/src/sda/sda-context.service.ts`
-* `apps/api/src/sda/sda-programmes.data.ts`
-* `apps/api/src/sync/dto/sync-area.dto.ts`
-* `apps/api/src/sync/dto/sync-changes.dto.ts`
-* `apps/api/src/sync/sync-push-seal.ts`
-* `apps/api/src/sync/sync-push.types.ts`
-* `apps/dashboard/eslint.config.mjs`
-* `apps/dashboard/next.config.ts`
-* `apps/dashboard/src/app/layout.tsx`
-* `apps/dashboard/src/components/ClientRoot.tsx`
-* `apps/dashboard/src/components/DataEntryChrome.tsx`
-* `apps/dashboard/src/components/HouseArt.tsx`
-* `apps/dashboard/src/components/KPICard.tsx`
-* `apps/dashboard/src/components/LanguageSwitch.tsx`
-* `apps/dashboard/src/components/PageHeader.tsx`
-* `apps/dashboard/src/components/PageHero.tsx`
-* `apps/dashboard/src/components/PlatformLockedScreen.tsx`
-* `apps/dashboard/src/components/SkillsArt.tsx`
-* `apps/dashboard/src/components/T.tsx`
-* `apps/dashboard/src/context/LanguageContext.tsx`
-* `apps/dashboard/src/lib/admin-translations.ts`
-* `apps/dashboard/src/lib/device-security.ts`
-* `apps/dashboard/src/lib/formText.ts`
-* `apps/dashboard/src/lib/sda-translations.ts`
-* `apps/dashboard/src/lib/translations.ts`
-* `apps/dashboard/worker/index.mjs`
-* `apps/mobile/lib/config/api_endpoint_resolver.dart`
-* `apps/mobile/lib/config/app_flavor.dart`
-* `apps/mobile/lib/config/env.dart`
 * `apps/mobile/lib/l10n/app_translations.dart`
-* `apps/mobile/lib/l10n/l10n.dart`
-* `apps/mobile/lib/providers/theme_provider.dart`
-* `apps/mobile/lib/providers/updater_provider.dart`
-* `apps/mobile/lib/widgets/l10n_text.dart`
-* `apps/mobile/scripts/build_flavors.sh`
-* `apps/mobile/scripts/build_voice_model.py`
-* `packages/grs_core/lib/grs_core.dart`
-* `packages/grs_core/lib/src/api/api_exception.dart`
-* `packages/grs_core/lib/src/date_formatters.dart`
-* `packages/grs_core/lib/src/dd_campaign/dd_campaign_constants.dart`
-* `packages/grs_core/lib/src/grs_core_base.dart`
-* `packages/grs_core/lib/src/models/area.dart`
-* `apps/mobile/lib/models/device_models.dart`
-* `packages/grs_core/lib/src/models/lookup_models.dart`
-* `packages/grs_ui/lib/grs_ui.dart`
-* `packages/grs_ui/lib/src/tokens/colors.dart`
-* `packages/grs_ui/lib/src/tokens/motions.dart`
-* `packages/grs_ui/lib/src/tokens/spacing.dart`
-* `packages/grs_ui/lib/src/tokens/theme.dart`
-* `packages/grs_ui/lib/src/tokens/typography.dart`
-* `packages/grs_ui/lib/src/widgets/form_widgets.dart`
-* `packages/grs_ui/lib/src/widgets/grs_card.dart`
-* `packages/grs_ui/lib/src/widgets/grs_dropdown.dart`
-* `packages/grs_ui/lib/src/widgets/grs_motion.dart`
-* `packages/grs_ui/lib/src/widgets/grs_scaffold.dart`
-* `packages/grs_ui/lib/src/widgets/grs_text_field.dart`
-* `packages/grs_ui/lib/src/widgets/offline_banner.dart`
-* `packages/grs_ui/lib/src/widgets/sync_badge.dart`
-* `scripts/build_country_map.py`
-* `scripts/check-migrations.mjs`
-* `scripts/ci.sh`
-* `scripts/export-pinned-ca.sh`
-* `scripts/local-test-db.sh`
-* `scripts/lock-gradle.sh`
-* `scripts/release.sh`
-* `scripts/security-scan.sh`
-* `scripts/spikes/s1_cold_start_payload.ts`
-* `scripts/sql/db-safety.sql`
-* `scripts/sql/verify-rls.sql`
+
+### Remaining unread (7)
+
+* `grs_motion.dart`
+* `sda-programmes.data.ts`
+* `lookup.data.ts`
+* `theme.dart`
+* `sda-translations.ts`
+* `admin-translations.ts`
+* `translations.ts` *(\~300 KB — recommended to check mostly by script)*
 
 ### Excluded: module files (26)
 
-* `apps/api/src/accounts/account.module.ts`
-* `apps/api/src/announcements/announcement.module.ts`
-* `apps/api/src/app.module.ts`
-* `apps/api/src/areas/area.module.ts`
-* `apps/api/src/audit/audit.module.ts`
-* `apps/api/src/auth/auth.module.ts`
-* `apps/api/src/back-checks/back-check.module.ts`
-* `apps/api/src/clients/client.module.ts`
-* `apps/api/src/common/cache/cache.module.ts`
-* `apps/api/src/common/scope/scope.module.ts`
-* `apps/api/src/common/security/security.module.ts`
-* `apps/api/src/config/app-config.module.ts`
-* `apps/api/src/duplicates/duplicates.module.ts`
-* `apps/api/src/email/email.module.ts`
-* `apps/api/src/forms/form.module.ts`
-* `apps/api/src/households/household.module.ts`
-* `apps/api/src/imports/import.module.ts`
-* `apps/api/src/jobs/jobs.module.ts`
-* `apps/api/src/lookups/lookup.module.ts`
-* `apps/api/src/prisma/prisma.module.ts`
-* `apps/api/src/privacy/privacy.module.ts`
-* `apps/api/src/releases/releases.module.ts`
-* `apps/api/src/sda/sda.module.ts`
-* `apps/api/src/stats/stats.module.ts`
-* `apps/api/src/sync/sync.module.ts`
-* `apps/api/src/visits/visit.module.ts`
+* All `*.module.ts` files under `apps/api/src/`.
