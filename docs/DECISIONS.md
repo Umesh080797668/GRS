@@ -23,6 +23,10 @@ This document records settled decisions (D1–D14) and conflict resolution defau
 | **D15** | Settled (Owner Confirmed) | GPS verification replaces the "No GPS" part of D8. It is used **only to choose which records to back-check**, never to judge or penalise agents. See `docs/privacy/gps-verification.md`. |
 | **D16** | Settled (Owner Confirmed) | Records are ranked by rule-based risk so supervisors review the most suspicious first, with every reason shown. Agents are not scored. See `docs/record-risk-ranking.md`. |
 | **D17** | Settled (Owner Confirmed) | Back-check rounds combine a uniform random sample (accuracy estimate) with high-risk records (finding problems). See `docs/record-risk-ranking.md`. |
+| **D18** | Settled (2027-01-01) | D16 stands. No per-officer mismatch rate, flag rate or ranking. Officers show activity only (forms, sync failures, last sync). Mismatch rate, flag rate and median form time are reported by GN division, and hidden unless at least 2 collectors and 20 checked records contribute. |
+| **D19** | Settled (2027-01-01) | D15 stands. A GN boundary-distance rule may only select records for back-check. No coordinates are shown on any map or returned by the API, and no household location is stored. The GIS map shows coverage by GN division. |
+| **D20** | Settled (2027-01-01) | Once export approval ships, no export runs at request time. Approval triggers the run: small jobs run in the API after the approval response (`waitUntil`), large jobs wait for the export worker, which must then be deployed. |
+| **D21** | Settled (2027-01-01) | The random back-check arm is 5% of households per GN division per month (rounded up), one random record per household, replacing the 5 to 50 record draw. The risk arm stays separate. The assignee must not have collected any record in the household; if nobody qualifies, the supervisor does it. Re-asked: household member count, age, highest education, Aswesuma and Samurdhi. The server compares (age within 1 year, others exact) and the supervisor confirms. |
 
 ## 2. Conflicts & Defaults Log
 
