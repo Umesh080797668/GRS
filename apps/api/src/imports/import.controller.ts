@@ -76,13 +76,16 @@ export const importMulterOptions = {
   },
 };
 
+import { FeatureGuard, RequiresFeature } from '../config/feature.guard';
+
 @RateLimit({ limit: 10, windowSeconds: 60, bucket: 'import' })
 @Controller('v1/imports')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, FeatureGuard)
 export class ImportController {
   constructor(private readonly importService: ImportService) { }
 
   @Post('preview')
+  @RequiresFeature('import')
   @Roles(UserRole.cdc_secretary, UserRole.admin, UserRole.super_admin)
   @UseInterceptors(FileInterceptor('file', importMulterOptions))
   async previewImport(
@@ -94,6 +97,7 @@ export class ImportController {
   }
 
   @Post(':id/confirm')
+  @RequiresFeature('import')
   @Roles(UserRole.cdc_secretary, UserRole.admin, UserRole.super_admin)
   async confirmImport(
     @CurrentUser() user: ScopeContext,

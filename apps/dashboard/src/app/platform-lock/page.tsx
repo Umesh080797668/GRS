@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import { api } from '../../lib/api';
 import { Lock, Unlock, AlertCircle, CheckCircle, Trash2, Plus, RefreshCw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import FeatureFlagsCard from '../../components/FeatureFlagsCard';
 import PageHeader from '../../components/PageHeader';
 import DataTable, { type Column } from '../../components/DataTable';
 
@@ -175,6 +176,8 @@ export default function PlatformLockPage() {
             {platformLocked ? <><Unlock size={15} /> {t('lock.unlock_platform')}</> : <><Lock size={15} /> {t('lock.lock_platform')}</>}
           </button>
         </div>
+
+        <FeatureFlagsCard />
 
         <form onSubmit={handleAddAreaLock} className="dash-card dash-stack">
           <h2>{t('lock.add')}</h2>

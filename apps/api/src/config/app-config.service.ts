@@ -18,7 +18,10 @@ export interface AppConfig {
   areaLocks: Record<string, boolean>;
   features: {
     webDataEntry: boolean;
+    export: boolean;
+    import: boolean;
   };
+  pausedForms: string[];
 }
 
 const DEFAULT_WEB_ENTRY_ROLES = ['cdc_secretary', 'sda', 'admin'];
@@ -61,6 +64,7 @@ export class AppConfigService {
             where: {
               OR: [
                 { key: { in: keys } },
+                { key: { startsWith: 'flag:' } },
                 { key: { startsWith: 'gn_lock:' } },
                 { key: { startsWith: 'ds_lock:' } },
                 { key: { startsWith: 'district_lock:' } },
@@ -97,7 +101,12 @@ export class AppConfigService {
             platform_locked: map.get('platform_locked') ?? false,
             area_locks: areaLocks,
           });
-          return config;
+          const off = rows.filter((r) => r.key.startsWith('flag:') && r.value === false).map((r) => r.key);
+          return {
+            ...config,
+            features: { ...config.features, export: !off.includes('flag:export'), import: !off.includes('flag:import') },
+            pausedForms: off.filter((k) => k.startsWith('flag:form:')).map((k) => k.slice('flag:form:'.length)),
+          };
         });
       } catch {
         return this.buildConfigFromValues({});
@@ -173,7 +182,10 @@ export class AppConfigService {
       features: {
         webDataEntry:
           Boolean(webEntrySetting) || webEntryRoles.includes('super_admin'),
+        export: true,
+        import: true,
       },
+      pausedForms: [],
     };
   }
 
@@ -220,6 +232,27 @@ export class AppConfigService {
       create: { key, value },
     });
     await this.cache.invalidateTags([CacheTags.config]);
+  }
+
+  /** Read straight from the table, so a switch-off applies on every instance and a read error refuses the request. */
+  async isFeatureEnabled(feature: 'export' | 'import'): Promise<boolean> {
+    const row = await this.prisma.appSetting.findUnique({ where: { key: `flag:${feature}` } });
+    return row?.value !== false;
+  }
+
+  /** Writes the flag and its audit event together. One row per flag, so two changes cannot overwrite each other. */
+  async setFeatureFlag(actorId: string, key: string, enabled: boolean, reason: string): Promise<void> {
+    await this.prisma.$transaction([
+      this.prisma.appSetting.upsert({ where: { key }, update: { value: enabled }, create: { key, value: enabled } }),
+      this.prisma.securityEvent.create({
+        data: { profileId: actorId, eventType: 'feature_flag_changed', meta: { key, enabled, reason } },
+      }),
+    ]);
+    await this.cache.invalidateTags([CacheTags.config]);
+  }
+
+  async formExists(id: string): Promise<boolean> {
+    return Boolean(await this.prisma.formVersion.findUnique({ where: { id }, select: { id: true } }));
   }
 
   /** Whether a district, DS or GN division with this ID exists. */

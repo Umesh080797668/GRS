@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useFeatures } from '../../lib/features';
 import {
   AlertCircle,
   BarChart3,
@@ -64,6 +65,7 @@ const PRINTABLE_KINDS: Array<
 
 export default function ReportsPage() {
   const { user, isLoading: authLoading } = useAuth();
+  const features = useFeatures();
   const { lang: uiLang, t } = useLanguage();
 
   const [kind, setKind] = useState<ExportKind>('progress');
@@ -601,7 +603,7 @@ export default function ReportsPage() {
               </label>
             )}
             <span className="rp-note"><Info size={14} />{t('reports.b6_notice')}</span>
-            {kind !== 'sda' && (
+            {kind !== 'sda' && features.export && (
               <button type="submit" disabled={submitting} className="rp-btn primary">
                 {submitting ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
                 {submitting ? t('reports.btn_exporting') : t('reports.btn_export')}
@@ -979,7 +981,7 @@ export default function ReportsPage() {
                           {formatTimestamp(job.expiresAt)}
                         </td>
                         <td align="right">
-                          {job.status === 'done' && job.signedUrl ? (
+                          {features.export && job.status === 'done' && job.signedUrl ? (
                             <button
                               type="button"
                               onClick={() => void handleDownload(job.id)}

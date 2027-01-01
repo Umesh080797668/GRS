@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (feature flags)
+- Super Admin switches for exports, household imports and individual extra-question forms, with a required reason and an audit event. The API enforces export and import; paused forms are hidden from web entry. Sync is not affected.
+
 ### Added (web drafts and sync tests)
 - `GET /v1/auth/draft-key` returns a per-user key. The web app uses it to encrypt drafts kept in the browser.
 - Real-database tests for a phone returning after 30 days offline; merge rules are in `docs/SYNC_MERGE.md`.

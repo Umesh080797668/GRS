@@ -18,7 +18,11 @@ export class FormService {
 
   /** What phones cache: the live national and pilot versions. */
   async active() {
-    return { versions: await this.prisma.formVersion.findMany({ where: { status: { in: ['pilot', 'national'] } } }) };
+    // Paused forms are only hidden from entry screens; saveAnswers still accepts answers already captured.
+    const off = (await this.prisma.appSetting?.findMany({ where: { key: { startsWith: 'flag:form:' } } })) ?? [];
+    const paused = new Set(off.filter((r) => r.value === false).map((r) => r.key.slice('flag:form:'.length)));
+    const versions = await this.prisma.formVersion.findMany({ where: { status: { in: ['pilot', 'national'] } } });
+    return { versions: versions.filter((v) => !paused.has(v.id)) };
   }
 
   private async check(questions: Question[]) {

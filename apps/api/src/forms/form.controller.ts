@@ -7,6 +7,7 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { UserRole } from '../common/scope/scope.types';
 import type { ScopeContext } from '../common/scope/scope.types';
 import { AnswersDto, DraftFormDto, LookupAnswersDto, PilotDto } from './form.dto';
+import { FeatureGuard, RequiresFeature } from '../config/feature.guard';
 import { FormService } from './form.service';
 import type { Lang } from './form-answers';
 
@@ -15,7 +16,7 @@ const LANG = new ParseEnumPipe(['en', 'si', 'ta'], { optional: true });
 @ApiTags('forms')
 @ApiBearerAuth()
 @Controller('v1/forms')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, FeatureGuard)
 export class FormController {
   constructor(private readonly service: FormService) { }
 
@@ -50,6 +51,7 @@ export class FormController {
 
   @Roles(UserRole.cdc_secretary, UserRole.sda, UserRole.dc, UserRole.cg, UserRole.admin, UserRole.super_admin)
   @Get('export')
+  @RequiresFeature('export')
   exportRows(@CurrentUser() user: ScopeContext, @Query('lang', LANG) lang?: Lang) { return this.service.exportRows(user, lang); }
 
   @Roles(UserRole.super_admin)

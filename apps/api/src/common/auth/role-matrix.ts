@@ -600,6 +600,14 @@ export const ROLE_ENDPOINT_POLICIES: EndpointPolicy[] = [
     description: 'Set or remove area-level platform locks (L00 only)',
   },
   {
+    method: 'PATCH',
+    path: '/config/features',
+    category: 'config',
+    allowedRoles: ['super_admin'],
+    scopeEnforcement: 'national',
+    description: 'Switch optional features on or off, with a reason (L00 only)',
+  },
+  {
     method: 'GET',
     path: '/lookups',
     category: 'lookups',

@@ -58,7 +58,7 @@ Powering the *Door-to-Door National Skills Census 2026*
 9. [Security & Compliance](#-security--compliance)
 10. [Quality Engineering](#-quality-engineering)
 11. [Deployment & Operations](#-deployment--operations)
-12. [Daily Reports & Sync Alerts](#-daily-reports--sync-alerts) · [Project Status](#-project-status)
+12. [Daily Reports & Sync Alerts](#-daily-reports--sync-alerts) · [Feature Flags](#-feature-flags) · [Project Status](#-project-status)
 13. [Documentation Hub](#-documentation-hub)
 14. [FAQ](#-faq)
 15. [Contributing](#-contributing)
@@ -547,6 +547,23 @@ Off by default. Set these on the API (SMTP must also be configured):
 - **Sync alert:** sent with rejection counts by error code, at most once every 6 hours per area. A record retried by a phone counts once.
 - Emails carry totals and error codes only, never citizen fields.
 - **Limits:** checks run when the API receives requests (about every 10 minutes), so an idle API sends nothing. A failed email is logged and not retried. Failures that never reach the server, such as a phone with no network, are not counted.
+
+---
+
+## 🚦 Feature Flags
+
+A Super Admin can switch features off from **Platform Lock → Features** (`PATCH /v1/config/features`). Everything is on by default.
+
+| Flag | When off, the API refuses | Dashboard |
+| --- | --- | --- |
+| Exports | Creating an export, fetching its download link, form-answer export | Export and download buttons are hidden |
+| Household imports | Import preview and confirm | The import page shows a notice |
+| One extra-question form | Nothing; it leaves `/v1/forms/active` | The form is no longer offered for entry |
+
+- Every change needs a reason (5–255 characters) and is recorded in the audit trail as `feature_flag_changed`.
+- **Captured records are never blocked.** Sync and answer uploads ignore these flags.
+- The mobile app has no export, import or extra-question screens, so it needs no change.
+- **Limits:** open dashboard pages pick up a change on reload. Download links already issued work until they expire (15 minutes). Files the browser builds itself from on-screen data, such as the SDA report, are not covered.
 
 ---
 

@@ -557,6 +557,10 @@
         "properties": {},
         "type": "object"
       },
+      "UpdateFeatureDto": {
+        "properties": {},
+        "type": "object"
+      },
       "UpdateGnDto": {
         "properties": {},
         "type": "object"
@@ -2620,6 +2624,30 @@
       "get": {
         "operationId": "AppConfigController_getAreaLocks",
         "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AppConfig"
+        ]
+      }
+    },
+    "/v1/config/features": {
+      "patch": {
+        "operationId": "AppConfigController_updateFeature",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFeatureDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": ""

@@ -25,16 +25,18 @@ import {
   ListExportsQueryDto,
   ReportPreviewQueryDto,
 } from './dto/export.dto';
+import { FeatureGuard, RequiresFeature } from '../config/feature.guard';
 import { ExportJobService } from './export-job.service';
 import { RateLimit } from '../common/security/rate-limit.guard';
 
 @RateLimit({ limit: 10, windowSeconds: 60, bucket: 'export' })
 @Controller('v1/exports')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, FeatureGuard)
 export class ExportController {
   constructor(private readonly exportJobService: ExportJobService) { }
 
   @Post()
+  @RequiresFeature('export')
   @Roles(
     UserRole.cdc_secretary,
     UserRole.sda,
@@ -94,6 +96,7 @@ export class ExportController {
   }
 
   @Get(':id')
+  @RequiresFeature('export')
   @HttpCode(HttpStatus.OK)
   @Roles(
     UserRole.cdc_secretary,

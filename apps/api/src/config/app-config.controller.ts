@@ -5,6 +5,7 @@ import {
   Body,
   UseGuards,
   BadRequestException,
+  NotFoundException,
 } from '@nestjs/common';
 import { AppConfigService } from './app-config.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -12,6 +13,9 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { UserRole } from '../common/scope/scope.types';
 import { UpdateConfigDto, SEMVER_REGEX } from './dto/update-config.dto';
+import { UpdateFeatureDto } from './dto/update-feature.dto';
+import { CurrentUser } from '../auth/current-user.decorator';
+import type { ScopeContext } from '../common/scope/scope.types';
 
 const KEY_MAPPINGS: Record<string, string> = {
   min_supported_version: 'min_supported_version',
@@ -232,6 +236,18 @@ export class AppConfigController {
       }
     }
 
+    return this.configService.getConfig();
+  }
+
+  @Patch('features')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.super_admin)
+  async updateFeature(@CurrentUser() user: ScopeContext, @Body() body: UpdateFeatureDto) {
+    if (body.flag === 'form' && !(await this.configService.formExists(body.formId!))) {
+      throw new NotFoundException({ code: 'FORM_NOT_FOUND', message: 'No form with this ID exists' });
+    }
+    const key = body.flag === 'form' ? `flag:form:${body.formId}` : `flag:${body.flag}`;
+    await this.configService.setFeatureFlag(user.userId, key, body.enabled, body.reason);
     return this.configService.getConfig();
   }
 

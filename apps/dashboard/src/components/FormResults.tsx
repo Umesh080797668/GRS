@@ -1,5 +1,6 @@
 'use client';
 
+import { useFeatures } from '../lib/features';
 import { useEffect, useState } from 'react';
 import { api, type FormResult } from '../lib/api';
 import { useLanguage } from '../context/LanguageContext';
@@ -10,6 +11,7 @@ const cell = (v: unknown) => `"${String(v).replace(/^[=+\-@\t\r]/, "'$&").replac
 
 export function FormResults() {
   const { lang } = useLanguage();
+  const features = useFeatures();
   const [rows, setRows] = useState<FormResult[]>([]);
   const [error, setError] = useState('');
 
@@ -36,7 +38,7 @@ export function FormResults() {
     <section className="dash-card dash-stack dash-scroll">
       <h2>{formText('answersTitle', lang)}</h2>
       {error && <p role="alert" className="dash-alert bad">{error}</p>}
-      <button type="button" className="btn-secondary" onClick={download}>{formText('download', lang)}</button>
+      {features.export && <button type="button" className="btn-secondary" onClick={download}>{formText('download', lang)}</button>}
       <table className="dash-table">
         <thead><tr>{(['form', 'question', 'version', 'answer', 'count'] as const).map((k) => <th key={k}>{formText(k, lang)}</th>)}</tr></thead>
         <tbody>{rows.map((r) => (

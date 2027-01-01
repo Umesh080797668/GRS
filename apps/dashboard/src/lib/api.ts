@@ -1033,6 +1033,10 @@ export class ApiClient {
     return this.patch('/v1/config/area-lock', { type, id, locked });
   }
 
+  async updateFeatureFlag(data: { flag: 'export' | 'import' | 'form'; formId?: string; enabled: boolean; reason: string }): Promise<any> {
+    return this.patch('/v1/config/features', data);
+  }
+
   async getAreaLocks(): Promise<{ key: string; locked: boolean }[]> {
     return this.get('/v1/config/area-locks');
   }

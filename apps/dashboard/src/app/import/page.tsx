@@ -1,5 +1,6 @@
 'use client';
 
+import { useFeatures } from '../../lib/features';
 import { useState, useEffect, useRef } from 'react';
 import { Shell } from '@/components/Shell';
 import { useLanguage } from '@/context/LanguageContext';
@@ -52,6 +53,7 @@ export default function ImportPage() {
   const { t } = useLanguage();
   const { user, isLoading: authLoading } = useAuth();
   const areaLocks = getAreaScopeLocks(user?.role);
+  const features = useFeatures();
 
   // Location selector for import
   const [districts, setDistricts] = useState<any[]>([]);
@@ -259,6 +261,14 @@ export default function ImportPage() {
       : activeTab === 'errors'
         ? rows.filter((r) => !r.isValid)
         : rows;
+
+  if (!features.import) {
+    return (
+      <Shell activePath="/import">
+        <div className="dash"><p role="status" className="dash-alert bad">{t('flags.import_off')}</p></div>
+      </Shell>
+    );
+  }
 
   return (
     <Shell activePath="/import">
