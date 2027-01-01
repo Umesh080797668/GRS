@@ -65,6 +65,7 @@ export default function ImportPage() {
   const [file, setFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const areaSeq = useRef(0);
   const [currentBatchId, setCurrentBatchId] = useState<string | null>(null);
   const [batchStatus, setBatchStatus] = useState<string | null>(null);
   const [rows, setRows] = useState<StagingRowView[]>([]);
@@ -102,8 +103,11 @@ export default function ImportPage() {
   }, [authLoading, user?.id, user?.role, user?.districtId, user?.dsId, user?.gnId]);
 
   async function loadDs(districtId: string) {
+    const seq = ++areaSeq.current;
     try {
       const data = await api.getDsDivisions(districtId);
+      // A newer district or DS was chosen while this one was loading.
+      if (seq !== areaSeq.current) return;
       setDsDivisions(data);
       if (data.length > 0) {
         const initialDs = user?.dsId || data[0].id;
@@ -120,8 +124,10 @@ export default function ImportPage() {
   }
 
   async function loadGns(dsId: string) {
+    const seq = ++areaSeq.current;
     try {
       const data = await api.getGnDivisions(dsId);
+      if (seq !== areaSeq.current) return;
       setGnDivisions(data);
       if (data.length > 0) {
         const initialGn = user?.gnId || data[0].id;
@@ -148,6 +154,8 @@ export default function ImportPage() {
   }
 
   async function handleFileSelected(selectedFile: File) {
+    // A file dropped while another is being uploaded or saved is ignored.
+    if (uploading || committing) return;
     setFileError(null);
     setCommitSuccess(null);
     setCommitError(null);

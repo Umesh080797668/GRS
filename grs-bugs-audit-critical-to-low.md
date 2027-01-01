@@ -10,13 +10,13 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 | :--- | :---: | :---: | :---: | :---: |
 | **Critical** | 1 | 1 | 0 | 0 |
 | **High** | 49 | 49 | 0 | 0 |
-| **Medium** | 130 | 70 | 0 | 60 |
-| **Low** | 135 | 105 | 0 | 30 |
-| **Total** | **315** | **225** | **0** | **90** |
+| **Medium** | 130 | 98 | 0 | 32 |
+| **Low** | 135 | 112 | 0 | 23 |
+| **Total** | **315** | **260** | **0** | **55** |
 
 ---
 
-**Fix status:** 225 fixed (✅), 0 partly fixed, 90 open (⬜).
+**Fix status:** 260 fixed (✅), 0 partly fixed, 55 open (⬜).
 
 ---
 
@@ -458,9 +458,10 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      If you edit a queued item while it's being sent, the old version goes to the server and the whole queue entry is then removed, including your edit. Deleting it during the upload doesn't stop it being created either.\
      *(Files: `sda_offline.dart`, `_flush` and `call`)*
 
- 52. ⬜ **\[OPEN\] Two open tabs can erase each other's web drafts.**\
+ 52. ✅ **\[FIXED\] Two open tabs can erase each other's web drafts.**\
      Each tab reads the draft list once, when the page opens. Saving, syncing or deleting a draft then overwrites the whole stored list with that tab's own copy. If you save a draft in tab A and then another in tab B, A's draft is gone with no warning. It can also work the other way, where a stale tab brings back a draft you already sent, so it gets submitted twice.\
-     *(Files: `data-entry/page.tsx`, `saveDraftsToStorage`)*
+     *(Files: `data-entry/page.tsx`, `saveDraftsToStorage`)*\
+    *Status:* Saving a draft changes only that draft in storage, so other tabs keep theirs. Not yet tested by running it.
 
  53. ⬜ **\[OPEN\] Background sync ignores unsent visits, corrections and extra answers.**\
      It counts only records, finishes and reopens as outstanding, and cancels the retry task when those reach zero. The other items wait for a later sync.\
@@ -482,21 +483,25 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      It finds houses only through client records. Refused or empty houses keep the head's name and address indefinitely.\
      *(Files: `privacy.service.ts` `anonymiseCreatedBefore`)*
 
- 58. ⬜ **\[OPEN\] Transfer can mix two areas (direct API use).**\
+ 58. ✅ **\[FIXED\] Transfer can mix two areas (direct API use).**\
      New territory fields are merged with the old ones. A new `gnId` keeps the old `teamId`, and a new `teamId` is ignored in favour of the old GN.\
-     *(Files: `assignment.service.ts`)*
+     *(Files: `assignment.service.ts`)*\
+    *Status:* A transfer with a new territory no longer merges it with the old one. Not yet tested by running it.
 
- 59. ⬜ **\[OPEN\] An SDA can assign staff at district level (direct API use).**\
+ 59. ✅ **\[FIXED\] An SDA can assign staff at district level (direct API use).**\
      A request with only their own `districtId` passes the check, although an SDA should be limited to one DS division. Nothing checks that the level suits the role.\
-     *(Files: `assignment.service.ts` `assertCanAssign`)*
+     *(Files: `assignment.service.ts` `assertCanAssign`)*\
+    *Status:* An SDA can only assign territory inside their own DS division. Not yet tested by running it.
 
- 60. ⬜ **\[OPEN\] Records at houses with no team are missing from dashboard totals.**\
+ 60. ✅ **\[FIXED\] Records at houses with no team are missing from dashboard totals.**\
      The rollup adds those houses but puts zero for their people and benefit counts.\
-     *(Files: `stats-refresh.service.ts`)*
+     *(Files: `stats-refresh.service.ts`)*\
+    *Status:* People and benefit counts at houses with no team are now included. Not yet tested by running it.
 
- 61. ⬜ **\[OPEN\] Erasure doesn't refresh statistics.**\
+ 61. ✅ **\[FIXED\] Erasure doesn't refresh statistics.**\
      Erasing or anonymising records never marks the team as changed, so old counts remain until something else updates that team.\
-     *(Files: `privacy.service.ts`)*
+     *(Files: `privacy.service.ts`)*\
+    *Status:* Erasure marks the affected teams for a statistics refresh. Not yet tested by running it.
 
  62. ✅ **\[FIXED\] Report date filters use the upload date.**\
      They filter on `createdAt` rather than `collectedAt`, so records collected offline can land in the wrong period.\
@@ -537,20 +542,22 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `database.dart` line 1519)*\
      *Status:* Fixed in `grs-20-fixes.zip`. Not yet compiled/run with Flutter.
 
- 70. ⬜ **\[OPEN\] A server record can be turned into a draft and deleted locally (mobile).**\
+ 70. ✅ **\[FIXED\] A server record can be turned into a draft and deleted locally (mobile).**\
      "Save draft" is hidden only when the status is exactly `synced`. An uploaded record with a pending, failed or rejected edit still shows it. Saving as draft stops the edit uploading, and "Delete draft" then removes the phone's copy while the server keeps the old one.\
      *Fix:* also hide both buttons when `base_version > 0`.\
-     *(Files: `client_form_screen.dart` lines 238 and 1058)*
+     *(Files: `client_form_screen.dart` lines 238 and 1058)*\
+    *Status:* A record with a server copy no longer offers Save draft or Delete draft. Not yet tested by running it.
 
  71. ⬜ **\[OPEN\] Editing a record on a new phone can wipe its extra answers.**\
      Sync downloads records but not their extra-question answers. On a new or reinstalled phone, the edit form therefore opens those questions blank and saves the blank set. If the same secretary originally answered them, the server accepts it and overwrites the old answers. Required questions have to be filled in again, and optional ones are simply lost.\
      *Fix:* fetch the saved answers before allowing an edit, or don't upload answers that were never loaded or changed.\
      *(Files: `client_form_screen.dart` lines 260 and 382, `form.service.ts` `saveAnswers`)*
 
- 72. ⬜ **\[OPEN\] SDAs and DCs can read staff assignment history from any area.**\
+ 72. ✅ **\[FIXED\] SDAs and DCs can read staff assignment history from any area.**\
      `getForProfile` checks only the account's rank, not its area. With an account ID, an SDA or DC can see the full posting history of lower-ranked staff anywhere. The fix for Medium #18 covered assigning, but not this read.\
      *Fix:* call `assertTargetInScope` here too.\
-     *(Files: `assignment.service.ts` line 396)*
+     *(Files: `assignment.service.ts` line 396)*\
+    *Status:* Reading history now applies the same area check as assigning. Not yet tested by running it.
 
  73. ✅ **\[FIXED\] A DC can read GN secretary contacts in any district.**\
      `getGnDivisionById` restricts secretaries, team members and SDAs, but not DCs.\
@@ -569,9 +576,10 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      Only secretaries get `accountAssignment` updated, so history goes stale and a later transfer may move the old territory.\
      *(Files: `account.service.ts`)*
 
- 77. ⬜ **\[OPEN\] A cold start doesn't save the refreshed profile (mobile).**\
+ 77. ✅ **\[FIXED\] A cold start doesn't save the refreshed profile (mobile).**\
      Tokens are saved, but role, area and "must change password" aren't. The next offline start uses the old values.\
-     *(Files: `auth_provider.dart` `checkColdStart`)*
+     *(Files: `auth_provider.dart` `checkColdStart`)*\
+    *Status:* The refreshed profile is saved on a cold start. Not yet tested by running it.
 
  78. ✅ **\[FIXED\] The team leader counts against capacity on the dashboard.**\
      The API's `activeMembers` includes the secretary, but the member limit counts only agents. A limit of 10 can show as full with 9 agents.\
@@ -591,9 +599,10 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `jwt-auth.guard.ts`)*\
      *Status:* Fixed in `grs-20-fixes.zip`.
 
- 82. ⬜ **\[OPEN\] Wrong passwords on "add email" don't count toward lockout.**\
+ 82. ✅ **\[FIXED\] Wrong passwords on "add email" don't count toward lockout.**\
      A signed-in session can guess at the general rate limit.\
-     *(Files: `auth.service.ts`, `addPendingEmail`)*
+     *(Files: `auth.service.ts`, `addPendingEmail`)*\
+    *Status:* Wrong passwords count toward lockout and are refused while locked. Not yet tested by running it.
 
  83. ⬜ **\[OPEN\] Wrong MFA codes never lock the account.**\
      At 5 tries a minute, someone with the password has roughly a 2% chance per day of guessing a code.\
@@ -604,29 +613,34 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `auth.service.ts`, `refreshTokens`)*\
      *Status:* Fixed in `grs-20-fixes.zip`.
 
- 85. ⬜ **\[OPEN\] Areas with no visits yet are forecast "at risk", even with a distant deadline.**\
+ 85. ✅ **\[FIXED\] Areas with no visits yet are forecast "at risk", even with a distant deadline.**\
      Their daily rate is zero, so the forecast can also suggest moving agents to them.\
-     *(Files: `forecast.ts`)*
+     *(Files: `forecast.ts`)*\
+    *Status:* An area with no visits and more than 14 days left shows as too early. Not yet tested by running it.
 
  86. ⬜ **\[OPEN\] Refused requests are missing from the action log.**\
      Role guards reject with 403 before the logging interceptor runs.\
      *(Files: `action-log.interceptor.ts`, `roles.guard.ts`)*
 
- 87. ⬜ **\[OPEN\] "Add another" house keeps the old pilot answers on screen.**\
+ 87. ✅ **\[FIXED\] "Add another" house keeps the old pilot answers on screen.**\
      The answers are cleared, but the text and number fields in `VoiceField` keep their old controller text. A required question then blocks saving although it looks filled, and an optional one is silently not saved.\
-     *(Files: `add_house_screen.dart`, `_resetForm`)*
+     *(Files: `add_house_screen.dart`, `_resetForm`)*\
+    *Status:* The extra-question fields are rebuilt when the form resets. Not yet compiled or tested.
 
- 88. ⬜ **\[OPEN\] Copying a pilot form keeps the wrong kind of area.**\
+ 88. ✅ **\[FIXED\] Copying a pilot form keeps the wrong kind of area.**\
      Copy changes the form type but doesn't clear the picked areas. After picking GN divisions, copying an SDA form and saving it lets you start the pilot with GN IDs instead of DS IDs. The API accepts them, so the pilot reaches nobody.\
-     *(Files: `pilot-forms/page.tsx`, line 72)*
+     *(Files: `pilot-forms/page.tsx`, line 72)*\
+    *Status:* Copying between SDA and non-SDA forms now clears the picked areas. Not yet compiled or tested.
 
- 89. ⬜ **\[OPEN\] Device security can show the previous account's phones.**\
+ 89. ✅ **\[FIXED\] Device security can show the previous account's phones.**\
      The old device list isn't cleared, and a late reply isn't ignored. A lock or wipe can carry the other account's device ID, or go to all devices if the list changes after you pick one.\
-     *(Files: `device-security/page.tsx`, `choose` and `loadAccount`)*
+     *(Files: `device-security/page.tsx`, `choose` and `loadAccount`)*\
+    *Status:* The old list is cleared and late replies are ignored. Not yet compiled or tested.
 
- 90. ⬜ **\[OPEN\] The web Transfer dialog offers every role.**\
+ 90. ✅ **\[FIXED\] The web Transfer dialog offers every role.**\
      A secretary's GN division can be transferred to a DC or SDA account, and the server doesn't check the role either. Audit Medium 59 mentions the missing role check, but not that the normal screen allows this.\
-     *(Files: `assignments/page.tsx`, `TransferDialog`)*
+     *(Files: `assignments/page.tsx`, `TransferDialog`)*\
+    *Status:* The dialog lists only accounts with the same role. The server check is still Medium 59. Not yet compiled or tested.
 
  91. ✅ **\[FIXED\] Roles show as the literal text `role.roleKey`, `role.item.role` and `role.selectedUser.role`.**\
      See lines 344, 477 and 777. The fix is `${...}` interpolation.\
@@ -638,9 +652,10 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `team_members_screen.dart`)*\
      *Status:* Fixed in `grs-35-fixes.zip`.
 
- 93. ⬜ **\[OPEN\] Team Progress undercounts large teams.**\
+ 93. ✅ **\[FIXED\] Team Progress undercounts large teams.**\
      Lists capped at 500 overwrite the server's full totals.\
-     *(Files: `team_progress_screen.dart`)*
+     *(Files: `team_progress_screen.dart`)*\
+    *Status:* A list of 500 no longer replaces the totals. Not yet tested by running it.
 
  94. ✅ **\[FIXED\] Copied passwords can stay on the clipboard.**\
      Leaving the members screen cancels the 30-second auto-clear.\
@@ -671,29 +686,35 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `client_form_screen.dart`)*\
      *Status:* Fixed in `grs-20-fixes.zip`. Not yet compiled/run with Flutter.
 
-101. ⬜ **\[OPEN\] Mobile logout can leave the server session active.**\
+101. ✅ **\[FIXED\] Mobile logout can leave the server session active.**\
      `logout()` doesn't refresh an expired access token. The server's 401 is ignored and only the phone's tokens are cleared.\
-     *(Files: `api_client.dart`)*
+     *(Files: `api_client.dart`)*\
+    *Status:* Logout refreshes an expired token and retries. Not yet tested by running it.
 
-102. ⬜ **\[OPEN\] Most mobile API calls have no timeout.**\
+102. ✅ **\[FIXED\] Most mobile API calls have no timeout.**\
      A stalled connection can leave the app waiting, and a stuck token refresh blocks the requests behind it.\
-     *(Files: `api_client.dart`)*
+     *(Files: `api_client.dart`)*\
+    *Status:* API calls fail after 60 seconds without a response. Not yet tested by running it.
 
-103. ⬜ **\[OPEN\] Phone and WhatsApp numbers aren't validated on the phone.**\
+103. ✅ **\[FIXED\] Phone and WhatsApp numbers aren't validated on the phone.**\
      The record saves, then the server rejects it at sync, possibly after the collector has left the house.\
-     *(Files: `client_form_screen.dart`)*
+     *(Files: `client_form_screen.dart`)*\
+    *Status:* Invalid phone and WhatsApp numbers are refused on submit. Not yet tested by running it.
 
-104. ⬜ **\[OPEN\] Drafts accept people outside ages 18–35.**\
+104. ✅ **\[FIXED\] Drafts accept people outside ages 18–35.**\
      Their details are stored, although the code comment says such data must not be recorded.\
-     *(Files: `client_form_screen.dart`)*
+     *(Files: `client_form_screen.dart`)*\
+    *Status:* A draft with an age outside 18-35 is not saved. Not yet tested by running it.
 
-105. ⬜ **\[OPEN\] Unsaved Pethikada profile edits get wiped.**\
+105. ✅ **\[FIXED\] Unsaved Pethikada profile edits get wiped.**\
      Saving or deleting a school or institute reloads the whole profile form from the server.\
-     *(Files: `sda/pethikada/page.tsx`)*
+     *(Files: `sda/pethikada/page.tsx`)*\
+    *Status:* Changing schools or institutes reloads only those lists. Not yet tested by running it.
 
-106. ⬜ **\[OPEN\] Mobile SDA plan shows a beneficiaries field for programme 6, which has no target.**\
+106. ✅ **\[FIXED\] Mobile SDA plan shows a beneficiaries field for programme 6, which has no target.**\
      Entering a value makes the server reject the whole save.\
-     *(Files: `sda_screens.dart`)*
+     *(Files: `sda_screens.dart`)*\
+    *Status:* No beneficiaries field for a programme without a target. Not yet tested by running it.
 
 107. ⬜ **\[OPEN\] SDA changes rejected during a later sync still appear in lists as if saved.**\
      *(Files: `sda_offline.dart`, `_overlay`)*
@@ -707,31 +728,37 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `ForecastSection.tsx`)*\
      *Status:* Fixed in `grs-35-fixes.zip`. Now asks first and sends >1,000 areas in batches.
 
-110. ⬜ **\[OPEN\] A DS or GN division named like a district (such as Matara) is shown as its province in the performance panel.**\
-     *(Files: `progress/page.tsx`)*
+110. ✅ **\[FIXED\] A DS or GN division named like a district (such as Matara) is shown as its province in the performance panel.**\
+     *(Files: `progress/page.tsx`)*\
+    *Status:* Province grouping applies only to the country view. Not yet tested by running it.
 
 111. ⬜ **\[OPEN\] The "EPF / ETF" figure counts people with both twice.**\
      "People surveyed, % of target" divides people by houses.\
      *(Files: `progress/page.tsx`)*
 
-112. ⬜ **\[OPEN\] Changing district or DS quickly can leave the previous area's GN list loaded, risking an import into the wrong GN.**\
+112. ✅ **\[FIXED\] Changing district or DS quickly can leave the previous area's GN list loaded, risking an import into the wrong GN.**\
      A second file can also be dropped mid-upload.\
-     *(Files: `import/page.tsx`; `houses/page.tsx` has the same loading race)*
+     *(Files: `import/page.tsx`; `houses/page.tsx` has the same loading race)*\
+    *Status:* Late area replies are ignored, and a file dropped mid-upload is ignored. Not yet tested by running it.
 
-113. ⬜ **\[OPEN\] Team Records lists a record with unsent edits twice, as the local copy and the server copy.**\
-     *(Files: `team_records_screen.dart`)*
+113. ✅ **\[FIXED\] Team Records lists a record with unsent edits twice, as the local copy and the server copy.**\
+     *(Files: `team_records_screen.dart`)*\
+    *Status:* A record with unsent edits is listed once. Not yet tested by running it.
 
-114. ⬜ **\[OPEN\] If loading teams fails after switching GN, the error only goes to the console.**\
+114. ✅ **\[FIXED\] If loading teams fails after switching GN, the error only goes to the console.**\
      The previous GN's houses stay listed under the new GN, and Add House would save into the new one.\
-     *(Files: `houses/page.tsx`, `loadGnData`)*
+     *(Files: `houses/page.tsx`, `loadGnData`)*\
+    *Status:* A failed load clears the previous GN's list and shows the error. Not yet tested by running it.
 
-115. ⬜ **\[OPEN\] Errors from Add House and GN Setup show in the page banner behind the open popup.**\
+115. ✅ **\[FIXED\] Errors from Add House and GN Setup show in the page banner behind the open popup.**\
      This includes "please answer these questions", so the button seems to do nothing.\
-     *(Files: `houses/page.tsx`)*
+     *(Files: `houses/page.tsx`)*\
+    *Status:* Errors now show inside the popup. Not yet tested by running it.
 
-116. ⬜ **\[OPEN\] If a DS name doesn't match the boundary file, or the GN boundary file fails to load, the map goes blank with no message.**\
+116. ✅ **\[FIXED\] If a DS name doesn't match the boundary file, or the GN boundary file fails to load, the map goes blank with no message.**\
      The "unmatched areas" note is hidden too.\
-     *(Files: `SriLankaExplorer.tsx`)*
+     *(Files: `SriLankaExplorer.tsx`)*\
+    *Status:* The map shows an error and lists the unmatched areas. Not yet tested by running it.
 
 117. ✅ **\[FIXED\] Saving after syncing the open draft saves nothing.**\
      `editingDraftId` stays set, so "Save Draft" reports success but writes nothing. Pressing Submit would also create the person twice.\
@@ -742,9 +769,10 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      It can carry the previous GN's house details, because changing GN doesn't clear them.\
      *(Files: `data-entry/page.tsx`, `syncSingleDraft`, `handleGnChange`)*
 
-119. ⬜ **\[OPEN\] The next family member can't be added in a GN with over 30 houses.**\
+119. ✅ **\[FIXED\] The next family member can't be added in a GN with over 30 houses.**\
      After you register a house, the reloaded first page doesn't include it, so the house dropdown goes blank.\
-     *(Files: `data-entry/page.tsx`)*
+     *(Files: `data-entry/page.tsx`)*\
+    *Status:* The registered house stays in the dropdown. Not yet tested by running it.
 
 120. ✅ **\[FIXED\] Deleting a draft takes one click, with no confirmation.**\
      *(Files: `data-entry/page.tsx`)*\
@@ -891,9 +919,10 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      A slow older request can overwrite the newer one while you type.\
      *(Files: `users/page.tsx`)*
 
- 25. ⬜ **\[OPEN\] Pilot answers are accepted from outside the pilot areas.**\
+ 25. ✅ **\[FIXED\] Pilot answers are accepted from outside the pilot areas.**\
      `saveAnswers` never checks the record's GN against `pilotGnIds`, so other areas can end up in the pilot results. Stopped versions are accepted too, which is intended for offline phones but has no date limit.\
-     *(Files: `form.service.ts`)*
+     *(Files: `form.service.ts`)*\
+    *Status:* The server rejects answers for a pilot version from outside its GN divisions. Not yet compiled or tested.
 
  26. ✅ **\[FIXED\] A web draft can't be saved without a valid age.**\
      A half-finished entry with the age still blank is refused as "out of range", although unfinished entries are what drafts are for.\
@@ -907,9 +936,10 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      It returns only the 100 oldest pending items, with no next page, so newer ones stay hidden until older ones are completed.\
      *(Files: `back-check.service.ts`, `list`)*
 
- 29. ⬜ **\[OPEN\] An announcement read offline shows as unread again.**\
+ 29. ✅ **\[FIXED\] An announcement read offline shows as unread again.**\
      The read receipt is queued, but the cached list isn't updated, so reopening the app offline shows it unread.\
-     *(Files: `announcement_store.dart`)*
+     *(Files: `announcement_store.dart`)*\
+    *Status:* Marking as read also updates the saved copy. Not yet compiled or tested.
 
  30. ✅ **\[FIXED\] Ended courses count as current until 5:30 a.m.**\
      Skills analytics takes today's date in UTC rather than Sri Lanka time.\
@@ -1100,9 +1130,10 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
  77. ⬜ **\[OPEN\] The activity list loads every profile on each request, including the 30-second auto-refresh.**\
      *(Files: `activity/page.tsx`)*
 
- 78. ⬜ **\[OPEN\] The forced-update screen can show raw error keys.**\
+ 78. ✅ **\[FIXED\] The forced-update screen can show raw error keys.**\
      `version_gate_screen.dart` displays `messageKey` or `code` without translating it.\
-     *(Files: `version_gate_screen.dart`)*
+     *(Files: `version_gate_screen.dart`)*\
+    *Status:* Known error keys are now translated. Not yet compiled or tested.
 
  79. ✅ **\[FIXED\] Failed device sign-outs are silent.**\
      `signed_in_devices_screen.dart` swallows the error and only reloads the list, so the user gets no message that it failed.\
@@ -1119,9 +1150,10 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `api_client.dart`)*\
     *Status:* Only a failed token refresh returns the old 401; a failed retry now throws its own error. Not run with `flutter test`.
 
- 82. ⬜ **\[OPEN\] Required fields aren't enforced.**\
+ 82. ✅ **\[FIXED\] Required fields aren't enforced.**\
      Highest education and the "Other" informant text show `*` on mobile but can be left empty.\
-     *(Files: `client_form_screen.dart`)*
+     *(Files: `client_form_screen.dart`)*\
+    *Status:* Education and the "Other" text are required on submit; drafts can still be saved without them. Not yet compiled or tested.
 
  83. ✅ **\[FIXED\] The "(only 18-35)" note is on the Gender label, hardcoded in English.**\
      *(Files: `client_form_screen.dart`, `RecordsPanel.tsx`)*\
@@ -1146,9 +1178,10 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
  88. ✅ **\[FIXED\] "No vocational institute" stays ticked if saving it fails.**\
      *(Files: `sda/pethikada/page.tsx`)*
 
- 89. ⬜ **\[OPEN\] Unsent crash reports can be lost.**\
+ 89. ✅ **\[FIXED\] Unsent crash reports can be lost.**\
      If the full queue is trimmed during an upload, `dropPending` removes newer, unsent entries.\
-     *(Files: `diagnostics_service.dart`)*
+     *(Files: `diagnostics_service.dart`)*\
+    *Status:* Entries trimmed during an upload are no longer counted again when dropping. Not yet compiled or tested.
 
  90. ⬜ **\[OPEN\] Exported phone numbers get a leading apostrophe (`'+94…`), because formula protection treats `+` as dangerous.**\
      *(Files: `export-row-mappers.ts`)*
@@ -1240,16 +1273,18 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 116. ⬜ **\[OPEN\] "Clients surveyed, % of target" divides people by houses, so it can pass 100%.**\
      *(Files: `ReportWidgets.tsx`)*
 
-117. ⬜ **\[OPEN\] Bar chart labels are cut to 8 characters, so similar names look the same in print.**\
-     *(Files: `charts.tsx`)*
+117. ✅ **\[FIXED\] Bar chart labels are cut to 8 characters, so similar names look the same in print.**\
+     *(Files: `charts.tsx`)*\
+    *Status:* Labels are shortened only as far as the chart width requires. Long labels in narrow groups are still cut. Not yet tested by running it.
 
 118. ⬜ **\[OPEN\] `rpc_house_availability` lets any active user list house numbers for any GN.**\
      This matters only if users can reach the database API directly.\
      *(Files: `02_rls_and_rpc.sql`)*
 
-119. ⬜ **\[OPEN\] An older clean-up job overrides the retention policy.**\
+119. ✅ **\[FIXED\] An older clean-up job overrides the retention policy.**\
      The job from `04_cron.sql` still deletes expired or revoked refresh tokens after 7 days, while `18_security_hardening.sql` and the retention policy say 30. Migration 18 adds its own job but never removes the old one.\
-     *(Files: `04_cron.sql`, `18_security_hardening.sql`)*
+     *(Files: `04_cron.sql`, `18_security_hardening.sql`)*\
+    *Status:* Migration 45 makes the old job keep tokens for 30 days. Apply it to the database. Not yet compiled or tested.
 
 120. ⬜ **\[OPEN\] Two jobs run only if `pg_cron` is available.**\
      They delete GPS locations after 180 days (`28_gps_back_checks.sql`) and refresh national coverage (`33_visit_stats.sql`). Nothing in the API does either, so without `pg_cron` locations are kept and national coverage goes stale. Check `cron.job` on the live database.\

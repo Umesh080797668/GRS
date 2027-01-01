@@ -239,12 +239,14 @@ export class AssignmentService {
           });
         }
 
-        // Territory: use dto if provided, else copy from existing
+        // A new territory replaces the old one as a whole, so two areas are never mixed.
+        const given = dto.districtId || dto.dsId || dto.gnId || dto.teamId;
+        const source = given ? dto : existing;
         const rawTerritory: Territory = {
-          districtId: dto.districtId ?? existing?.districtId,
-          dsId: dto.dsId ?? existing?.dsId,
-          gnId: dto.gnId ?? existing?.gnId,
-          teamId: dto.teamId ?? existing?.teamId,
+          districtId: source?.districtId,
+          dsId: source?.dsId,
+          gnId: source?.gnId,
+          teamId: source?.teamId,
         };
 
         const resolved = await this.resolveTerritory(rawTerritory);
@@ -411,6 +413,7 @@ export class AssignmentService {
   async getForProfile(actor: ScopeContext, profileId: string) {
     const target = await this.requireActiveProfile(profileId);
     this.assertCanManage(actor, target);
+    await this.assertTargetInScope(actor, target);
 
     const rows = await (this.prisma as any).accountAssignment.findMany({
       where: { profileId },
@@ -503,7 +506,8 @@ export class AssignmentService {
             message: 'SDA cannot assign territory outside their district',
           });
         }
-        if (territory.dsId && territory.dsId !== actor.dsId) {
+        // A territory with no DS division is wider than an SDA's own.
+        if (territory.dsId !== actor.dsId) {
           throw new ForbiddenException({
             code: 'OUT_OF_SCOPE_DS',
             message: 'SDA cannot assign territory outside their DS division',

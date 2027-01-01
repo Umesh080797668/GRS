@@ -97,7 +97,9 @@ export function planForecast(
     if (area.remaining === 0) status = 'done';
     else if (daysLeft === null) status = 'no_target';
     else if (daysLeft <= 0) status = 'overdue';
-    else if (tooEarly) status = 'too_early';
+    // No visits yet and the deadline is far off: there is no pace to judge.
+    else if (tooEarly || (!daysSeen && daysLeft > WINDOW_DAYS))
+      status = 'too_early';
     else if (daysNeeded === null || daysNeeded > daysLeft) status = 'at_risk';
     else if (daysLeft - daysNeeded < SLACK_DAYS) status = 'watch';
     else status = 'on_track';

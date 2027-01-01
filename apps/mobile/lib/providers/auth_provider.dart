@@ -253,6 +253,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
           accessToken: res.accessToken,
           refreshToken: res.refreshToken,
         );
+        // An offline start later must see the new role, area and password flag.
+        await _storage.saveActiveProfile(res.profile);
         if (!res.profile.isActive) {
           state = AuthState(
             status: AuthStatus.deactivated,

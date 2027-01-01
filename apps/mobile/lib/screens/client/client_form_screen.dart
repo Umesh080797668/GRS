@@ -77,6 +77,8 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
   Map<String, dynamic>? _pilotForm;
   final Map<String, dynamic> _pilotAnswers = {};
   bool _isPreviouslySynced = false;
+  // The server has this record, even if a newer edit has not uploaded yet.
+  bool _hasServerCopy = false;
   bool _isDraft = true;
   bool _isConsentConfirmed = false;
   bool _isLoading = true;
@@ -236,6 +238,7 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
         final syncStatus = client['sync_status'] as String;
         _isDraft = syncStatus == 'draft';
         _isPreviouslySynced = syncStatus == 'synced';
+        _hasServerCopy = (client['base_version'] as int? ?? 0) > 0;
 
         if (_isPreviouslySynced) {
           final profile = ref.read(authProvider).profile;
@@ -304,6 +307,13 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
         return false;
       }
       if (!(_formKey.currentState?.validate() ?? false)) return false;
+      if (_highestEducation == null) {
+        final l10n = GrsL10n.of(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${l10n.get('highestEducationLabel')} *')),
+        );
+        return false;
+      }
 
       // Age validation: preserve only 18-35. If below 18 or above 35, must NOT record the data!
       if (parsedAge == null || parsedAge < 18 || parsedAge > 35) {
@@ -320,6 +330,16 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
         );
         return false;
       }
+    }
+
+    // Drafts may be unfinished, but must not hold anyone outside 18-35.
+    if (status == SyncStatus.draft &&
+        parsedAge != null &&
+        (parsedAge < 18 || parsedAge > 35)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(GrsL10n.of(context).get('ageOutOfRange'))),
+      );
+      return false;
     }
 
     final form = _pilotForm;
@@ -727,6 +747,13 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
                               ),
                               label: '1.5. ${l10n.get('phoneLabel')}',
                               hint: l10n.get('phoneHint'),
+                              validator: (val) {
+                                if ((val ?? '').trim().isEmpty) return null;
+                                final res = GrsValidators.normalizePhone(val);
+                                return res.isValid
+                                    ? null
+                                    : l10n.validationMessage(res.error);
+                              },
                               keyboardType: TextInputType.phone,
                               enabled: !_isLocked,
                             ),
@@ -743,6 +770,15 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
                               ),
                               label: '1.6. ${l10n.get('whatsappLabel')}',
                               hint: l10n.get('whatsappHint'),
+                              validator: (val) {
+                                if ((val ?? '').trim().isEmpty) return null;
+                                final res = GrsValidators.normalizeWhatsApp(
+                                  val,
+                                );
+                                return res.isValid
+                                    ? null
+                                    : l10n.validationMessage(res.error);
+                              },
                               keyboardType: TextInputType.phone,
                               enabled: !_isLocked,
                             ),
@@ -1016,6 +1052,9 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
                           label:
                               '8.2. ${l10n.get('infoProvidedByOtherLabel')} *',
                           enabled: !_isLocked,
+                          validator: (val) => (val ?? '').trim().isEmpty
+                              ? '${l10n.get('infoProvidedByOtherLabel')} *'
+                              : null,
                         ),
                       ),
                     ],
@@ -1074,7 +1113,7 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
                           },
                         ),
                       ),
-                      if (!_isPreviouslySynced) ...[
+                      if (!_isPreviouslySynced && !_hasServerCopy) ...[
                         const SizedBox(height: GrsSpacing.xs),
                         GrsFadeSlideItem(
                           index: 19,
@@ -1097,6 +1136,7 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
 
                       if (_isDraft &&
                           !_isPreviouslySynced &&
+                          !_hasServerCopy &&
                           widget.clientId != null) ...[
                         const SizedBox(height: GrsSpacing.xs),
                         GrsFadeSlideItem(

@@ -69,7 +69,7 @@ export default function PilotFormsPage() {
     {
       key: 'actions', label: t('pilot.actions'), value: () => '', render: (f) => canEdit && (
         <div className="dash-actions">
-          <button type="button" className="btn-secondary" onClick={() => { setTitle(f.title); setTarget(f.target); setQuestions(f.questions); }}>{t('pilot.copy')}</button>
+          <button type="button" className="btn-secondary" onClick={() => { setTitle(f.title); setTarget(f.target); setQuestions(f.questions); if (f.target.startsWith('sda_') !== target.startsWith('sda_')) setPicked({}); }}>{t('pilot.copy')}</button>
           {f.status === 'draft' && (
             <button type="button" className="btn-primary" disabled={!Object.keys(picked).length || f.target.startsWith('sda_') !== target.startsWith('sda_')}
               title={t('pilot.start_help')} onClick={() => run(() => api.pilotForm(f.id, Object.keys(picked)))}>{t('pilot.start')}</button>

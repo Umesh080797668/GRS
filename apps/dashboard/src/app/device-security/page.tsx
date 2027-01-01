@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bug, RefreshCw, Search, Smartphone } from 'lucide-react';
 import Shell from '../../components/Shell';
 import { useLanguage } from '../../context/LanguageContext';
@@ -71,21 +71,28 @@ export default function DeviceSecurityPage() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
+  // The account the page is showing now; replies for any other are ignored.
+  const shownId = useRef<string | null>(null);
+
   const loadAccount = useCallback(
     async (a: AccountHit) => {
       try {
         const [d, h] = await Promise.all([api.listAccountDevices(a.id), api.listDeviceCommands(a.id)]);
+        if (shownId.current !== a.id) return;
         setDevices(d.devices);
         setHistory(h.commands);
       } catch (err) {
-        fail(err);
+        if (shownId.current === a.id) fail(err);
       }
     },
     [fail],
   );
 
   const choose = (a: AccountHit) => {
+    shownId.current = a.id;
     setAccount(a);
+    setDevices([]);
+    setHistory([]);
     setTarget('all');
     setCommand('lock');
     setReason('');

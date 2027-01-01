@@ -70,7 +70,7 @@ class _VersionGateScreenState extends ConsumerState<VersionGateScreen> {
             : e.toString().replaceFirst('Exception: ', '');
         setState(() {
           _isDownloading = false;
-          _errorMessage = errorMsg;
+          _errorMessage = GrsL10n.of(context).translateMessage(errorMsg);
         });
       }
     }

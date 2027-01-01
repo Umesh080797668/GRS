@@ -84,14 +84,20 @@ export class StatsRefreshService {
         SELECT "gn_id", "ds_id", "district_id", "houses_assigned", "houses_started", "houses_done", "clients_count", "epf_count", "etf_count", "aswesuma_count", "samurdhi_count", "special_needs_count"
         FROM "team_stats"
         UNION ALL
-        SELECT "gn_id", "ds_id", "district_id", COUNT(*)::int,
-          (COUNT(*) FILTER (WHERE "visit_status" IN ('in_progress', 'completed') OR "finished_at" IS NOT NULL
-            OR EXISTS (SELECT 1 FROM "clients" c WHERE c."household_id" = "households"."id" AND c."deleted_at" IS NULL)))::int,
-          (COUNT(*) FILTER (WHERE "visit_status" = 'completed' OR "finished_at" IS NOT NULL))::int,
-          0, 0, 0, 0, 0, 0
-        FROM "households"
-        WHERE "deleted_at" IS NULL AND "team_id" IS NULL
-        GROUP BY "gn_id", "ds_id", "district_id"
+        SELECT h."gn_id", h."ds_id", h."district_id", COUNT(DISTINCT h."id")::int,
+          (COUNT(DISTINCT h."id") FILTER (WHERE h."visit_status" IN ('in_progress', 'completed') OR h."finished_at" IS NOT NULL
+            OR c."id" IS NOT NULL))::int,
+          (COUNT(DISTINCT h."id") FILTER (WHERE h."visit_status" = 'completed' OR h."finished_at" IS NOT NULL))::int,
+          COUNT(c."id")::int,
+          (COUNT(c."id") FILTER (WHERE c."is_epf"))::int,
+          (COUNT(c."id") FILTER (WHERE c."is_etf"))::int,
+          (COUNT(c."id") FILTER (WHERE c."is_aswesuma"))::int,
+          (COUNT(c."id") FILTER (WHERE c."is_samurdhi"))::int,
+          (COUNT(c."id") FILTER (WHERE c."has_special_needs"))::int
+        FROM "households" h
+        LEFT JOIN "clients" c ON c."household_id" = h."id" AND c."deleted_at" IS NULL AND c."duplicate_of" IS NULL
+        WHERE h."deleted_at" IS NULL AND h."team_id" IS NULL
+        GROUP BY h."gn_id", h."ds_id", h."district_id"
       )
       INSERT INTO "area_stats" (
         "id",

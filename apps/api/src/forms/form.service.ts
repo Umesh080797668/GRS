@@ -89,6 +89,14 @@ export class FormService {
   }
 
   /** Retired versions are accepted too: a phone may have collected offline before the switch. */
+  private async gnOf(target: 'client' | 'household', id: string): Promise<string> {
+    if (target === 'household') {
+      return (await this.prisma.household.findUnique({ where: { id }, select: { gnId: true } }))?.gnId ?? '';
+    }
+    const row = await this.prisma.client.findUnique({ where: { id }, select: { household: { select: { gnId: true } } } });
+    return row?.household.gnId ?? '';
+  }
+
   async saveAnswers(user: ScopeContext, dto: AnswersDto) {
     const ids = (t: string) => dto.items.filter((i) => i.target === t).map((i) => i.subjectId);
     const allowed = {
@@ -107,6 +115,11 @@ export class FormService {
       if (!form || !allowed[target].has(subjectId)) {
         // A first upload may arrive before its record; a correction of a missing record never will succeed.
         results.push({ subjectId, formVersionId, status: form && !reason ? 'retry' : 'rejected' });
+        continue;
+      }
+      // A pilot collects answers only from its own GN divisions.
+      if (form.status === 'pilot' && !form.pilotGnIds.includes(await this.gnOf(target, subjectId))) {
+        results.push({ subjectId, formVersionId, status: 'rejected' });
         continue;
       }
       const questions = form.questions as unknown as Question[];

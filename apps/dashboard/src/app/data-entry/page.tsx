@@ -330,7 +330,9 @@ export default function DataEntryPage() {
       });
       if (seq !== houseSeqRef.current) return;
       const list = Array.isArray(res) ? res : res?.households || res?.items || [];
-      setExistingHouseholds((prev) => (reset ? list : [...prev, ...list]));
+      setExistingHouseholds((prev) =>
+        reset ? list : [...prev, ...list.filter((h: any) => !prev.some((p) => p.id === h.id))],
+      );
       setHouseCursor(res?.nextCursor || null);
       setHasMoreHouses(Boolean(res?.nextCursor));
     } catch (err) {
@@ -604,8 +606,12 @@ export default function DataEntryPage() {
       setExtraClient(null);
       setExtraHouse(null);
 
-      // Refresh existing households for the GN
-      loadHouseholdsForGn(selectedGn);
+      // Refresh existing households for the GN. The first page may not include this
+      // house, so add it back to keep it selectable.
+      const current = { id: householdId, houseNo: houseNo.trim(), houseLeaderName: headName.trim(), address: address.trim(), villageName: villageName.trim(), isEpf, isEtf, isAswesuma, isSamurdhi, isNonBeneficiary, hasSpecialNeeds };
+      void loadHouseholdsForGn(selectedGn).then(() =>
+        setExistingHouseholds((prev) => (prev.some((h) => h.id === current.id) ? prev : [current, ...prev])),
+      );
 
       // Switch form to existing household mode so next person in this house attaches directly
       if (householdId) {
@@ -653,7 +659,21 @@ export default function DataEntryPage() {
     setDrafts(updatedDrafts);
     // Chained, so an earlier save can never finish after a later one.
     draftWrites.current = draftWrites.current
-      .then(async () => localStorage.setItem(draftsStorageKey, await sealDrafts(key, updatedDrafts)))
+      .then(async () => {
+        // Apply only this change to the stored list, which another tab may have updated.
+        const stored = localStorage.getItem(draftsStorageKey);
+        const latest = stored ? await openDrafts<WebDraft>(key, stored) : [];
+        const kept = new Set(updatedDrafts.map((d) => d.id));
+        const removed = new Set(drafts.filter((d) => !kept.has(d.id)).map((d) => d.id));
+        const changed = updatedDrafts.filter((d) => !drafts.includes(d));
+        const known = new Set(latest.map((d) => d.id));
+        const merged = [
+          ...changed.filter((d) => !known.has(d.id)),
+          ...latest.filter((d) => !removed.has(d.id)).map((d) => changed.find((c) => c.id === d.id) ?? d),
+        ];
+        localStorage.setItem(draftsStorageKey, await sealDrafts(key, merged));
+        setDrafts(merged);
+      })
       .catch((e) => console.error('Failed to write drafts to localStorage', e));
   };
 

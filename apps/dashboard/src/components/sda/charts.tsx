@@ -51,6 +51,8 @@ export function BarChart({ title, labels, series, height = 220 }: { title: strin
   const barW = Math.min(26, (groupW * 0.8) / Math.max(colored.length, 1));
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(max * f * 100) / 100);
   const showValues = labels.length * colored.length <= 26;
+  // Wider groups have room for more of each name.
+  const labelChars = Math.max(9, Math.floor(groupW / 5.5));
 
   return (
     <figure style={{ margin: 0, breakInside: 'avoid' }}>
@@ -88,7 +90,7 @@ export function BarChart({ title, labels, series, height = 220 }: { title: strin
                 );
               })}
               <text x={padL + gi * groupW + groupW / 2} y={padT + innerH + 14} fontSize={9} textAnchor="middle" fill={TEXT}>
-                {label.length > 9 ? `${label.slice(0, 8)}…` : label}
+                {label.length > labelChars ? `${label.slice(0, labelChars - 1)}…` : label}
               </text>
             </g>
           );

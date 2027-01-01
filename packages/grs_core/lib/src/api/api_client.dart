@@ -89,7 +89,7 @@ class GrsApiClient {
     this.onTokenRefreshed,
     this.onSessionInvalidated,
     this.readStoredRefreshToken,
-  }) : _client = client ?? http.Client(),
+  }) : _client = _TimeoutClient(client ?? http.Client()),
        _accessToken = accessToken,
        _refreshToken = refreshToken;
 
@@ -513,10 +513,13 @@ class GrsApiClient {
   Future<void> logout({String? deviceId}) async {
     try {
       final uri = Uri.parse('$baseUrl/v1/auth/logout');
-      await _client.post(
-        uri,
-        headers: _headers(authenticated: true),
-        body: jsonEncode(deviceId != null ? {'deviceId': deviceId} : {}),
+      // An expired access token is refreshed first, so the server session ends too.
+      await _sendWithAuthRetry(
+        () => _client.post(
+          uri,
+          headers: _headers(authenticated: true),
+          body: jsonEncode(deviceId != null ? {'deviceId': deviceId} : {}),
+        ),
       );
     } catch (_) {
       // Ignore network errors during logout so local session teardown can complete cleanly
@@ -1764,4 +1767,40 @@ class GrsApiClient {
     }
     _handleError(response);
   }
+}
+
+/// Fails a request whose connection stalls, the same way as a lost network.
+class _TimeoutClient extends http.BaseClient {
+  _TimeoutClient(this._inner);
+
+  final http.Client _inner;
+  static const _limit = Duration(seconds: 60);
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    http.ClientException timedOut() =>
+        http.ClientException('Request timed out', request.url);
+    final res = await _inner
+        .send(request)
+        .timeout(_limit, onTimeout: () => throw timedOut());
+    return http.StreamedResponse(
+      res.stream.timeout(
+        _limit,
+        onTimeout: (sink) {
+          sink.addError(timedOut());
+          sink.close();
+        },
+      ),
+      res.statusCode,
+      contentLength: res.contentLength,
+      request: res.request,
+      headers: res.headers,
+      isRedirect: res.isRedirect,
+      persistentConnection: res.persistentConnection,
+      reasonPhrase: res.reasonPhrase,
+    );
+  }
+
+  @override
+  void close() => _inner.close();
 }

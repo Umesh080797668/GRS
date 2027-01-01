@@ -196,10 +196,10 @@ export default function SriLankaExplorer({ districtId, dsId, rates, refreshKey }
 
   /** Areas in the list that no outline could be paired with. */
   const offMap = useMemo(() => {
-    if (!shapes.length) return [];
+    if (!ready || !country) return [];
     const drawn = new Set(shapes.map((s) => s.row?.id));
     return (ready?.areas ?? []).filter((r) => !drawn.has(r.id));
-  }, [ready, shapes]);
+  }, [ready, country, shapes]);
 
   const view = useMemo(() => (shapes.length ? frame(shapes) : null), [shapes]);
   const id = `${district?.id ?? ''}/${ds?.id ?? ''}`;
@@ -291,7 +291,7 @@ export default function SriLankaExplorer({ districtId, dsId, rates, refreshKey }
         )}
         {ds && <span>› {name(ds)}</span>}
       </nav>}
-      {(failed || outlineFailed) && <p role="alert" className="notice notice-error">{text.error}</p>}
+      {(failed || outlineFailed || (ready && country && !shapes.length)) && <p role="alert" className="notice notice-error">{text.error}</p>}
       {!failed && !outlineFailed && (!ready || !country) && <p>{text.loading}</p>}
       {ready && country && (
         <div className="sl-body">

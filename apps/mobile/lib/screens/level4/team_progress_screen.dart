@@ -141,7 +141,8 @@ class _TeamProgressScreenState extends ConsumerState<TeamProgressScreen> {
             final serverHouses = (housesRes['households'] as List? ?? [])
                 .whereType<Map<String, dynamic>>()
                 .toList();
-            if (serverHouses.isNotEmpty) {
+            // A full page may be cut short, so it must not replace the totals.
+            if (serverHouses.isNotEmpty && serverHouses.length < 500) {
               totalH = serverHouses.length;
               compH = serverHouses.where((h) {
                 final s = (h['visitStatus'] ?? h['status'] ?? h['visit_status'])
@@ -170,7 +171,7 @@ class _TeamProgressScreenState extends ConsumerState<TeamProgressScreen> {
                   .whereType<Map<String, dynamic>>()
                   .toList();
 
-          if (serverClients.isNotEmpty) {
+          if (serverClients.isNotEmpty && serverClients.length < 500) {
             totalC = serverClients.length;
             maleC = serverClients.where((c) {
               final g = (c['gender'] ?? '').toString().trim().toLowerCase();

@@ -118,13 +118,15 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
   const [modalError, setModalError] = useState<string | null>(null);
   const [modalSaving, setModalSaving] = useState(false);
 
-  const load = useCallback(async () => {
+  // listsOnly: after a school or institute change, keep what is typed in the profile form.
+  const load = useCallback(async (listsOnly = false) => {
     setError(null);
     try {
       const res = await api.getSdaPethikada();
       setSchools(res.schools);
       setInstitutes(res.institutes);
       setSuggestedGn(res.suggestedGnDivisionCount);
+      if (listsOnly) return;
       const p = res.profile;
       setProfileSaved(p?.extra);
       setProfile({
@@ -247,7 +249,7 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
       if (schoolModal.id) await api.updateSdaSchool(schoolModal.id, body);
       else await api.createSdaSchool(body);
       setSchoolModal(null);
-      await load();
+      await load(true);
       await reloadContext();
     } catch (err: any) {
       setModalError(err?.message || 'Failed to save');
@@ -260,7 +262,7 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
     if (!(await askConfirm({ message: t('sda.confirm_delete'), confirmLabel: t('common.delete'), danger: true }))) return;
     try {
       await api.deleteSdaSchool(id);
-      await load();
+      await load(true);
       await reloadContext();
     } catch (err: any) {
       setError(err?.message || 'Failed to delete');
@@ -322,7 +324,7 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
       if (instModal.id) await api.updateSdaInstitute(instModal.id, body);
       else await api.createSdaInstitute(body);
       setInstModal(null);
-      await load();
+      await load(true);
     } catch (err: any) {
       setModalError(err?.message || 'Failed to save');
     } finally {
@@ -334,7 +336,7 @@ function Pethikada({ reloadContext }: { reloadContext: () => Promise<void> }) {
     if (!(await askConfirm({ message: t('sda.confirm_delete'), confirmLabel: t('common.delete'), danger: true }))) return;
     try {
       await api.deleteSdaInstitute(id);
-      await load();
+      await load(true);
     } catch (err: any) {
       setError(err?.message || 'Failed to delete');
     }

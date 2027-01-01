@@ -211,7 +211,7 @@ export default function ProgressPage() {
   // Country view groups districts into provinces; narrower views rank the areas themselves.
   const groups = new Map<string, { name: string; assigned: number; done: number }>();
   for (const row of breakdown) {
-    const province = provinceOf(row.name || '');
+    const province = selectedDistrict ? undefined : provinceOf(row.name || '');
     const name = province ? province[language as 'en' | 'si' | 'ta'] ?? province.en : areaName({ ...row, nameEn: row.name });
     const group = groups.get(name) ?? { name, assigned: 0, done: 0 };
     group.assigned += row.housesAssigned || 0;

@@ -26,6 +26,16 @@ class AnnouncementStore {
       key: key,
       value: jsonEncode({...await _ids(key), id}.toList()),
     );
+    // Mark the saved copy too, so it stays read when reopened offline.
+    final cache = '$_prefix.cache.$userId';
+    final raw = await _storage.read(key: cache);
+    if (raw != null) {
+      final items = (jsonDecode(raw) as List).cast<Map<String, dynamic>>();
+      for (final a in items) {
+        if (a['id'] == id) a['read'] = true;
+      }
+      await _storage.write(key: cache, value: jsonEncode(items));
+    }
     await _flush(api, userId);
   }
 

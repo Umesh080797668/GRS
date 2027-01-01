@@ -181,7 +181,12 @@ class _TeamRecordsScreenState extends ConsumerState<TeamRecordsScreen> {
           }
         } catch (_) {}
 
-        final mergedRecords = [...localUnsynced, ...clientList];
+        // A record with unsent edits is shown once, as the local copy.
+        final localIds = localUnsynced.map((c) => c['id']?.toString()).toSet();
+        final mergedRecords = [
+          ...localUnsynced,
+          ...clientList.where((c) => !localIds.contains(c['id']?.toString())),
+        ];
 
         if (mounted) {
           setState(() {

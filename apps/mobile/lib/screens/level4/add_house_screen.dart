@@ -48,6 +48,8 @@ class _AddHouseScreenState extends ConsumerState<AddHouseScreen> {
 
   Map<String, dynamic>? _extraForm;
   final Map<String, dynamic> _extraAnswers = {};
+  // Bumped on reset so the extra-question fields drop their old text.
+  int _formGeneration = 0;
 
   @override
   void initState() {
@@ -264,6 +266,7 @@ class _AddHouseScreenState extends ConsumerState<AddHouseScreen> {
   }
 
   void _resetForm() {
+    _formGeneration++;
     _extraAnswers.clear();
     _houseNoCtrl.clear();
     _leaderNameCtrl.clear();
@@ -572,6 +575,7 @@ class _AddHouseScreenState extends ConsumerState<AddHouseScreen> {
               const SizedBox(height: GrsSpacing.xl),
               if (_extraForm != null) ...[
                 PilotQuestions(
+                  key: ValueKey(_formGeneration),
                   form: _extraForm!,
                   answers: _extraAnswers,
                   lang: Localizations.localeOf(context).languageCode,

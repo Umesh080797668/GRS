@@ -105,6 +105,7 @@ export class PrivacyService {
     ];
     await this.prisma.$transaction([
       ...linked,
+      ...this.markStatsDirty([client]),
       this.prisma.client.update({
         where: { id: clientId },
         data: PrivacyService.erasedFields(actorId),
@@ -195,6 +196,7 @@ export class PrivacyService {
       ];
       await this.prisma.$transaction([
         ...linked,
+        ...this.markStatsDirty(rows),
         this.prisma.client.updateMany({ where: { id: { in: ids } }, data: PrivacyService.erasedFields(actorId) }),
         this.prisma.client.updateMany({ where: { duplicateOf: { in: ids } }, data: { duplicateOf: null } }),
         this.prisma.deletedRecord.createMany({
@@ -229,6 +231,13 @@ export class PrivacyService {
       meta: { before: before.toISOString(), anonymised },
     });
     return { dryRun: false, matching: total, anonymised, remaining: Math.max(total - anonymised, 0) };
+  }
+
+  /** Erased people must drop out of the team totals at the next refresh. */
+  private markStatsDirty(rows: { teamId?: string | null }[]) {
+    const ids = [...new Set(rows.map((r) => r.teamId).filter((v): v is string => !!v))];
+    if (ids.length === 0) return [];
+    return [this.prisma.team.updateMany({ where: { id: { in: ids } }, data: { statsDirtyAt: new Date() } })];
   }
 
   /**

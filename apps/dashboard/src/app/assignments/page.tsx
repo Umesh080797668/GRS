@@ -278,7 +278,8 @@ function TransferDialog({ fromProfile, currentTerritory, accounts, onClose, onSu
   const [search, setSearch] = useState('');
 
   const filtered = accounts.filter((a) => {
-    if (a.id === fromProfile?.id) return false;
+    // A territory can only move to an account with the same role.
+    if (a.id === fromProfile?.id || a.role !== fromProfile?.role) return false;
     const q = search.toLowerCase();
     return !q || (a.fullName || '').toLowerCase().includes(q) || (a.userCode || '').toLowerCase().includes(q);
   });

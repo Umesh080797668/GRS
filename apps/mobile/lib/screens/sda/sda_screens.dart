@@ -1119,6 +1119,8 @@ class _FormPageState extends State<FormPage> {
   Widget? monthRow(F f) {
     final m = RegExp(r'^n(\d+)$').firstMatch(f.key)?.group(1);
     if (m == null || f.type != 'int') return null;
+    // Programmes without a target have no beneficiaries field.
+    if (!widget.fields.any((x) => x.key == 'b$m')) return null;
     return _FieldGroup(
       label: t('m.$m'),
       child: Row(
@@ -1917,7 +1919,8 @@ class _ModuleState extends State<ModulePage> {
           [
             for (var m = 1; m <= 12; m++) ...[
               F('n$m', 'm.$m|plan.programmes', 'int'),
-              F('b$m', 'm.$m|plan.beneficiaries', 'int'),
+              if (p['hasTarget'] != false)
+                F('b$m', 'm.$m|plan.beneficiaries', 'int'),
             ],
           ],
           {

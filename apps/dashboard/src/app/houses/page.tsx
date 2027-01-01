@@ -108,6 +108,7 @@ export default function HousesPage() {
   const [viewingHouse, setViewingHouse] = useState<any>(null);
   const fetchSeq = useRef(0);
   const gnSeq = useRef(0);
+  const areaSeq = useRef(0);
 
   // Selection for team assignment
   const [selectedHouseIds, setSelectedHouseIds] = useState<string[]>([]);
@@ -235,7 +236,14 @@ export default function HousesPage() {
 
       await fetchHouseholds(gnId, reset?.search, reset?.status);
     } catch (err: any) {
-      console.error(err);
+      if (seq !== gnSeq.current) return;
+      // Do not leave the previous GN's teams and houses under the new one.
+      setTeams([]);
+      setTargetTeamId('');
+      setHouseholds([]);
+      setMatching(0);
+      setKpiStats({ total: 0, unassigned: 0, assigned: 0, finished: 0 });
+      setErrorBanner(err.message || 'Failed to load area data.');
     }
   }
 
@@ -325,13 +333,16 @@ export default function HousesPage() {
 
   async function handleDistrictChange(distId: string) {
     if (areaLocks.isDistrictLocked) return;
+    const seq = ++areaSeq.current;
     setSelectedDistrict(distId);
     try {
       const dsList = await api.getDsDivisions(distId);
+      if (seq !== areaSeq.current) return;
       setDsDivisions(dsList);
       if (dsList.length > 0) {
         setSelectedDs(dsList[0].id);
         const gnList = await api.getGnDivisions(dsList[0].id);
+        if (seq !== areaSeq.current) return;
         setGnDivisions(gnList);
         if (gnList.length > 0) {
           loadGnData(gnList[0].id, gnList);
@@ -358,9 +369,11 @@ export default function HousesPage() {
 
   async function handleDsChange(dsId: string) {
     if (areaLocks.isDsLocked) return;
+    const seq = ++areaSeq.current;
     setSelectedDs(dsId);
     try {
       const gnList = await api.getGnDivisions(dsId);
+      if (seq !== areaSeq.current) return;
       setGnDivisions(gnList);
       if (gnList.length > 0) {
         loadGnData(gnList[0].id, gnList);
@@ -463,15 +476,20 @@ export default function HousesPage() {
     }
   }
 
+  useEffect(() => {
+    if (showAddModal || showGnModal) setModalError(null);
+  }, [showAddModal, showGnModal]);
+
   // Add Household
   async function handleAddHousehold(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedGn) return;
     if (newExtra?.missing.length) {
-      setErrorBanner(`${formText('pleaseAnswer', language)}: ${newExtra.missing.join(', ')}`);
+      setModalError(`${formText('pleaseAnswer', language)}: ${newExtra.missing.join(', ')}`);
       return;
     }
     setActionLoading(true);
+    setModalError(null);
     setErrorBanner(null);
     setSuccessBanner(null);
     try {
@@ -504,7 +522,7 @@ export default function HousesPage() {
       setNewHasSpecialNeeds(false);
       fetchHouseholds(selectedGn);
     } catch (err: any) {
-      setErrorBanner(`Failed to add household: ${err.message}`);
+      setModalError(`Failed to add household: ${err.message}`);
     } finally {
       setActionLoading(false);
     }
@@ -612,6 +630,7 @@ export default function HousesPage() {
     e.preventDefault();
     if (!selectedGn) return;
     setActionLoading(true);
+    setModalError(null);
     setErrorBanner(null);
     setSuccessBanner(null);
     try {
@@ -639,7 +658,7 @@ export default function HousesPage() {
         )
       );
     } catch (err: any) {
-      setErrorBanner(`Failed to update GN setup: ${err.message}`);
+      setModalError(`Failed to update GN setup: ${err.message}`);
     } finally {
       setActionLoading(false);
     }
@@ -1031,6 +1050,9 @@ export default function HousesPage() {
               </div>
               <form onSubmit={handleAddHousehold}>
                 <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                  {modalError && (
+                    <div role="alert" style={{ color: 'var(--danger-text)', background: 'var(--danger-bg)', padding: '10px 12px', borderRadius: 'var(--radius-sm)', fontSize: '13px' }}>{modalError}</div>
+                  )}
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                     <div>
                       <label className="form-label">{t('houses.house_number')} *</label>
@@ -1223,6 +1245,9 @@ export default function HousesPage() {
               </div>
               <form onSubmit={handleUpdateGnSetup}>
                 <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                  {modalError && (
+                    <div role="alert" style={{ color: 'var(--danger-text)', background: 'var(--danger-bg)', padding: '10px 12px', borderRadius: 'var(--radius-sm)', fontSize: '13px' }}>{modalError}</div>
+                  )}
                   <div>
                     <label className="form-label">{t('houses.secretary_name')}</label>
                     <input

@@ -1267,7 +1267,6 @@ export class AuthService {
 
     const profile = await this.prisma.profile.findUnique({
       where: { id: cleanUserId },
-      select: { id: true, passwordHash: true, email: true },
     });
     if (!profile) {
       throw new UnauthorizedException({
@@ -1276,14 +1275,27 @@ export class AuthService {
       });
     }
     // 400, not 401: clients treat a 401 as an expired session.
-    if (
-      !currentPassword ||
-      typeof currentPassword !== 'string' ||
-      !(await this.credentialService.verifyPassword(
+    // Wrong passwords count toward the same lockout as sign-in.
+    const now = new Date();
+    const locked = Boolean(profile.lockedUntil && profile.lockedUntil > now);
+    const passwordOk =
+      !locked &&
+      typeof currentPassword === 'string' &&
+      currentPassword !== '' &&
+      (await this.credentialService.verifyPassword(
         profile.passwordHash,
         currentPassword,
-      ))
-    ) {
+      ));
+    if (!passwordOk) {
+      if (!locked && currentPassword) {
+        await this.countFailedPassword(
+          profile,
+          now,
+          Boolean(profile.lockedUntil),
+          'unknown',
+          undefined,
+        );
+      }
       throw new BadRequestException({
         code: 'INVALID_PASSWORD',
         message: 'Current password is required to add or change your email',

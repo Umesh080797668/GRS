@@ -25,6 +25,9 @@ class DiagnosticsService implements DiagnosticsOutbox {
 
   Future<void> _queue = Future.value();
 
+  // Old entries trimmed since the last read; they were at the front of that batch.
+  int _trimmed = 0;
+
   Future<File> _logFile() async {
     final dir = await getApplicationSupportDirectory();
     return File('${dir.path}/$_fileName');
@@ -81,10 +84,9 @@ class DiagnosticsService implements DiagnosticsOutbox {
     );
     final lines = (await file.readAsString()).split('\n');
     if (lines.where((l) => l.trim().isNotEmpty).length > maxOutboxEntries) {
-      await file.writeAsString(
-        '${trimOutboxLines(lines).join('\n')}\n',
-        flush: true,
-      );
+      final kept = trimOutboxLines(lines);
+      _trimmed += lines.where((l) => l.trim().isNotEmpty).length - kept.length;
+      await file.writeAsString('${kept.join('\n')}\n', flush: true);
     }
   }
 
@@ -94,6 +96,7 @@ class DiagnosticsService implements DiagnosticsOutbox {
   }) async {
     try {
       await _queue; // let in-flight writes finish
+      _trimmed = 0;
       final file = await _outboxFile();
       if (!await file.exists()) return const [];
       final all = parseOutbox(await file.readAsString());
@@ -113,7 +116,10 @@ class DiagnosticsService implements DiagnosticsOutbox {
               .split('\n')
               .where((l) => l.trim().isNotEmpty)
               .toList();
-          final remaining = dropOutboxEntries(lines, count);
+          final remaining = dropOutboxEntries(
+            lines,
+            count > _trimmed ? count - _trimmed : 0,
+          );
           await file.writeAsString(
             remaining.isEmpty ? '' : '${remaining.join('\n')}\n',
             flush: true,
