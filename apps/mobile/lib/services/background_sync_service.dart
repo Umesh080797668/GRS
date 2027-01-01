@@ -28,9 +28,9 @@ void callbackDispatcher() {
 
         if (taskName == kAnnouncementTask) {
           final api = GrsApiClient(
-            baseUrl:
-                await storage.getApiBaseUrl() ??
-                ApiEndpointResolver.resolveDefault(),
+            baseUrl: ApiEndpointResolver.sanitize(
+              await storage.getApiBaseUrl(),
+            ),
             appVersion: AppEnv.appVersion,
             accessToken: await storage.getAccessToken(),
             refreshToken: await storage.getRefreshToken(),
@@ -65,9 +65,9 @@ void callbackDispatcher() {
         try {
           final token = await storage.getAccessToken();
           final refreshToken = await storage.getRefreshToken();
-          final baseUrl =
-              await storage.getApiBaseUrl() ??
-              ApiEndpointResolver.resolveDefault();
+          final baseUrl = ApiEndpointResolver.sanitize(
+            await storage.getApiBaseUrl(),
+          );
           final apiClient = GrsApiClient(
             baseUrl: baseUrl,
             appVersion: AppEnv.appVersion,

@@ -1153,9 +1153,10 @@ export class ImportService {
 
   /**
    * GET /v1/imports/template
-   * Official CSV template per Appendix B with trilingual sample rows.
+   * Official CSV template per Appendix B. `lang` (en, si or ta) keeps only that
+   * language's sample row; without it, or for another value, all three are sent.
    */
-  getTemplateCsv(lang = 'en'): string {
+  getTemplateCsv(lang?: string): string {
     const headers = [
       'house_no',
       'house_leader_name',
@@ -1176,11 +1177,16 @@ export class ImportService {
       'non_beneficiary',
     ].join(',');
 
-    const sampleRows = [
-      '102/B,Sunil Perera,No. 102/B Kandy Road,Pallekele,yes,no,yes,no,no,2,1,18-35,yes,no,yes,4,no',
-      '104,කමල් සිරිවර්ධන,ප්‍රධාන වීදිය,නුවර,ඔව්,නැත,ඔව්,නැත,නැත,1,2,18-25,ඔව්,නැත,නැත,5,නැත',
-      '105/A,கமலேஸ்வரன்,கோயில் வீதி,யாழ்ப்பாணம்,ஆம்,இல்லை,ஆம்,இல்லை,ஆம்,0,2,20-40,இல்லை,ஆம்,இல்லை,3,இல்லை',
-    ].join('\n');
+    const samples: Record<string, string> = {
+      en: '102/B,Sunil Perera,No. 102/B Kandy Road,Pallekele,yes,no,yes,no,no,2,1,18-35,yes,no,yes,4,no',
+      si: '104,කමල් සිරිවර්ධන,ප්‍රධාන වීදිය,නුවර,ඔව්,නැත,ඔව්,නැත,නැත,1,2,18-25,ඔව්,නැත,නැත,5,නැත',
+      ta: '105/A,கமலேஸ்வரன்,கோயில் வீதி,யாழ்ப்பாணம்,ஆம்,இல்லை,ஆம்,இல்லை,ஆம்,0,2,20-40,இல்லை,ஆம்,இல்லை,3,இல்லை',
+    };
+    const sampleRows = (
+      lang && Object.prototype.hasOwnProperty.call(samples, lang)
+        ? [samples[lang]]
+        : Object.values(samples)
+    ).join('\n');
 
     return `${headers}\n${sampleRows}\n`;
   }

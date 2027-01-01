@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'env.dart';
 
 /// Secure endpoint resolution for GRS Mobile.
@@ -13,22 +14,26 @@ class ApiEndpointResolver {
     base64Decode('aHR0cHM6Ly9ncnMtdW1iZXItZWlnaHQudmVyY2VsLmFwcA=='),
   );
 
+  /// True when [url] points at this device and must not be used. Debug builds
+  /// keep it, so local test data stays on the local API instead of being sent
+  /// to the hosted one.
+  static bool isBlockedLoopback(String url) =>
+      !kDebugMode && (url.contains('localhost') || url.contains('127.0.0.1'));
+
   /// Resolves authoritative backend URL.
   /// Priority:
   /// 1. Build-time `--dart-define=API_BASE_URL=...` (via AppEnv.defaultApiBaseUrl)
   /// 2. Hosted Vercel backend service
   static String resolveDefault() {
     final configured = AppEnv.defaultApiBaseUrl.trim();
-    if (configured.isNotEmpty &&
-        !configured.contains('localhost') &&
-        !configured.contains('127.0.0.1')) {
+    if (configured.isNotEmpty && !isBlockedLoopback(configured)) {
       return configured;
     }
     return _hostedBackendUrl;
   }
 
-  /// Sanitizes any persisted or dynamically provided URL, actively purging
-  /// localhost / loopback addresses and stripping trailing slashes.
+  /// Sanitizes any persisted or dynamically provided URL, purging loopback
+  /// addresses outside debug builds and stripping trailing slashes.
   static String sanitize(String? url) {
     String resolved;
     if (url == null) {
@@ -36,8 +41,7 @@ class ApiEndpointResolver {
     } else {
       final trimmed = url.trim();
       if (trimmed.isEmpty ||
-          trimmed.contains('localhost') ||
-          trimmed.contains('127.0.0.1') ||
+          isBlockedLoopback(trimmed) ||
           (!trimmed.startsWith('https://') && !trimmed.startsWith('http://'))) {
         resolved = resolveDefault();
       } else {

@@ -2,6 +2,9 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../../apps/api/src/app.module';
 import { AppService } from '../../apps/api/src/app.service';
 
+// No cold-start target is set in the docs; override with S1_COLD_START_LIMIT_MS.
+const COLD_START_LIMIT_MS = Number(process.env.S1_COLD_START_LIMIT_MS) || 5000;
+
 async function runSpikeS1() {
   console.log('====================================================');
   console.log(' Spike S1: NestJS + Prisma Cold Start & 4.5MB Payload');
@@ -47,8 +50,24 @@ async function runSpikeS1() {
 
   await app.close();
 
+  const failures: string[] = [];
+  if (coldStartMs > COLD_START_LIMIT_MS) {
+    failures.push(`cold start ${coldStartMs} ms is over the ${COLD_START_LIMIT_MS} ms limit`);
+  }
+  if (health.database.status !== 'up') {
+    failures.push('database is down');
+  }
+  if (parsed.records.length !== repeatCount) {
+    failures.push(`parsed ${parsed.records.length} of ${repeatCount} records`);
+  }
+
   console.log('\n====================================================');
-  console.log(' Spike S1 PASSED: Cold start well within SLA, 4.5MB handled.');
+  if (failures.length > 0) {
+    console.log(` Spike S1 FAILED: ${failures.join('; ')}.`);
+    process.exitCode = 1;
+  } else {
+    console.log(` Spike S1 PASSED: Cold start within ${COLD_START_LIMIT_MS} ms, database up, 4.5MB handled.`);
+  }
   console.log('====================================================');
 }
 

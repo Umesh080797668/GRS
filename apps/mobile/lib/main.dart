@@ -118,11 +118,10 @@ void main() async {
   String initialUrl = ApiEndpointResolver.resolveDefault();
   if (savedUrl != null &&
       savedUrl.trim().isNotEmpty &&
-      !savedUrl.contains('localhost') &&
-      !savedUrl.contains('127.0.0.1')) {
+      !ApiEndpointResolver.isBlockedLoopback(savedUrl)) {
     initialUrl = savedUrl.trim();
   } else if (savedUrl != null &&
-      (savedUrl.contains('localhost') || savedUrl.contains('127.0.0.1'))) {
+      ApiEndpointResolver.isBlockedLoopback(savedUrl)) {
     await storage.saveApiBaseUrl('');
   }
 

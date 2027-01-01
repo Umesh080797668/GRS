@@ -9,5 +9,5 @@ export class PreviewImportDto {
 export class ImportTemplateQueryDto {
   @IsString()
   @IsOptional()
-  lang?: string = 'en';
+  lang?: string;
 }

@@ -19,5 +19,8 @@ ALTER ROLE grs_app SET lock_timeout = '10s';
 -- The export worker runs long jobs: give it its own role with a longer limit.
 -- CREATE ROLE grs_worker LOGIN PASSWORD '...' IN ROLE grs_app;
 -- ALTER ROLE grs_worker SET statement_timeout = '10min';
+-- Role settings are not inherited through membership, so repeat the other two:
+-- ALTER ROLE grs_worker SET idle_in_transaction_session_timeout = '60s';
+-- ALTER ROLE grs_worker SET lock_timeout = '10s';
 
 -- Check:   SELECT rolname, rolconfig FROM pg_roles WHERE rolname LIKE 'grs_%';

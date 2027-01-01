@@ -33,6 +33,10 @@ for arg in "$@"; do
       PUSH=false
       ;;
     v*.*.*|*.*.*)
+      if [[ ! "${arg#v}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        echo "❌ Error: '${arg}' is not a valid version. Use numbers only, such as 1.2.3."
+        exit 1
+      fi
       BUMP_TYPE="${arg#v}"
       ;;
     -h|--help)

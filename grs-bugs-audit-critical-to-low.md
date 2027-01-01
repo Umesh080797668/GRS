@@ -1417,13 +1417,15 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 
 ## Minor Notes & Cleanup (Not Counted as Bugs)
 
-* `getTemplateCsv` accepts `lang` (from `import.dto.ts`) but ignores it. Sample rows already cover all three languages, so this may be intentional.
-* `components/T.tsx` isn't imported anywhere searched, and `grs_core_base.dart` is leftover starter code.
-* `l10n_text.dart` defines `L10nText`, but nothing found in the mobile app uses it.
-* In `db-safety.sql`, the commented-out `grs_worker` example won't inherit `grs_app`'s timeout settings just by being a member; lock and idle timeouts need setting on that role too if enabled.
-* `api_endpoint_resolver.dart` replaces a localhost API address with the hosted backend (appears intentional, but could send local test data to production unnoticed).
-* `release.sh` stops with an unclear "unbound variable" error for a version such as `1.2.x`.
-* `s1_cold_start_payload.ts` prints "PASSED" without checking the start time or database status.
+All seven notes are addressed. None of these changes has been run or tested.
+
+* ✅ **\[FIXED\] `getTemplateCsv` accepted `lang` but ignored it.** `lang=en`, `si` or `ta` now returns only that sample row. With no `lang`, or another value, all three are returned as before.
+* ✅ **\[FIXED\] `components/T.tsx` and `grs_core_base.dart` were unused.** Both files are deleted.
+* ✅ **\[FIXED\] `L10nText` in `l10n_text.dart` was unused.** The file is deleted.
+* ✅ **\[FIXED\] The commented-out `grs_worker` role in `db-safety.sql` lacked the timeouts.** Lock and idle timeouts are added to the commented block.
+* ✅ **\[FIXED\] A localhost API address was silently replaced with the hosted backend.** Debug builds now keep it. Release and profile builds still use the hosted backend. Background sync uses the same rule. *(Files: `api_endpoint_resolver.dart`, `main.dart`, `background_sync_service.dart`)*
+* ✅ **\[FIXED\] `release.sh` stopped with "unbound variable" for a version such as `1.2.x`.** It now rejects the value with a clear message.
+* ✅ **\[FIXED\] `s1_cold_start_payload.ts` printed "PASSED" without checking.** It now checks start time, database status and record count, and exits with code 1 on failure. The 5000 ms default limit is set in the script and can be changed with `S1_COLD_START_LIMIT_MS`.
 
 ---
 
