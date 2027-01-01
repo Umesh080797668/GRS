@@ -242,27 +242,30 @@ export class SdaEntriesService {
     }
 
     const writeExtra = await this.extra.prepare(dsId, user.userId, kind === 'activity' ? 'sda_activity' : 'sda_upcoming', dto.extra);
-    const row = await this.prisma.sdaProgrammeEntry.update({
-      where: { id },
-      data: {
-        entryDate: toDate(date)!,
-        programmeCode: programme.code,
-        beneficiariesCount: this.resolveBeneficiaries(
-          programme,
-          dto.beneficiariesCount !== undefined ? dto.beneficiariesCount : existing.beneficiariesCount,
-        ),
-        ...place,
-        activityText: this.resolveText(
-          programme,
-          dto.activityText !== undefined ? dto.activityText : existing.activityText,
-        ),
-        remarks: dto.remarks !== undefined ? dto.remarks?.trim() || null : existing.remarks,
-        status,
-        cancellationReason,
-      },
-      include: this.include,
+    const row = await this.prisma.$transaction(async (tx) => {
+      const changed = await tx.sdaProgrammeEntry.update({
+        where: { id },
+        data: {
+          entryDate: toDate(date)!,
+          programmeCode: programme.code,
+          beneficiariesCount: this.resolveBeneficiaries(
+            programme,
+            dto.beneficiariesCount !== undefined ? dto.beneficiariesCount : existing.beneficiariesCount,
+          ),
+          ...place,
+          activityText: this.resolveText(
+            programme,
+            dto.activityText !== undefined ? dto.activityText : existing.activityText,
+          ),
+          remarks: dto.remarks !== undefined ? dto.remarks?.trim() || null : existing.remarks,
+          status,
+          cancellationReason,
+        },
+        include: this.include,
+      });
+      await writeExtra(id, tx);
+      return changed;
     });
-    await writeExtra(id);
     return this.shape(row);
   }
 

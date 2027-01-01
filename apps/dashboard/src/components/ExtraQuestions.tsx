@@ -22,16 +22,21 @@ interface Props {
 export function ExtraQuestions({ target, gnId, recordId, saved: given, onEdit, value, onChange }: Props) {
   const { lang } = useLanguage();
   const [form, setForm] = useState<FormVersion | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [base, setBase] = useState<Record<string, unknown>>();
 
-  const emit = (f: FormVersion, answers: Record<string, unknown>) =>
+  const emit = (f: FormVersion, answers: Record<string, unknown>, loaded = base) =>
     onChange({
       formVersionId: f.id,
       answers,
+      base: loaded,
       missing: f.questions.filter((q) => q.required && answers[q.key] === undefined).map((q) => pickLabel(q.label, lang)),
     });
 
   useEffect(() => {
     let stale = false;
+    setFailed(false);
     (async () => {
       let saved: SavedExtra | null = given ?? null;
       let next: FormVersion | null = saved?.form ?? null;
@@ -48,13 +53,28 @@ export function ExtraQuestions({ target, gnId, recordId, saved: given, onEdit, v
       }
       if (stale) return;
       setForm(next);
+      setBase(saved?.answers);
       if (!next) return onChange(null);
       // Keep answers already typed for this version (for example from a loaded draft).
-      emit(next, saved?.answers ?? (value?.formVersionId === next.id ? value.answers : {}));
-    })().catch(() => !stale && setForm(null));
+      emit(next, saved?.answers ?? (value?.formVersionId === next.id ? value.answers : {}), saved?.answers);
+    })().catch(() => {
+      if (stale) return;
+      setForm(null);
+      setFailed(true);
+      // Block submit: required questions may exist that we could not load.
+      onChange({ formVersionId: '', answers: {}, missing: [formText('loadFailed', lang)] });
+    });
     return () => { stale = true; };
-  }, [target, gnId, recordId, given]);
+  }, [target, gnId, recordId, given, attempt]);
 
+  if (failed) {
+    return (
+      <p role="alert">
+        {formText('loadFailed', lang)}{' '}
+        <button type="button" onClick={() => setAttempt((n) => n + 1)}>{formText('retrySave', lang)}</button>
+      </p>
+    );
+  }
   if (!form) return null;
   // After a submit the parent clears the value, which also clears these inputs.
   const answers = value?.formVersionId === form.id ? value.answers : {};

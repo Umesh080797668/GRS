@@ -10,13 +10,13 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
 | :--- | :---: | :---: | :---: | :---: |
 | **Critical** | 1 | 1 | 0 | 0 |
 | **High** | 49 | 49 | 0 | 0 |
-| **Medium** | 130 | 98 | 0 | 32 |
-| **Low** | 135 | 112 | 0 | 23 |
-| **Total** | **315** | **260** | **0** | **55** |
+| **Medium** | 130 | 115 | 0 | 15 |
+| **Low** | 135 | 121 | 0 | 14 |
+| **Total** | **315** | **286** | **0** | **29** |
 
 ---
 
-**Fix status:** 260 fixed (✅), 0 partly fixed, 55 open (⬜).
+**Fix status:** 286 fixed (✅), 0 partly fixed, 29 open (⬜).
 
 ---
 
@@ -424,9 +424,10 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      The group counts are live, but the total they're divided by comes from the cached stats.\
      *(Files: `export-report-queries.ts`, `getScopedActiveClientTotal`)*
 
- 44. ⬜ **\[OPEN\] A wrong phone clock can freeze a house's visit status.**\
+ 44. ✅ **\[FIXED\] A wrong phone clock can freeze a house's visit status.**\
      The server accepts any `visitedAt`, including future dates, and takes the latest date as the current outcome. One "nobody home" dated next year overrides every later real visit, which skews coverage and forecasts.\
-     *(Files: `visit.dto.ts`, `33_visit_stats.sql`, `visit_section.dart`)*
+     *(Files: `visit.dto.ts`, `33_visit_stats.sql`, `visit_section.dart`)*\
+     *Status:* Future visit dates are clamped to the server time. Rows already stored with future dates are unchanged. Not yet tested on a device or live database.
 
  45. ✅ **\[FIXED\] "Sync All" on web drafts can create duplicate records.**\
      The draft list is saved only after the whole loop finishes. If the tab closes or reloads midway, drafts already sent are still there and can be sent again.\
@@ -442,17 +443,20 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      If a record created offline is uploaded while the screen still shows its temporary `local-` ID, a later edit or delete of it finds nothing in the queue. Nothing is sent, and no error appears.\
      *(Files: `sda_offline.dart`, `call`)*
 
- 48. ⬜ **\[OPEN\] Web data entry can save the same person twice.**\
+ 48. ✅ **\[FIXED\] Web data entry can save the same person twice.**\
      `createClient` sends no `Idempotency-Key`. If the server saves the record but the reply is lost, pressing Submit again creates a second one.\
-     *(Files: `dashboard lib/api.ts`)*
+     *(Files: `dashboard lib/api.ts`)*\
+     *Status:* Web data entry sends an `Idempotency-Key` and reuses it until a reply arrives (not kept across a page reload). Not yet tested on a device or live database.
 
- 49. ⬜ **\[OPEN\] Late-synced records can escape the risk checks.**\
+ 49. ✅ **\[FIXED\] Late-synced records can escape the risk checks.**\
      Back-check rounds count records by when the server received them, but pick risky ones by when they were collected. A record collected weeks ago and synced today can be drawn at random, but usually won't be picked for its risk flags.\
-     *(Files: `back-check.service.ts`, `startRound`)*
+     *(Files: `back-check.service.ts`, `startRound`)*\
+     *Status:* The risk checks now reach back to when the oldest record of the round was collected. The existing candidate cap still applies. Not yet tested against a live database.
 
- 50. ⬜ **\[OPEN\] One web correction can silently undo another.**\
+ 50. ✅ **\[FIXED\] One web correction can silently undo another.**\
      `PATCH /v1/clients/:id` has no version check, and the edit form resends name, age, address, phones and benefit ticks as they were when the list loaded. If two supervisors correct the same record, or a phone sync lands in between, the later save overwrites the earlier change without warning.\
-     *(Files: `client.service.ts` `updateClient`, `RecordsPanel.tsx`)*
+     *(Files: `client.service.ts` `updateClient`, `RecordsPanel.tsx`)*\
+     *Status:* The edit form sends the version it loaded, and the server refuses a stale save. Two saves at the same instant can still both pass. Extra answers are not covered. Not yet tested against a live database.
 
  51. ⬜ **\[OPEN\] An SDA or DC edit made during an upload is lost (mobile).**\
      If you edit a queued item while it's being sent, the old version goes to the server and the whole queue entry is then removed, including your edit. Deleting it during the upload doesn't stop it being created either.\
@@ -467,17 +471,20 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      It counts only records, finishes and reopens as outstanding, and cancels the retry task when those reach zero. The other items wait for a later sync.\
      *(Files: `sync_provider.dart`, `sync_engine.dart`, `background_sync_service.dart`)*
 
- 54. ⬜ **\[OPEN\] Household extra answers can be silently overwritten.**\
+ 54. ✅ **\[FIXED\] Household extra answers can be silently overwritten.**\
      The conflict check using base runs only for person answers. If two supervisors edit the same house, the later save wins, with no audit entry for the change.\
-     *(Files: `form.service.ts` `saveAnswers`)*
+     *(Files: `form.service.ts` `saveAnswers`)*\
+     *Status:* A stale household edit is now refused as a conflict, for phones and the web edit form. Household changes still have no audit entry.
 
- 55. ⬜ **\[OPEN\] SDA edits can half-save.**\
+ 55. ✅ **\[FIXED\] SDA edits can half-save.**\
      Creating uses a transaction, but updating a programme entry, school, institute or DS profile writes the extra answers separately. If that second write fails, you get an error although the main record has already changed.\
-     *(Files: `sda-entries.service.ts`, `sda-pethikada.service.ts`)*
+     *(Files: `sda-entries.service.ts`, `sda-pethikada.service.ts`)*\
+     *Status:* SDA updates and their extra answers are saved in one transaction. Not yet tested against a live database.
 
- 56. ⬜ **\[OPEN\] Team member limits can be bypassed.**\
+ 56. ✅ **\[FIXED\] Team member limits can be bypassed.**\
      Account creation checks `maxMembers`, but account assignment and transfer never do, so a team can be overfilled.\
-     *(Files: `assignment.service.ts`)*
+     *(Files: `assignment.service.ts`)*\
+     *Status:* Assign and transfer now check the team member limit. Not yet tested on a device or live database.
 
  57. ⬜ **\[OPEN\] Retention anonymisation misses houses with no person records.**\
      It finds houses only through client records. Refused or empty houses keep the head's name and address indefinitely.\
@@ -531,10 +538,11 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *Fix:* remove the `[erased]` condition from the trigger, if keeping those answers is what you intend.\
      *(Files: `privacy.service.ts` `linkedDataWrites` / `eraseSubject`, `36_pilot_forms.sql` line 44)*
 
- 68. ⬜ **\[OPEN\] An edit made during upload gets rejected (mobile).**\
+ 68. ✅ **\[FIXED\] An edit made during upload gets rejected (mobile).**\
      If a record is edited while it's uploading, the revision check skips the whole `ok` update, so the phone never saves the new `serverVersion`. For an already-synced record, the next push is then rejected as `STALE_VERSION`, although nobody else changed it. For a new record edited during its first upload, an agent gets `RECORD_LOCKED` if agent editing is off.\
      *Fix:* always save `base_version` on `ok`, and apply only the status change under the revision check.\
-     *(Files: `sync_engine.dart` line 296, `database.dart` `updateClientSyncStatus`)*
+     *(Files: `sync_engine.dart` line 296, `database.dart` `updateClientSyncStatus`)*\
+     *Status:* The phone saves the new server version even if the record was edited during upload. Not yet tested on a device or live database.
 
  69. ✅ **\[FIXED\] A house can still be finished with records missing (mobile).**\
      The query that holds back a finish checks `base_version IS NULL` for rejected records. The column is `NOT NULL DEFAULT 0`, so this never matches. A house with a rejected, never-uploaded record can be marked completed. This looks like a gap in the fix for Low #5.\
@@ -564,17 +572,20 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `area.service.ts`)*\
      *Status:* Fixed in `grs-20-fixes.zip`.
 
- 74. ⬜ **\[OPEN\] Removing an account from its team leaves its GN access (direct API use).**\
+ 74. ✅ **\[FIXED\] Removing an account from its team leaves its GN access (direct API use).**\
      `teamId: null` keeps the profile's `gnId`, which sync and scope filters still trust.\
-     *(Files: `account-update-policy.ts`, `account.service.ts` `updateAccount`)*
+     *(Files: `account-update-policy.ts`, `account.service.ts` `updateAccount`)*\
+     *Status:* Removing an account from its team now clears its GN. Not yet tested on a device or live database.
 
- 75. ⬜ **\[OPEN\] A secretary can edit or deactivate accounts outside their team.**\
+ 75. ✅ **\[FIXED\] A secretary can edit or deactivate accounts outside their team.**\
      `PATCH /accounts/:id` also allows accounts matched by GN or by creator, which the deactivate endpoint refuses.\
-     *(Files: `account.service.ts`)*
+     *(Files: `account.service.ts`)*\
+     *Status:* A secretary can now edit only accounts in their own team. Not yet tested against a live database.
 
- 76. ⬜ **\[OPEN\] Moving a team member through account edit leaves the old assignment open.**\
+ 76. ✅ **\[FIXED\] Moving a team member through account edit leaves the old assignment open.**\
      Only secretaries get `accountAssignment` updated, so history goes stale and a later transfer may move the old territory.\
-     *(Files: `account.service.ts`)*
+     *(Files: `account.service.ts`)*\
+     *Status:* Moving a team member through account edit closes the old assignment and opens a new one. Not yet tested against a live database.
 
  77. ✅ **\[FIXED\] A cold start doesn't save the refreshed profile (mobile).**\
      Tokens are saved, but role, area and "must change password" aren't. The next offline start uses the old values.\
@@ -604,9 +615,10 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `auth.service.ts`, `addPendingEmail`)*\
     *Status:* Wrong passwords count toward lockout and are refused while locked. Not yet tested by running it.
 
- 83. ⬜ **\[OPEN\] Wrong MFA codes never lock the account.**\
+ 83. ✅ **\[FIXED\] Wrong MFA codes never lock the account.**\
      At 5 tries a minute, someone with the password has roughly a 2% chance per day of guessing a code.\
-     *(Files: `mfa.service.ts`)*
+     *(Files: `mfa.service.ts`)*\
+     *Status:* Ten wrong codes in an hour pause MFA sign-in for that account. Not yet tested against a live database.
 
  84. ✅ **\[FIXED\] Token theft detection leaves rotated mobile tokens usable.**\
      It doesn't clear `replacedBy`, so a recently rotated token can still be replayed within 24 hours.\
@@ -673,8 +685,9 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      A slow earlier search or history request can overwrite a newer one.\
      *(Files: `activity/page.tsx`)*
 
- 98. ⬜ **\[OPEN\] Extra questions vanish silently if they fail to load, so required ones can be skipped.**\
-     *(Files: `ExtraQuestions.tsx`)*
+ 98. ✅ **\[FIXED\] Extra questions vanish silently if they fail to load, so required ones can be skipped.**\
+     *(Files: `ExtraQuestions.tsx`)*\
+     *Status:* A load failure shows an error with Retry and blocks submit. Not yet tested on a device or live database.
 
  99. ✅ **\[FIXED\] Account names go into the printed credential slips as raw HTML.**\
      `fullName` is written with `doc.write` without escaping, and the server only checks that it's non-empty and within 255 characters. Someone who can set a name could alter or hide content on the printout, which contains passwords. The content security policy in the code should block scripts, but not injected markup or styles. Escape the name before writing it.\
@@ -732,9 +745,10 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `progress/page.tsx`)*\
     *Status:* Province grouping applies only to the country view. Not yet tested by running it.
 
-111. ⬜ **\[OPEN\] The "EPF / ETF" figure counts people with both twice.**\
+111. ✅ **\[FIXED\] The "EPF / ETF" figure counts people with both twice.**\
      "People surveyed, % of target" divides people by houses.\
-     *(Files: `progress/page.tsx`)*
+     *(Files: `progress/page.tsx`)*\
+     *Status:* EPF and ETF are shown as two figures. The percentage was fixed under Low 116. Not yet tested against a live database.
 
 112. ✅ **\[FIXED\] Changing district or DS quickly can leave the previous area's GN list loaded, risking an import into the wrong GN.**\
      A second file can also be dropped mid-upload.\
@@ -778,9 +792,10 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `data-entry/page.tsx`)*\
      *Status:* Fixed in `grs-20-fixes.zip`. Now asks first; confirm panel raised so it isn't hidden behind the drafts window.
 
-121. ⬜ **\[OPEN\] The consent statement is English only, even in Sinhala and Tamil.**\
+121. ✅ **\[FIXED\] The consent statement is English only, even in Sinhala and Tamil.**\
      This matters for PDPA work.\
-     *(Files: `data-entry/page.tsx`)*
+     *(Files: `data-entry/page.tsx`)*\
+     *Status:* The web consent statement is now in all three languages. Have the Sinhala and Tamil wording checked. Not yet tested against a live database.
 
 122. ✅ **\[FIXED\] The System Configuration dialog crashes while loading.**\
      `const [setAppConfig] = useState(null)` makes `setAppConfig` null, so calling it throws and the fields stay empty. This is separate from the wrong field names already in the audit; fix both.\
@@ -796,9 +811,10 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `areas/page.tsx`)*\
      *Status:* Fixed in `grs-30-fixes.zip`. Starts empty; "Reset Samples" still loads them.
 
-125. ⬜ **\[OPEN\] Old action logs are never deleted.**\
+125. ✅ **\[FIXED\] Old action logs are never deleted.**\
      `23_user_action_log.sql` creates `grs_run_action_log_retention()` for the 400-day limit, but no migration schedules it and the API never calls it. Unless scheduled by hand, the rows stay forever.\
-     *(Files: `23_user_action_log.sql`)*
+     *(Files: `23_user_action_log.sql`)*\
+     *Status:* Needs migration `47_schedule_action_log_retention.sql` and `pg_cron`. Not yet tested on a device or live database.
 
 126. ✅ **\[FIXED\] A release can be built from code that isn't in `main`.**\
      `release.sh` never checks which branch you're on. Run from a feature branch, it commits and tags there, runs `git push origin main` (which doesn't include that commit), then pushes the tag. The tag starts the release workflow, so an APK can be built from unmerged code.\
@@ -821,9 +837,10 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      Tamil uses பெட்டிக்கடை and Sinhala uses පෙට්ටිකඩ, both meaning a small shop. The admin screens also spell it differently (පෙතිකඩ, பெத்திகட). Intended word appears to be පැතිකඩ (profile), e.g., සම්පත් පැතිකඩ in Sinhala and something like வள விபரம் in Tamil. Confirm with the project owner.\
      *(Files: `sda-translations.ts`, `admin-translations.ts`, `app_translations.dart`)*
 
-130. ⬜ **\[OPEN\] "Information provided by" means different things on mobile and server.**\
+130. ✅ **\[FIXED\] "Information provided by" means different things on mobile and server.**\
      For code `sister`, mobile shows "Sister / Brother", while the API lookups and exports say "Sister". A brother chosen on mobile is exported as a sister. The Sinhala label for `self` also differs.\
-     *(Files: `canonical_lookups.dart`, `lookup.data.ts`, `export-formatters.ts`)*
+     *(Files: `canonical_lookups.dart`, `lookup.data.ts`, `export-formatters.ts`)*\
+     *Status:* API lookups and exports now say "Sister / Brother". Re-seed lookups if the database holds the old labels. The Sinhala label for `self` is unchanged. Not yet tested on a device or live database.
 
 ---
 
@@ -969,10 +986,11 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `household.service.ts` line 845)*\
     *Status:* The client team update now sets `updated_by` to the caller. The stale-edit side (version bump on a team change) is unchanged and still needs a decision.
 
- 36. ⬜ **\[OPEN\] The server leaves houses with records as "Not started".**\
+ 36. ✅ **\[FIXED\] The server leaves houses with records as "Not started".**\
      Adding a record through sync or web entry never changes the house's `visitStatus`. The only place setting `in_progress` is reopening a house. Progress totals make up for this by also counting records, but the API still returns `not_started`, so other phones show the house that way.\
      *Fix:* set `in_progress` when the first record is saved.\
-     *(Files: `sync-push-sql.ts`, `client.service.ts` `createClient`)*
+     *(Files: `sync-push-sql.ts`, `client.service.ts` `createClient`)*\
+     *Status:* Needs migration `46_household_in_progress.sql`, which also updates existing houses. Not yet tested on a device or live database.
 
  37. ✅ **\[FIXED\] The API import template still has no `non_beneficiary` column.**\
      Low #21 was fixed only in the dashboard's copy.\
@@ -985,8 +1003,9 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
  39. ✅ **\[FIXED\] An export that crashes the worker is reclaimed forever, since claiming ignores the maximum attempts.**\
      *(Files: `export-job.service.ts`)*
 
- 40. ⬜ **\[OPEN\] If batch password reissue fails partway, accounts already reset have new passwords that are never returned.**\
-     *(Files: `account.service.ts`)*
+ 40. ✅ **\[FIXED\] If batch password reissue fails partway, accounts already reset have new passwords that are never returned.**\
+     *(Files: `account.service.ts`)*\
+     *Status:* A partial failure now returns the passwords already reset, with the number left. Not yet tested against a live database.
 
  41. ⬜ **\[OPEN\] The retry for a duplicate user code runs inside the same transaction, which PostgreSQL has already aborted.**\
      *(Files: `account.service.ts`)*
@@ -1124,8 +1143,9 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
  75. ✅ **\[FIXED\] Clearing the bulk count field puts back 1, so typing 5 gives 15.**\
      *(Files: `users/page.tsx`)*
 
- 76. ⬜ **\[OPEN\] Voice input silently cuts text at the field's length limit.**\
-     *(Files: `voice_input.dart`)*
+ 76. ✅ **\[FIXED\] Voice input silently cuts text at the field's length limit.**\
+     *(Files: `voice_input.dart`)*\
+     *Status:* A message now says when dictated text was shortened. Not yet tested on a device or live database.
 
  77. ⬜ **\[OPEN\] The activity list loads every profile on each request, including the 30-second auto-refresh.**\
      *(Files: `activity/page.tsx`)*
@@ -1208,11 +1228,13 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `sda_screens.dart`)*\
      *Status:* Fixed in `grs-20-fixes.zip`. Not yet compiled/run with Flutter.
 
- 97. ⬜ **\[OPEN\] Records outside ages 18–35 can't be corrected without changing the age, and a missing age is pre-filled as 25.**\
-     *(Files: `team_records_screen.dart`)*
+ 97. ✅ **\[FIXED\] Records outside ages 18–35 can't be corrected without changing the age, and a missing age is pre-filled as 25.**\
+     *(Files: `team_records_screen.dart`)*\
+     *Status:* An unchanged age is no longer re-validated or sent, and a missing age stays blank. Not yet tested on a device or live database.
 
- 98. ⬜ **\[OPEN\] Home screen: houses not yet started are labelled "Draft", the sync icon never spins, and some text is hardcoded in English.**\
-     *(Files: `home_screen.dart`)*
+ 98. ✅ **\[FIXED\] Home screen: houses not yet started are labelled "Draft", the sync icon never spins, and some text is hardcoded in English.**\
+     *(Files: `home_screen.dart`)*\
+     *Status:* Houses show "Not started", the sync icon spins while syncing, and the hardcoded "Age" label is translated. Not yet tested on a device or live database.
 
  99. ✅ **\[FIXED\] `GET /accounts` with `isActive=false` is read as `true`.**\
      No client checked sends it.\
@@ -1270,8 +1292,9 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      *(Files: `ReportWidgets.tsx`)*\
     *Status:* A response is ignored if the row was closed or the report changed after it was requested.
 
-116. ⬜ **\[OPEN\] "Clients surveyed, % of target" divides people by houses, so it can pass 100%.**\
-     *(Files: `ReportWidgets.tsx`)*
+116. ✅ **\[FIXED\] "Clients surveyed, % of target" divides people by houses, so it can pass 100%.**\
+     *(Files: `ReportWidgets.tsx`)*\
+     *Status:* Shows people per completed house instead of a percentage. This also fixes the same figure on the progress page. Not yet tested on a device or live database.
 
 117. ✅ **\[FIXED\] Bar chart labels are cut to 8 characters, so similar names look the same in print.**\
      *(Files: `charts.tsx`)*\
@@ -1290,19 +1313,21 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      They delete GPS locations after 180 days (`28_gps_back_checks.sql`) and refresh national coverage (`33_visit_stats.sql`). Nothing in the API does either, so without `pg_cron` locations are kept and national coverage goes stale. Check `cron.job` on the live database.\
      *(Files: `28_gps_back_checks.sql`, `33_visit_stats.sql`)*
 
-121. ⬜ **\[OPEN\] Device lock/wipe acknowledgements aren't in the audit ledger.**\
+121. ✅ **\[FIXED\] Device lock/wipe acknowledgements aren't in the audit ledger.**\
      The comment in `25_device_commands.sql` says they are, but the trigger runs only when a command is created, not when it's updated.\
-     *(Files: `25_device_commands.sql`)*
+     *(Files: `25_device_commands.sql`)*\
+     *Status:* Needs migration `48_ledger_device_command_ack.sql`. Not yet tested on a device or live database.
 
 122. ✅ **\[FIXED\] Metrics count some client errors as server errors.**\
      `metrics.interceptor.ts` records any error without `getStatus()` as 500. The Prisma exception filter later turns some of these into 400, 404 or 409, so 5xx and sync `server_error` figures can be inflated.\
      *Fix:* use the same status mapping in both places (or record metrics on the response `finish` event in middleware).\
      *(Files: `metrics.interceptor.ts`)*
 
-123. ⬜ **\[OPEN\] Rejected requests are missing from HTTP and sync metrics.**\
+123. ✅ **\[FIXED\] Rejected requests are missing from HTTP and sync metrics.**\
      NestJS guards run before interceptors, so requests a guard refuses (401, 403, 429) never reach `metrics.interceptor.ts`.\
      *Fix:* record metrics on the response's `finish` event in middleware.\
-     *(Files: `metrics.interceptor.ts`)*
+     *(Files: `metrics.interceptor.ts`)*\
+     *Status:* HTTP and sync metrics are recorded when the response finishes, so refused requests are counted. Not yet tested against a live database.
 
 124. ✅ **\[FIXED\] Wrong breadcrumb on three dashboard pages.**\
      `PageHero.tsx` always shows the "Overview" group. Houses, Data entry and Assignments use it, but the menu puts them in the field group.\
@@ -1318,9 +1343,10 @@ This report consolidates all identified bugs from the GRS audit, ordered strictl
      Related to Medium #126.\
      *(Files: `release.sh`)*
 
-127. ⬜ **\[OPEN\] The Sinhala and Tamil consent text doesn't say who collects the data.**\
+127. ✅ **\[FIXED\] The Sinhala and Tamil consent text doesn't say who collects the data.**\
      In `dd_campaign_constants.dart`, the English version names the Global Research & Survey (GRS) project, but the other two leave it out. Marked as a draft, so fix before finalising.\
-     *(Files: `dd_campaign_constants.dart`)*
+     *(Files: `dd_campaign_constants.dart`)*\
+     *Status:* The Sinhala and Tamil drafts now name the GRS project. Have the wording checked before finalising. Not yet tested on a device or live database.
 
 128. ✅ **\[FIXED\] The locked-account screen is only in English.**\
      `PlatformLockedScreen.tsx` hard-codes its title, message, button and footer in English, even for Sinhala and Tamil users.\

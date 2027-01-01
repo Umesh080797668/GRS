@@ -31,7 +31,8 @@ export class VisitService {
         id: v.id,
         householdId: v.householdId,
         outcome: v.outcome,
-        visitedAt: new Date(v.visitedAt),
+        // A fast phone clock must not outrank every later visit.
+        visitedAt: new Date(Math.min(Date.parse(v.visitedAt), Date.now())),
         missedCount: v.outcome === 'partly' ? v.missedCount : null,
         missedReason: v.outcome === 'partly' ? v.missedReason : null,
         revisitAt: v.revisitAt ? new Date(v.revisitAt) : null,

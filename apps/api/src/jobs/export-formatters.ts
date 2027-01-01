@@ -147,7 +147,11 @@ export function formatInfoProvidedByLabel(
     self: { en: 'Self', si: 'තමාම', ta: 'தானே' },
     mother: { en: 'Mother', si: 'මව', ta: 'தாய்' },
     father: { en: 'Father', si: 'පියා', ta: 'தந்தை' },
-    sister: { en: 'Sister', si: 'සහෝදරිය', ta: 'சகோதரி' },
+    sister: {
+      en: 'Sister / Brother',
+      si: 'සහෝදරයා / සහෝදරිය',
+      ta: 'சகோதரி / சகோதரன்',
+    },
     other: {
       en: 'Other (specify)',
       si: 'වෙනත් (සඳහන් කරන්න)',

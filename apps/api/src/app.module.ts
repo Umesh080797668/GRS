@@ -29,7 +29,6 @@ import { SdaModule } from './sda/sda.module';
 import { SecurityModule } from './common/security/security.module';
 import { RateLimitGuard } from './common/security/rate-limit.guard';
 import { PrivacyModule } from './privacy/privacy.module';
-import { MetricsInterceptor } from './common/observability/metrics.interceptor';
 import { MetricsController } from './common/observability/metrics.controller';
 import { IdempotencyInterceptor } from './common/idempotency/idempotency.interceptor';
 import { CacheModule } from './common/cache/cache.module';
@@ -83,10 +82,6 @@ import { AuditModule } from './audit/audit.module';
     {
       provide: APP_INTERCEPTOR,
       useClass: ActivityInterceptor,
-    },
-    {
-      provide: APP_INTERCEPTOR,
-      useClass: MetricsInterceptor,
     },
     {
       provide: APP_INTERCEPTOR,

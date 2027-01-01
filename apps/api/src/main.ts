@@ -1,6 +1,7 @@
 process.env.TZ = 'Asia/Colombo';
 
 // Must load before express so HTTP/Express are instrumented (no-op unless OTEL_EXPORTER_OTLP_ENDPOINT is set).
+import { metricsMiddleware } from './common/observability/metrics.middleware';
 import './tracing';
 
 import { NestFactory } from '@nestjs/core';
@@ -104,6 +105,8 @@ export async function createNestServer(server: Express) {
       'X-RateLimit-Remaining',
     ],
   });
+
+  app.use(metricsMiddleware);
 
   app.useGlobalPipes(
     new ValidationPipe({

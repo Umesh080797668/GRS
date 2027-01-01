@@ -753,6 +753,17 @@ export class AccountService {
       );
     }
 
+    // Same team-only rule as deactivate and reactivate.
+    if (
+      adminScope.role === UserRole.cdc_secretary &&
+      (!adminScope.teamId || target.teamId !== adminScope.teamId)
+    ) {
+      throw new ForbiddenException({
+        code: 'OUT_OF_SCOPE',
+        message: 'Cannot modify an account outside your team',
+      });
+    }
+
     // Territorial scope check
     const canSee = this.scopeService.canSee(adminScope, {
       districtId: target.districtId || '',
@@ -892,6 +903,28 @@ export class AccountService {
           effectiveTeamId
         ) {
           await this.appointSecretary(tx, targetUserId, effectiveTeamId);
+        } else if (target.role === UserRole.team_member && isTeamChanging) {
+          // Keep assignment history true, so a later transfer cannot move the old territory.
+          await tx.profileAssignment?.updateMany({
+            where: { profileId: targetUserId, validTo: null },
+            data: { validTo: new Date() },
+          });
+          await tx.accountAssignment?.updateMany({
+            where: { profileId: targetUserId, validTo: null },
+            data: { validTo: new Date(), endedBy: adminScope.userId },
+          });
+          if (effectiveTeamId && newTeamGnId && willBeActive) {
+            await tx.accountAssignment?.create({
+              data: {
+                profileId: targetUserId,
+                districtId: newTeamDistrictId,
+                dsId: newTeamDsId,
+                gnId: newTeamGnId,
+                teamId: effectiveTeamId,
+                assignedBy: adminScope.userId,
+              },
+            });
+          }
         }
 
         await tx.accountAudit.create({
@@ -1171,55 +1204,64 @@ export class AccountService {
       expiresAt.getDate() + AccountService.INITIAL_PASSWORD_TTL_DAYS,
     );
 
+    let failedCount = 0;
+
     for (const profile of profiles) {
-      const { display, raw } = this.credentialService.generateInitialPassword();
-      const passwordHash =
-        await this.credentialService.hashInitialPassword(raw);
+      try {
+        const { display, raw } = this.credentialService.generateInitialPassword();
+        const passwordHash =
+          await this.credentialService.hashInitialPassword(raw);
 
-      await this.prisma.$transaction(
-        async (tx) => {
-          await tx.profile.update({
-            where: { id: profile.id },
-            data: {
-              passwordHash,
-              mustChangePassword: true,
-              passwordExpiresAt: expiresAt,
-              tokenVersion: { increment: 1 },
-              failedLoginCount: 0,
-              lockedUntil: null,
-            },
-          });
+        await this.prisma.$transaction(
+          async (tx) => {
+            await tx.profile.update({
+              where: { id: profile.id },
+              data: {
+                passwordHash,
+                mustChangePassword: true,
+                passwordExpiresAt: expiresAt,
+                tokenVersion: { increment: 1 },
+                failedLoginCount: 0,
+                lockedUntil: null,
+              },
+            });
 
-          // Revoke existing refresh tokens
-          await tx.refreshToken.deleteMany({
-            where: { profileId: profile.id },
-          });
+            // Revoke existing refresh tokens
+            await tx.refreshToken.deleteMany({
+              where: { profileId: profile.id },
+            });
 
-          await this.sessionActivityService?.endSessions(
-            { profileId: profile.id, reason: 'password_reset', all: true },
-            tx,
-          );
+            await this.sessionActivityService?.endSessions(
+              { profileId: profile.id, reason: 'password_reset', all: true },
+              tx,
+            );
 
-          await tx.accountAudit.create({
-            data: {
-              actorId: adminScope.userId,
-              targetId: profile.id,
-              batchId,
-              action: 'reissued',
-            },
-          });
-        },
-        { maxWait: 45000, timeout: 45000 },
-      );
+            await tx.accountAudit.create({
+              data: {
+                actorId: adminScope.userId,
+                targetId: profile.id,
+                batchId,
+                action: 'reissued',
+              },
+            });
+          },
+          { maxWait: 45000, timeout: 45000 },
+        );
 
-      reissuedList.push({
-        id: profile.id,
-        userCode: profile.userCode,
-        fullName: profile.fullName,
-        role: profile.role,
-        initialPassword: display,
-        passwordExpiresAt: expiresAt,
-      });
+        reissuedList.push({
+          id: profile.id,
+          userCode: profile.userCode,
+          fullName: profile.fullName,
+          role: profile.role,
+          initialPassword: display,
+          passwordExpiresAt: expiresAt,
+        });
+      } catch (err) {
+        // Passwords already reset must still reach the caller.
+        if (reissuedList.length === 0) throw err;
+        failedCount = profiles.length - reissuedList.length;
+        break;
+      }
     }
 
     return {
@@ -1227,6 +1269,7 @@ export class AccountService {
       role: batch.role,
       totalReissued: reissuedList.length,
       credentials: reissuedList,
+      failedCount,
     };
   }
 

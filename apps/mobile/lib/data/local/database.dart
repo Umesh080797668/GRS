@@ -1323,6 +1323,13 @@ class AppDatabase {
   /// If expectedLocalRevision is provided, the status is updated ONLY if
   /// the record in the local database is still at that exact revision.
   /// Returns true if updated, false if revision mismatch (agent edited while in flight).
+  Future<void> setClientBaseVersion(String id, int version) async {
+    await _executor.runUpdate(
+      'UPDATE clients SET base_version = ? WHERE id = ?',
+      [version, id],
+    );
+  }
+
   Future<bool> updateClientSyncStatus(
     String id, {
     required SyncStatus status,

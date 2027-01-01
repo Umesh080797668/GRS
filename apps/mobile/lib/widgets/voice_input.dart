@@ -37,6 +37,11 @@ const _languages = {'en': 'en-US', 'si': 'si-LK', 'ta': 'ta-LK'};
 const _names = {'en': 'English', 'si': 'සිංහල', 'ta': 'தமிழ்'};
 
 const _strings = <String, List<String>>{
+  'cut': [
+    'Text was shortened to fit this field',
+    'මෙම ක්ෂේත්‍රයට ගැළපෙන ලෙස පෙළ කෙටි කරන ලදී',
+    'இந்தப் புலத்தில் பொருந்த உரை சுருக்கப்பட்டது',
+  ],
   // key: [English, Sinhala, Tamil]
   'speak': ['Voice input', 'හඬ ආදානය', 'குரல் உள்ளீடு'],
   'listening': ['Listening…', 'සවන් දෙමින්…', 'கேட்கிறது…'],
@@ -175,6 +180,11 @@ class _VoiceInputButtonState extends State<VoiceInputButton> {
       selection: TextSelection.collapsed(offset: text.length),
     );
     widget.onChanged?.call(text);
+    if (text != value) {
+      ScaffoldMessenger.maybeOf(
+        context,
+      )?.showSnackBar(SnackBar(content: Text(_t(context, 'cut'))));
+    }
   }
 
   @override

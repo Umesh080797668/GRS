@@ -302,6 +302,9 @@ class SyncEngine {
             );
             if (updated) {
               batchSynced++;
+            } else if (result.serverVersion != null) {
+              // Edited during upload: stay pending, but remember the server version.
+              await db.setClientBaseVersion(result.id, result.serverVersion!);
             }
           } else if (result.status == 'locked') {
             batchRejected++;

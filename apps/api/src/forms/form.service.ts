@@ -167,9 +167,12 @@ export class FormService {
             });
           }
         }
-        if (target === 'household' && user.role === UserRole.team_member) {
+        if (target === 'household' && (base || user.role === UserRole.team_member)) {
           const row = await tx.formAnswer.findUnique({ where });
-          if (row && changedKeys(openAnswers(row.answers), next).length) return 'rejected' as const;
+          const before = row ? openAnswers(row.answers) : {};
+          const changed = changedKeys(before, next);
+          if (base && changed.length && changedKeys(before, cleanAnswers(questions, base)).length) return 'conflict' as const;
+          if (user.role === UserRole.team_member && row && changed.length) return 'rejected' as const;
         }
         await tx.formAnswer.upsert({ where, create: { ...subject, formVersionId, ...data }, update: data });
         return 'ok' as const;

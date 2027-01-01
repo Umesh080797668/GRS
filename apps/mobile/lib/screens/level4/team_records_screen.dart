@@ -1201,7 +1201,7 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
     super.initState();
     final r = widget.record;
     _nameCtrl = TextEditingController(text: r['name'] ?? '');
-    _ageCtrl = TextEditingController(text: (r['age'] ?? 25).toString());
+    _ageCtrl = TextEditingController(text: r['age']?.toString() ?? '');
     _phoneCtrl = TextEditingController(
       text: r['phoneRaw'] ?? r['phoneE164'] ?? '',
     );
@@ -1334,7 +1334,10 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
                   keyboardType: TextInputType.number,
                   validator: (val) {
                     final n = int.tryParse(val?.trim() ?? '');
-                    if (n == null || n < 18 || n > 35) {
+                    final unchanged =
+                        (val?.trim() ?? '') ==
+                        (widget.record['age']?.toString() ?? '');
+                    if (!unchanged && (n == null || n < 18 || n > 35)) {
                       return l10n.get('ageOutOfRange');
                     }
                     return null;
@@ -1659,7 +1662,11 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
           onPressed: () {
             if (!_formKey.currentState!.validate()) return;
             final parsedAge = int.tryParse(_ageCtrl.text.trim());
-            if (parsedAge == null || parsedAge < 18 || parsedAge > 35) {
+            final ageChanged =
+                _ageCtrl.text.trim() !=
+                (widget.record['age']?.toString() ?? '');
+            if (ageChanged &&
+                (parsedAge == null || parsedAge < 18 || parsedAge > 35)) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text(l10n.get('ageOutOfRange'))),
               );
@@ -1667,7 +1674,7 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
             }
             final payload = <String, dynamic>{
               'name': _nameCtrl.text.trim(),
-              'age': parsedAge,
+              if (ageChanged) 'age': parsedAge,
               'gender': _selectedGender,
               'address': _addressCtrl.text.trim(),
               'phoneRaw': _phoneCtrl.text.trim(),

@@ -1905,7 +1905,7 @@ export default function DataEntryPage() {
                         </span>
                       </div>
                       <p style={{ color: 'var(--slate-600)', lineHeight: 1.55, margin: 0 }}>
-                        The surveyed citizen has granted explicit, voluntary consent for this profile data to be indexed and processed for national vocational career matching and skill development opportunities under the National Skills Census 2026.
+                        {t('entry.consent_statement')}
                       </p>
                     </div>
                     <span className="dx-recorded">

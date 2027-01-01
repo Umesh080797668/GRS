@@ -109,12 +109,15 @@ export class SdaPethikadaService {
     if (dto.gnDivisionCount !== undefined) data.gnDivisionCount = dto.gnDivisionCount;
 
     const writeExtra = await this.extra.prepare(dsId, user.userId, 'sda_profile', dto.extra);
-    const saved = await this.prisma.sdaDsProfile.upsert({
-      where: { dsId },
-      create: { dsId, ...data },
-      update: data,
+    const saved = await this.prisma.$transaction(async (tx) => {
+      const profile = await tx.sdaDsProfile.upsert({
+        where: { dsId },
+        create: { dsId, ...data },
+        update: data,
+      });
+      await writeExtra(dsId, tx);
+      return profile;
     });
-    await writeExtra(dsId);
     return { ...saved, dataUpdatedOn: fmtDate(saved.dataUpdatedOn) };
   }
 
@@ -177,12 +180,14 @@ export class SdaPethikadaService {
       throw new NotFoundException({ code: 'SCHOOL_NOT_FOUND', message: 'School not found' });
     }
     const writeExtra = await this.extra.prepare(dsId, user.userId, 'sda_school', dto.extra);
-    const school = await this.prisma.sdaSchool.update({
-      where: { id },
-      data: this.normalizeSchool(dto, existing),
+    return this.prisma.$transaction(async (tx) => {
+      const school = await tx.sdaSchool.update({
+        where: { id },
+        data: this.normalizeSchool(dto, existing),
+      });
+      await writeExtra(id, tx);
+      return school;
     });
-    await writeExtra(id);
-    return school;
   }
 
   async deleteSchool(user: ScopeContext, id: string) {
@@ -276,13 +281,14 @@ export class SdaPethikadaService {
         await tx.sdaVocationalCourse.deleteMany({ where: { instituteId: id } });
         data.courses = { create: rows };
       }
-      return tx.sdaVocationalInstitute.update({
+      const updated = await tx.sdaVocationalInstitute.update({
         where: { id },
         data,
         include: { courses: true },
       });
+      await writeExtra(id, tx);
+      return updated;
     });
-    await writeExtra(id);
     return institute;
   }
 

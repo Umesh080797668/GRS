@@ -258,6 +258,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<bool>(syncProvider.select((s) => s.isSyncing), (_, syncing) {
+      syncing ? _syncCtrl.repeat() : _syncCtrl.reset();
+    });
     final l10n = GrsL10n.of(context);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
@@ -1335,8 +1338,13 @@ class _HouseCard extends StatelessWidget {
                                     const SizedBox(height: 1),
                                     Text(
                                       [
-                                        'Age $age',
-                                        genderLabel,
+                                        GrsL10n.of(context).translate(
+                                          'ageYearsGender',
+                                          {
+                                            'age': '$age',
+                                            'gender': genderLabel,
+                                          },
+                                        ),
                                         if (phone.isNotEmpty) phone,
                                       ].join(' • '),
                                       style: TextStyle(
@@ -1443,9 +1451,7 @@ class _HouseCard extends StatelessWidget {
     }
     return GrsSyncBadge(
       status: GrsSyncStatus.draft,
-      label: l10n.get('statusDraft').isNotEmpty
-          ? l10n.get('statusDraft')
-          : 'Draft',
+      label: l10n.get('statusNotStarted'),
     );
   }
 }

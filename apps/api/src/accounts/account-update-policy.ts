@@ -106,6 +106,9 @@ export function buildProfileUpdateData(
     preferredLanguage: dto.preferredLanguage ?? undefined,
   };
 
+  // Leaving a team also removes the GN access that came with it.
+  if (isTeamChanging && dto.teamId === null) data.gnId = null;
+
   if (isTeamChanging && dto.teamId) {
     if (newTeam.gnId) data.gnId = newTeam.gnId;
     if (newTeam.dsId) data.dsId = newTeam.dsId;

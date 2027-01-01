@@ -201,7 +201,7 @@ export default function ProgressPage() {
   const share = (n: number) => (summary.housesAssigned ? (n / summary.housesAssigned) * 100 : 0);
   const rate = Number(summary.completionRate || 0);
   const tiles = [
-    ['progress.epf_etf', (summary.epfCount || 0) + (summary.etfCount || 0)],
+    ['progress.epf_etf', `${count(summary.epfCount)} / ${count(summary.etfCount)}`],
     ['progress.aswesuma', summary.aswesumaCount],
     ['progress.samurdhi', summary.samurdhiCount],
     ['progress.special_needs', summary.specialNeedsCount],
@@ -358,7 +358,7 @@ export default function ProgressPage() {
           {([
             [Home, 'blue', summary.housesAssigned, 'progress.houses_assigned', t('progress.total_target')],
             [CheckCircle, 'green', summary.housesDone, 'progress.houses_done', `${share(summary.housesDone || 0).toFixed(1)}% ${t('progress.of_target')}`],
-            [Users, 'violet', summary.clientsCount, 'progress.clients_surveyed', `${share(summary.clientsCount || 0).toFixed(1)}% ${t('progress.of_target')}`],
+            [Users, 'violet', summary.clientsCount, 'progress.clients_surveyed', `${((summary.clientsCount || 0) / (summary.housesDone || 1)).toFixed(1)} ${t('progress.per_done_house')}`],
           ] as const).map(([Icon, tone, value, label, foot]) => (
             <section key={label} className="dash-card cp-kpi">
               <span className={`cp-icon ${tone}`}><Icon size={24} /></span>
@@ -423,7 +423,7 @@ export default function ProgressPage() {
           <summary>{t('progress.more')}</summary>
           <dl className="dash-tiles">
             {tiles.map(([key, value]) => (
-              <div key={key}><dt>{t(key)}</dt><dd>{count(value)}</dd></div>
+              <div key={key}><dt>{t(key)}</dt><dd>{typeof value === 'string' ? value : count(value)}</dd></div>
             ))}
           </dl>
         </details>

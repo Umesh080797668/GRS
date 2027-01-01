@@ -19,7 +19,7 @@ export function ReportKpis({ summary, delta }: { summary: Row; delta: number | n
   const cards = [
     ['blue', Home, assigned, t('reports.summary_houses_assigned'), UsersRound, t('progress.total_target')],
     ['green', CheckCircle, summary.housesDone ?? 0, t('reports.summary_houses_done'), BarChart3, `≈ ${share(summary.housesDone, assigned)}% ${t('progress.of_target')}`],
-    ['violet', UsersRound, summary.clientsCount ?? 0, t('progress.clients_surveyed'), Users, `≈ ${share(summary.clientsCount, assigned)}% ${t('progress.of_target')}`],
+    ['violet', UsersRound, summary.clientsCount ?? 0, t('progress.clients_surveyed'), Users, `≈ ${(Number(summary.clientsCount || 0) / (Number(summary.housesDone) || 1)).toFixed(1)} ${t('progress.per_done_house')}`],
   ] as const;
   return (
     <div className="rp-top no-print">

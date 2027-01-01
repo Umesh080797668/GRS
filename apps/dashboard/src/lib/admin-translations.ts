@@ -177,6 +177,7 @@ const ROWS: Record<string, [string, string, string]> = {
   'acc.bulk_partial': ['Bulk creation partially completed: {n} accounts were generated. Subsequent chunk failed:', 'අර්ධ වශයෙන් නිම විය: ගිණුම් {n} ක් සාදන ලදි. ඊළඟ කොටස අසාර්ථක විය:', 'பகுதியளவில் நிறைவு: {n} கணக்குகள் உருவாக்கப்பட்டன. அடுத்த பகுதி தோல்வி:'],
   'acc.bulk_error': ['Error in bulk creation:', 'තොග සෑදීමේ දෝෂයකි:', 'மொத்த உருவாக்கத்தில் பிழை:'],
   'acc.reissued': ['Successfully reissued credentials for {n} accounts in batch {batch}.', '{batch} කාණ්ඩයේ ගිණුම් {n} කට අක්තපත්‍ර නැවත නිකුත් කරන ලදි.', 'தொகுதி {batch} இல் {n} கணக்குகளுக்கு அடையாளங்கள் மீள வழங்கப்பட்டன.'],
+  'acc.reissue_partial': ['{n} accounts were not reset. Save these slips now. Running the batch again gives every unchanged account a new password.', 'ගිණුම් {n}ක් යළි සකසා නැත. මෙම පත්‍රිකා දැන් සුරකින්න. කාණ්ඩය නැවත ධාවනය කළහොත් මුරපදය වෙනස් නොකළ සෑම ගිණුමකටම නව මුරපදයක් ලැබේ.', '{n} கணக்குகள் மீட்டமைக்கப்படவில்லை. இந்தச் சீட்டுகளை இப்போது சேமிக்கவும். தொகுதியை மீண்டும் இயக்கினால், கடவுச்சொல் மாற்றாத ஒவ்வொரு கணக்குக்கும் புதிய கடவுச்சொல் கிடைக்கும்.'],
   'acc.reissue_failed': ['Failed to reissue batch credentials:', 'අක්තපත්‍ර නැවත නිකුත් කිරීමට නොහැකි විය:', 'அடையாளங்களை மீள வழங்க முடியவில்லை:'],
   'acc.deactivated': ['Account deactivated successfully.', 'ගිණුම අක්‍රිය කරන ලදි.', 'கணக்கு செயலிழக்கப்பட்டது.'],
   'acc.deactivate_failed': ['Failed to deactivate:', 'අක්‍රිය කිරීමට නොහැකි විය:', 'செயலிழக்க முடியவில்லை:'],

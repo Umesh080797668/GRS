@@ -100,8 +100,19 @@ export class BackCheckService {
       if (row) randomIds.push(row.id);
     }
 
+    // Reach back to when the oldest record of this round was collected, however late it synced.
+    const [oldestInRound] = await this.prisma.client.findMany({
+      where,
+      orderBy: { collectedAt: 'asc' },
+      take: 1,
+      select: { collectedAt: true },
+    });
     const compareFrom = new Date(
-      Math.min(start.getTime(), end.getTime() - 14 * DAY),
+      Math.min(
+        start.getTime(),
+        end.getTime() - 14 * DAY,
+        oldestInRound?.collectedAt?.getTime() ?? end.getTime(),
+      ),
     );
     const { items } = await this.ranked(user, compareFrom);
     const inPeriod = await this.prisma.client.findMany({

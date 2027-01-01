@@ -376,7 +376,7 @@ export interface FormVersion {
   questions: FormQuestion[];
   pilotGnIds: string[];
 }
-export interface FormAnswers { formVersionId: string; answers: Record<string, unknown>; missing: string[] }
+export interface FormAnswers { formVersionId: string; answers: Record<string, unknown>; missing: string[]; base?: Record<string, unknown> }
 export interface FormResult { target: FormTarget; version: number; key: string; question: string; value: string; count: number }
 
 type Named = { si: string; ta: string; en: string };
@@ -1085,6 +1085,7 @@ export class ApiClient {
   async reissueBatch(batchId: string): Promise<{
     batchId: string;
     totalReissued: number;
+    failedCount?: number;
     credentials: Array<{
       id: string;
       userCode: string;
@@ -1526,11 +1527,20 @@ export class ApiClient {
     return this.request(`/v1/clients${q}`);
   }
 
+  /** Keys of creates with no confirmed reply, so a resubmit cannot save the person twice. */
+  private pendingCreateKeys = new Map<string, string>();
+
   async createClient(data: any): Promise<any> {
-    return this.request('/v1/clients', {
+    const body = JSON.stringify(data);
+    const key = this.pendingCreateKeys.get(body) ?? crypto.randomUUID();
+    this.pendingCreateKeys.set(body, key);
+    const created = await this.request('/v1/clients', {
       method: 'POST',
-      body: JSON.stringify(data),
+      body,
+      headers: { 'Idempotency-Key': key },
     });
+    this.pendingCreateKeys.delete(body);
+    return created;
   }
 
   async updateClient(id: string, data: any, reason: string): Promise<any> {
@@ -1863,10 +1873,10 @@ export class ApiClient {
 
   async saveFormAnswers(target: FormTarget, subjectId: string, extra: FormAnswers | null | undefined, reason?: string) {
     if (!extra) return;
-    const { formVersionId, answers } = extra;
+    const { formVersionId, answers, base } = extra;
     const res = await this.request<{ results: { status: string }[] }>('/v1/forms/answers', {
       method: 'PUT',
-      body: JSON.stringify({ items: [{ target, subjectId, formVersionId, answers, reason }] }),
+      body: JSON.stringify({ items: [{ target, subjectId, formVersionId, answers, reason, base: target === 'household' ? base : undefined }] }),
     });
     if (res.results[0]?.status !== 'ok') throw new Error('The extra answers were not accepted');
   }

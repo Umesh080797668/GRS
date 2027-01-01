@@ -354,6 +354,7 @@ export default function RecordsPanel({
       await api.updateClient(
         editingRecord.id,
         {
+          expectedVersion: editingRecord.serverVersion,
           name: editName,
           age: editAge || 25,
           gender: editGender,

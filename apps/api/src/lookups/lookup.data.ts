@@ -465,9 +465,9 @@ export const CANONICAL_LOOKUPS: LookupItem[] = [
     category: 'info_provided_by',
     code: 'sister',
     sort: 40,
-    labelEn: 'Sister',
-    labelSi: 'සහෝදරිය',
-    labelTa: 'சகோதரி',
+    labelEn: 'Sister / Brother',
+    labelSi: 'සහෝදරයා / සහෝදරිය',
+    labelTa: 'சகோதரி / சகோதரன்',
   },
   {
     category: 'info_provided_by',

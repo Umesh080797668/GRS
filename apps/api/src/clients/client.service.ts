@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   Injectable,
   NotFoundException,
   ForbiddenException,
@@ -645,6 +646,13 @@ export class ClientService {
     dto: UpdateClientDto,
   ): Promise<any> {
     const client = await this.getClientById(caller, id);
+
+    if (dto.expectedVersion !== undefined && dto.expectedVersion !== client.serverVersion) {
+      throw new ConflictException({
+        code: 'STALE_VERSION',
+        message: 'This record changed after you opened it. Reload the list and apply your correction again.',
+      });
+    }
 
     // Decision C2: Level 5 cannot edit synced records
     if (caller.role === UserRole.team_member) {

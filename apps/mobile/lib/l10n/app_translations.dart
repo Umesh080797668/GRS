@@ -124,6 +124,7 @@ class AppTranslations {
     "syncSuccess": "Sync completed successfully",
     "syncFailed": "Sync failed. Will retry automatically.",
     "statusDraft": "Draft",
+    "statusNotStarted": "Not started",
     "statusPending": "Pending Sync",
     "statusSynced": "Synced",
     "statusRejected": "Rejected",
@@ -1076,6 +1077,7 @@ class AppTranslations {
     "syncFailed":
         "සමමුහුර්ත කිරීම අසාර්ථක විය. ස්වයංක්‍රීයව නැවත උත්සාහ කරනු ඇත.",
     "statusDraft": "කෙටුම්පත",
+    "statusNotStarted": "ආරම්භ කර නැත",
     "statusPending": "සමමුහුර්ත වීමට නියමිත",
     "statusSynced": "සමමුහුර්තයි",
     "statusRejected": "ප්‍රතික්ෂේපිතයි",
@@ -2047,6 +2049,7 @@ class AppTranslations {
     "syncSuccess": "ஒத்திசைவு வெற்றிகரமாக முடிந்தது",
     "syncFailed": "ஒத்திசைவு தோல்வியடைந்தது. தானாக மீண்டும் முயற்சிக்கும்.",
     "statusDraft": "வரைவு",
+    "statusNotStarted": "தொடங்கவில்லை",
     "statusPending": "ஒத்திசைக்க நிலுவையில்",
     "statusSynced": "ஒத்திசைக்கப்பட்டது",
     "statusRejected": "நிராகரிக்கப்பட்டது",

@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   Injectable,
   ForbiddenException,
   NotFoundException,
@@ -687,6 +688,30 @@ export class AssignmentService {
     note?: string | null,
   ) {
     const now = new Date();
+
+    // The team limit applies to assign and transfer too, not only account creation.
+    if (target.role === UserRole.team_member && resolved.teamId && tx.$queryRaw) {
+      const teams = await tx.$queryRaw`
+        SELECT max_members FROM teams WHERE id = ${resolved.teamId}::uuid FOR UPDATE
+      `;
+      if (teams?.length) {
+        const others = await tx.profile.count({
+          where: {
+            teamId: resolved.teamId,
+            role: UserRole.team_member,
+            isActive: true,
+            id: { not: target.id },
+          },
+        });
+        if (others >= teams[0].max_members) {
+          throw new ConflictException({
+            code: 'TEAM_MEMBER_LIMIT_EXCEEDED',
+            message: 'Team member limit exceeded',
+          });
+        }
+      }
+    }
+
     const isMultiGnSecretary =
       target.role === UserRole.cdc_secretary && Boolean(resolved.gnId);
 

@@ -126,6 +126,12 @@ export class CreateClientDto {
 }
 
 export class UpdateClientDto {
+  /** The serverVersion the editor loaded; the save is refused if the record has moved on. */
+  @Type(() => Number)
+  @IsInt()
+  @IsOptional()
+  expectedVersion?: number;
+
   @IsString()
   @IsOptional()
   @MinLength(2)

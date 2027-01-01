@@ -1,4 +1,5 @@
 import {
+  HttpException,
   BadRequestException,
   ForbiddenException,
   Injectable,
@@ -207,6 +208,16 @@ export class MfaService {
     if (!rl.allowed) this.rateLimit.throwThrottled(rl.retryAfter || 60);
   }
 
+  /** Ten wrong codes within an hour pause further attempts until the oldest ones age out. */
+  private async assertNotLocked(profileId: string): Promise<void> {
+    const failed = await this.prisma.securityEvent?.count({
+      where: { profileId, eventType: 'mfa_failed', at: { gte: new Date(Date.now() - 3_600_000) } },
+    });
+    if ((failed ?? 0) >= 10) {
+      throw new HttpException({ code: 'MFA_LOCKED', message_key: 'errors.auth.mfa_invalid_code' }, 429);
+    }
+  }
+
   /** Verifies a TOTP or recovery code during login. Resolves on success. */
   async verifyLogin(
     profileId: string,
@@ -214,6 +225,7 @@ export class MfaService {
     ctx?: { ip?: string; userAgent?: string },
   ): Promise<void> {
     await this.throttle(profileId);
+    await this.assertNotLocked(profileId);
     const factor = await this.prisma.mfaFactor.findUnique({ where: { profileId } });
     if (!factor?.confirmedAt) {
       throw new ForbiddenException({ code: 'MFA_NOT_ENROLLED', message_key: 'errors.auth.mfa_not_enrolled' });

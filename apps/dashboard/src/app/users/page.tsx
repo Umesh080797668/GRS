@@ -379,6 +379,9 @@ export default function UsersPage() {
       setSuccessMessage(
         t('acc.reissued').replace('{n}', String(res.totalReissued)).replace('{batch}', String(res.batchId))
       );
+      if (res.failedCount) {
+        setError(t('acc.reissue_partial').replace('{n}', String(res.failedCount)));
+      }
     } catch (err: any) {
       setError(`${t('acc.reissue_failed')} ${err.message}`);
     } finally {
