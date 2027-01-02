@@ -529,6 +529,7 @@ pnpm ci:local
 | [Field encryption](docs/runbooks/field-encryption.md) | Enabling and backfilling encrypted columns |
 | [Audit trail](docs/runbooks/audit-trail.md) | User action log and its settings |
 | [Cache engine](docs/runbooks/cache-engine.md) | In-memory and shared cache |
+| [Training mode](docs/runbooks/training-mode.md) | The sandbox: setup, reset, practice accounts |
 
 </details>
 
@@ -566,6 +567,12 @@ A Super Admin can switch features off from **Platform Lock → Features** (`PATC
 - **Limits:** open dashboard pages pick up a change on reload. Download links already issued work until they expire (15 minutes). Files the browser builds itself from on-screen data, such as the SDA report, are not covered.
 
 ---
+
+## 🧪 Training Mode
+
+A sandbox with invented data for practice, on its own database, API, dashboard and Android app (`APP_ENV=training`).
+It sends no email, its sign-ins do not work on the live system, and it is wiped nightly. Setup and practice accounts:
+[training mode runbook](docs/runbooks/training-mode.md).
 
 ## 🗺 Project Status
 

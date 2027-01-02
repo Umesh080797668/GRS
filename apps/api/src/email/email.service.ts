@@ -9,6 +9,7 @@ import * as crypto from 'crypto';
 import * as nodemailer from 'nodemailer';
 import { PrismaService } from '../prisma/prisma.service';
 import { waitUntil } from '@vercel/functions';
+import { isTraining } from '../common/env/app-env';
 
 export interface SendCodeResult {
   message: string;
@@ -41,7 +42,10 @@ export class EmailService {
     const smtpUrl = this.configService.get<string>('SMTP_URL');
     const host = this.configService.get<string>('SMTP_HOST');
 
-    if (smtpUrl) {
+    if (isTraining()) {
+      // The sandbox never sends mail, whatever SMTP settings were copied into it.
+      this.transporter = nodemailer.createTransport({ jsonTransport: true });
+    } else if (smtpUrl) {
       this.transporter = nodemailer.createTransport(smtpUrl);
     } else if (host) {
       const port = parseInt(

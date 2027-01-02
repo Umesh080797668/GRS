@@ -14,6 +14,7 @@ import { LanguageProvider } from "../context/LanguageContext";
 import { AuthProvider } from "../context/AuthContext";
 import ClientRoot from "../components/ClientRoot";
 import { DialogsProvider } from "../components/Dialogs";
+import TrainingBanner from "../components/TrainingBanner";
 
 export const metadata: Metadata = {
   title: "GRS Web Dashboard — Door-to-Door Skills Campaign 2026",
@@ -43,7 +44,8 @@ export default function RootLayout({
         <link rel="icon" href="/favicon.png" />
         <meta httpEquiv="Content-Security-Policy" content={cspPolicy} />
       </head>
-      <body>
+      <body style={process.env.NEXT_PUBLIC_APP_ENV === "training" ? { paddingBottom: 28 } : undefined}>
+        <TrainingBanner />
         <LanguageProvider>
           <AuthProvider>
             <DialogsProvider>

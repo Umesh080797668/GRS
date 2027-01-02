@@ -1,6 +1,6 @@
 # GRS Feature Roadmap
 
-Status as of 1 January 2027, from reading the code at commit `65d7fe6`. Nothing was built or run.
+Status as of 2 January 2027. Features 6 and 9 were assessed by reading the code at commit `65d7fe6`; feature 7 was added after it.
 
 ## Status at a glance
 
@@ -8,7 +8,7 @@ Status as of 1 January 2027, from reading the code at commit `65d7fe6`. Nothing 
 |---|---|---|
 | 6 | Feature flags | Implemented |
 | 9 | Scheduled reports and alerts | Implemented |
-| 7 | Sandbox mode | Pending |
+| 7 | Sandbox mode | Implemented (needs deployment) |
 | 1 | Export approval and watermark | Pending (export jobs exist) |
 | 2 | Back-check sampling | Pending (mostly built) |
 | 3 | Anomaly engine | Pending (risk rules exist) |
@@ -56,25 +56,15 @@ Full wording is in `DECISIONS.md`.
 - Daily totals to `sda` and `dc` users, and a sync-rejection alert with a 6-hour cooldown (`jobs/daily-report.service.ts`).
 - Off unless `DAILY_REPORTS_ENABLED=true`. Threshold: `SYNC_ALERT_THRESHOLD` (default 20).
 
+## 7. Sandbox mode
+- `APP_ENV=training` (`common/env/`): database marker checked at startup, no real email, tokens separate from production.
+- Seed and reset (`pnpm --filter api training:reset`), run nightly by `.github/workflows/training-reset.yml`.
+- Training Android build (own application ID, banner, no self-update) and a training dashboard with a banner.
+- Still to do by the operator: create the second database and deployments. Steps are in `runbooks/training-mode.md`.
+
 ---
 
 # Pending
-
-## 7. Sandbox mode
-
-**Start**
-- Create a second database and API deployment with its own JWT, encryption, storage and email secrets.
-- Write a seed script that generates only fake households and people.
-
-**Implement**
-- Add an `APP_ENV=training` setting; disable real email and refuse to start against the production database.
-- Add a Training build in `apps/mobile/android/app/build.gradle.kts` with its own application ID suffix, so it installs beside the real app.
-- Give it a separate API URL, certificate pins, colour and permanent banner.
-- Show the same banner on a training dashboard deployment.
-- Add a scheduled reset (external cron) that wipes and reseeds, guarded to run only when `APP_ENV=training`.
-
-**Done when**
-- A production login fails on Training, a Training token fails on production, and a reset cannot target production.
 
 ## 1. Export approval and watermark
 

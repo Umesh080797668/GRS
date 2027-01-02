@@ -4,6 +4,11 @@
 /// as Supabase anon key, Sentry DSN, and API base URL) are bundled here.
 /// Server service role keys are strictly server-side and MUST NEVER be added here.
 class AppEnv {
+  /// True in the Training (sandbox) build: `--dart-define=APP_ENV=training`.
+  /// See docs/runbooks/training-mode.md.
+  static const bool isTraining =
+      String.fromEnvironment('APP_ENV') == 'training';
+
   /// Default backend API URL.
   /// Can be overridden at build-time using:
   /// `--dart-define=API_BASE_URL=https://api.yourdomain.gov.lk`

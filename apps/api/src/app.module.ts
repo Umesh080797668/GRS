@@ -35,6 +35,7 @@ import { IdempotencyInterceptor } from './common/idempotency/idempotency.interce
 import { CacheModule } from './common/cache/cache.module';
 import { CacheAdminModule } from './common/cache/cache.controller';
 import { AuditModule } from './audit/audit.module';
+import { EnvironmentCheckService } from './common/env/environment-check.service';
 
 @Module({
   imports: [
@@ -72,6 +73,7 @@ import { AuditModule } from './audit/audit.module';
   controllers: [AppController, MetricsController],
   providers: [
     AppService,
+    EnvironmentCheckService,
     {
       provide: APP_GUARD,
       useClass: RateLimitGuard,

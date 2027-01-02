@@ -20,6 +20,7 @@ import 'router/app_router.dart';
 import 'screens/guard/app_lock_gate.dart';
 import 'services/background_sync_service.dart';
 import 'services/diagnostics_service.dart';
+import 'widgets/training_banner.dart';
 import 'providers/device_security_provider.dart';
 import 'providers/sync_provider.dart';
 
@@ -252,20 +253,25 @@ class _GrsMobileAppState extends ConsumerState<GrsMobileApp>
     final themeMode = ref.watch(themeModeProvider);
 
     return MaterialApp.router(
-      title: AppFlavor.current.appName,
+      title: AppEnv.isTraining
+          ? '${AppFlavor.current.appName} Training'
+          : AppFlavor.current.appName,
       debugShowCheckedModeBanner: false,
       routerConfig: router,
       builder: (context, child) {
         // Keep English / Sinhala / Tamil visually the same size app-wide while
         // still honouring the phone's own accessibility font scale.
         final mq = MediaQuery.of(context);
+        final Widget gate = AppLockGate(
+          child: child ?? const SizedBox.shrink(),
+        );
         return MediaQuery(
           data: mq.copyWith(
             textScaler: TextScaler.linear(
               mq.textScaler.scale(1.0) * GrsTypography.scaleFor(currentLang),
             ),
           ),
-          child: AppLockGate(child: child ?? const SizedBox.shrink()),
+          child: AppEnv.isTraining ? TrainingBanner(child: gate) : gate,
         );
       },
       locale: Locale(currentLang),

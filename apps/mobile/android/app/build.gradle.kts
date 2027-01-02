@@ -29,10 +29,22 @@ val hasValidReleaseKeystore =
     releaseStoreFile.exists()
 
 // --dart-define=VOICE_INPUT=false builds an APK without the voice feature.
-val voiceEnabled = (project.findProperty("dart-defines") as String?)
+val dartDefines: List<String> = (project.findProperty("dart-defines") as String?)
     ?.split(",")
-    ?.none { String(Base64.getDecoder().decode(it)) == "VOICE_INPUT=false" }
-    ?: true
+    ?.map { String(Base64.getDecoder().decode(it)) }
+    ?: emptyList()
+val voiceEnabled = "VOICE_INPUT=false" !in dartDefines
+
+// --dart-define=APP_ENV=training builds the Training (sandbox) app. It has its own application ID, so it installs
+// beside the real app and shares no data with it. See docs/runbooks/training-mode.md.
+val isTraining = "APP_ENV=training" in dartDefines
+if (isTraining) {
+    val apiUrl = dartDefines.firstOrNull { it.startsWith("API_BASE_URL=") }?.substringAfter("=").orEmpty()
+    if (!apiUrl.startsWith("https://") || apiUrl.contains("grs-umber-eight.vercel.app")) {
+        throw GradleException("A Training build needs --dart-define=API_BASE_URL=https://<training API>, never the live one.")
+    }
+}
+val namePrefix = if (isTraining) "GRS Training" else "GRS"
 
 android {
     namespace = "lk.gov.grs.mobile"
@@ -66,7 +78,8 @@ android {
     }
 
     defaultConfig {
-        applicationId = "lk.gov.grs.mobile"
+        // Flavor suffixes are appended to this.
+        applicationId = if (isTraining) "lk.gov.grs.mobile.training" else "lk.gov.grs.mobile"
         minSdk = 29
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
@@ -79,27 +92,27 @@ android {
     productFlavors {
         create("full") {
             dimension = "level"
-            resValue("string", "app_name", "GRS Mobile")
+            resValue("string", "app_name", "$namePrefix Mobile")
         }
         create("sda") {
             dimension = "level"
             applicationIdSuffix = ".sda"
-            resValue("string", "app_name", "GRS SDA")
+            resValue("string", "app_name", "$namePrefix SDA")
         }
         create("dc") {
             dimension = "level"
             applicationIdSuffix = ".dc"
-            resValue("string", "app_name", "GRS DC")
+            resValue("string", "app_name", "$namePrefix DC")
         }
         create("cdc") {
             dimension = "level"
             applicationIdSuffix = ".cdc"
-            resValue("string", "app_name", "GRS CDC")
+            resValue("string", "app_name", "$namePrefix CDC")
         }
         create("team") {
             dimension = "level"
             applicationIdSuffix = ".team"
-            resValue("string", "app_name", "GRS Team")
+            resValue("string", "app_name", "$namePrefix Team")
         }
     }
 

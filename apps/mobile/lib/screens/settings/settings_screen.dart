@@ -441,6 +441,8 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                 ),
                 onTap: () {
+                  // The Training app is installed by hand and must not pull a live release.
+                  if (AppEnv.isTraining) return;
                   showDialog(
                     context: context,
                     builder: (ctx) =>

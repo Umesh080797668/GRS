@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (training mode)
+- `APP_ENV=training` runs a sandbox: it starts only on a database marked as training, sends no email, and its tokens
+  are not accepted by production (or the other way round). The live API refuses to start on a training database.
+- `pnpm --filter api training:reset` wipes and reseeds a training database with invented data, with a nightly workflow.
+- Training Android build (`APP_ENV=training`) with its own application ID and a permanent banner, and a training
+  dashboard deployment with a banner. Setup: `docs/runbooks/training-mode.md`.
+
 ### Added (feature flags)
 - Super Admin switches for exports, household imports and individual extra-question forms, with a required reason and an audit event. The API enforces export and import; paused forms are hidden from web entry. Sync is not affected.
 

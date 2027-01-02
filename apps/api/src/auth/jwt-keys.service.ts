@@ -3,6 +3,7 @@ import * as crypto from 'crypto';
 import * as jwt from 'jsonwebtoken';
 import { JwtModuleOptions, JwtSecretRequestType } from '@nestjs/jwt';
 import { normalizePem, readSecret } from '../common/crypto/secret-source';
+import { isTraining, TRAINING_ISSUER } from '../common/env/app-env';
 
 export type AsymmetricAlg = 'RS256' | 'ES256';
 
@@ -141,10 +142,12 @@ export class JwtKeyService {
   }
 
   /** Extra options for jwt.sign (algorithm + kid header). */
-  get signOptions(): { algorithm: jwt.Algorithm; keyid?: string } {
-    return this.signingKid
-      ? { algorithm: this.algorithm as jwt.Algorithm, keyid: this.signingKid }
-      : { algorithm: this.algorithm as jwt.Algorithm };
+  get signOptions(): { algorithm: jwt.Algorithm; keyid?: string; issuer?: string } {
+    return {
+      algorithm: this.algorithm as jwt.Algorithm,
+      ...(this.signingKid ? { keyid: this.signingKid } : {}),
+      ...(isTraining() ? { issuer: TRAINING_ISSUER } : {}),
+    };
   }
 
   /**
@@ -156,6 +159,11 @@ export class JwtKeyService {
     const header = decoded && typeof decoded === 'object' ? decoded.header : undefined;
     if (!header?.alg) return undefined;
     if (!this.allowedAlgorithms.includes(header.alg as jwt.Algorithm)) return undefined;
+    // Training and production never accept each other's tokens, even if someone copied the keys across.
+    // The claim is read before the signature check, but changing it breaks the signature.
+    const claims = (decoded as { payload?: unknown }).payload;
+    const issuer = claims && typeof claims === 'object' ? (claims as { iss?: unknown }).iss : undefined;
+    if ((issuer === TRAINING_ISSUER) !== isTraining()) return undefined;
     if (header.alg === 'HS256') return this.legacySecret;
     if (!header.kid) return undefined;
     return this.publicKeys.get(header.kid);

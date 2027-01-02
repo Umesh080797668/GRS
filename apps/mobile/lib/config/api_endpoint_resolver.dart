@@ -29,6 +29,8 @@ class ApiEndpointResolver {
     if (configured.isNotEmpty && !isBlockedLoopback(configured)) {
       return configured;
     }
+    // A Training build must never fall back to the live server.
+    if (AppEnv.isTraining) return 'https://training-api-not-configured.invalid';
     return _hostedBackendUrl;
   }
 
