@@ -125,9 +125,11 @@ paces itself with jitter, back-off and `Retry-After`.
 
 - **Import:** dashboard uploads Excel/CSV → rows land in `import_staging` → validated → reviewed per batch →
   committed to households. Nothing reaches live tables unvalidated.
-- **Export:** dashboard requests a report → row added to `export_jobs` → worker streams XLSX/CSV to a temp file →
-  uploads to **private** object storage → signed, time-limited (24 h) download. Cells are neutralised against
-  spreadsheet formula injection; Sinhala/Tamil text is NFC-normalised.
+- **Export:** dashboard requests a report with a reason → row in `export_jobs` as `pending_approval` → a higher role in
+  the same area approves → the API (small) or the worker (large) streams a watermarked XLSX/CSV to a temp file, records
+  its SHA-256 and uploads it to **private** object storage → each download is logged and gets a 2-minute signed link.
+  Files expire after 24 hours. Cells are neutralised against spreadsheet formula injection; Sinhala/Tamil text is
+  NFC-normalised. See [export approval](runbooks/export-approval.md).
 
 ### 4.4 Duplicate detection
 

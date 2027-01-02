@@ -23,7 +23,8 @@
 | Remote lock / wipe commands | `device_commands` | 400 days after issue, and never while still waiting for its device | `grs_run_retention()` |
 | Refresh tokens | `refresh_tokens` | 30 days after expiry/revocation | `grs_run_retention()` |
 | Rate-limit counters, idempotency keys, email codes | various | ≤ 7 days | `grs_run_retention()` |
-| Export files | object storage + `export_jobs` | 24 h (existing expiry) | export expiry job |
+| Export files | object storage + `export_jobs` | 24 h after completion; undecided requests lapse after 7 days | export expiry job |
+| Export download log (who downloaded what) | `export_downloads` | 400 days | API maintenance job |
 | Audit ledger hashes | `audit_ledger` | Kept (no personal data) | append-only |
 | Database backups | off-platform | 30 daily + 12 monthly | storage lifecycle rule; erased data ages out of backups on this schedule (state this to data subjects) |
 

@@ -10,7 +10,7 @@ Status as of 2 January 2027. Features 6 and 9 were assessed by reading the code 
 | 9 | Scheduled reports and alerts | Implemented |
 | 7 | Sandbox mode | Implemented (needs deployment) |
 | 8 | GIS map | Implemented (needs official GN codes) |
-| 1 | Export approval and watermark | Pending (export jobs exist) |
+| 1 | Export approval and watermark | Implemented (needs migrations 54–55 and the export worker) |
 | 2 | Back-check sampling | Pending (mostly built) |
 | 3 | Anomaly engine | Pending (risk rules exist) |
 | 5 | Device fleet health | Pending (heartbeat and diagnostics exist) |
@@ -29,6 +29,7 @@ Full wording is in `DECISIONS.md`.
 - **D19:** GPS only selects back-checks; no map points or stored household location.
 - **D20:** approval triggers every export; nothing runs at request time.
 - **D21:** back-checks sample 5% of households monthly, with an independent assignee.
+- **D22:** exports are approved by a higher role in the same area; a Super Admin by another Super Admin.
 
 ## Working assumptions
 
@@ -38,7 +39,7 @@ Full wording is in `DECISIONS.md`.
 ## Steps for every pending feature
 
 - Create a branch `feat/<name>`.
-- Add a numbered SQL file in `apps/api/prisma/migrations` (next free is 54), update `schema.prisma`, and add RLS policies for new tables.
+- Add a numbered SQL file in `apps/api/prisma/migrations` (next free is 56), update `schema.prisma`, and add RLS policies for new tables.
 - Build API, then dashboard, then mobile.
 - Write tests, including wrong-role and wrong-area cases.
 - Update `ROLE_ENDPOINT_MATRIX.md`, `traceability.csv`, OpenAPI types, `en`/`si`/`ta` strings and `CHANGELOG.md`.
@@ -47,6 +48,17 @@ Full wording is in `DECISIONS.md`.
 ---
 
 # Implemented
+
+## 1. Export approval and watermark
+- Every export is requested with a reason and waits as `pending_approval`. Nothing runs at request time (D20).
+- A different person with a higher role covering the same area approves or rejects it (D22). The database refuses self-approval and any queued, running or finished job without an approver.
+- Small jobs run in the API after approval; larger ones wait for the export worker.
+- `.xlsx` files have a cover sheet and page headers; `.csv` files start with the same details. The file's SHA-256 is kept.
+- Job views carry no file links. `POST /v1/exports/:id/download` re-checks the requester, writes an `export_downloads` row and returns a 2-minute link.
+- Extra-question answers are an export kind (`form_answers`); `GET /v1/forms/export` was removed.
+- Steps, rules and which downloads need no approval: `runbooks/export-approval.md`.
+- Still to do by the operator: apply migrations 54 and 55, deploy the export worker, and make sure at least two Super Admin accounts exist.
+- Not included: email to approvers, and a mobile screen (the mobile app has no exports).
 
 ## 6. Feature flags
 - Export, import and per-form flags with a required reason (`config/feature.guard.ts`, `update-feature.dto.ts`).
@@ -76,29 +88,6 @@ Full wording is in `DECISIONS.md`.
 ---
 
 # Pending
-
-## 1. Export approval and watermark
-
-**Start**
-- Agree the approval order, and who approves requests from the highest role.
-- List every download path (export jobs, form results, privacy subject export) and decide which need approval.
-
-**Implement**
-- Extend `ExportJob`: reason, approver, decision time, rejection note, file SHA-256. Add `pending_approval` and `rejected` to `JobStatus`.
-- Require a reason in `CreateExportBodyDto` and create jobs as `pending_approval`.
-- Remove the inline run in `createExportForCaller`, and run small jobs from the approve endpoint with `waitUntil` (D20).
-- Deploy the export worker for large jobs (`worker` profile in `docker-compose.yml`), and let it claim only approved (`queued`) jobs.
-- Include `pending_approval` in duplicate-request handling and its unique index.
-- Start the file expiry at approval or completion, not at request.
-- Add approve and reject endpoints: higher rank, same area, not the requester. Enforce the last rule in the database too.
-- Re-check the requester's scope at approval and download.
-- Add a cover sheet and headers with requester, approver, time and export ID. Decide how CSV carries this (header rows or a companion file).
-- Hash the finished file and store the hash.
-- Stop returning signed URLs in job views; add a download endpoint that logs each request, then issues a short-lived URL.
-- Add a request dialog and an approval inbox to the dashboard.
-
-**Done when**
-- Self-approval, cross-area approval and running an unapproved job all fail, and each download has a log row.
 
 ## 2. Back-check sampling
 

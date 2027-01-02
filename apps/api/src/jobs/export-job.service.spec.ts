@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { JobStatus } from '@prisma/client';
 import * as ExcelJS from 'exceljs';
@@ -22,6 +22,8 @@ function matchesJob(j: any, where: any): boolean {
     if (k === 'OR') {
       if (!v.some((w: any) => matchesJob(j, w))) return false;
     } else if (v && typeof v === 'object' && !(v instanceof Date)) {
+      if ('not' in v && j[k] === v.not) return false;
+      if ('gt' in v && !(j[k] && j[k] > v.gt)) return false;
       if ('in' in v && !v.in.includes(j[k])) return false;
       if ('lte' in v && !(j[k] && j[k] <= v.lte)) return false;
       if ('lt' in v && !(j[k] && j[k] < v.lt)) return false;
@@ -157,6 +159,26 @@ describe('ExportJobService (M7.1 & Spike S7)', () => {
     role: UserRole.super_admin,
   };
 
+  const approver: ScopeContext = {
+    userId: '00000000-0000-4000-8000-000000000a00',
+    role: UserRole.super_admin,
+  };
+
+  /** Requests an export, has somebody else approve it, and lets the worker run it. */
+  async function runExport(
+    caller: ScopeContext,
+    dto: { kind: string; format?: 'xlsx' | 'csv'; lang?: 'en' | 'si' | 'ta' },
+  ) {
+    const requested = await service.createExportForCaller(caller, {
+      ...dto,
+      reason: 'Monthly progress review',
+      async: true,
+    });
+    await service.approveExport(approver, requested.id);
+    expect(await service.claimAndProcessNextJob(requested.id)).toBe(true);
+    return service.getExportJobForCaller(caller, requested.id);
+  }
+
   beforeEach(async () => {
     delete process.env.EXPORT_INLINE_ROW_CAP;
     inMemoryJobs = [];
@@ -181,8 +203,15 @@ describe('ExportJobService (M7.1 & Spike S7)', () => {
 
     prismaMock = {
       profile: {
-        findUnique: jest.fn(async () => ({ preferredLanguage: 'en' })),
+        findUnique: jest.fn(async ({ where }: any) => {
+          const caller = [l4Caller, l3Caller, l2Caller, l5Caller, superAdminCaller, approver].find(
+            (c) => c.userId === where.id,
+          );
+          return { preferredLanguage: 'en', isActive: true, fullName: 'Test User', userCode: 'GRS0000000009', ...caller };
+        }),
       },
+      profileAssignment: { findMany: jest.fn(async () => []) },
+      exportDownload: { create: jest.fn(async () => ({})) },
       district: {
         findMany: jest.fn(async () => [sampleDistrict]),
         findUnique: jest.fn(async ({ where }: any) =>
@@ -395,35 +424,16 @@ describe('ExportJobService (M7.1 & Spike S7)', () => {
     service = module.get<ExportJobService>(ExportJobService);
   });
 
-  it('queues an export job with 24-hour retention (M7.1)', async () => {
-    const before = Date.now();
-    const job = await service.queueExport({
-      requestedBy: 'user-1',
-      kind: 'clients',
-      filters: { district: 'Colombo' },
-    });
-
-    expect(job.status).toBe(JobStatus.queued);
-    expect(job.kind).toBe('clients');
-    const diffMs = job.expiresAt.getTime() - before;
-    expect(diffMs).toBeGreaterThanOrEqual(23 * 60 * 60 * 1000);
-    expect(diffMs).toBeLessThanOrEqual(25 * 60 * 60 * 1000);
-    expect(inMemoryJobs).toHaveLength(1);
-  });
-
   it('processes R2 clients XLSX end-to-end with 50 columns, formula escaping, NFC Sinhala/Tamil, and uploads privately', async () => {
-    const created = await service.createExportForCaller(l4Caller, {
+    const created = await runExport(l4Caller, {
       kind: 'clients',
       format: 'xlsx',
       lang: 'si',
     });
 
-    expect(created.runner).toBe('inline');
     expect(created.status).toBe(JobStatus.done);
-    expect(created.signedUrl).toContain(
-      'https://storage.local/sign/grs-exports/',
-    );
-    expect(created.rowCount).toBe(1);
+    expect(created).not.toHaveProperty('signedUrl');
+    expect(created.fileSha256).toMatch(/^[0-9a-f]{64}$/);
     expect(storageMock.uploadFromFile).toHaveBeenCalledTimes(1);
 
     const buf = storageMock.uploadedBuffers.get(created.filePath!);
@@ -431,7 +441,8 @@ describe('ExportJobService (M7.1 & Spike S7)', () => {
 
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(buf as any);
-    const sheet = wb.worksheets[0];
+    expect(wb.worksheets[0].name).toBe('Cover');
+    const sheet = wb.worksheets[1];
     expect(sheet.columnCount).toBe(R2_CLIENT_COLUMN_KEYS.length);
     expect(sheet.columnCount).toBe(50);
 
@@ -458,7 +469,7 @@ describe('ExportJobService (M7.1 & Spike S7)', () => {
   });
 
   it('exports R2 clients CSV with UTF-8 BOM, Tamil labels, and RFC-4180 + formula escaping', async () => {
-    const created = await service.createExportForCaller(superAdminCaller, {
+    const created = await runExport(superAdminCaller, {
       kind: 'clients',
       format: 'csv',
       lang: 'ta',
@@ -477,51 +488,51 @@ describe('ExportJobService (M7.1 & Spike S7)', () => {
   });
 
   it('generates R1 progress, R3 beneficiaries, R4 interests, and R5 duplicates reports cleanly', async () => {
-    const r1 = await service.createExportForCaller(l2Caller, {
+    const r1 = await runExport(l2Caller, {
       kind: 'progress',
       lang: 'en',
     });
     expect(r1.status).toBe(JobStatus.done);
     const r1Wb = new ExcelJS.Workbook();
     await r1Wb.xlsx.load(storageMock.uploadedBuffers.get(r1.filePath!) as any);
-    expect(r1Wb.worksheets[0].getRow(1).getCell(1).value).toBe('Scope Level');
-    expect(r1Wb.worksheets[0].getRow(2).getCell(5).value).toBe(120);
+    expect(r1Wb.worksheets[1].getRow(1).getCell(1).value).toBe('Scope Level');
+    expect(r1Wb.worksheets[1].getRow(2).getCell(5).value).toBe(120);
 
-    const r3 = await service.createExportForCaller(l3Caller, {
+    const r3 = await runExport(l3Caller, {
       kind: 'beneficiaries',
       lang: 'en',
     });
     expect(r3.status).toBe(JobStatus.done);
     const r3Wb = new ExcelJS.Workbook();
     await r3Wb.xlsx.load(storageMock.uploadedBuffers.get(r3.filePath!) as any);
-    expect(r3Wb.worksheets[0].getRow(1).getCell(6).value).toBe(
+    expect(r3Wb.worksheets[1].getRow(1).getCell(6).value).toBe(
       'EPF Beneficiaries',
     );
-    expect(r3Wb.worksheets[0].getRow(2).getCell(6).value).toBe(25);
+    expect(r3Wb.worksheets[1].getRow(2).getCell(6).value).toBe(25);
 
-    const r4 = await service.createExportForCaller(superAdminCaller, {
+    const r4 = await runExport(superAdminCaller, {
       kind: 'interests',
       lang: 'en',
     });
     expect(r4.status).toBe(JobStatus.done);
     const r4Wb = new ExcelJS.Workbook();
     await r4Wb.xlsx.load(storageMock.uploadedBuffers.get(r4.filePath!) as any);
-    expect(r4Wb.worksheets[0].rowCount).toBeGreaterThanOrEqual(5);
+    expect(r4Wb.worksheets[1].rowCount).toBeGreaterThanOrEqual(5);
 
-    const r5 = await service.createExportForCaller(l4Caller, {
+    const r5 = await runExport(l4Caller, {
       kind: 'duplicates',
       lang: 'en',
     });
     expect(r5.status).toBe(JobStatus.done);
     const r5Wb = new ExcelJS.Workbook();
     await r5Wb.xlsx.load(storageMock.uploadedBuffers.get(r5.filePath!) as any);
-    expect(r5Wb.worksheets[0].getRow(2).getCell(14).value).toBe("'=HACKER");
+    expect(r5Wb.worksheets[1].getRow(2).getCell(14).value).toBe("'=HACKER");
   });
 
   it('enforces role and hierarchical scope access fail-closed', async () => {
     // L5 forbidden everywhere
     await expect(
-      service.createExportForCaller(l5Caller, { kind: 'clients' }),
+      service.createExportForCaller(l5Caller, { kind: 'clients', reason: 'Monthly progress review' }),
     ).rejects.toThrow(ForbiddenException);
     await expect(service.listExportsForCaller(l5Caller)).rejects.toThrow(
       ForbiddenException,
@@ -529,16 +540,17 @@ describe('ExportJobService (M7.1 & Spike S7)', () => {
 
     // R5 duplicates restricted strictly to L4 and L00 (Plan §10)
     await expect(
-      service.createExportForCaller(l3Caller, { kind: 'duplicates' }),
+      service.createExportForCaller(l3Caller, { kind: 'duplicates', reason: 'Monthly progress review' }),
     ).rejects.toThrow(ForbiddenException);
     await expect(
-      service.createExportForCaller(l2Caller, { kind: 'duplicates' }),
+      service.createExportForCaller(l2Caller, { kind: 'duplicates', reason: 'Monthly progress review' }),
     ).rejects.toThrow(ForbiddenException);
 
     // Cross-area filter rejection
     await expect(
       service.createExportForCaller(l4Caller, {
         kind: 'clients',
+        reason: 'Monthly progress review',
         filters: { gnId: '00000000-0000-4000-8000-000000009999' },
       }),
     ).rejects.toThrow(ForbiddenException);
@@ -546,6 +558,7 @@ describe('ExportJobService (M7.1 & Spike S7)', () => {
     await expect(
       service.createExportForCaller(l4Caller, {
         kind: 'clients',
+        reason: 'Monthly progress review',
         filters: { districtId: sampleDistrict.id },
       }),
     ).rejects.toThrow(ForbiddenException);
@@ -553,6 +566,7 @@ describe('ExportJobService (M7.1 & Spike S7)', () => {
     // Horizontal job access check
     const job = await service.createExportForCaller(l4Caller, {
       kind: 'progress',
+      reason: 'Monthly progress review',
     });
     await expect(
       service.getExportJobForCaller(l3Caller, job.id),
@@ -574,27 +588,26 @@ describe('ExportJobService (M7.1 & Spike S7)', () => {
       .mockResolvedValueOnce(manyClients) // streamClientRows batch 1
       .mockResolvedValueOnce([]); // shouldn't even need if < 2000
 
-    const queued = await service.createExportForCaller(superAdminCaller, {
+    const requested = await service.createExportForCaller(superAdminCaller, {
       kind: 'clients',
       format: 'xlsx',
+      reason: 'Monthly progress review',
     });
+    expect(requested.status).toBe(JobStatus.pending_approval);
 
-    expect(queued.runner).toBe('worker');
-    expect(queued.status).toBe(JobStatus.queued);
-    expect(queued.signedUrl).toBeNull();
+    const approved = await service.approveExport(approver, requested.id);
+    expect(approved.runner).toBe('worker');
+    expect(approved.status).toBe(JobStatus.queued);
 
     // Standalone long runner claims and completes the job
-    const claimed = await service.claimAndProcessNextJob(queued.id);
+    const claimed = await service.claimAndProcessNextJob(requested.id);
     expect(claimed).toBe(true);
 
     const fetched = await service.getExportJobForCaller(
       superAdminCaller,
-      queued.id,
+      requested.id,
     );
     expect(fetched.status).toBe(JobStatus.done);
-    expect(fetched.signedUrl).toContain(
-      'https://storage.local/sign/grs-exports/',
-    );
 
     // Ensure ZERO OFFSET (`skip`) was ever passed in any Prisma client query
     for (const call of prismaMock.client.findMany.mock.calls) {
@@ -602,21 +615,62 @@ describe('ExportJobService (M7.1 & Spike S7)', () => {
     }
   });
 
-  it('expires stale export jobs past 24h and revokes signed URLs', async () => {
-    const pastJob = await service.queueExport({
-      requestedBy: l4Caller.userId,
-      kind: 'progress',
-    });
-    inMemoryJobs[0].status = JobStatus.done;
-    inMemoryJobs[0].filePath = 'exports/expired/file.xlsx';
+  it('expires finished exports past 24h and refuses the download', async () => {
+    const job = await runExport(l4Caller, { kind: 'progress' });
     inMemoryJobs[0].expiresAt = new Date(Date.now() - 1000);
 
-    const view = await service.getExportJobForCaller(l4Caller, pastJob.id);
-    expect(view.status).toBe(JobStatus.expired);
-    expect(view.signedUrl).toBeNull();
-    expect(storageMock.deleteObject).toHaveBeenCalledWith(
-      'exports/expired/file.xlsx',
-    );
+    await expect(service.downloadExport(l4Caller, job.id)).rejects.toThrow(ConflictException);
+    expect(inMemoryJobs[0].status).toBe(JobStatus.expired);
+    expect(storageMock.deleteObject).toHaveBeenCalled();
+    expect(prismaMock.exportDownload.create).not.toHaveBeenCalled();
+  });
+
+  it('refuses self-approval and cross-area approval', async () => {
+    const own = await service.createExportForCaller(superAdminCaller, {
+      kind: 'progress',
+      reason: 'Monthly progress review',
+    });
+    await expect(service.approveExport(superAdminCaller, own.id)).rejects.toThrow(ForbiddenException);
+
+    const theirs = await service.createExportForCaller(l4Caller, {
+      kind: 'progress',
+      reason: 'Monthly progress review',
+    });
+    const otherDs: ScopeContext = { userId: 'other-sda', role: UserRole.sda, dsId: 'other-ds' };
+    await expect(service.approveExport(otherDs, theirs.id)).rejects.toThrow(ForbiddenException);
+    await expect(service.rejectExport(otherDs, theirs.id, 'No')).rejects.toThrow(ForbiddenException);
+  });
+
+  it('never runs a job that was not approved', async () => {
+    const job = await service.createExportForCaller(l4Caller, {
+      kind: 'clients',
+      reason: 'Monthly progress review',
+    });
+    expect(await service.claimAndProcessNextJob(job.id)).toBe(false);
+    await expect(service.processExport(job.id)).rejects.toThrow(ForbiddenException);
+    expect(storageMock.uploadFromFile).not.toHaveBeenCalled();
+  });
+
+  it('keeps the rejection note and blocks a second decision', async () => {
+    const job = await service.createExportForCaller(l4Caller, {
+      kind: 'progress',
+      reason: 'Monthly progress review',
+    });
+    const rejected = await service.rejectExport(approver, job.id, 'Use the preview instead');
+    expect(rejected.status).toBe(JobStatus.rejected);
+    expect(rejected.rejectionNote).toBe('Use the preview instead');
+    await expect(service.approveExport(approver, job.id)).rejects.toThrow(ConflictException);
+  });
+
+  it('logs every download before issuing a short-lived link', async () => {
+    const job = await runExport(l4Caller, { kind: 'progress' });
+    const first = await service.downloadExport(l4Caller, job.id, { ip: '10.0.0.1' });
+    await service.downloadExport(l4Caller, job.id);
+
+    expect(first.url).toContain('expiresIn=120');
+    expect(first.sha256).toBe(job.fileSha256);
+    expect(prismaMock.exportDownload.create).toHaveBeenCalledTimes(2);
+    await expect(service.downloadExport(l3Caller, job.id)).rejects.toThrow(ForbiddenException);
   });
 
   it('sanitizes all formula injection prefixes per Invariant 9 and reports dirty team summaries', async () => {

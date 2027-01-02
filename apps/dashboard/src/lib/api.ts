@@ -1717,7 +1717,9 @@ export class ApiClient {
 
   // Exports & Reports (M7)
   async createExport(payload: {
-    kind: 'progress' | 'clients' | 'beneficiaries' | 'interests' | 'duplicates';
+    kind: 'progress' | 'clients' | 'beneficiaries' | 'interests' | 'duplicates' | 'form_answers';
+    /** Why the data is needed. The approver sees it and it is printed on the file. */
+    reason: string;
     format?: 'xlsx' | 'csv';
     lang?: 'en' | 'si' | 'ta';
     filters?: {
@@ -1752,6 +1754,26 @@ export class ApiClient {
 
   async getExportJob(id: string): Promise<any> {
     return this.request(`/v1/exports/${encodeURIComponent(id)}`);
+  }
+
+  async listExportApprovals(): Promise<{ items: any[] }> {
+    return this.request('/v1/exports/approvals');
+  }
+
+  async approveExport(id: string): Promise<any> {
+    return this.request(`/v1/exports/${encodeURIComponent(id)}/approve`, { method: 'POST' });
+  }
+
+  async rejectExport(id: string, note: string): Promise<any> {
+    return this.request(`/v1/exports/${encodeURIComponent(id)}/reject`, {
+      method: 'POST',
+      body: JSON.stringify({ note }),
+    });
+  }
+
+  /** The server logs the request, then returns a link that works for two minutes. */
+  async downloadExport(id: string): Promise<{ url: string; expiresInSeconds: number; sha256: string | null }> {
+    return this.request(`/v1/exports/${encodeURIComponent(id)}/download`, { method: 'POST' });
   }
 
   async getReportPreview(params: {
@@ -1900,10 +1922,6 @@ export class ApiClient {
       body: JSON.stringify({ items: [{ target, subjectId, formVersionId, answers, reason, base: target === 'household' ? base : undefined }] }),
     });
     if (res.results[0]?.status !== 'ok') throw new Error('The extra answers were not accepted');
-  }
-
-  async exportFormAnswers(lang = 'en'): Promise<Record<string, string | number>[]> {
-    return this.request(`/v1/forms/export?lang=${lang}`);
   }
 
   async getFormResults(lang = 'en'): Promise<FormResult[]> {

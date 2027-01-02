@@ -7,6 +7,8 @@ import { DailyReportService } from './daily-report.service';
 
 /** How often one API instance looks for due work. */
 const CHECK_EVERY_MS = 10 * 60_000;
+/** Same period as the access log. */
+const DOWNLOAD_LOG_DAYS = 400;
 
 /**
  * Does, from the API, the two jobs that otherwise need pg_cron: deleting GPS locations older than
@@ -33,6 +35,11 @@ export class MaintenanceService {
       this.prisma.$queryRaw`SELECT grs_purge_client_locations()::text`,
     );
     await this.job('export-expiry', 3600, () => this.expireExports(new Date(now)));
+    await this.job('export-download-retention', 86_400, async () =>
+      this.prisma.exportDownload?.deleteMany({
+        where: { at: { lt: new Date(now - DOWNLOAD_LOG_DAYS * 86_400_000) } },
+      }),
+    );
     // Gated inside: it claims its own daily and cooldown slots.
     await this.job('reports', 600, async () => this.reports?.runIfDue(new Date(now)));
     await this.job('coverage-refresh', 600, async () => {
@@ -48,6 +55,11 @@ export class MaintenanceService {
 
   /** Deletes export files past their expiry, whether or not anyone opens the job again. */
   private async expireExports(now: Date): Promise<void> {
+    // Requests nobody decided, and approved jobs no worker picked up.
+    await this.prisma.exportJob?.updateMany({
+      where: { status: { in: ['pending_approval', 'queued'] }, expiresAt: { lte: now } },
+      data: { status: 'expired' },
+    });
     if (!this.storage?.isConfigured()) return;
     const due = await this.prisma.exportJob.findMany({
       where: { status: 'done', expiresAt: { lte: now } },

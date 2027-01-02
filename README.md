@@ -185,7 +185,7 @@ Full methodology and raw outputs: [`docs/spikes`](docs/spikes) and [`docs/benchm
 - **Survey map** — people surveyed by district, DS division and GN division, within the viewer's area.
 - **Targets, forecasting & redeployment** (SDA, super admin) — GN deadlines, areas likely to miss them, and suggested agent moves on a boundary map.
 - **Skills analytics, pilot forms & area announcements** — training demand, versioned extra questions, and corrections sent to field teams.
-- **Reports & exports** — asynchronous, large-volume, retry-safe jobs.
+- **Reports & exports** — approved by a higher level before they run, watermarked, every download logged; large, retry-safe jobs.
 - **SDA module** — planning, programme entries, school and vocational-institute reporting.
 - **Security centre** — sessions, MFA enrolment, device visibility.
 - **Device security** (administrators) — lock or wipe a phone, command history, root/tamper events and uploaded app crash reports.
@@ -526,6 +526,7 @@ pnpm ci:local
 | [Credential re-issue](docs/runbooks/reissue-credentials.md) | Lost-credential handling |
 | [APK release](docs/runbooks/release-apk.md) | Android release flow |
 | [Web session cookie](docs/runbooks/web-session-cookie.md) | Keeping web users signed in |
+| [Export approval](docs/runbooks/export-approval.md) | Who approves exports, the worker, download log |
 | [Field encryption](docs/runbooks/field-encryption.md) | Enabling and backfilling encrypted columns |
 | [Audit trail](docs/runbooks/audit-trail.md) | User action log and its settings |
 | [Cache engine](docs/runbooks/cache-engine.md) | In-memory and shared cache |
@@ -557,7 +558,7 @@ A Super Admin can switch features off from **Platform Lock → Features** (`PATC
 
 | Flag | When off, the API refuses | Dashboard |
 | --- | --- | --- |
-| Exports | Creating an export, fetching its download link, form-answer export | Export and download buttons are hidden |
+| Exports | Requesting, approving and downloading an export | Export and download buttons are hidden |
 | Household imports | Import preview and confirm | The import page shows a notice |
 | One extra-question form | Nothing; it leaves `/v1/forms/active` | The form is no longer offered for entry |
 

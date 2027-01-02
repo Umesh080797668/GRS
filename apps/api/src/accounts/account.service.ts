@@ -963,7 +963,15 @@ export class AccountService {
         },
       }),
       this.prisma.accountBatch.count({ where: { createdBy: targetUserId } }),
-      this.prisma.exportJob.count({ where: { requestedBy: targetUserId } }),
+      this.prisma.exportJob.count({
+        where: {
+          OR: [
+            { requestedBy: targetUserId },
+            { approverId: targetUserId },
+            { downloads: { some: { userId: targetUserId } } },
+          ],
+        },
+      }),
       this.prisma.accountAssignment.count({
         where: { assignedBy: targetUserId },
       }),

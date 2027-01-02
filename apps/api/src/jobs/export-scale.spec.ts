@@ -24,6 +24,8 @@ describe('ExportJobService at scale', () => {
         id: 'job-12345678',
         kind: 'duplicates',
         requestedBy: 'u1',
+        approverId: 'u2',
+        status: 'running',
         filters: { lang: 'en', format: 'xlsx' },
       }),
       update: jest.fn().mockResolvedValue({}),
@@ -57,11 +59,12 @@ describe('ExportJobService at scale', () => {
     await book.xlsx.readFile(file);
     await fs.promises.unlink(file);
 
-    expect(book.worksheets).toHaveLength(3);
-    expect(book.worksheets.map((s) => s.rowCount)).toEqual([3, 3, 2]); // header + data
-    const header = book.worksheets[0].getRow(1).values;
-    for (const sheet of book.worksheets) expect(sheet.getRow(1).values).toEqual(header);
-    expect(new Set(book.worksheets.map((s) => s.name)).size).toBe(3);
+    const sheets = book.worksheets.slice(1); // after the cover sheet
+    expect(sheets).toHaveLength(3);
+    expect(sheets.map((s) => s.rowCount)).toEqual([3, 3, 2]); // header + data
+    const header = sheets[0].getRow(1).values;
+    for (const sheet of sheets) expect(sheet.getRow(1).values).toEqual(header);
+    expect(new Set(sheets.map((s) => s.name)).size).toBe(3);
   });
 
   it('leaves room for the header in Excel\'s row limit', () => {

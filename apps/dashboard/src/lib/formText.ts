@@ -25,7 +25,6 @@ const WORDS = {
   loadFailed: { en: 'Extra questions could not be loaded', si: 'අමතර ප්‍රශ්න පූරණය කළ නොහැකි විය', ta: 'மேலதிக கேள்விகளை ஏற்ற முடியவில்லை' },
   retrySave: { en: 'Retry', si: 'නැවත උත්සාහ කරන්න', ta: 'மீண்டும் முயற்சி' },
   answersTitle: { en: 'Extra question answers', si: 'අමතර ප්‍රශ්නවල පිළිතුරු', ta: 'மேலதிக கேள்விகளின் பதில்கள்' },
-  download: { en: 'Download all answers (CSV)', si: 'සියලු පිළිතුරු බාගන්න (CSV)', ta: 'அனைத்து பதில்களையும் பதிவிறக்கு (CSV)' },
   form: { en: 'Form', si: 'පෝරමය', ta: 'படிவம்' },
   question: { en: 'Question', si: 'ප්‍රශ්නය', ta: 'கேள்வி' },
   version: { en: 'Version', si: 'අනුවාදය', ta: 'பதிப்பு' },

@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (export approval and watermark)
+- Exports need a reason and approval by a higher role in the same area before they run. Dashboard request panel and approval inbox, in English, Sinhala and Tamil.
+- Cover sheet and page headers (`.xlsx`) or leading rows (`.csv`) naming the requester, approver, times, reason and export ID. SHA-256 of each file.
+- `GET /v1/exports/approvals`, `POST /v1/exports/:id/approve`, `/reject` and `/download`. Every download is logged in `export_downloads`.
+- Export kind `form_answers`, and `--poll=<seconds>` for the export worker.
+- Migrations 54 and 55. Apply both, then deploy the API and dashboard together.
+
+### Changed (breaking, export approval)
+- `POST /v1/exports` requires `reason` and returns a `pending_approval` job. Job views no longer include `signedUrl`.
+- `GET /v1/forms/export` is removed; use the `form_answers` export.
+- The duplicate review list can no longer be printed from the Reports page; export it instead.
+- `EXPORT_AUTO_WORKER` is no longer read.
+
 ### Added (GIS coverage map)
 - Dashboard **Coverage map** page with district, DS and GN drill-down, unsurveyed, unmatched and past-deadline styles, and a table of the same figures. English, Sinhala and Tamil.
 - `GET /v1/stats/coverage-map`: household counts per area within the caller's scope. No coordinates.

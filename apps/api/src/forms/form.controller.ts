@@ -7,7 +7,7 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { UserRole } from '../common/scope/scope.types';
 import type { ScopeContext } from '../common/scope/scope.types';
 import { AnswersDto, DraftFormDto, LookupAnswersDto, PilotDto } from './form.dto';
-import { FeatureGuard, RequiresFeature } from '../config/feature.guard';
+import { FeatureGuard } from '../config/feature.guard';
 import { FormService } from './form.service';
 import type { Lang } from './form-answers';
 
@@ -48,11 +48,6 @@ export class FormController {
   @Roles(UserRole.cdc_secretary, UserRole.sda, UserRole.dc, UserRole.cg, UserRole.admin, UserRole.super_admin)
   @Get('results')
   results(@CurrentUser() user: ScopeContext, @Query('lang', LANG) lang?: Lang) { return this.service.results(user, lang); }
-
-  @Roles(UserRole.cdc_secretary, UserRole.sda, UserRole.dc, UserRole.cg, UserRole.admin, UserRole.super_admin)
-  @Get('export')
-  @RequiresFeature('export')
-  exportRows(@CurrentUser() user: ScopeContext, @Query('lang', LANG) lang?: Lang) { return this.service.exportRows(user, lang); }
 
   @Roles(UserRole.super_admin)
   @Post()

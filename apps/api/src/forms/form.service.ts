@@ -210,12 +210,7 @@ export class FormService {
 
   /** Every answered record in the caller's area, decrypted in batches. */
   private async scopedAnswers(user: ScopeContext, lang: Lang) {
-    const where: Prisma.FormAnswerWhereInput = {
-      OR: [
-        { client: { is: { AND: [this.scope.getClientScopeFilter(user), { deletedAt: null }] } } },
-        { household: { is: this.scope.getHouseholdScopeFilter(user) } },
-      ],
-    };
+    const where = this.answerWhere(user);
     const out: { target: string; id: string; version: number; type: Map<string, string>; pairs: ReturnType<typeof readable> }[] = [];
     let cursor: string | undefined;
     for (; ;) {
@@ -277,7 +272,21 @@ export class FormService {
     return [...counts.values()].sort((a, b) => a.key.localeCompare(b.key) || a.version - b.version);
   }
 
-  /** One row per record and question, free text included. */
+  /** Upper bound on the rows exportRows would return, used to decide where an export runs. */
+  async countAnswerRecords(user: ScopeContext): Promise<number> {
+    return this.prisma.formAnswer.count({ where: this.answerWhere(user) });
+  }
+
+  private answerWhere(user: ScopeContext): Prisma.FormAnswerWhereInput {
+    return {
+      OR: [
+        { client: { is: { AND: [this.scope.getClientScopeFilter(user), { deletedAt: null }] } } },
+        { household: { is: this.scope.getHouseholdScopeFilter(user) } },
+      ],
+    };
+  }
+
+  /** One row per record and question, free text included. Only reachable through an approved export job. */
   async exportRows(user: ScopeContext, lang: Lang = 'en') {
     return (await this.scopedAnswers(user, lang)).flatMap((r) =>
       r.pairs.map(({ key, question, answer }) => ({ target: r.target, recordId: r.id, version: r.version, key, question, answer })),

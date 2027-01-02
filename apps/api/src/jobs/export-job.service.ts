@@ -2,13 +2,15 @@ import { maskDuplicateClient } from '../duplicates/duplicate-privacy';
 import { DUPLICATE_THRESHOLDS } from '../duplicates/duplicate-scoring';
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
   Optional,
 } from '@nestjs/common';
-import { JobStatus, Prisma, PrismaClient } from '@prisma/client';
+import { ExportJob, JobStatus, Prisma, PrismaClient } from '@prisma/client';
+import { waitUntil } from '@vercel/functions';
 import * as ExcelJS from 'exceljs';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -38,10 +40,21 @@ import {
   sanitizeSpreadsheetCell,
   SHEET_TITLES_I18N,
 } from './export-formatters';
+import { ExportStorageService } from './export-storage.service';
+import { FormService } from '../forms/form.service';
 import {
-  ExportStorageService,
-  SIGNED_URL_TTL_SECONDS,
-} from './export-storage.service';
+  canDecideExport,
+  ExportArea,
+  requesterStillCovers,
+} from './export-approval.policy';
+import {
+  addCoverSheet,
+  buildStamp,
+  ExportStamp,
+  sha256File,
+  stampCsvRows,
+  watermarkHeaderFooter,
+} from './export-watermark';
 
 import { answerCells } from '../forms/form-answers';
 import { EXPORT_COLUMNS_REGISTRY } from './export-columns.registry';
@@ -54,6 +67,7 @@ import {
 } from './export-job.utils';
 import type {
   CreateExportDto,
+  ExportApprovalView,
   ExportFilterParams,
   ExportJobView,
   InterestRow,
@@ -65,6 +79,7 @@ import type {
 export { EXPORT_COLUMNS_REGISTRY, retryDelayMs, STALE_RUNNING_MS };
 export type {
   CreateExportDto,
+  ExportApprovalView,
   ExportFilterParams,
   ExportJobView,
   InterestRow,
@@ -78,15 +93,33 @@ const VALID_KINDS = new Set<ExportKind>([
   'beneficiaries',
   'interests',
   'duplicates',
+  'form_answers',
 ]);
 
+/** How long a finished file can be downloaded, counted from completion. */
 const EXPORT_TTL_MS = 24 * 60 * 60 * 1000;
+/** How long a request waits for a decision, and an approved job for a worker. */
+export const REQUEST_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+/** Lifetime of a download link, which is issued only by the logged download endpoint. */
+export const DOWNLOAD_URL_TTL_SECONDS = 120;
+const APPROVAL_PAGE = 100;
+const PEOPLE_INCLUDE = {
+  requester: { select: { fullName: true, userCode: true, role: true } },
+  approver: { select: { fullName: true, userCode: true } },
+} as const;
 const CLIENT_BATCH_SIZE = 2000;
 const DUPLICATE_BATCH_SIZE = 1000;
 /** An .xlsx sheet holds 1,048,576 rows, one of which is the header. */
 export const XLSX_MAX_DATA_ROWS = 1_048_575;
 /** How often a running job renews its lock. Must stay well below STALE_RUNNING_MS. */
 export const HEARTBEAT_MS = 60_000;
+
+type Person = { fullName: string; userCode: string; role?: UserRole } | null;
+/** An export_jobs row, with the people on it when they were included. */
+type JobRow = ExportJob & { requester?: Person; approver?: Person };
+
+const filtersOf = (job: { filters: unknown }) =>
+  (job.filters || {}) as Partial<StoredExportFilters>;
 
 @Injectable()
 export class ExportJobService {
@@ -96,6 +129,7 @@ export class ExportJobService {
     private readonly prisma: PrismaService,
     @Optional() private readonly storage?: ExportStorageService,
     @Optional() private readonly lookupService?: LookupService,
+    @Optional() private readonly forms?: FormService,
   ) {
     this.queries = new ExportReportQueries(prisma);
   }
@@ -112,38 +146,13 @@ export class ExportJobService {
   }
 
   /**
-   * Low-level helper preserved for direct job creation & unit tests.
-   */
-  async queueExport(dto: CreateExportDto) {
-    const kind = this.assertValidKind(dto.kind);
-    const expiresAt = new Date(Date.now() + EXPORT_TTL_MS);
-    const lang = normalizeReportLanguage(dto.lang || dto.filters?.lang || 'en');
-    const format: ExportFormat =
-      (dto.format || dto.filters?.format) === 'csv' ? 'csv' : 'xlsx';
-
-    return this.prisma.exportJob.create({
-      data: {
-        requestedBy: dto.requestedBy,
-        kind,
-        filters: {
-          ...(dto.filters || {}),
-          lang,
-          format,
-        },
-        status: JobStatus.queued,
-        expiresAt,
-      },
-    });
-  }
-
-  /**
-   * Role & scope-validated export entry point for REST API callers.
-   * Runs inline when estimated row count <= EXPORT_INLINE_ROW_CAP; otherwise stays queued for long runner.
+   * Records a role and scope checked export request. Nothing runs until somebody else approves it (D20).
    */
   async createExportForCaller(
     caller: ScopeContext,
     dto: {
       kind: ExportKind | string;
+      reason: string;
       format?: ExportFormat;
       lang?: ReportLanguage;
       filters?: ExportFilterParams;
@@ -151,10 +160,18 @@ export class ExportJobService {
     },
   ): Promise<ExportJobView> {
     const kind = this.assertValidKind(dto.kind);
+    const reason = (dto.reason || '').trim();
+    if (!reason) {
+      throw new BadRequestException({
+        code: 'EXPORT_REASON_REQUIRED',
+        message: 'Say why you need this export',
+      });
+    }
+    // Extra answers always cover the caller's whole area, so area filters do not apply to them.
     const resolvedScope = await this.queries.resolveAuthorizedScope(
       caller,
       kind,
-      dto.filters || {},
+      kind === 'form_answers' ? {} : dto.filters || {},
     );
     const lang = await this.resolveReportLanguage(caller.userId, dto.lang);
     const format: ExportFormat = dto.format === 'csv' ? 'csv' : 'xlsx';
@@ -166,12 +183,12 @@ export class ExportJobService {
       callerRole: caller.role,
     };
 
-    // Identical request still queued/running? Reuse it instead of starting a duplicate.
+    // Identical request still waiting or running? Reuse it instead of starting a duplicate.
     const dedupeKey = crypto
       .createHash('sha256')
       .update(`${caller.userId}|${kind}|${stableStringify(storedFilters)}`)
       .digest('hex');
-    // Close a dead "running" job so it does not block the same request forever.
+    // Close dead jobs so they do not block the same request forever.
     const staleBefore = new Date(Date.now() - STALE_RUNNING_MS);
     await this.prisma.exportJob.updateMany?.({
       where: {
@@ -185,19 +202,24 @@ export class ExportJobService {
       },
       data: { status: JobStatus.failed, error: 'Export timed out', lockedAt: null },
     });
-    const active = await this.prisma.exportJob.findFirst?.({
+    await this.prisma.exportJob.updateMany?.({
       where: {
         requestedBy: caller.userId,
         dedupeKey,
-        status: { in: [JobStatus.queued, JobStatus.running] },
+        status: { in: [JobStatus.pending_approval, JobStatus.queued] },
+        expiresAt: { lte: new Date() },
       },
+      data: { status: JobStatus.expired },
     });
-    if (active) {
-      return {
-        ...this.toJobView(active, null),
-        runner: 'worker',
-      };
-    }
+    const activeWhere: Prisma.ExportJobWhereInput = {
+      requestedBy: caller.userId,
+      dedupeKey,
+      status: {
+        in: [JobStatus.pending_approval, JobStatus.queued, JobStatus.running],
+      },
+    };
+    const active = await this.prisma.exportJob.findFirst?.({ where: activeWhere });
+    if (active) return this.toJobView(active);
 
     let job;
     try {
@@ -205,67 +227,201 @@ export class ExportJobService {
         data: {
           requestedBy: caller.userId,
           kind,
-          filters: storedFilters as any,
-          status: JobStatus.queued,
-          expiresAt: new Date(Date.now() + EXPORT_TTL_MS),
+          filters: {
+            ...storedFilters,
+            runInWorker: Boolean(dto.async),
+          } as unknown as Prisma.InputJsonValue,
+          status: JobStatus.pending_approval,
+          reason,
+          expiresAt: new Date(Date.now() + REQUEST_TTL_MS),
           dedupeKey,
         },
       });
     } catch (err: any) {
       if (err?.code !== 'P2002') throw err;
-      const existing = await this.prisma.exportJob.findFirst({
-        where: {
-          requestedBy: caller.userId,
-          dedupeKey,
-          status: { in: [JobStatus.queued, JobStatus.running] },
-        },
-      });
+      const existing = await this.prisma.exportJob.findFirst({ where: activeWhere });
       if (!existing) throw err;
-      return {
-        ...this.toJobView(existing, null),
-        runner: 'worker',
-      };
+      return this.toJobView(existing);
     }
 
     this.logger.log(
-      `Export queued: jobId=${job.id}, kind=${kind}, format=${format}, lang=${lang}, role=${caller.role}`,
+      `Export requested: jobId=${job.id}, kind=${kind}, format=${format}, lang=${lang}, role=${caller.role}`,
     );
+    return this.toJobView(job);
+  }
 
-    const inlineCap = this.getInlineRowCap();
-    const estimatedRows = dto.async
-      ? inlineCap + 1
-      : await this.estimateExportRowCount(kind, resolvedScope, inlineCap);
+  /** Requests the caller may approve or reject, oldest first. */
+  async listApprovalsForCaller(
+    caller: ScopeContext,
+  ): Promise<{ items: ExportApprovalView[] }> {
+    const lang = await this.resolveReportLanguage(caller.userId);
+    const items: ExportApprovalView[] = [];
+    let cursor: string | undefined;
 
-    if (!dto.async && estimatedRows <= inlineCap) {
-      const processed = await this.processExport(job.id);
-      const refreshed = await this.prisma.exportJob.findUnique({
-        where: { id: job.id },
+    while (items.length < APPROVAL_PAGE) {
+      const rows: JobRow[] = await this.prisma.exportJob.findMany({
+        where: {
+          status: JobStatus.pending_approval,
+          requestedBy: { not: caller.userId },
+          expiresAt: { gt: new Date() },
+        },
+        include: PEOPLE_INCLUDE,
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        take: APPROVAL_PAGE,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       });
-      return {
-        ...this.toJobView(refreshed || job, processed.signedUrl),
-        runner: 'inline',
-        rowCount: processed.rowCount,
-      };
+      for (const job of rows) {
+        const filters = filtersOf(job);
+        const requesterRole = (filters.callerRole ?? job.requester?.role)!;
+        const area = await this.resolveExportArea(filters);
+        if (!canDecideExport(caller, job.requestedBy, requesterRole, area)) continue;
+        items.push({
+          ...this.toJobView(job),
+          requesterCode: job.requester?.userCode ?? '',
+          requesterRole,
+          areaLabel: await this.areaLabel(filters, lang),
+        });
+        if (items.length >= APPROVAL_PAGE) break;
+      }
+      if (rows.length < APPROVAL_PAGE) break;
+      cursor = rows[rows.length - 1].id;
     }
 
-    // In local non-serverless runtime (not Vercel, not test), optionally allow background tick processing
-    if (
-      !process.env.VERCEL &&
-      process.env.NODE_ENV !== 'test' &&
-      process.env.EXPORT_AUTO_WORKER === 'true'
-    ) {
-      setImmediate(() => {
-        void this.processExport(job.id).catch((err) => {
-          this.logger.error(
-            `Background export failed for jobId=${job.id}: ${err instanceof Error ? err.message : 'unknown'}`,
-          );
-        });
+    return { items };
+  }
+
+  /**
+   * Approves a request and starts it: a small export runs after this response, a large one waits for the
+   * export worker.
+   */
+  async approveExport(
+    caller: ScopeContext,
+    jobId: string,
+  ): Promise<ExportJobView> {
+    const job = await this.findDecidableJob(caller, jobId);
+    const filters = filtersOf(job);
+    if (!(await this.requesterCovers(job.requestedBy, filters))) {
+      throw new ConflictException({
+        code: 'EXPORT_REQUESTER_OUT_OF_SCOPE',
+        message:
+          'The requester no longer has the role or area this export needs. Reject it instead.',
       });
+    }
+
+    const inlineCap = this.getInlineRowCap();
+    const runInWorker =
+      Boolean(filters.runInWorker) ||
+      (await this.estimateExportRowCount(
+        this.assertValidKind(job.kind),
+        job,
+        inlineCap,
+      )) > inlineCap;
+
+    const now = new Date();
+    await this.decide(jobId, {
+      status: JobStatus.queued,
+      approverId: caller.userId,
+      decidedAt: now,
+      nextRunAt: now,
+      expiresAt: new Date(now.getTime() + REQUEST_TTL_MS),
+    });
+    this.logger.log(`Export approved: jobId=${jobId}, approver=${caller.userId}`);
+
+    const approved = await this.prisma.exportJob.findUnique({
+      where: { id: jobId },
+      include: PEOPLE_INCLUDE,
+    });
+
+    if (!runInWorker) {
+      // Claims atomically, so a worker polling at the same moment cannot run it twice.
+      waitUntil(
+        this.claimAndProcessNextJob(jobId, { retryable: false }).catch(
+          (err: unknown) => {
+            this.logger.error(
+              `Approved export did not start: jobId=${jobId}, reason=${err instanceof Error ? err.message : 'unknown'}`,
+            );
+          },
+        ),
+      );
     }
 
     return {
-      ...this.toJobView(job, null),
-      runner: 'worker',
+      ...this.toJobView(approved!),
+      runner: runInWorker ? 'worker' : 'inline',
+    };
+  }
+
+  async rejectExport(
+    caller: ScopeContext,
+    jobId: string,
+    note: string,
+  ): Promise<ExportJobView> {
+    await this.findDecidableJob(caller, jobId);
+    await this.decide(jobId, {
+      status: JobStatus.rejected,
+      approverId: caller.userId,
+      decidedAt: new Date(),
+      rejectionNote: note.trim(),
+    });
+    this.logger.log(`Export rejected: jobId=${jobId}, approver=${caller.userId}`);
+    const rejected = await this.prisma.exportJob.findUnique({
+      where: { id: jobId },
+      include: PEOPLE_INCLUDE,
+    });
+    return this.toJobView(rejected!);
+  }
+
+  /** Writes the download log row, then returns a short-lived URL. No row, no URL. */
+  async downloadExport(
+    caller: ScopeContext,
+    jobId: string,
+    client: { ip?: string; userAgent?: string } = {},
+  ): Promise<{ url: string; expiresInSeconds: number; sha256: string | null }> {
+    const job = await this.expireIfStale(
+      await this.findOwnJob(caller, jobId),
+      Date.now(),
+    );
+    if (job.status !== JobStatus.done || !job.filePath || !job.approverId) {
+      throw new ConflictException({
+        code: 'EXPORT_NOT_DOWNLOADABLE',
+        message: 'This export has no approved file to download',
+      });
+    }
+    const filters = filtersOf(job);
+    if (
+      !this.stillInScope(caller, job) ||
+      !(await this.requesterCovers(job.requestedBy, filters))
+    ) {
+      throw new ForbiddenException({
+        code: 'OUT_OF_SCOPE',
+        message: 'Your role or area no longer covers this export',
+      });
+    }
+    if (!this.storage?.isConfigured()) {
+      throw new ConflictException({
+        code: 'EXPORT_STORAGE_NOT_CONFIGURED',
+        message: 'Export storage is not configured',
+      });
+    }
+
+    const signed = await this.storage.createSignedUrl(
+      job.filePath,
+      DOWNLOAD_URL_TTL_SECONDS,
+    );
+    await this.prisma.exportDownload.create({
+      data: {
+        jobId,
+        userId: caller.userId,
+        role: String(caller.role),
+        ip: client.ip?.slice(0, 45) ?? null,
+        userAgent: client.userAgent?.slice(0, 200) ?? null,
+        fileSha256: job.fileSha256 ?? null,
+      },
+    });
+    return {
+      url: signed.signedUrl,
+      expiresInSeconds: signed.expiresInSeconds,
+      sha256: job.fileSha256 ?? null,
     };
   }
 
@@ -310,6 +466,7 @@ export class ExportJobService {
         Object.keys(cursorWhere).length > 0
           ? { AND: [baseWhere, cursorWhere] }
           : baseWhere,
+      include: PEOPLE_INCLUDE,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit + 1,
     });
@@ -319,13 +476,9 @@ export class ExportJobService {
     const now = Date.now();
 
     const items = await Promise.all(
-      page.map(async (job) => {
-        const refreshed = await this.expireIfStale(job, now);
-        const signedUrl = this.stillInScope(caller, refreshed)
-          ? await this.maybeCreateSignedUrl(refreshed, now)
-          : null;
-        return this.toJobView(refreshed, signedUrl);
-      }),
+      page.map(async (job) =>
+        this.toJobView({ ...job, ...(await this.expireIfStale(job, now)) }),
+      ),
     );
 
     return {
@@ -334,46 +487,16 @@ export class ExportJobService {
     };
   }
 
-  /**
-   * Fetch single export job status + fresh short-lived signed URL (within caller authorization).
-   */
+  /** Status of one export job. Download links come only from downloadExport. */
   async getExportJobForCaller(
     caller: ScopeContext,
     jobId: string,
   ): Promise<ExportJobView> {
-    if (caller.role === UserRole.team_member) {
-      throw new ForbiddenException({
-        code: 'EXPORT_FORBIDDEN',
-        message: 'Team members cannot access reports or exports',
-      });
-    }
-
-    const job = await this.prisma.exportJob.findUnique({
-      where: { id: jobId },
+    const job = await this.findOwnJob(caller, jobId);
+    return this.toJobView({
+      ...job,
+      ...(await this.expireIfStale(job, Date.now())),
     });
-    if (!job) {
-      throw new NotFoundException({
-        code: 'EXPORT_JOB_NOT_FOUND',
-        message: `Export job ${jobId} not found`,
-      });
-    }
-
-    if (
-      caller.role !== UserRole.super_admin &&
-      job.requestedBy !== caller.userId
-    ) {
-      throw new ForbiddenException({
-        code: 'OUT_OF_SCOPE',
-        message: 'You do not have access to this export job',
-      });
-    }
-
-    const now = Date.now();
-    const refreshed = await this.expireIfStale(job, now);
-    const signedUrl = this.stillInScope(caller, refreshed)
-      ? await this.maybeCreateSignedUrl(refreshed, now)
-      : null;
-    return this.toJobView(refreshed, signedUrl);
   }
 
   /**
@@ -465,7 +588,6 @@ export class ExportJobService {
     rowCount: number;
     status: JobStatus;
     filePath: string | null;
-    signedUrl: string | null;
     expiresAt: Date;
   }> {
     const job = await this.prisma.exportJob.findUnique({
@@ -473,6 +595,20 @@ export class ExportJobService {
     });
     if (!job) {
       throw new NotFoundException(`Export job ${jobId} not found`);
+    }
+
+    // Also enforced by database checks; refused here before any personal data is read.
+    if (!job.approverId || job.approverId === job.requestedBy) {
+      throw new ForbiddenException({
+        code: 'EXPORT_NOT_APPROVED',
+        message: 'This export has not been approved',
+      });
+    }
+    if (job.status !== JobStatus.queued && job.status !== JobStatus.running) {
+      throw new ConflictException({
+        code: 'EXPORT_NOT_RUNNABLE',
+        message: `An export that is ${job.status} cannot run`,
+      });
     }
 
     const kind = this.assertValidKind(job.kind);
@@ -501,7 +637,7 @@ export class ExportJobService {
     // Masking depends on who asked, so restore the requester's role (H35).
     const requester = await this.prisma.profile.findUnique({
       where: { id: job.requestedBy },
-      select: { role: true },
+      select: { role: true, fullName: true, userCode: true, teamId: true },
     });
     filters.callerRole = requester?.role;
 
@@ -519,6 +655,20 @@ export class ExportJobService {
     }, HEARTBEAT_MS);
 
     try {
+      const approver = await this.prisma.profile.findUnique({
+        where: { id: job.approverId },
+        select: { fullName: true, userCode: true },
+      });
+      const stamp = buildStamp(job, requester, approver);
+      // Extra answers are read through the forms service, as the requester saw the area when asking.
+      const answerScope: ScopeContext = {
+        userId: job.requestedBy,
+        role: rawFilters.callerRole ?? requester?.role,
+        districtId: rawFilters.districtId,
+        dsId: rawFilters.dsId,
+        gnId: rawFilters.gnId,
+        teamId: requester?.teamId,
+      };
       const rowCount =
         format === 'csv'
           ? await this.writeCsvExportFile(
@@ -526,6 +676,8 @@ export class ExportJobService {
             kind,
             filters,
             lang,
+            stamp,
+            answerScope,
             job.requestedBy,
           )
           : await this.writeXlsxExportFile(
@@ -533,8 +685,11 @@ export class ExportJobService {
             kind,
             filters,
             lang,
+            stamp,
+            answerScope,
             job.requestedBy,
           );
+      const fileSha256 = await sha256File(tmpFilePath);
 
       const objectPath = `exports/${jobId}/${kind}_${lang}_${jobId.slice(0, 8)}.${format}`;
       const contentType =
@@ -543,7 +698,6 @@ export class ExportJobService {
           : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
       let storedPath = objectPath;
-      let signedUrl: string | null = null;
 
       if (this.storage && this.storage.isConfigured()) {
         const uploaded = await this.storage.uploadFromFile(
@@ -552,8 +706,6 @@ export class ExportJobService {
           contentType,
         );
         storedPath = uploaded.path;
-        const signed = await this.storage.createSignedUrl(storedPath);
-        signedUrl = signed.signedUrl;
       } else if (process.env.NODE_ENV === 'production') {
         throw new Error('ExportStorageService is not configured in production');
       } else {
@@ -567,6 +719,7 @@ export class ExportJobService {
         data: {
           status: JobStatus.done,
           filePath: storedPath,
+          fileSha256,
           expiresAt,
           error: null,
         },
@@ -582,7 +735,6 @@ export class ExportJobService {
         rowCount,
         status: JobStatus.done,
         filePath: storedPath,
-        signedUrl,
         expiresAt,
       };
     } catch (error) {
@@ -620,11 +772,15 @@ export class ExportJobService {
   /**
    * Claims and processes the next queued export job for standalone worker processes.
    */
-  async claimAndProcessNextJob(specificJobId?: string): Promise<boolean> {
+  async claimAndProcessNextJob(
+    specificJobId?: string,
+    opts: { retryable?: boolean } = {},
+  ): Promise<boolean> {
     const now = new Date();
     const staleBefore = new Date(now.getTime() - STALE_RUNNING_MS);
     // Claimable: queued and due, or "running" for so long that its worker must have died.
     const claimable = {
+      approverId: { not: null },
       OR: [
         { status: JobStatus.queued, nextRunAt: { lte: now } },
         { status: JobStatus.running, lockedAt: { lt: staleBefore } },
@@ -668,7 +824,9 @@ export class ExportJobService {
     }
 
     try {
-      await this.processExport(candidate.id, { retryable: true });
+      await this.processExport(candidate.id, {
+        retryable: opts.retryable ?? true,
+      });
     } catch {
       // Outcome (retry or dead-letter) is already recorded on the job row; the worker
       // keeps draining the queue instead of crashing on one bad job.
@@ -707,6 +865,8 @@ export class ExportJobService {
     kind: ExportKind,
     filters: ExportFilterParams,
     lang: ReportLanguage,
+    stamp: ExportStamp,
+    answerScope: ScopeContext,
     requesterId?: string,
   ): Promise<number> {
     const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({
@@ -720,7 +880,9 @@ export class ExportJobService {
       31,
     );
     const baseName = sheetTitle || kind;
-    let sheet = workbook.addWorksheet(baseName);
+    const sheetOptions = { headerFooter: watermarkHeaderFooter(stamp) };
+    addCoverSheet(workbook, stamp, lang, sheetOptions);
+    let sheet = workbook.addWorksheet(baseName, sheetOptions);
     let sheetNo = 1;
     let rowsInSheet = 0;
 
@@ -737,6 +899,7 @@ export class ExportJobService {
         const suffix = ` (${sheetNo})`;
         sheet = workbook.addWorksheet(
           `${baseName.slice(0, 31 - suffix.length)}${suffix}`,
+          sheetOptions,
         );
         sheet.columns = columns;
         rowsInSheet = 0;
@@ -818,6 +981,23 @@ export class ExportJobService {
         width: col.width,
       }));
       rowCount = await this.streamDuplicateRows(filters, lang, addRow);
+    } else if (kind === 'form_answers') {
+      const specs = REPORT_COLUMN_HEADERS_I18N.form_answers;
+      sheet.columns = specs.map((col) => ({
+        header: sanitizeSpreadsheetCell(
+          pickTrilingual(col.labels, lang),
+        ) as string,
+        key: col.key,
+        width: col.width,
+      }));
+      for (const item of await this.formAnswerRows(answerScope, lang)) {
+        addRow(
+          Object.fromEntries(
+            specs.map((col) => [col.key, sanitizeSpreadsheetCell(item[col.key])]),
+          ),
+        );
+        rowCount += 1;
+      }
     }
 
     sheet.commit();
@@ -830,6 +1010,8 @@ export class ExportJobService {
     kind: ExportKind,
     filters: ExportFilterParams,
     lang: ReportLanguage,
+    stamp: ExportStamp,
+    answerScope: ScopeContext,
     requesterId?: string,
   ): Promise<number> {
     const out = fs.createWriteStream(filePath, { encoding: 'utf8' });
@@ -844,6 +1026,11 @@ export class ExportJobService {
     try {
       // Write UTF-8 BOM for Sinhala/Tamil compatibility in Microsoft Excel
       await writeChunk('\uFEFF');
+      // CSV has no page header, so the watermark is the first rows, then a blank line.
+      for (const row of stampCsvRows(stamp, lang)) {
+        await writeChunk(formatCsvRow(row));
+      }
+      await writeChunk('\r\n');
 
       if (kind === 'clients') {
         await writeChunk(
@@ -914,6 +1101,15 @@ export class ExportJobService {
             await writeChunk(formatCsvRow(specs.map((col) => rowObj[col.key])));
           },
         );
+      } else if (kind === 'form_answers') {
+        const specs = REPORT_COLUMN_HEADERS_I18N.form_answers;
+        await writeChunk(
+          formatCsvRow(specs.map((col) => pickTrilingual(col.labels, lang))),
+        );
+        for (const item of await this.formAnswerRows(answerScope, lang)) {
+          await writeChunk(formatCsvRow(specs.map((col) => item[col.key])));
+          rowCount += 1;
+        }
       }
     } finally {
       await new Promise<void>((resolve, reject) => {
@@ -1217,9 +1413,26 @@ export class ExportJobService {
 
   private async estimateExportRowCount(
     kind: ExportKind,
-    filters: ExportFilterParams,
+    job: { requestedBy: string; filters: unknown },
     inlineCap: number,
   ): Promise<number> {
+    const filters = (job.filters || {}) as ExportFilterParams;
+    if (kind === 'form_answers') {
+      const requester = await this.prisma.profile.findUnique({
+        where: { id: job.requestedBy },
+        select: { teamId: true },
+      });
+      // Several questions per record, so the record count is scaled up.
+      const records = await this.requireForms().countAnswerRecords({
+        userId: job.requestedBy,
+        role: filters.callerRole!,
+        districtId: filters.districtId,
+        dsId: filters.dsId,
+        gnId: filters.gnId,
+        teamId: requester?.teamId,
+      });
+      return records * 10;
+    }
     if (
       kind === 'progress' ||
       kind === 'beneficiaries' ||
@@ -1338,7 +1551,9 @@ export class ExportJobService {
         : new Date(job.expiresAt).getTime();
 
     if (
-      (job.status === JobStatus.done || job.status === JobStatus.queued) &&
+      (job.status === JobStatus.done ||
+        job.status === JobStatus.queued ||
+        job.status === JobStatus.pending_approval) &&
       expiresMs <= nowMs
     ) {
       const updated = await this.prisma.exportJob.update({
@@ -1354,9 +1569,9 @@ export class ExportJobService {
   }
 
   /** False once the requester's role or area no longer covers what the file holds. */
-  private stillInScope(caller: ScopeContext, job: any): boolean {
+  private stillInScope(caller: ScopeContext, job: { filters: unknown }): boolean {
     if (caller.role === UserRole.super_admin) return true;
-    const filters = (job.filters || {}) as Record<string, any>;
+    const filters = filtersOf(job);
     if (filters.callerRole && filters.callerRole !== caller.role) return false;
     if (caller.role === UserRole.cdc_secretary) {
       return filters.gnId === caller.gnId;
@@ -1368,35 +1583,12 @@ export class ExportJobService {
     return true;
   }
 
-  private async maybeCreateSignedUrl(
-    job: any,
-    nowMs: number,
-  ): Promise<string | null> {
-    if (job.status !== JobStatus.done || !job.filePath) {
-      return null;
-    }
-    const expiresMs =
-      job.expiresAt instanceof Date
-        ? job.expiresAt.getTime()
-        : new Date(job.expiresAt).getTime();
-    const remainingSec = Math.floor((expiresMs - nowMs) / 1000);
-    if (remainingSec <= 0) {
-      return null;
-    }
-    if (!this.storage || !this.storage.isConfigured()) {
-      return null;
-    }
-    const signed = await this.storage.createSignedUrl(
-      job.filePath,
-      Math.min(SIGNED_URL_TTL_SECONDS, remainingSec),
-    );
-    return signed.signedUrl;
-  }
-
-  private toJobView(job: any, signedUrl: string | null): ExportJobView {
-    const rawFilters = ((job.filters || {}) as Record<string, any>) || {};
+  private toJobView(job: JobRow): ExportJobView {
+    const rawFilters = filtersOf(job);
     const format: ExportFormat = rawFilters.format === 'csv' ? 'csv' : 'xlsx';
     const lang = normalizeReportLanguage(rawFilters.lang);
+    const iso = (value: unknown) =>
+      value instanceof Date ? value.toISOString() : String(value);
     return {
       id: job.id,
       requestedBy: job.requestedBy,
@@ -1406,16 +1598,180 @@ export class ExportJobService {
       filters: rawFilters,
       status: job.status,
       filePath: job.filePath || null,
-      signedUrl,
-      expiresAt:
-        job.expiresAt instanceof Date
-          ? job.expiresAt.toISOString()
-          : String(job.expiresAt),
+      expiresAt: iso(job.expiresAt),
       error: job.error || null,
-      createdAt:
-        job.createdAt instanceof Date
-          ? job.createdAt.toISOString()
-          : String(job.createdAt),
+      createdAt: iso(job.createdAt),
+      reason: job.reason ?? null,
+      requesterName: job.requester?.fullName ?? null,
+      approverName: job.approver?.fullName ?? null,
+      decidedAt: job.decidedAt ? iso(job.decidedAt) : null,
+      rejectionNote: job.rejectionNote ?? null,
+      fileSha256: job.fileSha256 ?? null,
     };
+  }
+
+  /** The job, for its requester or a super admin. */
+  private async findOwnJob(caller: ScopeContext, jobId: string): Promise<JobRow> {
+    if (caller.role === UserRole.team_member) {
+      throw new ForbiddenException({
+        code: 'EXPORT_FORBIDDEN',
+        message: 'Team members cannot access reports or exports',
+      });
+    }
+    const job = await this.prisma.exportJob.findUnique({
+      where: { id: jobId },
+      include: PEOPLE_INCLUDE,
+    });
+    if (!job) return this.notFound(jobId);
+    if (
+      caller.role !== UserRole.super_admin &&
+      job.requestedBy !== caller.userId
+    ) {
+      throw new ForbiddenException({
+        code: 'OUT_OF_SCOPE',
+        message: 'You do not have access to this export job',
+      });
+    }
+    return job;
+  }
+
+  private notFound(jobId: string): never {
+    throw new NotFoundException({
+      code: 'EXPORT_JOB_NOT_FOUND',
+      message: `Export job ${jobId} not found`,
+    });
+  }
+
+  /** A pending request the caller is allowed to decide. */
+  private async findDecidableJob(
+    caller: ScopeContext,
+    jobId: string,
+  ): Promise<JobRow> {
+    const job = await this.prisma.exportJob.findUnique({
+      where: { id: jobId },
+      include: PEOPLE_INCLUDE,
+    });
+    if (!job) return this.notFound(jobId);
+    if (job.requestedBy === caller.userId) {
+      throw new ForbiddenException({
+        code: 'EXPORT_SELF_APPROVAL',
+        message: 'You cannot decide your own export request',
+      });
+    }
+    const filters = filtersOf(job);
+    const requesterRole = (filters.callerRole ?? job.requester?.role)!;
+    const area = await this.resolveExportArea(filters);
+    if (!canDecideExport(caller, job.requestedBy, requesterRole, area)) {
+      throw new ForbiddenException({
+        code: 'EXPORT_APPROVAL_FORBIDDEN',
+        message: 'Only a higher role covering the same area can decide this export',
+      });
+    }
+    const current = await this.expireIfStale(job, Date.now());
+    if (current.status !== JobStatus.pending_approval) {
+      throw new ConflictException({
+        code: 'EXPORT_ALREADY_DECIDED',
+        message: 'This request is no longer waiting for approval',
+      });
+    }
+    return job;
+  }
+
+  /** Moves a request out of pending_approval once, even if two people decide at the same moment. */
+  private async decide(
+    jobId: string,
+    data: Prisma.ExportJobUncheckedUpdateManyInput,
+  ): Promise<void> {
+    const changed = await this.prisma.exportJob.updateMany({
+      where: { id: jobId, status: JobStatus.pending_approval },
+      data,
+    });
+    if (changed.count === 0) {
+      throw new ConflictException({
+        code: 'EXPORT_ALREADY_DECIDED',
+        message: 'This request is no longer waiting for approval',
+      });
+    }
+  }
+
+  /** The district and DS division that hold everything in the file. Empty means national. */
+  private async resolveExportArea(
+    filters: Partial<StoredExportFilters>,
+  ): Promise<ExportArea> {
+    let dsId: string | undefined = filters.dsId;
+    let districtId: string | undefined = filters.districtId;
+    let gnId: string | undefined = filters.gnId;
+    if (!gnId && !dsId && filters.teamId) {
+      const team = await this.prisma.team.findUnique({
+        where: { id: filters.teamId },
+        select: { gnId: true },
+      });
+      gnId = team?.gnId;
+    }
+    if (!dsId && gnId) {
+      const gn = await this.prisma.gnDivision.findUnique({
+        where: { id: gnId },
+        select: { dsId: true },
+      });
+      dsId = gn?.dsId;
+    }
+    if (!districtId && dsId) {
+      const ds = await this.prisma.divisionalSecretariat.findUnique({
+        where: { id: dsId },
+        select: { districtId: true },
+      });
+      districtId = ds?.districtId;
+    }
+    return { districtId, dsId };
+  }
+
+  private async areaLabel(
+    filters: Partial<StoredExportFilters>,
+    lang: ReportLanguage,
+  ): Promise<string> {
+    const [type, id] = filters.teamId
+      ? (['team', filters.teamId] as const)
+      : filters.gnId
+        ? (['gn', filters.gnId] as const)
+        : filters.dsId
+          ? (['ds', filters.dsId] as const)
+          : filters.districtId
+            ? (['district', filters.districtId] as const)
+            : (['national', 'national'] as const);
+    return this.queries.resolveAreaLabel(type, id, lang);
+  }
+
+  private async requesterCovers(
+    requesterId: string,
+    filters: Partial<StoredExportFilters>,
+  ): Promise<boolean> {
+    const profile = await this.prisma.profile.findUnique({
+      where: { id: requesterId },
+      select: { role: true, isActive: true, districtId: true, dsId: true, gnId: true },
+    });
+    if (!profile) return false;
+    // A secretary may hold several GN divisions and be working in any of them.
+    const heldGnIds =
+      profile.role === UserRole.cdc_secretary && profile.gnId !== filters.gnId
+        ? (
+          await this.prisma.profileAssignment.findMany({
+            where: { profileId: requesterId, validTo: null },
+            select: { gnId: true },
+          })
+        ).map((a) => a.gnId)
+        : [];
+    return requesterStillCovers(profile, filters, heldGnIds);
+  }
+
+  private requireForms(): FormService {
+    if (!this.forms) throw new Error('FormService is not available');
+    return this.forms;
+  }
+
+  private async formAnswerRows(
+    scope: ScopeContext,
+    lang: ReportLanguage,
+  ): Promise<Record<string, unknown>[]> {
+    return this.requireForms().exportRows(scope, lang);
   }
 }

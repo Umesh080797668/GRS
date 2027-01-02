@@ -11,6 +11,7 @@ import { MaintenanceService } from './maintenance.service';
 import { EmailModule } from '../email/email.module';
 import { DailyReportService } from './daily-report.service';
 import { AppConfigModule } from '../config/app-config.module';
+import { FormModule } from '../forms/form.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { AppConfigModule } from '../config/app-config.module';
     LookupModule,
     AppConfigModule,
     EmailModule,
+    FormModule,
   ],
   controllers: [ExportController],
   providers: [

@@ -85,14 +85,6 @@ export const ROLE_ENDPOINT_POLICIES: EndpointPolicy[] = [
     description: 'GET /forms/results',
   },
   {
-    method: 'GET',
-    path: '/forms/export',
-    category: 'forms',
-    allowedRoles: ['cdc_secretary', 'sda', 'dc', 'cg', 'admin', 'super_admin'],
-    scopeEnforcement: 'hierarchical',
-    description: 'GET /forms/export',
-  },
-  {
     method: 'POST',
     path: '/forms',
     category: 'forms',
@@ -1168,7 +1160,7 @@ export const ROLE_ENDPOINT_POLICIES: EndpointPolicy[] = [
     allowedRoles: ['cdc_secretary', 'sda', 'dc', 'cg', 'admin', 'super_admin'],
     scopeEnforcement: 'hierarchical',
     description:
-      'Queue or run inline Excel/CSV report export job R1-R5 (Level 5 forbidden; R5 duplicates L4/L00 only)',
+      'Request an Excel/CSV export (R1-R5 and extra answers); waits for approval (Level 5 forbidden; R5 duplicates L4/L00 only)',
   },
   {
     method: 'GET',
@@ -1186,7 +1178,7 @@ export const ROLE_ENDPOINT_POLICIES: EndpointPolicy[] = [
     allowedRoles: ['cdc_secretary', 'sda', 'dc', 'cg', 'admin', 'super_admin'],
     scopeEnforcement: 'hierarchical',
     description:
-      'Keyset-paginated list of caller export jobs with fresh signed download URLs (Level 5 forbidden)',
+      'Keyset-paginated list of caller export jobs, without download URLs (Level 5 forbidden)',
   },
   {
     method: 'GET',
@@ -1195,7 +1187,39 @@ export const ROLE_ENDPOINT_POLICIES: EndpointPolicy[] = [
     allowedRoles: ['cdc_secretary', 'sda', 'dc', 'cg', 'admin', 'super_admin'],
     scopeEnforcement: 'hierarchical',
     description:
-      'Check export job status and fetch temporary signed storage URL',
+      'Check export job status',
+  },
+  {
+    method: 'GET',
+    path: '/exports/approvals',
+    category: 'exports',
+    allowedRoles: ['sda', 'dc', 'cg', 'admin', 'super_admin'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Export requests waiting for the caller to decide',
+  },
+  {
+    method: 'POST',
+    path: '/exports/:id/approve',
+    category: 'exports',
+    allowedRoles: ['sda', 'dc', 'cg', 'admin', 'super_admin'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Approve an export: higher rank, same area, never the requester',
+  },
+  {
+    method: 'POST',
+    path: '/exports/:id/reject',
+    category: 'exports',
+    allowedRoles: ['sda', 'dc', 'cg', 'admin', 'super_admin'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Reject an export with a note, under the same rules as approval',
+  },
+  {
+    method: 'POST',
+    path: '/exports/:id/download',
+    category: 'exports',
+    allowedRoles: ['cdc_secretary', 'sda', 'dc', 'cg', 'admin', 'super_admin'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Log the download and issue a short-lived file URL (requester or super admin)',
   },
 
   // App Releases

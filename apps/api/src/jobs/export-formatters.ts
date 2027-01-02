@@ -3,7 +3,12 @@ import { DUPLICATE_THRESHOLDS } from '../duplicates/duplicate-scoring';
 
 export type ReportLanguage = 'en' | 'si' | 'ta';
 export type ExportKind =
-  'progress' | 'clients' | 'beneficiaries' | 'interests' | 'duplicates';
+  | 'progress'
+  | 'clients'
+  | 'beneficiaries'
+  | 'interests'
+  | 'duplicates'
+  | 'form_answers';
 export type ExportFormat = 'xlsx' | 'csv';
 
 export interface TrilingualText {
@@ -609,9 +614,17 @@ export const R2_COLUMN_HEADERS_I18N: Record<string, TrilingualText> = {
 };
 
 export const REPORT_COLUMN_HEADERS_I18N: Record<
-  'progress' | 'beneficiaries' | 'interests' | 'duplicates',
+  Exclude<ExportKind, 'clients'>,
   Array<{ key: string; labels: TrilingualText; width: number }>
 > = {
+  form_answers: [
+    { key: 'target', width: 14, labels: { en: 'Form', si: 'පෝරමය', ta: 'படிவம்' } },
+    { key: 'recordId', width: 38, labels: { en: 'Record ID', si: 'වාර්තා අංකය', ta: 'பதிவு அடையாளம்' } },
+    { key: 'version', width: 10, labels: { en: 'Version', si: 'අනුවාදය', ta: 'பதிப்பு' } },
+    { key: 'key', width: 24, labels: { en: 'Question key', si: 'ප්‍රශ්න යතුර', ta: 'கேள்விக் குறியீடு' } },
+    { key: 'question', width: 40, labels: { en: 'Question', si: 'ප්‍රශ්නය', ta: 'கேள்வி' } },
+    { key: 'answer', width: 40, labels: { en: 'Answer', si: 'පිළිතුර', ta: 'பதில்' } },
+  ],
   progress: [
     {
       key: 'scope_level',
@@ -1012,6 +1025,11 @@ export const REPORT_COLUMN_HEADERS_I18N: Record<
 };
 
 export const SHEET_TITLES_I18N: Record<ExportKind, TrilingualText> = {
+  form_answers: {
+    en: 'Extra question answers',
+    si: 'අමතර ප්‍රශ්න පිළිතුරු',
+    ta: 'கூடுதல் கேள்வி பதில்கள்',
+  },
   progress: {
     en: 'Progress Report',
     si: 'ප්‍රගති වාර්තාව',

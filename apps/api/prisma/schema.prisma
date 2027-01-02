@@ -53,11 +53,13 @@ enum DuplicateStatus {
 }
 
 enum JobStatus {
+  pending_approval
   queued
   running
   done
   failed
   expired
+  rejected
 
   @@map("job_status")
 }
@@ -104,7 +106,9 @@ model Profile {
   createdHouseholds  Household[]          @relation("HouseholdCreator")
   finishedHouseholds Household[]          @relation("HouseholdFinisher")
   collectedClients   Client[]             @relation("ClientCollector")
-  exportJobs         ExportJob[]
+  exportJobs         ExportJob[]          @relation("ExportRequester")
+  approvedExports    ExportJob[]          @relation("ExportApprover")
+  exportDownloads    ExportDownload[]
   assignments        ProfileAssignment[]
   accountAssignments AccountAssignment[]  @relation("ProfileAssignments")
   assignmentsCreated AccountAssignment[]  @relation("AssignedBy")
@@ -575,27 +579,55 @@ model ImportStaging {
 }
 
 model ExportJob {
-  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  requestedBy String    @map("requested_by") @db.Uuid
-  kind        String    @db.VarChar(50) // progress, clients, beneficiaries, interests, duplicates
-  filters     Json      @db.JsonB
-  status      JobStatus @default(queued)
-  filePath    String?   @map("file_path") @db.VarChar(255)
-  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(6)
-  error       String?   @db.Text
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  attempts    Int       @default(0)
-  maxAttempts Int       @default(3) @map("max_attempts")
-  nextRunAt   DateTime  @default(now()) @map("next_run_at") @db.Timestamptz(6)
-  lockedAt    DateTime? @map("locked_at") @db.Timestamptz(6)
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  requestedBy   String    @map("requested_by") @db.Uuid
+  kind          String    @db.VarChar(50) // progress, clients, beneficiaries, interests, duplicates
+  filters       Json      @db.JsonB
+  status        JobStatus @default(queued)
+  filePath      String?   @map("file_path") @db.VarChar(255)
+  expiresAt     DateTime  @map("expires_at") @db.Timestamptz(6)
+  error         String?   @db.Text
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  attempts      Int       @default(0)
+  maxAttempts   Int       @default(3) @map("max_attempts")
+  nextRunAt     DateTime  @default(now()) @map("next_run_at") @db.Timestamptz(6)
+  lockedAt      DateTime? @map("locked_at") @db.Timestamptz(6)
   /// Identical active requests from one user share a job (partial unique index in the DB).
-  dedupeKey   String?   @map("dedupe_key") @db.VarChar(64)
+  dedupeKey     String?   @map("dedupe_key") @db.VarChar(64)
+  /// Why the requester needs the data, shown to the approver and printed on the cover sheet.
+  reason        String?   @db.Text
+  /// Who approved or rejected the request. Never the requester (database check).
+  approverId    String?   @map("approver_id") @db.Uuid
+  decidedAt     DateTime? @map("decided_at") @db.Timestamptz(6)
+  rejectionNote String?   @map("rejection_note") @db.Text
+  fileSha256    String?   @map("file_sha256") @db.VarChar(64)
 
-  requester Profile @relation(fields: [requestedBy], references: [id])
+  requester Profile          @relation("ExportRequester", fields: [requestedBy], references: [id])
+  approver  Profile?         @relation("ExportApprover", fields: [approverId], references: [id])
+  downloads ExportDownload[]
 
   @@index([requestedBy])
   @@index([status])
   @@map("export_jobs")
+}
+
+/// One row per download link issued for an export file.
+model ExportDownload {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  jobId      String   @map("job_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  role       String   @db.VarChar(30)
+  ip         String?  @db.VarChar(45)
+  userAgent  String?  @map("user_agent") @db.VarChar(200)
+  fileSha256 String?  @map("file_sha256") @db.VarChar(64)
+  at         DateTime @default(now()) @db.Timestamptz(6)
+
+  job  ExportJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  user Profile   @relation(fields: [userId], references: [id])
+
+  @@index([jobId, at])
+  @@index([userId, at])
+  @@map("export_downloads")
 }
 
 model AppRelease {

@@ -1,13 +1,16 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
   IsIn,
   IsInt,
   IsISO8601,
   IsOptional,
+  IsString,
   IsUUID,
   Max,
+  MaxLength,
   Min,
+  MinLength,
   ValidateNested,
 } from 'class-validator';
 
@@ -17,10 +20,14 @@ export const EXPORT_KINDS = [
   'beneficiaries',
   'interests',
   'duplicates',
+  'form_answers',
 ] as const;
 
 export const EXPORT_FORMATS = ['xlsx', 'csv'] as const;
 export const EXPORT_LANGUAGES = ['en', 'si', 'ta'] as const;
+
+const trim = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() : value;
 
 export class ExportFiltersDto {
   @IsOptional()
@@ -68,6 +75,13 @@ export class CreateExportBodyDto {
   @IsIn(EXPORT_KINDS)
   kind!: (typeof EXPORT_KINDS)[number];
 
+  /** Shown to the approver and printed on the file. */
+  @Transform(trim)
+  @IsString()
+  @MinLength(10)
+  @MaxLength(500)
+  reason!: string;
+
   @IsOptional()
   @IsIn(EXPORT_FORMATS)
   format?: (typeof EXPORT_FORMATS)[number];
@@ -84,6 +98,14 @@ export class CreateExportBodyDto {
   @IsOptional()
   @IsBoolean()
   async?: boolean;
+}
+
+export class RejectExportBodyDto {
+  @Transform(trim)
+  @IsString()
+  @MinLength(3)
+  @MaxLength(500)
+  note!: string;
 }
 
 export class ListExportsQueryDto {

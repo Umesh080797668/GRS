@@ -8,5 +8,6 @@ import { FormService } from './form.service';
   imports: [PrismaModule, ScopeModule],
   controllers: [FormController],
   providers: [FormService],
+  exports: [FormService],
 })
 export class FormModule { }

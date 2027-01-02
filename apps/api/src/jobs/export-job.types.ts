@@ -34,6 +34,8 @@ export interface CreateExportDto {
 export interface StoredExportFilters extends ExportFilterParams {
   lang: ReportLanguage;
   format: ExportFormat;
+  /** Set when the requester asked for the background worker. */
+  runInWorker?: boolean;
 }
 
 export interface ExportJobView {
@@ -45,12 +47,25 @@ export interface ExportJobView {
   filters: Record<string, any>;
   status: JobStatus;
   filePath: string | null;
-  signedUrl: string | null;
   expiresAt: string;
   error: string | null;
   createdAt: string;
+  reason: string | null;
+  requesterName: string | null;
+  approverName: string | null;
+  decidedAt: string | null;
+  rejectionNote: string | null;
+  fileSha256: string | null;
+  /** Where an approved job will run. */
   runner?: 'inline' | 'worker';
-  rowCount?: number;
+}
+
+/** A request waiting for the signed-in user's decision. */
+export interface ExportApprovalView extends ExportJobView {
+  requesterCode: string;
+  requesterRole: UserRole;
+  /** The area the file will cover, in the approver's language. */
+  areaLabel: string;
 }
 
 export interface ProgressBreakdownRow {

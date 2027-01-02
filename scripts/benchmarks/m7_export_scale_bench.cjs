@@ -212,8 +212,19 @@ async function main() {
     const service = new ExportJobService(prisma, storage, undefined);
     const queued = await service.createExportForCaller(
       { userId: profileId, role: UserRole.super_admin },
-      { kind: 'clients', format: FORMAT, lang: 'si', async: true },
+      {
+        kind: 'clients', reason: 'Export benchmark run',
+        format: FORMAT, lang: 'si', async: true
+      },
     );
+    // Exports only run once somebody else approves them.
+    const approver = await prisma.profile.upsert({
+      where: { userCode: 'GRS9999999999' },
+      update: {},
+      create: { userCode: 'GRS9999999999', passwordHash: 'bench-not-for-login', role: UserRole.super_admin, fullName: 'Benchmark Approver' },
+    });
+    await service.approveExport({ userId: approver.id, role: UserRole.super_admin }, queued.id);
+
 
     let peakRss = 0;
     let maxLockAgeSec = 0;

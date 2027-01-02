@@ -231,12 +231,21 @@ async function main() {
     const caller = { userId: profileId, role: UserRole.super_admin };
     const queued = await exportService.createExportForCaller(caller, {
       kind: 'clients',
+      reason: 'Export benchmark run',
       format: 'xlsx',
       lang: 'si',
     });
+    // Exports only run once somebody else approves them.
+    const approver = await prisma.profile.upsert({
+      where: { userCode: 'GRS9999999999' },
+      update: {},
+      create: { userCode: 'GRS9999999999', passwordHash: 'bench-not-for-login', role: UserRole.super_admin, fullName: 'Benchmark Approver' },
+    });
+    await exportService.approveExport({ userId: approver.id, role: UserRole.super_admin }, queued.id);
 
-    if (queued.status !== 'queued' || queued.runner !== 'worker') {
-      throw new Error(`Expected worker queue for 200k dataset, got ${queued.status}/${queued.runner}`);
+
+    if (queued.status !== 'pending_approval') {
+      throw new Error(`Expected a request awaiting approval, got ${queued.status}`);
     }
 
     // 2. Run long worker extraction + WorkbookWriter streaming

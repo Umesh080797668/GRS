@@ -25,6 +25,8 @@ import {
   Users,
 } from 'lucide-react';
 import { FormResults } from '../../components/FormResults';
+import { ExportApprovals, ExportTextPanel } from '../../components/ExportApproval';
+import { useDialogs } from '../../components/Dialogs';
 import { Shell } from '../../components/Shell';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -39,6 +41,7 @@ type ExportKind =
   | 'beneficiaries'
   | 'interests'
   | 'duplicates'
+  | 'form_answers'
   | 'sda';
 type ReportLang = 'en' | 'si' | 'ta';
 type ExportFormat = 'xlsx' | 'csv';
@@ -55,6 +58,7 @@ const KIND_STYLE = {
   interests: [Compass, 'amber'],
   sda: [PieChart, 'blue'],
   duplicates: [CopyCheck, 'violet'],
+  form_answers: [FileSpreadsheet, 'green'],
 } as const;
 
 const NO_ROWS: never[] = [];
@@ -67,6 +71,7 @@ export default function ReportsPage() {
   const { user, isLoading: authLoading } = useAuth();
   const features = useFeatures();
   const { lang: uiLang, t } = useLanguage();
+  const { confirm } = useDialogs();
 
   const [kind, setKind] = useState<ExportKind>('progress');
   const [reportLang, setReportLang] = useState<ReportLang>('en');
@@ -93,7 +98,11 @@ export default function ReportsPage() {
     text: string;
   } | null>(null);
 
-  const [tab, setTab] = useState<'preview' | 'history' | 'answers'>('preview');
+  const [tab, setTab] = useState<'preview' | 'history' | 'approvals' | 'answers'>('preview');
+  const [requesting, setRequesting] = useState(false);
+  const [approvals, setApprovals] = useState<any[]>([]);
+  const [rejecting, setRejecting] = useState<any>(null);
+  const [decidingId, setDecidingId] = useState<string | null>(null);
   const [delta, setDelta] = useState<number | null>(null);
   const previewSeq = useRef(0);
 
@@ -110,6 +119,9 @@ export default function ReportsPage() {
     role === 'super_admin' || role === 'admin' || role === 'cg';
   const canSelectDs = canSelectDistrict || role === 'dc';
   const canSelectGn = canSelectDs || role === 'sda';
+  const canApprove = canSelectGn;
+  // Extra answers always cover the caller's whole area.
+  const wholeArea = kind === 'form_answers';
 
   // Initialize fixed caller scope defaults
   useEffect(() => {
@@ -208,6 +220,7 @@ export default function ReportsPage() {
 
   const activeFilters = useMemo(() => {
     const filters: Record<string, any> = {};
+    if (kind === 'form_answers') return filters;
     if (canSelectDistrict && selectedDistrictId) {
       filters.districtId = selectedDistrictId;
     }
@@ -251,7 +264,7 @@ export default function ReportsPage() {
   const loadPreview = useCallback(async () => {
     if (!user) return;
     const seq = ++previewSeq.current;
-    if (kind === 'clients' || kind === 'sda') {
+    if (kind === 'clients' || kind === 'sda' || kind === 'form_answers') {
       // R2 has no preview; the SDA report renders its own live view
       setPreview(null);
       setPreviewError(null);
@@ -303,64 +316,100 @@ export default function ReportsPage() {
     }
   }, [authLoading, user, loadPreview]);
 
-  // Auto-poll when any job is queued or running
+  const loadApprovals = useCallback(async () => {
+    if (!user || !canApprove) return;
+    try {
+      const res = await api.listExportApprovals();
+      setApprovals(res.items || []);
+    } catch (err: any) {
+      setActionMessage({ type: 'error', text: err?.message || 'Failed to load approval requests' });
+    }
+  }, [user, canApprove]);
+
+  useEffect(() => {
+    if (!authLoading && user) void loadApprovals();
+  }, [authLoading, user, loadApprovals]);
+
+  // Poll quickly while a job runs, slowly while somebody else has to act.
   const hasPendingJob = jobs.some(
     (j) => j.status === 'queued' || j.status === 'running',
   );
+  const hasWaitingJob = jobs.some((j) => j.status === 'pending_approval');
   useEffect(() => {
-    if (!hasPendingJob) return;
+    if (!hasPendingJob && !hasWaitingJob && !canApprove) return;
     const timer = setInterval(() => {
       // No polling while the browser tab is in the background.
-      if (!document.hidden) void loadJobs();
-    }, 4000);
+      if (document.hidden) return;
+      if (hasPendingJob || hasWaitingJob) void loadJobs();
+      if (!hasPendingJob) void loadApprovals();
+    }, hasPendingJob ? 4000 : 30000);
     return () => clearInterval(timer);
-  }, [hasPendingJob, loadJobs]);
+  }, [hasPendingJob, hasWaitingJob, canApprove, loadJobs, loadApprovals]);
 
-  const handleGenerateExport = async (e: React.FormEvent) => {
+  const handleGenerateExport = (e: React.FormEvent) => {
     e.preventDefault();
     if (kind === 'sda') return; // the SDA report is live + client-side Excel, not an export job
-    setSubmitting(true);
     setActionMessage(null);
+    setRequesting(true);
+  };
+
+  const closeRequest = useCallback(() => setRequesting(false), []);
+  const closeReject = useCallback(() => setRejecting(null), []);
+
+  const sendRequest = async (reason: string) => {
+    if (kind === 'sda') return;
+    setSubmitting(true);
     try {
-      const created = await api.createExport({
+      await api.createExport({
         kind,
+        reason,
         format,
         lang: reportLang,
         filters: activeFilters,
       });
       await loadJobs();
       setTab('history');
-      if (created.status === 'done' && created.signedUrl) {
-        setActionMessage({
-          type: 'success',
-          text: `${t('reports.status_done')} (${created.rowCount ?? 0})`,
-        });
-      } else {
-        setActionMessage({
-          type: 'info',
-          text: t('reports.worker_notice'),
-        });
-      }
+      setActionMessage({ type: 'info', text: t('reports.request_sent') });
     } catch (err: any) {
-      setActionMessage({
-        type: 'error',
-        text: err?.message || 'Export creation failed',
-      });
+      setActionMessage({ type: 'error', text: err?.message || 'Export request failed' });
     } finally {
       setSubmitting(false);
+      setRequesting(false);
     }
   };
 
-  // Download links expire after 15 minutes, so ask for a fresh one on click.
+  const decide = async (id: string, action: () => Promise<any>, doneKey: string) => {
+    setDecidingId(id);
+    try {
+      await action();
+      setActionMessage({ type: 'success', text: t(doneKey) });
+    } catch (err: any) {
+      setActionMessage({ type: 'error', text: err?.message || 'Request failed' });
+    } finally {
+      setDecidingId(null);
+      setRejecting(null);
+      void loadApprovals();
+      void loadJobs();
+    }
+  };
+
+  const handleApprove = async (item: any) => {
+    const ok = await confirm({
+      message: t('reports.approve_confirm').replace('{name}', item.requesterName || item.requesterCode),
+      confirmLabel: t('reports.approve'),
+    });
+    if (ok) await decide(item.id, () => api.approveExport(item.id), 'reports.approved_notice');
+  };
+
+  // Each click is logged by the server, which returns a link that lasts two minutes.
   const handleDownload = async (jobId: string) => {
     // Opened before the await so that popup blockers allow it.
     const tab = window.open('', '_blank');
     if (tab) tab.opener = null;
     try {
-      const job = await api.getExportJob(jobId);
-      if (!job?.signedUrl) throw new Error(job?.error || 'Download link unavailable');
-      if (tab) tab.location.href = job.signedUrl;
-      else window.location.assign(job.signedUrl);
+      const { url } = await api.downloadExport(jobId);
+      if (tab) tab.location.href = url;
+      else window.location.assign(url);
     } catch (err: any) {
       tab?.close();
       setActionMessage({ type: 'error', text: err?.message || 'Download failed' });
@@ -410,7 +459,7 @@ export default function ReportsPage() {
         border: 'var(--success-border)',
       };
     }
-    if (status === 'failed') {
+    if (status === 'failed' || status === 'rejected') {
       return {
         bg: 'var(--danger-bg)',
         color: 'var(--danger-text)',
@@ -435,7 +484,7 @@ export default function ReportsPage() {
     <Shell activePath="/reports">
       <div className="page-container dash">
         <PageHero icon={<BarChart3 size={40} strokeWidth={3} />} current={t('nav.reports')} title={t('reports.title')} description={t('reports.subtitle')}>
-          {tab === 'preview' && kind !== 'clients' && kind !== 'sda' && (
+          {tab === 'preview' && PRINTABLE_KINDS.includes(kind as any) && kind !== 'duplicates' && (
             <button
               type="button"
               onClick={handlePrintPdf}
@@ -463,6 +512,7 @@ export default function ReportsPage() {
               'interests',
               ...(role === 'sda' || role === 'super_admin' ? ['sda'] : []),
               ...(canViewDuplicates ? ['duplicates'] : []),
+              'form_answers',
             ] as ExportKind[]).map((k) => {
               const [Icon, tone] = KIND_STYLE[k];
               return (
@@ -514,7 +564,7 @@ export default function ReportsPage() {
               </div>
             )}
 
-            {canSelectDistrict && (
+            {canSelectDistrict && !wholeArea && (
               <div className="dash-field">
                 <label
                   htmlFor="report-district-select">
@@ -541,7 +591,7 @@ export default function ReportsPage() {
               </div>
             )}
 
-            {canSelectDs && (
+            {canSelectDs && !wholeArea && (
               <div className="dash-field">
                 <label
                   htmlFor="report-ds-select">
@@ -567,7 +617,7 @@ export default function ReportsPage() {
               </div>
             )}
 
-            {canSelectGn && kind !== 'sda' && (
+            {canSelectGn && !wholeArea && kind !== 'sda' && (
               <div className="dash-field">
                 <label
                   htmlFor="report-gn-select">
@@ -650,9 +700,10 @@ export default function ReportsPage() {
         {summary && <ReportKpis summary={summary} delta={delta} />}
 
         <div className="rp-tabs no-print" role="tablist">
-          {(['preview', 'history', 'answers'] as const).map((key) => (
+          {(['preview', 'history', ...(canApprove ? ['approvals' as const] : []), 'answers'] as const).map((key) => (
             <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>
-              {t(key === 'preview' ? 'reports.preview_section' : key === 'history' ? 'reports.jobs_section' : 'dash.answers')}
+              {t(key === 'preview' ? 'reports.preview_section' : key === 'history' ? 'reports.jobs_section' : key === 'approvals' ? 'reports.approvals_section' : 'dash.answers')}
+              {key === 'approvals' && approvals.length > 0 && <strong> ({approvals.length})</strong>}
               {key === 'history' && hasPendingJob && <Loader2 size={13} className="animate-spin" />}
             </button>
           ))}
@@ -683,7 +734,7 @@ export default function ReportsPage() {
                   <MapPin size={20} />
                   {t('reports.preview_section')}
                 </h2>
-                {kind !== 'clients' && (
+                {kind !== 'clients' && kind !== 'form_answers' && (
                   <button type="button" onClick={loadPreview} disabled={previewLoading} className="rp-btn small">
                     <RefreshCw size={13} />
                     {t('reports.btn_refresh_preview')}
@@ -691,7 +742,7 @@ export default function ReportsPage() {
                 )}
               </div>
 
-              {kind === 'clients' ? (
+              {kind === 'clients' || kind === 'form_answers' ? (
                 <div
                   className="no-print"
                   style={{
@@ -702,7 +753,7 @@ export default function ReportsPage() {
                     color: 'var(--text-secondary)',
                   }}
                 >
-                  {t('reports.r2_no_preview')}
+                  {t(kind === 'clients' ? 'reports.r2_no_preview' : 'reports.form_answers_notice')}
                 </div>
               ) : previewLoading ? (
                 <div style={{ padding: '24px', textAlign: 'center' }}>
@@ -882,7 +933,7 @@ export default function ReportsPage() {
                       color: '#64748b',
                     }}
                   >
-                    {t('reports.b6_notice')} · {preview.generatedAt}
+                    {t('reports.b6_notice')} · {preview.generatedAt} · {user?.fullName} ({user?.userCode})
                   </div>
                 </div>
               ) : null}
@@ -941,6 +992,8 @@ export default function ReportsPage() {
                     <th align="left">{t('reports.col_format')}</th>
                     <th align="left">{t('reports.col_lang')}</th>
                     <th align="left">{t('reports.col_status')}</th>
+                    <th align="left">{t('reports.col_reason')}</th>
+                    <th align="left">{t('reports.col_decision')}</th>
                     <th align="left">{t('reports.col_created')}</th>
                     <th align="left">{t('reports.col_expires')}</th>
                     <th align="right">{t('reports.col_action')}</th>
@@ -974,6 +1027,19 @@ export default function ReportsPage() {
                             {t(`reports.status_${job.status}`)}
                           </span>
                         </td>
+                        <td style={{ fontSize: '12px', maxWidth: '220px', whiteSpace: 'pre-wrap' }}>
+                          {job.reason || '—'}
+                          {user?.role === 'super_admin' && job.requestedBy !== user.id && (
+                            <div className="text-muted">{job.requesterName}</div>
+                          )}
+                        </td>
+                        <td style={{ fontSize: '12px', maxWidth: '220px' }}>
+                          {job.approverName || '—'}
+                          {job.rejectionNote && <div>{job.rejectionNote}</div>}
+                          {job.fileSha256 && (
+                            <div className="text-muted" title={job.fileSha256}>SHA-256 {job.fileSha256.slice(0, 12)}…</div>
+                          )}
+                        </td>
                         <td style={{ fontSize: '12px' }}>
                           {formatTimestamp(job.createdAt)}
                         </td>
@@ -981,7 +1047,7 @@ export default function ReportsPage() {
                           {formatTimestamp(job.expiresAt)}
                         </td>
                         <td align="right">
-                          {features.export && job.status === 'done' && job.signedUrl ? (
+                          {features.export && job.status === 'done' && (job.requestedBy === user?.id || role === 'super_admin') ? (
                             <button
                               type="button"
                               onClick={() => void handleDownload(job.id)}
@@ -1017,7 +1083,43 @@ export default function ReportsPage() {
             </div>
           )}
         </section>
+        {tab === 'approvals' && canApprove && (
+          <section role="tabpanel" className="dash-card no-print">
+            <ExportApprovals
+              items={approvals}
+              busyId={decidingId}
+              formatTime={formatTimestamp}
+              onApprove={(item) => void handleApprove(item)}
+              onReject={setRejecting}
+            />
+          </section>
+        )}
         {tab === 'answers' && <FormResults />}
+        {requesting && (
+          <ExportTextPanel
+            title={t('reports.request_title')}
+            label={t('reports.reason_label')}
+            hint={t('reports.reason_hint')}
+            submitLabel={t('reports.send_request')}
+            minLength={10}
+            busy={submitting}
+            onSubmit={(reason) => void sendRequest(reason)}
+            onClose={closeRequest}
+          />
+        )}
+        {rejecting && (
+          <ExportTextPanel
+            title={t('reports.reject_title')}
+            label={t('reports.reject_label')}
+            hint={t('reports.reject_hint')}
+            submitLabel={t('reports.reject')}
+            minLength={3}
+            busy={decidingId !== null}
+            danger
+            onSubmit={(note) => void decide(rejecting.id, () => api.rejectExport(rejecting.id, note), 'reports.rejected_notice')}
+            onClose={closeReject}
+          />
+        )}
 
         {kind !== 'sda' && (
           <ReportHighlights formId="report-form" summary={summary} rows={preview?.rows || NO_ROWS} level={rowLevel} lang={reportLang} />

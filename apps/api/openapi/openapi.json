@@ -321,6 +321,10 @@
         },
         "type": "object"
       },
+      "RejectExportBodyDto": {
+        "properties": {},
+        "type": "object"
+      },
       "ReportIntegrityDto": {
         "properties": {
           "app_version": {
@@ -2900,6 +2904,20 @@
         ]
       }
     },
+    "/v1/exports/approvals": {
+      "get": {
+        "operationId": "ExportController_listApprovals",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Export"
+        ]
+      }
+    },
     "/v1/exports/preview": {
       "get": {
         "operationId": "ExportController_getReportPreview",
@@ -2927,6 +2945,85 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Export"
+        ]
+      }
+    },
+    "/v1/exports/{id}/approve": {
+      "post": {
+        "operationId": "ExportController_approveExport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Export"
+        ]
+      }
+    },
+    "/v1/exports/{id}/download": {
+      "post": {
+        "operationId": "ExportController_downloadExport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Export"
+        ]
+      }
+    },
+    "/v1/exports/{id}/reject": {
+      "post": {
+        "operationId": "ExportController_rejectExport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectExportBodyDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": ""
@@ -3081,25 +3178,6 @@
             }
           }
         ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "forms"
-        ]
-      }
-    },
-    "/v1/forms/export": {
-      "get": {
-        "operationId": "FormController_exportRows",
-        "parameters": [],
         "responses": {
           "200": {
             "description": ""

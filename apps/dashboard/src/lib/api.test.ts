@@ -462,6 +462,7 @@ describe('ApiClient - Single-flight refresh (Bug 4)', () => {
     client.setAccessToken('admin-token');
     await client.createExport({
       kind: 'clients',
+      reason: 'Monthly review',
       format: 'csv',
       lang: 'si',
       filters: { districtId: 'dist-1' },
@@ -479,6 +480,7 @@ describe('ApiClient - Single-flight refresh (Bug 4)', () => {
     assert.strictEqual(requests[0].method, 'POST');
     assert.deepStrictEqual(requests[0].body, {
       kind: 'clients',
+      reason: 'Monthly review',
       format: 'csv',
       lang: 'si',
       filters: { districtId: 'dist-1' },
