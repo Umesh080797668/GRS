@@ -1,45 +1,63 @@
 # Training mode
 
-Practice with invented data on the same API, database, dashboard and app. Users turn on **Training mode** on the
-sign-in screen. A permanent banner shows while they are in it.
+Practice with invented data on the same API, dashboard and app, with **a separate database for each training
+environment** (for example one per district or per training batch). Users turn on **Training mode** on the sign-in
+screen and type the environment name (empty means `default`). A permanent banner shows the name.
 
 ## How it is kept apart
 
 | Risk | Protection |
 |---|---|
-| Training reads or writes live rows | Practice data is in the `training` schema, used through its own database role, `grs_training`, which has no rights on live tables. |
-| Wrong connection string for training | The API and the reset refuse a connection that can read `public.profiles`. |
-| A token used in the other mode | Tokens name their mode and are rejected in the other one. |
-| Training asked for but not set up | The request is refused (503). It never falls back to live data. |
+| Training reads or writes live rows | Each environment is its own database. Requests for it use only its connection. |
+| A live connection string listed as training | The database must carry the environment's marker. The setup script will not mark a database that holds accounts. |
+| Two environments sharing a database | The marker names one environment. |
+| A token used elsewhere | Tokens name their environment and are rejected by every other one, and by live. |
+| Environment unknown or unreachable | The request is refused (503). It never falls back to live data. |
 | Cached results mixing | Training requests do not use the cache. |
 | Real email from practice | Nothing is sent in training mode. |
 
-Training shares the database server with live work, so heavy practice sessions use the same capacity.
+The databases are separate. The API server is shared with live work.
 
-## Set up
+## Add an environment
 
-1. Create the schema (a copy of the live structure, with no rows). Needs `psql` and `pg_dump` at least as new as the
-   server. `DIRECT_URL` is the normal owner connection.
-
-   ```bash
-   DIRECT_URL=... TRAINING_DB_PASSWORD='a new long password' scripts/setup-training-schema.sh
-   ```
-
-2. Set `TRAINING_DATABASE_URL` on the API: the same host and database as `DATABASE_URL`, with user `grs_training` and
-   that password (on the Supabase pooler the user is `grs_training.<project ref>`). Redeploy.
-3. Fill it:
+1. Create an empty PostgreSQL database: a Supabase project, or a database on your own server. A database on another
+   server also keeps practice load off the live database.
+2. Build it. Needs `psql`.
 
    ```bash
-   TRAINING_DATABASE_URL=... TRAINING_PASSWORD='at least 12 characters' pnpm --filter api training:reset
+   TRAINING_SETUP_URL='<owner connection of the NEW database>' scripts/setup-training-database.sh kandy
    ```
 
-4. Deploy the dashboard and release the app as usual.
-5. Nightly reset: set the repository variable `ENABLE_TRAINING_RESET=true` and the secrets `TRAINING_DATABASE_URL`
+3. Add it to `TRAINING_DATABASE_URLS` on the API and redeploy:
+
+   ```bash
+   TRAINING_DATABASE_URLS={"default":"postgresql://...","kandy":"postgresql://..."}
+   ```
+
+4. Fill it (name no environment to reset them all):
+
+   ```bash
+   TRAINING_DATABASE_URLS=... TRAINING_PASSWORD='at least 12 characters' pnpm --filter api training:reset kandy
+   ```
+
+5. Nightly reset: set the repository variable `ENABLE_TRAINING_RESET=true` and the secrets `TRAINING_DATABASE_URLS`
    and `TRAINING_PASSWORD`.
 
-## After every database migration
+## After adding a migration
 
-Run steps 1 and 3 again. This replaces the training schema with a copy of the new structure.
+Run step 2 again for each environment. It applies only the new files.
+
+## Moving from the shared `training` schema
+
+If you ran the earlier setup on the live database, remove what it created (this touches no live table):
+
+```sql
+DROP SCHEMA IF EXISTS training, app_training CASCADE;
+DROP OWNED BY grs_training;
+DROP ROLE IF EXISTS grs_training;
+```
+
+Delete the `TRAINING_DATABASE_URL` setting; the new one is `TRAINING_DATABASE_URLS`.
 
 ## Practice accounts
 
@@ -55,11 +73,13 @@ The password for all of them is `TRAINING_PASSWORD`.
 | GRS0000000006 | cdc_secretary | dashboard, app |
 | GRS0000000007 | team_member | app |
 
-These codes exist only in training. The same code in live mode is a different account.
+Every environment has these codes. The same code in live mode, or in another environment, is a different account.
 
 ## Limits
 
 - Two-step verification is off in training.
 - Large exports that need the separate export worker, and scheduled reports, run for live data only.
+- Where a training database has no `pg_cron`, summary totals are rebuilt only at each reset.
+- Each environment opens its own database connections from the API; set `connection_limit` in the URL if needed.
 - Signing in to one mode in a browser signs that browser out of the other.
 - Export files from training go to the same storage bucket as live ones.

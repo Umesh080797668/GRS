@@ -1,6 +1,6 @@
 name: Training data reset
 
-# Wipes and reseeds the training schema every night (docs/runbooks/training-mode.md).
+# Wipes and reseeds every training database each night (docs/runbooks/training-mode.md).
 # Opt-in: set repository variable ENABLE_TRAINING_RESET=true and add the two TRAINING_* secrets.
 on:
   workflow_dispatch:
@@ -32,5 +32,5 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter api training:reset
         env:
-          TRAINING_DATABASE_URL: ${{ secrets.TRAINING_DATABASE_URL }}
+          TRAINING_DATABASE_URLS: ${{ secrets.TRAINING_DATABASE_URLS }}
           TRAINING_PASSWORD: ${{ secrets.TRAINING_PASSWORD }}

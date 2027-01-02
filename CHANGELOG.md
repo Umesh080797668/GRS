@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed (training mode, breaking)
+- Each training environment now has its own database instead of a `training` schema in the live one. Configure
+  `TRAINING_DATABASE_URLS` (replaces `TRAINING_DATABASE_URL`) and build each database with
+  `scripts/setup-training-database.sh`. Sign-in takes an environment name.
+
 ### Changed (export approval)
 - A Super Admin's own exports need no approval: they start at once, and are still logged and watermarked. Apply
   migration 56. Super Admin requests that were still waiting are closed and can be made again.
@@ -28,12 +33,6 @@ All notable changes to this project are documented here. The format follows
 - `GET /v1/stats/coverage-map`: household counts per area within the caller's scope. No coordinates.
 - Migration 53 adds `gn_divisions.gn_code`. Super Admin and Admin can set it with `PATCH /v1/areas/gn/:id` or by linking an outline on the map.
 - `scripts/build_gn_map.cjs` keeps each GN code from the source boundary files.
-
-### Added (training mode)
-- A "Training mode" switch on sign-in: the same API, database, dashboard and app, with invented data in a separate
-  `training` schema reached through its own database role. No email is sent, and tokens work only in their own mode.
-- `scripts/setup-training-schema.sh`, `pnpm --filter api training:reset` and a nightly reset workflow. Setup:
-  `docs/runbooks/training-mode.md`.
 
 ### Added (feature flags)
 - Super Admin switches for exports, household imports and individual extra-question forms, with a required reason and an audit event. The API enforces export and import; paused forms are hidden from web entry. Sync is not affected.

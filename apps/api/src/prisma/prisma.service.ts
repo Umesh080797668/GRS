@@ -1,5 +1,5 @@
-import { isTraining } from '../common/env/app-env';
-import { assertIsolated, trainingDatabaseUrl } from '../common/env/training-database';
+import { trainingEnvironment } from '../common/env/app-env';
+import { assertTrainingDatabase, trainingDatabases } from '../common/env/training-database';
 import {
   Injectable,
   OnModuleInit,
@@ -104,50 +104,57 @@ export class PrismaService
     extended.onModuleInit = () => this.onModuleInit();
     extended.onModuleDestroy = () => this.onModuleDestroy();
 
-    // Training mode: a second client, logged in as the training role, with the same extensions. Every service
-    // keeps injecting PrismaService; the request's mode picks the client at the moment of each call.
-    const trainingUrl = normalizeRuntimeDatabaseUrl(trainingDatabaseUrl());
-    let training: any;
-    let isolated: Promise<void> | undefined;
-    const trainingClient = (): any => {
-      if (!trainingUrl) throw new Error('TRAINING_DATABASE_URL is not set');
-      if (!training) {
-        const client: any = new PrismaClient({ datasources: { db: { url: trainingUrl } } })
+    // Training mode: one more client per training environment, each on its own database, with the same
+    // extensions. Every service keeps injecting PrismaService; the request picks the client at each call.
+    const urls = trainingDatabases();
+    const clients = new Map<string, any>();
+    const checks = new Map<string, Promise<void>>();
+    const trainingClient = (name: string): any => {
+      const url = normalizeRuntimeDatabaseUrl(urls.get(name));
+      if (!url) throw new Error(`Training environment "${name}" is not configured`);
+      let client = clients.get(name);
+      if (!client) {
+        client = new PrismaClient({ datasources: { db: { url } } })
           .$extends(createPiiExtension(codec))
           .$extends(createCacheInvalidationExtension());
         const run = client.$transaction.bind(client);
         client.$transaction = (...args: unknown[]) => announceAfterCommit(() => run(...args));
-        training = client;
+        clients.set(name, client);
       }
-      return training;
+      return client;
     };
-    const ready = (): Promise<void> => {
-      isolated ??= Promise.resolve()
-        .then(() => assertIsolated(trainingClient()))
-        .catch((err: unknown) => {
-          isolated = undefined;
-          throw err;
-        });
-      return isolated;
+    const ready = (name: string): Promise<void> => {
+      let check = checks.get(name);
+      if (!check) {
+        check = Promise.resolve()
+          .then(() => assertTrainingDatabase(trainingClient(name), name))
+          .catch((err: unknown) => {
+            checks.delete(name);
+            throw err;
+          });
+        checks.set(name, check);
+      }
+      return check;
     };
     return new Proxy(extended, {
       get(live, prop) {
         if (prop === 'trainingReady') return ready;
         if (prop === 'onModuleDestroy') {
           return async () => {
-            await training?.$disconnect();
+            await Promise.all([...clients.values()].map((c) => c.$disconnect()));
             await live.onModuleDestroy();
           };
         }
-        const target = isTraining() ? trainingClient() : live;
+        const name = trainingEnvironment();
+        const target = name === undefined ? live : trainingClient(name);
         const value = target[prop];
         return typeof value === 'function' && String(prop).startsWith('$') ? value.bind(target) : value;
       },
     }) as this;
   }
 
-  /** Resolves when training requests can be served safely; rejects when they must be refused. */
-  declare trainingReady: () => Promise<void>;
+  /** Resolves when that training environment can be served safely; rejects when it must be refused. */
+  declare trainingReady: (environment: string) => Promise<void>;
 
   async onModuleInit() {
     this.logger.log('Initializing Prisma database connection...');

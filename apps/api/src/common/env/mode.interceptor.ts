@@ -5,20 +5,22 @@ import {
   NestInterceptor,
 } from '@nestjs/common';
 import { Observable } from 'rxjs';
-import { DataMode, runInMode } from './app-env';
+import { runInEnvironment } from './app-env';
 
 /**
- * Restores the request's mode after a file upload: the upload parser finishes in a callback that does not
+ * Restores the request's environment after a file upload: the upload parser finishes in a callback that does not
  * carry it. Put it after FileInterceptor on every upload endpoint.
  */
 @Injectable()
 export class RestoreModeInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
-    const { grsMode } = context
+    const { grsEnvironment } = context
       .switchToHttp()
-      .getRequest<{ grsMode?: DataMode }>();
+      .getRequest<{ grsEnvironment?: string }>();
     return new Observable((subscriber) =>
-      runInMode(grsMode ?? 'live', () => next.handle().subscribe(subscriber)),
+      runInEnvironment(grsEnvironment, () =>
+        next.handle().subscribe(subscriber),
+      ),
     );
   }
 }

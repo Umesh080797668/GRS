@@ -1,8 +1,12 @@
 import { Prisma, PrismaClient, UserRole } from '@prisma/client';
 import * as crypto from 'crypto';
 import { CredentialService } from '../auth/credential.service';
-import { runInMode } from '../common/env/app-env';
-import { assertIsolated } from '../common/env/training-database';
+import { runInEnvironment } from '../common/env/app-env';
+import {
+  assertTrainingDatabase,
+  ENVIRONMENT_KEY,
+  environmentMarker,
+} from '../common/env/training-database';
 import { CANONICAL_LOOKUPS } from '../lookups/lookup.data';
 
 const ROLES: UserRole[] = [
@@ -22,18 +26,20 @@ export interface TrainingAccount {
 }
 
 async function wipe(tx: Prisma.TransactionClient): Promise<void> {
+  // training_migrations records what setup-training-database.sh has applied, so it is kept.
   const tables = await tx.$queryRaw<{ tablename: string }[]>`
-    SELECT tablename::text AS tablename FROM pg_tables WHERE schemaname = 'training'`;
+    SELECT tablename::text AS tablename FROM pg_tables
+    WHERE schemaname = 'public' AND tablename NOT IN ('training_migrations', '_prisma_migrations')`;
   const list = tables
-    .map((t) => `"training"."${t.tablename.replace(/"/g, '""')}"`)
+    .map((t) => `"public"."${t.tablename.replace(/"/g, '""')}"`)
     .join(', ');
-  // The audit ledger forbids TRUNCATE. The training role owns its own copy, so it can lift that here.
+  // The audit ledger forbids TRUNCATE. Lifted only inside this transaction, on a database proven to be training.
   await tx.$executeRawUnsafe(
-    'ALTER TABLE "training"."audit_ledger" DISABLE TRIGGER grs_ledger_no_truncate',
+    'ALTER TABLE "public"."audit_ledger" DISABLE TRIGGER grs_ledger_no_truncate',
   );
   await tx.$executeRawUnsafe(`TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE`);
   await tx.$executeRawUnsafe(
-    'ALTER TABLE "training"."audit_ledger" ENABLE TRIGGER grs_ledger_no_truncate',
+    'ALTER TABLE "public"."audit_ledger" ENABLE TRIGGER grs_ledger_no_truncate',
   );
 }
 
@@ -172,23 +178,29 @@ async function seed(
       },
     });
   }
+  // pg_cron may not run on a training database, so the totals are built once here.
+  await tx.$executeRaw`SELECT refresh_dirty_team_stats()`;
   return accounts;
 }
 
-/** `prisma` must be logged in as the training role (TRAINING_DATABASE_URL), which cannot touch live data. */
+/** `prisma` must be connected to the training database of `environment`. */
 export async function runTrainingReset(
   prisma: PrismaClient,
+  environment: string,
   password: string,
 ): Promise<TrainingAccount[]> {
   if (password.length < 12)
     throw new Error('TRAINING_PASSWORD must be at least 12 characters');
-  await assertIsolated(prisma);
+  await assertTrainingDatabase(prisma, environment);
   const passwordHash = await new CredentialService().hashUserPassword(password);
   // One transaction: a reset that fails leaves the previous data in place.
-  return runInMode('training', () =>
+  return runInEnvironment(environment, () =>
     prisma.$transaction(
       async (tx) => {
         await wipe(tx);
+        await tx.appSetting.create({
+          data: { key: ENVIRONMENT_KEY, value: environmentMarker(environment) },
+        });
         return seed(tx, passwordHash);
       },
       { maxWait: 30_000, timeout: 120_000 },

@@ -6,7 +6,8 @@ import { api } from "../lib/api";
 /** Permanent strip while signed in to practice data. It never blocks clicks. */
 export default function TrainingBanner() {
   const { user } = useAuth();
-  if (!user || !api.isTrainingSession()) return null;
+  const environment = user ? api.sessionEnvironment() : null;
+  if (environment === null) return null;
   return (
     <div
       role="note"
@@ -24,7 +25,7 @@ export default function TrainingBanner() {
         pointerEvents: "none",
       }}
     >
-      TRAINING: practice data only · පුහුණු: අභ්‍යාස දත්ත පමණි · பயிற்சி: பயிற்சித் தரவு மட்டும்
+      TRAINING ({environment}): practice data only · පුහුණු: අභ්‍යාස දත්ත පමණි · பயிற்சி: பயிற்சித் தரவு மட்டும்
     </div>
   );
 }

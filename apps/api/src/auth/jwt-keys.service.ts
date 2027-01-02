@@ -1,4 +1,4 @@
-import { isTraining, LIVE_ISSUER, TRAINING_ISSUER } from '../common/env/app-env';
+import { currentIssuer, environmentOfIssuer, trainingEnvironment } from '../common/env/app-env';
 import { Injectable, Logger } from '@nestjs/common';
 import * as crypto from 'crypto';
 import * as jwt from 'jsonwebtoken';
@@ -157,10 +157,10 @@ export class JwtKeyService {
     const header = decoded && typeof decoded === 'object' ? decoded.header : undefined;
     if (!header?.alg) return undefined;
     if (!this.allowedAlgorithms.includes(header.alg as jwt.Algorithm)) return undefined;
-    // A token works only in the mode that issued it. Changing the claim would break the signature.
+    // A token works only against the database that issued it. Changing the claim would break the signature.
     const claims = (decoded as { payload?: unknown }).payload;
     const issuer = claims && typeof claims === 'object' ? (claims as { iss?: unknown }).iss : undefined;
-    if ((issuer === TRAINING_ISSUER) !== isTraining()) return undefined;
+    if (environmentOfIssuer(issuer) !== trainingEnvironment()) return undefined;
     if (header.alg === 'HS256') return this.legacySecret;
     if (!header.kid) return undefined;
     return this.publicKeys.get(header.kid);
@@ -204,9 +204,9 @@ export function jwtModuleOptions(keys: JwtKeyService): JwtModuleOptions {
     signOptions: {
       ...keys.signOptions,
       expiresIn: '15m',
-      // A getter, so the issuer follows the mode of the request being signed.
+      // A getter, so the issuer follows the environment of the request being signed.
       get issuer(): string {
-        return isTraining() ? TRAINING_ISSUER : LIVE_ISSUER;
+        return currentIssuer();
       },
     },
     verifyOptions: { algorithms: keys.allowedAlgorithms },

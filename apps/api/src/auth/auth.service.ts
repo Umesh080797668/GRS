@@ -1,4 +1,4 @@
-import { isTraining, TRAINING_TOKEN_PREFIX } from '../common/env/app-env';
+import { refreshTokenPrefix } from '../common/env/app-env';
 import {
   Injectable,
   UnauthorizedException,
@@ -1138,7 +1138,7 @@ export class AuthService {
       expiresIn: '15m',
     } as any);
     const rawRefreshToken =
-      (isTraining() ? TRAINING_TOKEN_PREFIX : '') + crypto.randomBytes(40).toString('hex');
+      refreshTokenPrefix() + crypto.randomBytes(40).toString('hex');
     const refreshHash = crypto
       .createHash('sha256')
       .update(rawRefreshToken)

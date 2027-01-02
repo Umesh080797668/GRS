@@ -273,9 +273,12 @@ class _GrsMobileAppState extends ConsumerState<GrsMobileApp>
           child: Consumer(
             builder: (context, ref, _) {
               ref.watch(authProvider.select((s) => s.status));
-              return ref.read(apiClientProvider).isTraining
-                  ? TrainingBanner(child: gate)
-                  : gate;
+              final environment = ref
+                  .read(apiClientProvider)
+                  .trainingEnvironment;
+              return environment == null
+                  ? gate
+                  : TrainingBanner(environment: environment, child: gate);
             },
           ),
         );

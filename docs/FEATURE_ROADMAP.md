@@ -69,7 +69,7 @@ Full wording is in `DECISIONS.md`.
 - Off unless `DAILY_REPORTS_ENABLED=true`. Threshold: `SYNC_ALERT_THRESHOLD` (default 20).
 
 ## 7. Sandbox mode
-- Training mode on the same API and database: separate `training` schema and database role (`common/env/`).
+- Training mode on the same API, with a separate database for each training environment (`common/env/`).
 - "Training mode" switch and banner on the dashboard and app.
 - Seed and reset (`pnpm --filter api training:reset`), nightly by `.github/workflows/training-reset.yml`.
 - Still to do by the operator: run the steps in `runbooks/training-mode.md`.

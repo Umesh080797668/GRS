@@ -679,17 +679,18 @@ export class ApiClient {
 
   // --- AUTH ENDPOINTS ---
 
-  /** Signs in against practice data. Only sign-in needs it: afterwards the tokens carry the mode. */
-  trainingMode = false;
+  /** Training environment to sign in to; null for live. Only sign-in needs it: afterwards the tokens carry it. */
+  trainingEnvironment: string | null = null;
 
-  /** True when this session works on practice data (see docs/runbooks/training-mode.md). */
-  isTrainingSession(): boolean {
+  /** The training environment of this session, or null when it is live. */
+  sessionEnvironment(): string | null {
     const payload = this.getToken()?.split('.')[1];
-    if (!payload) return false;
+    if (!payload) return null;
     try {
-      return JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))).iss === 'grs-training';
+      const issuer = String(JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))).iss);
+      return issuer.startsWith('grs-training:') ? issuer.slice('grs-training:'.length) : null;
     } catch {
-      return false;
+      return null;
     }
   }
 
@@ -697,7 +698,9 @@ export class ApiClient {
     const data = await this.request<SessionTokens | MfaChallenge>('/v1/auth/login', {
       method: 'POST',
       body: JSON.stringify({ identifier, password }),
-      headers: this.trainingMode ? { 'X-GRS-Mode': 'training' } : undefined,
+      headers: this.trainingEnvironment !== null
+        ? { 'X-GRS-Mode': `training:${this.trainingEnvironment}` }
+        : undefined,
     }, false);
     if (isMfaChallenge(data)) return data;
     this.saveSession(data);

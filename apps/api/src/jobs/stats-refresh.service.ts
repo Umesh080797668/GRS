@@ -44,7 +44,7 @@ export class StatsRefreshService {
       const rows = await this.prisma.$queryRawUnsafe<
         Array<{ refresh_dirty_team_stats: any } | { count: any }>
       >(
-        `SELECT refresh_dirty_team_stats()::text AS refresh_dirty_team_stats;`,
+        `SELECT public.refresh_dirty_team_stats()::text AS refresh_dirty_team_stats;`,
       );
       refreshedTeams = Number(
         (rows[0] as any)?.refresh_dirty_team_stats ??
@@ -53,7 +53,7 @@ export class StatsRefreshService {
       );
     } catch {
       await this.prisma.$executeRawUnsafe(
-        `SELECT refresh_dirty_team_stats();`,
+        `SELECT public.refresh_dirty_team_stats();`,
       );
     }
 
@@ -277,12 +277,12 @@ export class StatsRefreshService {
   async purgeExpiredData(): Promise<any> {
     try {
       const rows = await this.prisma.$queryRawUnsafe<any[]>(
-        `SELECT purge_expired_data() AS result;`,
+        `SELECT public.purge_expired_data() AS result;`,
       );
       return rows?.[0]?.result ?? null;
     } catch {
       await this.prisma.$executeRawUnsafe(
-        `SELECT purge_expired_data();`,
+        `SELECT public.purge_expired_data();`,
       );
       return null;
     }

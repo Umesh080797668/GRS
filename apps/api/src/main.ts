@@ -50,7 +50,7 @@ export async function createNestServer(server: Express) {
   app.use(proxyClientIpMiddleware);
   // Bodies are parsed first: the mode can depend on them, and parsing afterwards would lose it.
   app.use(express.json(), express.urlencoded({ extended: true }));
-  app.use(modeMiddleware(() => app.get(PrismaService).trainingReady()));
+  app.use(modeMiddleware((environment) => app.get(PrismaService).trainingReady(environment)));
 
   // Secure CORS policy: exact configured origins (or https://*.example.lk patterns).
   // A bare "*" is never honoured together with credentials.

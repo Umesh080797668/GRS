@@ -572,7 +572,7 @@ A Super Admin can switch features off from **Platform Lock → Features** (`PATC
 ## 🧪 Training Mode
 
 Turn on **Training mode** on the sign-in screen to practise with invented data. It uses the same API and database,
-in a separate schema that cannot reach live records. Setup and practice accounts:
+with a separate database for each training environment. Setup and practice accounts:
 [training mode runbook](docs/runbooks/training-mode.md).
 
 ## 🗺 Project Status
