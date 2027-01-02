@@ -10,6 +10,8 @@ import { SecurityAdminController } from './security-admin.controller';
 import { DeviceController } from './device.controller';
 import { DeviceCommandsService } from './device-commands.service';
 import { DeviceDiagnosticsService } from './device-diagnostics.service';
+import { DeviceHealthService } from './device-health.service';
+import { DeviceHealthController } from './device-health.controller';
 import { EmailModule } from '../email/email.module';
 import { AuthService } from './auth.service';
 import { CredentialService } from './credential.service';
@@ -30,7 +32,7 @@ import { SessionActivityService } from './session-activity.service';
       inject: [JwtKeyService],
     }),
   ],
-  controllers: [DraftKeyController, AuthController, MfaController, SecurityAdminController, DeviceController],
+  controllers: [DraftKeyController, AuthController, MfaController, SecurityAdminController, DeviceController, DeviceHealthController],
   providers: [
     AuthService,
     CredentialService,
@@ -42,8 +44,10 @@ import { SessionActivityService } from './session-activity.service';
     MfaService,
     DeviceCommandsService,
     DeviceDiagnosticsService,
+    DeviceHealthService,
   ],
   exports: [
+    DeviceHealthService,
     AuthService,
     CredentialService,
     JwtStrategy,

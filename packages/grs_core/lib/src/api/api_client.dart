@@ -598,15 +598,26 @@ class GrsApiClient {
   }
 
   /// POST /v1/auth/heartbeat
-  Future<void> sendHeartbeat({String? deviceId}) async {
+  /// [status] is the optional device fleet health fields.
+  Future<void> sendHeartbeat({
+    String? deviceId,
+    Map<String, dynamic>? status,
+  }) async {
     final uri = Uri.parse('$baseUrl/v1/auth/heartbeat');
-    final response = await _sendWithAuthRetry(
-      () => _client.post(
-        uri,
-        headers: _headers(authenticated: true),
-        body: jsonEncode(deviceId != null ? {'deviceId': deviceId} : {}),
-      ),
-    );
+    Future<http.Response> post(Map<String, dynamic> extra) =>
+        _sendWithAuthRetry(
+          () => _client.post(
+            uri,
+            headers: _headers(authenticated: true),
+            body: jsonEncode({'deviceId': ?deviceId, ...extra}),
+          ),
+        );
+
+    var response = await post(status ?? const {});
+    // A server older than this app rejects fields it does not know; the keep-alive must still get through.
+    if (response.statusCode == 400 && status != null && status.isNotEmpty) {
+      response = await post(const {});
+    }
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return;

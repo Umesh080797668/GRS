@@ -20,7 +20,8 @@ export interface EndpointPolicy {
   | 'releases'
   | 'imports'
   | 'sda'
-  | 'forms';
+  | 'forms'
+  | 'devices';
   allowedRoles: ExtendedRole[];
   scopeEnforcement:
   'none' | 'own_only' | 'team_only' | 'gn_only' | 'hierarchical' | 'national';
@@ -412,6 +413,15 @@ export const ROLE_ENDPOINT_POLICIES: EndpointPolicy[] = [
     ],
     scopeEnforcement: 'own_only',
     description: 'Record client keep-alive heartbeat and extend active session',
+  },
+
+  {
+    method: 'GET',
+    path: '/device-health',
+    category: 'devices',
+    allowedRoles: ['sda', 'dc', 'cg', 'admin', 'super_admin'],
+    scopeEnforcement: 'hierarchical',
+    description: 'Device fleet health: staff phones in the caller area, no citizen data',
   },
 
   // Accounts Endpoints (Creation matrix §6.1)

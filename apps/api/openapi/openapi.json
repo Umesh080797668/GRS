@@ -168,10 +168,38 @@
       },
       "HeartbeatDto": {
         "properties": {
+          "appVersion": {
+            "description": "Installed app version",
+            "type": "string"
+          },
+          "batteryPercent": {
+            "description": "Battery charge, 0 to 100",
+            "type": "number"
+          },
           "deviceId": {
             "description": "Device identifier for attribution across platforms",
             "maxLength": 100,
             "type": "string"
+          },
+          "flavor": {
+            "description": "full, sda, dc, cdc or team",
+            "type": "string"
+          },
+          "freeStorageMb": {
+            "description": "Free storage in MB",
+            "type": "number"
+          },
+          "lastErrorCode": {
+            "description": "Code of the last sync error; empty clears it",
+            "type": "string"
+          },
+          "lastSyncAgeSeconds": {
+            "description": "Seconds since the last successful sync",
+            "type": "number"
+          },
+          "queueCount": {
+            "description": "Items waiting to be sent",
+            "type": "number"
           }
         },
         "type": "object"
@@ -2659,6 +2687,40 @@
         },
         "tags": [
           "AppConfig"
+        ]
+      }
+    },
+    "/v1/device-health": {
+      "get": {
+        "operationId": "DeviceHealthController_list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "problem",
+            "required": false,
+            "schema": {
+              "enum": [
+                "silent",
+                "stuck",
+                "outdated"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Staff phones in your area and which are silent, stuck or outdated",
+        "tags": [
+          "device-health"
         ]
       }
     },

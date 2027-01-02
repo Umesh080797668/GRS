@@ -530,6 +530,7 @@ pnpm ci:local
 | [Field encryption](docs/runbooks/field-encryption.md) | Enabling and backfilling encrypted columns |
 | [Audit trail](docs/runbooks/audit-trail.md) | User action log and its settings |
 | [Cache engine](docs/runbooks/cache-engine.md) | In-memory and shared cache |
+| [Device fleet health](docs/runbooks/device-health.md) | Silent, stuck and outdated phones, alerts and set-up |
 | [Training mode](docs/runbooks/training-mode.md) | Shared practice database: setup, dates, reset, cleanup, accounts |
 
 </details>
@@ -542,6 +543,7 @@ Off by default. Set these on the API (SMTP must also be configured):
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
+| `DEVICE_ALERTS_ENABLED` | unset (off) | `true` emails support about silent, stuck and outdated phones |
 | `DAILY_REPORTS_ENABLED` | unset (off) | `true` turns on both emails |
 | `SYNC_ALERT_THRESHOLD` | `20` | Rejected records in one hour, per area, that trigger an alert |
 

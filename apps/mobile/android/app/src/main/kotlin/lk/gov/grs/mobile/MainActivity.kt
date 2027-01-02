@@ -10,10 +10,12 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.net.Uri
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.StatFs
 import android.view.WindowManager
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
@@ -62,6 +64,15 @@ class MainActivity : FlutterActivity() {
                             )
                             result.success(true)
                         }
+                        else -> result.notImplemented()
+                    }
+                }
+
+        // Free storage and battery for device fleet health. Neither needs a permission.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "grs/device")
+                .setMethodCallHandler { call, result ->
+                    when (call.method) {
+                        "status" -> result.success(deviceStatus())
                         else -> result.notImplemented()
                     }
                 }
@@ -145,6 +156,20 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    private fun deviceStatus(): Map<String, Int?> {
+        val storage =
+                try {
+                    (StatFs(filesDir.path).availableBytes / (1024 * 1024)).toInt()
+                } catch (e: Exception) {
+                    null
+                }
+        val battery =
+                (getSystemService(Context.BATTERY_SERVICE) as? BatteryManager)
+                        ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+                        ?.takeIf { it in 0..100 }
+        return mapOf("freeStorageMb" to storage, "batteryPercent" to battery)
     }
 
     /** Replies once with a fix, or null after 15 s or on any problem. Dart checks the permission first. */

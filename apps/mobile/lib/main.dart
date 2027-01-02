@@ -19,6 +19,7 @@ import 'providers/theme_provider.dart';
 import 'router/app_router.dart';
 import 'screens/guard/app_lock_gate.dart';
 import 'services/background_sync_service.dart';
+import 'services/device_status.dart';
 import 'services/diagnostics_service.dart';
 import 'widgets/training_banner.dart';
 import 'providers/device_security_provider.dart';
@@ -145,6 +146,7 @@ class _GrsMobileAppState extends ConsumerState<GrsMobileApp>
     with WidgetsBindingObserver {
   Timer? _heartbeatTimer;
   DateTime? _lastHeartbeatAt;
+  DateTime? _lastStatusAt;
 
   bool get _isWidgetTest =>
       WidgetsBinding.instance.runtimeType.toString().contains('Test');
@@ -172,7 +174,11 @@ class _GrsMobileAppState extends ConsumerState<GrsMobileApp>
           final deviceId = await ref
               .read(installIdServiceProvider)
               .sessionDeviceId();
-          await ref.read(apiClientProvider).sendHeartbeat(deviceId: deviceId);
+          final status = await _deviceStatusIfDue();
+          await ref
+              .read(apiClientProvider)
+              .sendHeartbeat(deviceId: deviceId, status: status);
+          if (status != null) _lastStatusAt = DateTime.now();
           await expiry.markContact(); // only reached when the server answered
         } catch (_) {
           if (await expiry.isExpired() &&
@@ -191,6 +197,26 @@ class _GrsMobileAppState extends ConsumerState<GrsMobileApp>
     unawaited(ref.read(diagnosticsUploadServiceProvider).uploadIfDue());
   }
 
+  /// The device status goes with the first heartbeat after sign-in or app open, then every 15 minutes
+  /// (each sync run also sends it).
+  Future<Map<String, dynamic>?> _deviceStatusIfDue() async {
+    final last = _lastStatusAt;
+    if (last != null && DateTime.now().difference(last).inMinutes < 15) {
+      return null;
+    }
+    try {
+      final userId = ref.read(authProvider).profile?.id;
+      final db = await ref
+          .read(databaseProvider.future)
+          .timeout(const Duration(seconds: 5));
+      // Straight after an account switch the previous account's database can still be open.
+      if (await ref.read(databaseOwnerProvider).userId != userId) return null;
+      return await DeviceStatus.collect(db);
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -201,6 +227,7 @@ class _GrsMobileAppState extends ConsumerState<GrsMobileApp>
     ref.listenManual(authProvider, (previous, next) {
       if (previous?.status != AuthStatus.authenticated &&
           next.status == AuthStatus.authenticated) {
+        _lastStatusAt = null;
         Future.microtask(() => _sendActivityHeartbeat(force: true));
       }
     });

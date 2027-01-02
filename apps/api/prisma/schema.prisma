@@ -120,6 +120,7 @@ model Profile {
   duplicateReviews   DuplicateCandidate[] @relation("DuplicateReviewer")
   deviceCommands     DeviceCommand[]
   clientDiagnostics  ClientDiagnostic[]
+  deviceStatuses     DeviceStatus[]
 
   @@index([createdBy])
   @@index([teamId])
@@ -1009,6 +1010,28 @@ model ClientDiagnostic {
   @@index([receivedAt(sort: Desc)])
   @@index([profileId, receivedAt(sort: Desc)])
   @@map("client_diagnostics")
+}
+
+/// Latest state one phone reported for one account (migration 57). No citizen data.
+model DeviceStatus {
+  profileId      String    @map("profile_id") @db.Uuid
+  installId      String    @map("install_id") @db.VarChar(64)
+  appVersion     String?   @map("app_version") @db.VarChar(32)
+  flavor         String?   @db.VarChar(10)
+  lastSyncAt     DateTime? @map("last_sync_at") @db.Timestamptz(6)
+  freeStorageMb  Int?      @map("free_storage_mb")
+  batteryPercent Int?      @map("battery_percent") @db.SmallInt
+  queueCount     Int?      @map("queue_count")
+  queueSince     DateTime? @map("queue_since") @db.Timestamptz(6)
+  lastErrorCode  String?   @map("last_error_code") @db.VarChar(64)
+  firstSeenAt    DateTime  @default(now()) @map("first_seen_at") @db.Timestamptz(6)
+  lastSeenAt     DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@id([profileId, installId])
+  @@index([lastSeenAt])
+  @@map("device_status")
 }
 
 model SecurityEvent {

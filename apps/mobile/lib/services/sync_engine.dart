@@ -6,6 +6,7 @@ import 'package:grs_core/grs_core.dart';
 import 'package:mobile/config/env.dart';
 
 import '../data/local/database.dart';
+import 'device_status.dart';
 import 'form_service.dart';
 import 'visit_service.dart';
 import 'tap_clock.dart';
@@ -214,20 +215,51 @@ class SyncEngine {
     required String deviceId,
     int batchSize = 50,
     void Function(SyncBatchResult batch)? onBatchComplete,
+    bool reportDeviceStatus = false,
   }) async {
-    await refreshForms(db, apiClient);
-    final result = await _pushRecords(
-      db: db,
-      apiClient: apiClient,
-      deviceId: deviceId,
-      batchSize: batchSize,
-      onBatchComplete: onBatchComplete,
-    );
-    // After the records, so the server knows each client.
-    await flushFormAnswers(db, apiClient);
-    await pullVisits(db, apiClient);
-    await db.saveClockAnchor();
-    return result;
+    var report = reportDeviceStatus;
+    try {
+      await refreshForms(db, apiClient);
+      final result = await _pushRecords(
+        db: db,
+        apiClient: apiClient,
+        deviceId: deviceId,
+        batchSize: batchSize,
+        onBatchComplete: onBatchComplete,
+      );
+      // After the records, so the server knows each client.
+      await flushFormAnswers(db, apiClient);
+      await pullVisits(db, apiClient);
+      await db.saveClockAnchor();
+      await DeviceStatus.saveOutcome(
+        db,
+        errorCode: result.totalFailed > 0
+            ? 'SYNC_RECORDS_FAILED'
+            : result.totalRejected > 0
+            ? 'SYNC_RECORDS_REJECTED'
+            : '',
+        synced: result.totalFailed == 0,
+      );
+      return result;
+    } on GrsApiException catch (e) {
+      // No extra call when the server just refused this session or app version.
+      if (e.statusCode == 401 || e.statusCode == 426) report = false;
+      await DeviceStatus.saveOutcome(
+        db,
+        errorCode: e.code.toUpperCase(),
+        synced: false,
+      );
+      rethrow;
+    } catch (_) {
+      await DeviceStatus.saveOutcome(
+        db,
+        errorCode: 'NETWORK_ERROR',
+        synced: false,
+      );
+      rethrow;
+    } finally {
+      if (report) await DeviceStatus.send(db, apiClient);
+    }
   }
 
   static Future<SyncPushExecutionResult> _pushRecords({

@@ -10,6 +10,7 @@ import { StatsRefreshService } from './stats-refresh.service';
 import { MaintenanceService } from './maintenance.service';
 import { EmailModule } from '../email/email.module';
 import { DailyReportService } from './daily-report.service';
+import { DeviceAlertService } from './device-alert.service';
 import { AppConfigModule } from '../config/app-config.module';
 import { FormModule } from '../forms/form.module';
 
@@ -30,6 +31,7 @@ import { FormModule } from '../forms/form.module';
     ExportJobService,
     MaintenanceService,
     DailyReportService,
+    DeviceAlertService,
   ],
   exports: [
     StatsRefreshService,

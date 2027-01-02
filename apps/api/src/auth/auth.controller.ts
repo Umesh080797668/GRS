@@ -1,4 +1,5 @@
 import {
+  Optional,
   Controller,
   Get,
   Post,
@@ -30,6 +31,7 @@ import { UpdateProfileDto } from './dto/update-profile.dto';
 import { LogoutDto } from './dto/logout.dto';
 import { SwitchAreaDto } from './dto/switch-area.dto';
 import { HeartbeatDto } from './dto/heartbeat.dto';
+import { DeviceHealthService } from './device-health.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { CurrentUser } from './current-user.decorator';
 import { normalizeClientType } from './session-activity.service';
@@ -52,6 +54,7 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly sessionsService?: SessionsService,
+    @Optional() private readonly deviceHealth?: DeviceHealthService,
   ) { }
 
   private userAgentOf(req?: Request): string | undefined {
@@ -285,7 +288,18 @@ export class AuthController {
     @Req() req?: Request,
   ) {
     const { clientType, deviceId } = this.extractClientMeta(req, dto?.deviceId);
-    return this.authService.recordHeartbeat(user.userId, clientType, deviceId);
+    const result = await this.authService.recordHeartbeat(user.userId, clientType, deviceId);
+    if (clientType === 'mobile') {
+      const header = (name: string) => {
+        const value = req?.headers?.[name];
+        return typeof value === 'string' ? value : undefined;
+      };
+      await this.deviceHealth?.record(user.userId, dto ?? {}, {
+        installId: header('x-install-id'),
+        appVersion: header('x-app-version'),
+      });
+    }
+    return result;
   }
 
   @Post('logout')

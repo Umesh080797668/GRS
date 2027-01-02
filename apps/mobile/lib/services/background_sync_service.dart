@@ -88,6 +88,7 @@ void callbackDispatcher() {
           final result = await SyncEngine.executePushLoop(
             db: db,
             apiClient: apiClient,
+            reportDeviceStatus: true,
             deviceId: 'mobile-${profile.id}',
           );
 

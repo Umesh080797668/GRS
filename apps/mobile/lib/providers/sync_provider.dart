@@ -392,6 +392,7 @@ class SyncNotifier extends StateNotifier<SyncState> {
       final result = await SyncEngine.executePushLoop(
         db: db,
         apiClient: apiClient,
+        reportDeviceStatus: true,
         deviceId: deviceId,
         onBatchComplete: (_) {
           _ref.read(recordsRevisionProvider.notifier).increment();

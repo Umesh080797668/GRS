@@ -13,7 +13,7 @@ Status as of 2 January 2027. Features 6 and 9 were assessed by reading the code 
 | 1 | Export approval and watermark | Implemented (needs migrations 54–56 and the export worker) |
 | 2 | Back-check sampling | Pending (mostly built) |
 | 3 | Anomaly engine | Pending (risk rules exist) |
-| 5 | Device fleet health | Pending (heartbeat and diagnostics exist) |
+| 5 | Device fleet health | Implemented (needs migration 57 and an app release) |
 | 10 | Helpdesk | Pending (share-sheet problem report exists) |
 | 4 | Enumerator dashboard | Pending |
 | 11 | Retention and legal hold | Pending (erase and anonymise exist) |
@@ -39,7 +39,7 @@ Full wording is in `DECISIONS.md`.
 ## Steps for every pending feature
 
 - Create a branch `feat/<name>`.
-- Add a numbered SQL file in `apps/api/prisma/migrations` (next free is 57), update `schema.prisma`, and add RLS policies for new tables.
+- Add a numbered SQL file in `apps/api/prisma/migrations` (next free is 58), update `schema.prisma`, and add RLS policies for new tables.
 - Build API, then dashboard, then mobile.
 - Write tests, including wrong-role and wrong-area cases.
 - Update `ROLE_ENDPOINT_MATRIX.md`, `traceability.csv`, OpenAPI types, `en`/`si`/`ta` strings and `CHANGELOG.md`.
@@ -86,6 +86,15 @@ Full wording is in `DECISIONS.md`.
   - Ask the Survey Department for current official GN files with codes. The bundled files have none, so a saved link is stored as `District/DS/GN`. Rebuild with `node scripts/build_gn_map.cjs adm2.geojson adm3.geojson adm4.geojson` (it now writes each code), then store the official codes. Saved name links keep working until then, provided the rebuilt names are unchanged.
 - Not included: bulk saving of codes for name-matched divisions, and a mobile map.
 
+## 5. Device fleet health
+- Phones send version, flavor, last sync, queue count, last error code, free storage and battery with the heartbeat, on app open and after sync. No citizen data.
+- `device_status` table keyed by account and install ID (migration 57).
+- Dashboard page **Device health** (`/device-health`), scoped by area (D23).
+- Silent, stuck and outdated alerts by email with a daily cooldown; external cron `device-alerts.yml`.
+- Steps and definitions: `runbooks/device-health.md`.
+- Still to do by the operator: apply migration 57, deploy, release the app, and enable alerts.
+- Not included: alerts by SMS or push, and a mobile screen for supervisors.
+
 ---
 
 # Pending
@@ -130,23 +139,6 @@ Full wording is in `DECISIONS.md`.
 
 **Done when**
 - A flagged record still syncs and stays unchanged until a person acts.
-
-## 5. Device fleet health
-
-**Already there:** `/auth/heartbeat`, `client_diagnostics`, remote device commands.
-
-**Start**
-- Create a device-status table keyed by account and install ID.
-- Decide who "support" is and what counts as stuck, outdated and silent.
-
-**Implement**
-- Extend `HeartbeatDto` with version, last sync, free storage, battery, queue count and last error code. Keep fields optional for older apps.
-- Send it on app open and after sync from `sync_engine.dart`.
-- Add a scoped device list page with no citizen fields.
-- Alert on old version, stuck queue and silence, with a cooldown. Run the silence check from external cron.
-
-**Done when**
-- A phone that stops reporting appears as silent, and the payload holds no personal data of citizens.
 
 ## 10. Helpdesk
 

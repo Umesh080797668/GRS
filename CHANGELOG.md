@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (device fleet health)
+- Heartbeat accepts optional device status; the mobile app sends it on app open and after sync.
+- Dashboard page **Device health** and `GET /v1/device-health`, scoped by area, in English, Sinhala and Tamil.
+- Email alerts for silent, stuck and outdated phones (`DEVICE_ALERTS_ENABLED`), with the `device-alerts.yml` cron.
+- Migration 57. Apply it, deploy the API and dashboard, then release the app.
+
 ### Changed (training mode, breaking)
 - One temporary training database shared by all trainees replaces the per-environment databases. Configure
   `TRAINING_DATABASE_URL` (replaces `TRAINING_DATABASE_URLS`), `TRAINING_STARTS_ON` and `TRAINING_ENDS_ON`.

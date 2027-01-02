@@ -315,6 +315,28 @@ export interface CoverageMapData {
   }[];
 }
 
+export type DeviceProblem = 'silent' | 'stuck' | 'outdated';
+
+export interface DeviceHealthReport {
+  generated_at: string;
+  summary: { total: number } & Record<DeviceProblem, number>;
+  devices: Array<{
+    user_code: string;
+    full_name: string;
+    role: string;
+    install_id: string;
+    app_version: string | null;
+    last_seen_at: string;
+    last_sync_at: string | null;
+    free_storage_mb: number | null;
+    battery_percent: number | null;
+    queue_count: number | null;
+    last_error_code: string | null;
+    problems: DeviceProblem[];
+  }>;
+  truncated: boolean;
+}
+
 export interface CoverageReport {
   /** Set when the figures come from the national rollup. */
   asOf: string | null;
@@ -1074,6 +1096,10 @@ export class ApiClient {
   async getMapCounts(parent: { districtId?: string; dsId?: string } = {}): Promise<MapData> {
     const query = new URLSearchParams(parent as Record<string, string>).toString();
     return this.request(`/v1/stats/map${query ? `?${query}` : ''}`);
+  }
+
+  async getDeviceHealth(problem?: DeviceProblem): Promise<DeviceHealthReport> {
+    return this.request(`/v1/device-health${problem ? `?problem=${problem}` : ''}`);
   }
 
   async getCoverageMap(districtId?: string): Promise<CoverageMapData> {

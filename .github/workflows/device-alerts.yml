@@ -1,0 +1,39 @@
+name: Device alerts
+
+# Emails support about silent, stuck and outdated phones (docs/runbooks/device-health.md). A silent phone
+# causes no traffic, so this cannot depend on the API being called. Opt-in: set the repository variable
+# ENABLE_DEVICE_ALERTS=true. Secrets: DATABASE_URL, SMTP_URL, SMTP_FROM.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 2 * * *' # 08:00 in Sri Lanka
+
+permissions: {}
+
+concurrency:
+  group: device-alerts
+
+jobs:
+  alerts:
+    name: Send device alerts
+    if: vars.ENABLE_DEVICE_ALERTS == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@fe02b34f77f8bc703788d5817da081398fad5dd2 # v4.0.0
+        with:
+          version: 9
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter api device-alerts
+        env:
+          DEVICE_ALERTS_ENABLED: 'true'
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SMTP_URL: ${{ secrets.SMTP_URL }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}

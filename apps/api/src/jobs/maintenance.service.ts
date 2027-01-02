@@ -4,11 +4,14 @@ import { RateLimitService } from '../config/rate-limit.service';
 import { errorMessage } from '../common/util/errors';
 import { ExportStorageService } from './export-storage.service';
 import { DailyReportService } from './daily-report.service';
+import { DeviceAlertService } from './device-alert.service';
 
 /** How often one API instance looks for due work. */
 const CHECK_EVERY_MS = 10 * 60_000;
 /** Same period as the access log. */
 const DOWNLOAD_LOG_DAYS = 400;
+/** A phone silent this long has been replaced or reinstalled. */
+const DEVICE_STATUS_DAYS = 180;
 
 /**
  * Does, from the API, the two jobs that otherwise need pg_cron: deleting GPS locations older than
@@ -25,6 +28,7 @@ export class MaintenanceService {
     private readonly rateLimit: RateLimitService,
     private readonly storage?: ExportStorageService,
     private readonly reports?: DailyReportService,
+    private readonly deviceAlerts?: DeviceAlertService,
   ) { }
 
   /** Returns immediately unless a check is due. Never throws. */
@@ -40,6 +44,12 @@ export class MaintenanceService {
         where: { at: { lt: new Date(now - DOWNLOAD_LOG_DAYS * 86_400_000) } },
       }),
     );
+    await this.job('device-status-retention', 86_400, async () =>
+      this.prisma.deviceStatus?.deleteMany({
+        where: { lastSeenAt: { lt: new Date(now - DEVICE_STATUS_DAYS * 86_400_000) } },
+      }),
+    );
+    await this.job('device-alerts', 3600, async () => this.deviceAlerts?.runIfDue(new Date(now)));
     // Gated inside: it claims its own daily and cooldown slots.
     await this.job('reports', 600, async () => this.reports?.runIfDue(new Date(now)));
     await this.job('coverage-refresh', 600, async () => {

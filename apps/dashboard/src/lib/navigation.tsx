@@ -2,7 +2,7 @@ import React from 'react';
 import {
   BarChart3, ChartNoAxesCombined, CalendarClock, CalendarDays, ClipboardList, CopyCheck,
   Database, FilePenLine, FileSpreadsheet, Home, Lock, Map, MapPin, MapPinCheck, Megaphone, Package,
-  Radio, ScrollText, ShieldAlert, ShieldCheck, Sparkles, TextCursorInput, Users, FileBarChart,
+  Radio, ScrollText, Smartphone, ShieldAlert, ShieldCheck, Sparkles, TextCursorInput, Users, FileBarChart,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -78,6 +78,7 @@ export const NAV_GROUPS: NavGroup[] = [
     key: 'nav.group.security',
     items: [
       { key: 'nav.security', href: '/security', icon: icon(ShieldCheck), roles: ALL },
+      { key: 'nav.device_health', href: '/device-health', icon: icon(Smartphone), roles: ['super_admin', 'admin', 'cg', 'dc', 'sda'] },
       { key: 'nav.device_security', href: '/device-security', icon: icon(ShieldAlert), roles: ['super_admin', 'admin'] },
       ...(process.env.NODE_ENV !== 'production'
         ? [{ key: 'nav.showcase', href: '/showcase', icon: icon(Sparkles) }]
