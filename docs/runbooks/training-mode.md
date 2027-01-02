@@ -1,55 +1,45 @@
-# Training mode (sandbox)
+# Training mode
 
-A separate copy of GRS for practice, holding invented data only. It has its own database, API, dashboard and
-Android app. Nothing done there reaches production.
+Practice with invented data on the same API, database, dashboard and app. Users turn on **Training mode** on the
+sign-in screen. A permanent banner shows while they are in it.
 
-## What protects production
+## How it is kept apart
 
 | Risk | Protection |
 |---|---|
-| Training API pointed at the live database | It starts only on a database that carries the training marker. |
-| Live API pointed at the training database | It refuses to start on a marked database. |
-| Reset run against the live database | Needs `APP_ENV=training` and the marker. The marker can only be added to a database with no accounts and no households. |
-| A token used on the other system | Training tokens carry their own issuer, and each side rejects the other's. Use separate keys as well. |
-| Real email from practice | The training API never connects to a mail server. |
-| Training app talking to the live API | The build fails without its own `API_BASE_URL`, or if it is the live one. |
+| Training reads or writes live rows | Practice data is in the `training` schema, used through its own database role, `grs_training`, which has no rights on live tables. |
+| Wrong connection string for training | The API and the reset refuse a connection that can read `public.profiles`. |
+| A token used in the other mode | Tokens name their mode and are rejected in the other one. |
+| Training asked for but not set up | The request is refused (503). It never falls back to live data. |
+| Cached results mixing | Training requests do not use the cache. |
+| Real email from practice | Nothing is sent in training mode. |
 
-## Set up once
+Training shares the database server with live work, so heavy practice sessions use the same capacity.
 
-1. **Database.** Create a second project (its own Supabase project, so storage is separate too). Apply every file in
-   `apps/api/prisma/migrations` in order, as for production.
-2. **Secrets.** Generate new ones with `node scripts/generate-security-keys.cjs`. Do not copy any production value.
-3. **API.** Deploy `apps/api` as a second project with `APP_ENV=training`, `MFA_ENFORCEMENT=off`, the training
-   `DATABASE_URL`, `DIRECT_URL`, Supabase keys, signing and encryption keys, and `CORS_ORIGINS` for the training
-   dashboard. SMTP settings are not needed.
-4. **First seed** (the API will not start before this). Name the database to confirm it; on Supabase it is `postgres`.
+## Set up
+
+1. Create the schema (a copy of the live structure, with no rows). Needs `psql` and `pg_dump` at least as new as the
+   server. `DIRECT_URL` is the normal owner connection.
 
    ```bash
-   APP_ENV=training DIRECT_URL=... TRAINING_PASSWORD='at least 12 characters' \
-     pnpm --filter api training:reset --init=postgres
+   DIRECT_URL=... TRAINING_DB_PASSWORD='a new long password' scripts/setup-training-schema.sh
    ```
 
-5. **Nightly reset.** Set the repository variable `ENABLE_TRAINING_RESET=true` and the secrets `TRAINING_DIRECT_URL`
-   and `TRAINING_PASSWORD` (`.github/workflows/training-reset.yml`). Any other external cron can run the same command
-   without `--init`.
-6. **Dashboard.** Put the training API host in `env.training` in `apps/dashboard/wrangler.jsonc`, then:
+2. Set `TRAINING_DATABASE_URL` on the API: the same host and database as `DATABASE_URL`, with user `grs_training` and
+   that password (on the Supabase pooler the user is `grs_training.<project ref>`). Redeploy.
+3. Fill it:
 
    ```bash
-   cd apps/dashboard
-   NEXT_PUBLIC_APP_ENV=training NEXT_PUBLIC_API_BASE_URL= pnpm build
-   pnpm exec wrangler deploy --env training
+   TRAINING_DATABASE_URL=... TRAINING_PASSWORD='at least 12 characters' pnpm --filter api training:reset
    ```
 
-7. **Android app.** Pins are per host: get the training host's value with `scripts/export-pinned-ca.sh <host>`.
+4. Deploy the dashboard and release the app as usual.
+5. Nightly reset: set the repository variable `ENABLE_TRAINING_RESET=true` and the secrets `TRAINING_DATABASE_URL`
+   and `TRAINING_PASSWORD`.
 
-   ```bash
-   cd apps/mobile
-   scripts/build_flavors.sh full --dart-define=APP_ENV=training \
-     --dart-define=API_BASE_URL=https://<training API> --dart-define=PINNED_CA_PEM_B64=<value>
-   ```
+## After every database migration
 
-   The APK is `build/dist/grs-full-training.apk`. Its application ID is `lk.gov.grs.mobile.training`, so it installs
-   beside the live app. It does not update itself; install a new APK by hand. Do not publish it as a release.
+Run steps 1 and 3 again. This replaces the training schema with a copy of the new structure.
 
 ## Practice accounts
 
@@ -65,15 +55,11 @@ The password for all of them is `TRAINING_PASSWORD`.
 | GRS0000000006 | cdc_secretary | dashboard, app |
 | GRS0000000007 | team_member | app |
 
-The seed has one district, one DS division, one GN division, one team, 20 houses and 10 people.
+These codes exist only in training. The same code in live mode is a different account.
 
-## Check after deploying
+## Limits
 
-- A production account cannot sign in on training.
-- A training access token is refused by the production API.
-- `pnpm --filter api training:reset` with the production `DIRECT_URL` is refused.
-
-## Not covered
-
-- iOS has no separate training build.
-- Files already in the training storage bucket are not deleted by the reset.
+- Two-step verification is off in training.
+- Large exports that need the separate export worker, and scheduled reports, run for live data only.
+- Signing in to one mode in a browser signs that browser out of the other.
+- Export files from training go to the same storage bucket as live ones.

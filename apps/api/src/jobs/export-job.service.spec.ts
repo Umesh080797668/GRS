@@ -174,7 +174,8 @@ describe('ExportJobService (M7.1 & Spike S7)', () => {
       reason: 'Monthly progress review',
       async: true,
     });
-    await service.approveExport(approver, requested.id);
+    // A super admin export is already queued.
+    if (caller.role !== UserRole.super_admin) await service.approveExport(approver, requested.id);
     expect(await service.claimAndProcessNextJob(requested.id)).toBe(true);
     return service.getExportJobForCaller(caller, requested.id);
   }
@@ -593,11 +594,10 @@ describe('ExportJobService (M7.1 & Spike S7)', () => {
       format: 'xlsx',
       reason: 'Monthly progress review',
     });
-    expect(requested.status).toBe(JobStatus.pending_approval);
-
-    const approved = await service.approveExport(approver, requested.id);
-    expect(approved.runner).toBe('worker');
-    expect(approved.status).toBe(JobStatus.queued);
+    // Nobody has to approve a super admin export: too large for the API, it is queued for the worker at once.
+    expect(requested.status).toBe(JobStatus.queued);
+    expect(requested.runner).toBe('worker');
+    expect(inMemoryJobs[0]).toMatchObject({ approvalExempt: true });
 
     // Standalone long runner claims and completes the job
     const claimed = await service.claimAndProcessNextJob(requested.id);
@@ -626,19 +626,32 @@ describe('ExportJobService (M7.1 & Spike S7)', () => {
   });
 
   it('refuses self-approval and cross-area approval', async () => {
-    const own = await service.createExportForCaller(superAdminCaller, {
+    const own = await service.createExportForCaller(l4Caller, {
       kind: 'progress',
       reason: 'Monthly progress review',
     });
-    await expect(service.approveExport(superAdminCaller, own.id)).rejects.toThrow(ForbiddenException);
+    await expect(service.approveExport(l4Caller, own.id)).rejects.toThrow(ForbiddenException);
 
     const theirs = await service.createExportForCaller(l4Caller, {
-      kind: 'progress',
+      kind: 'clients',
       reason: 'Monthly progress review',
     });
     const otherDs: ScopeContext = { userId: 'other-sda', role: UserRole.sda, dsId: 'other-ds' };
     await expect(service.approveExport(otherDs, theirs.id)).rejects.toThrow(ForbiddenException);
     await expect(service.rejectExport(otherDs, theirs.id, 'No')).rejects.toThrow(ForbiddenException);
+  });
+
+  it('stops the exemption when the requester is no longer a super admin', async () => {
+    // Large enough to wait for the worker, so the role can change before it runs.
+    const job = await service.createExportForCaller(superAdminCaller, {
+      kind: 'progress',
+      reason: 'Monthly progress review',
+      async: true,
+    });
+    expect(job.approvalExempt).toBe(true);
+    prismaMock.profile.findUnique.mockResolvedValue({ role: UserRole.admin, isActive: true });
+    await expect(service.processExport(job.id)).rejects.toThrow(ForbiddenException);
+    expect(storageMock.uploadFromFile).not.toHaveBeenCalled();
   });
 
   it('never runs a job that was not approved', async () => {

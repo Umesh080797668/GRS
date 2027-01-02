@@ -20,6 +20,8 @@ export interface ExportStamp {
   requestedAt: string;
   approvedAt: string;
   reason: string;
+  /** A super admin export, which nobody approved. */
+  exempt: boolean;
 }
 
 type Person = { fullName?: string | null; userCode?: string | null } | null | undefined;
@@ -28,17 +30,24 @@ const personLabel = (p: Person) =>
   [p?.fullName, p?.userCode ? `(${p.userCode})` : ''].filter(Boolean).join(' ') || '-';
 
 export function buildStamp(
-  job: { id: string; createdAt?: Date | null; decidedAt?: Date | null; reason?: string | null },
+  job: {
+    id: string;
+    createdAt?: Date | null;
+    decidedAt?: Date | null;
+    reason?: string | null;
+    approvalExempt?: boolean | null;
+  },
   requester: Person,
   approver: Person,
 ): ExportStamp {
   return {
     exportId: job.id,
     requester: personLabel(requester),
-    approver: personLabel(approver),
+    approver: job.approvalExempt ? 'Not required (Super Admin)' : personLabel(approver),
     requestedAt: formatColomboTimestamp(job.createdAt),
     approvedAt: formatColomboTimestamp(job.decidedAt),
     reason: job.reason ?? '',
+    exempt: Boolean(job.approvalExempt),
   };
 }
 
@@ -48,7 +57,7 @@ const TITLE: TrilingualText = {
   ta: 'இரகசியம்: அங்கீகரிக்கப்பட்ட ஒரு நோக்கத்திற்காக வழங்கப்பட்ட தரவு',
 };
 
-const LABELS: Array<[keyof ExportStamp, TrilingualText]> = [
+const LABELS: Array<[Exclude<keyof ExportStamp, 'exempt'>, TrilingualText]> = [
   ['exportId', { en: 'Export ID', si: 'අපනයන අංකය', ta: 'ஏற்றுமதி அடையாளம்' }],
   ['requester', { en: 'Requested by', si: 'ඉල්ලුම් කළේ', ta: 'கோரியவர்' }],
   ['requestedAt', { en: 'Requested at', si: 'ඉල්ලුම් කළ වේලාව', ta: 'கோரிய நேரம்' }],
@@ -73,7 +82,10 @@ const headerText = (value: string) =>
 /** Printed on every page of every sheet. Excel limits each string to 255 characters. */
 export function watermarkHeaderFooter(stamp: ExportStamp): Partial<ExcelJS.HeaderFooter> {
   const header = `&L&8CONFIDENTIAL&R&8${headerText(stamp.requester)}`;
-  const footer = `&L&8Export ${stamp.exportId}&C&8Approved by ${headerText(stamp.approver)}, ${stamp.approvedAt}&R&8&P/&N`;
+  const approval = stamp.exempt
+    ? 'Super Admin export, no approval required'
+    : `Approved by ${headerText(stamp.approver)}, ${stamp.approvedAt}`;
+  const footer = `&L&8Export ${stamp.exportId}&C&8${approval}&R&8&P/&N`;
   return { oddHeader: header.slice(0, 255), oddFooter: footer.slice(0, 255) };
 }
 

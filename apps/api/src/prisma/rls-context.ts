@@ -1,3 +1,4 @@
+import { isTraining } from '../common/env/app-env';
 import { Prisma, PrismaClient } from '@prisma/client';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -49,7 +50,8 @@ export async function scopedRead<T>(
   userId: string,
   fn: (db: Prisma.TransactionClient | PrismaClient) => Promise<T>,
 ): Promise<T> {
-  if (process.env.RLS_SCOPE_ENABLED === 'true') {
+  // The training schema has no row-level-security policies: its role can reach practice data only.
+  if (process.env.RLS_SCOPE_ENABLED === 'true' && !isTraining()) {
     return withUserScope(prisma, userId, (tx) => fn(tx));
   }
   return fn(prisma);

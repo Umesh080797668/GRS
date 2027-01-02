@@ -1,18 +1,21 @@
 /**
- * Which environment this process serves (docs/runbooks/training-mode.md).
- * APP_ENV=training is the sandbox; unset or "production" is the real system.
+ * Training mode (docs/runbooks/training-mode.md): the same API and database, with practice data in its own
+ * `training` schema. Each request runs in one mode, which decides the database connection it gets.
  */
+import { AsyncLocalStorage } from 'async_hooks';
+
+export type DataMode = 'live' | 'training';
+
 export const TRAINING_ISSUER = 'grs-training';
+export const LIVE_ISSUER = 'grs';
+/** Starts every training refresh token, so a refresh needs no header to find the right schema. */
+export const TRAINING_TOKEN_PREFIX = 'trn.';
+export const MODE_HEADER = 'x-grs-mode';
 
-/** Row in app_settings that marks a database as a training database. Written only by the training reset script. */
-export const ENVIRONMENT_KEY = 'environment';
+const storage = new AsyncLocalStorage<DataMode>();
 
-export function isTraining(): boolean {
-  const value = (process.env.APP_ENV || '').trim();
-  if (value === 'training') return true;
-  if (value === '' || value === 'production') return false;
-  // A typing mistake must not quietly turn a sandbox into a live system that sends real email.
-  throw new Error(
-    `APP_ENV must be "training", "production" or unset, not "${value}"`,
-  );
-}
+/** Work outside a request (timers, jobs, start-up) is always live. */
+export const isTraining = (): boolean => storage.getStore() === 'training';
+
+export const runInMode = <T>(mode: DataMode, fn: () => T): T =>
+  storage.run(mode, fn);

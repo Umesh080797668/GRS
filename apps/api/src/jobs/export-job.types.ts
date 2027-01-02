@@ -53,6 +53,8 @@ export interface ExportJobView {
   reason: string | null;
   requesterName: string | null;
   approverName: string | null;
+  /** A super admin's own export: nobody had to approve it. */
+  approvalExempt: boolean;
   decidedAt: string | null;
   rejectionNote: string | null;
   fileSha256: string | null;

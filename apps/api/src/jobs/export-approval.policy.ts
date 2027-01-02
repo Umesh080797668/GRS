@@ -1,8 +1,8 @@
 /**
  * Who may approve an export, and whether its requester may still have it. Pure functions: no database.
  *
- * Approval needs somebody else, of a higher rank, whose area holds everything in the file. A super admin has no
- * higher rank, so their requests are decided by a different super admin.
+ * Approval needs somebody else, of a higher rank, whose area holds everything in the file. A super admin's own
+ * requests need no approval at all.
  */
 import { getRoleRank, ScopeContext, UserRole } from '../common/scope/scope.types';
 
@@ -20,11 +20,8 @@ export function canDecideExport(
 ): boolean {
   if (approver.userId === requesterId) return false;
 
-  const outranks =
-    getRoleRank(approver.role) > getRoleRank(requesterRole) ||
-    (approver.role === UserRole.super_admin &&
-      requesterRole === UserRole.super_admin);
-  if (!outranks) return false;
+  // Nobody outranks a super admin, and their requests never wait for a decision.
+  if (getRoleRank(approver.role) <= getRoleRank(requesterRole)) return false;
 
   switch (approver.role) {
     case UserRole.super_admin:

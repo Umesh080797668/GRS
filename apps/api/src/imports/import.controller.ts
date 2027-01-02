@@ -1,3 +1,4 @@
+import { RestoreModeInterceptor } from '../common/env/mode.interceptor';
 import {
   Controller,
   Post,
@@ -87,7 +88,7 @@ export class ImportController {
   @Post('preview')
   @RequiresFeature('import')
   @Roles(UserRole.cdc_secretary, UserRole.admin, UserRole.super_admin)
-  @UseInterceptors(FileInterceptor('file', importMulterOptions))
+  @UseInterceptors(FileInterceptor('file', importMulterOptions), RestoreModeInterceptor)
   async previewImport(
     @CurrentUser() user: ScopeContext,
     @Body() dto: PreviewImportDto,

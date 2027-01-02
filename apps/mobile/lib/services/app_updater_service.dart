@@ -100,7 +100,6 @@ class AppUpdaterService {
 
   /// Checks if a newer release exists compared to current [AppEnv.appVersion].
   Future<AppReleaseModel?> checkForUpdate({String? currentVersion}) async {
-    if (AppEnv.isTraining) return null;
     final version = currentVersion ?? AppEnv.appVersion;
     final release = await fetchLatestRelease(currentVersion: version);
     if (isUpdateAvailable(release.version, version)) {

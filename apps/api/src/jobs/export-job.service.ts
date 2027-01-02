@@ -221,6 +221,9 @@ export class ExportJobService {
     const active = await this.prisma.exportJob.findFirst?.({ where: activeWhere });
     if (active) return this.toJobView(active);
 
+    // A super admin needs nobody's approval: the request is queued at once.
+    const exempt = caller.role === UserRole.super_admin;
+    const now = new Date();
     let job;
     try {
       job = await this.prisma.exportJob.create({
@@ -231,9 +234,10 @@ export class ExportJobService {
             ...storedFilters,
             runInWorker: Boolean(dto.async),
           } as unknown as Prisma.InputJsonValue,
-          status: JobStatus.pending_approval,
+          status: exempt ? JobStatus.queued : JobStatus.pending_approval,
+          ...(exempt ? { approvalExempt: true, nextRunAt: now } : {}),
           reason,
-          expiresAt: new Date(Date.now() + REQUEST_TTL_MS),
+          expiresAt: new Date(now.getTime() + REQUEST_TTL_MS),
           dedupeKey,
         },
       });
@@ -245,9 +249,31 @@ export class ExportJobService {
     }
 
     this.logger.log(
-      `Export requested: jobId=${job.id}, kind=${kind}, format=${format}, lang=${lang}, role=${caller.role}`,
+      `Export requested: jobId=${job.id}, kind=${kind}, format=${format}, lang=${lang}, role=${caller.role}, exempt=${exempt}`,
     );
-    return this.toJobView(job);
+    if (!exempt) return this.toJobView(job);
+
+    const runInWorker = await this.needsWorker(job);
+    if (!runInWorker) this.startInline(job.id);
+    return { ...this.toJobView(job), runner: runInWorker ? 'worker' : 'inline' };
+  }
+
+  /** True when a job is too large to run inside the API. */
+  private async needsWorker(job: JobRow): Promise<boolean> {
+    if (filtersOf(job).runInWorker) return true;
+    const cap = this.getInlineRowCap();
+    return (await this.estimateExportRowCount(this.assertValidKind(job.kind), job, cap)) > cap;
+  }
+
+  /** Runs a queued job after the response. Claiming is atomic, so a polling worker cannot run it twice. */
+  private startInline(jobId: string): void {
+    waitUntil(
+      this.claimAndProcessNextJob(jobId, { retryable: false }).catch((err: unknown) => {
+        this.logger.error(
+          `Export did not start: jobId=${jobId}, reason=${err instanceof Error ? err.message : 'unknown'}`,
+        );
+      }),
+    );
   }
 
   /** Requests the caller may approve or reject, oldest first. */
@@ -308,14 +334,7 @@ export class ExportJobService {
       });
     }
 
-    const inlineCap = this.getInlineRowCap();
-    const runInWorker =
-      Boolean(filters.runInWorker) ||
-      (await this.estimateExportRowCount(
-        this.assertValidKind(job.kind),
-        job,
-        inlineCap,
-      )) > inlineCap;
+    const runInWorker = await this.needsWorker(job);
 
     const now = new Date();
     await this.decide(jobId, {
@@ -332,18 +351,7 @@ export class ExportJobService {
       include: PEOPLE_INCLUDE,
     });
 
-    if (!runInWorker) {
-      // Claims atomically, so a worker polling at the same moment cannot run it twice.
-      waitUntil(
-        this.claimAndProcessNextJob(jobId, { retryable: false }).catch(
-          (err: unknown) => {
-            this.logger.error(
-              `Approved export did not start: jobId=${jobId}, reason=${err instanceof Error ? err.message : 'unknown'}`,
-            );
-          },
-        ),
-      );
-    }
+    if (!runInWorker) this.startInline(jobId);
 
     return {
       ...this.toJobView(approved!),
@@ -381,7 +389,11 @@ export class ExportJobService {
       await this.findOwnJob(caller, jobId),
       Date.now(),
     );
-    if (job.status !== JobStatus.done || !job.filePath || !job.approverId) {
+    if (
+      job.status !== JobStatus.done ||
+      !job.filePath ||
+      !(job.approverId || job.approvalExempt)
+    ) {
       throw new ConflictException({
         code: 'EXPORT_NOT_DOWNLOADABLE',
         message: 'This export has no approved file to download',
@@ -598,7 +610,7 @@ export class ExportJobService {
     }
 
     // Also enforced by database checks; refused here before any personal data is read.
-    if (!job.approverId || job.approverId === job.requestedBy) {
+    if (!job.approvalExempt && (!job.approverId || job.approverId === job.requestedBy)) {
       throw new ForbiddenException({
         code: 'EXPORT_NOT_APPROVED',
         message: 'This export has not been approved',
@@ -637,8 +649,15 @@ export class ExportJobService {
     // Masking depends on who asked, so restore the requester's role (H35).
     const requester = await this.prisma.profile.findUnique({
       where: { id: job.requestedBy },
-      select: { role: true, fullName: true, userCode: true, teamId: true },
+      select: { role: true, fullName: true, userCode: true, teamId: true, isActive: true },
     });
+    // The exemption lasts only while the requester is still an active super admin.
+    if (job.approvalExempt && !(requester?.isActive && requester.role === UserRole.super_admin)) {
+      throw new ForbiddenException({
+        code: 'EXPORT_NOT_APPROVED',
+        message: 'This export has not been approved',
+      });
+    }
     filters.callerRole = requester?.role;
 
     const tmpFilePath = path.join(os.tmpdir(), `grs-export-${jobId}.${format}`);
@@ -655,10 +674,12 @@ export class ExportJobService {
     }, HEARTBEAT_MS);
 
     try {
-      const approver = await this.prisma.profile.findUnique({
-        where: { id: job.approverId },
-        select: { fullName: true, userCode: true },
-      });
+      const approver = job.approverId
+        ? await this.prisma.profile.findUnique({
+          where: { id: job.approverId },
+          select: { fullName: true, userCode: true },
+        })
+        : null;
       const stamp = buildStamp(job, requester, approver);
       // Extra answers are read through the forms service, as the requester saw the area when asking.
       const answerScope: ScopeContext = {
@@ -780,7 +801,7 @@ export class ExportJobService {
     const staleBefore = new Date(now.getTime() - STALE_RUNNING_MS);
     // Claimable: queued and due, or "running" for so long that its worker must have died.
     const claimable = {
-      approverId: { not: null },
+      AND: [{ OR: [{ approverId: { not: null } }, { approvalExempt: true }] }],
       OR: [
         { status: JobStatus.queued, nextRunAt: { lte: now } },
         { status: JobStatus.running, lockedAt: { lt: staleBefore } },
@@ -1604,6 +1625,7 @@ export class ExportJobService {
       reason: job.reason ?? null,
       requesterName: job.requester?.fullName ?? null,
       approverName: job.approver?.fullName ?? null,
+      approvalExempt: Boolean(job.approvalExempt),
       decidedAt: job.decidedAt ? iso(job.decidedAt) : null,
       rejectionNote: job.rejectionNote ?? null,
       fileSha256: job.fileSha256 ?? null,

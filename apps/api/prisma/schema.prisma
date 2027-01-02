@@ -579,28 +579,30 @@ model ImportStaging {
 }
 
 model ExportJob {
-  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  requestedBy   String    @map("requested_by") @db.Uuid
-  kind          String    @db.VarChar(50) // progress, clients, beneficiaries, interests, duplicates
-  filters       Json      @db.JsonB
-  status        JobStatus @default(queued)
-  filePath      String?   @map("file_path") @db.VarChar(255)
-  expiresAt     DateTime  @map("expires_at") @db.Timestamptz(6)
-  error         String?   @db.Text
-  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  attempts      Int       @default(0)
-  maxAttempts   Int       @default(3) @map("max_attempts")
-  nextRunAt     DateTime  @default(now()) @map("next_run_at") @db.Timestamptz(6)
-  lockedAt      DateTime? @map("locked_at") @db.Timestamptz(6)
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  requestedBy    String    @map("requested_by") @db.Uuid
+  kind           String    @db.VarChar(50) // progress, clients, beneficiaries, interests, duplicates
+  filters        Json      @db.JsonB
+  status         JobStatus @default(queued)
+  filePath       String?   @map("file_path") @db.VarChar(255)
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(6)
+  error          String?   @db.Text
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  attempts       Int       @default(0)
+  maxAttempts    Int       @default(3) @map("max_attempts")
+  nextRunAt      DateTime  @default(now()) @map("next_run_at") @db.Timestamptz(6)
+  lockedAt       DateTime? @map("locked_at") @db.Timestamptz(6)
   /// Identical active requests from one user share a job (partial unique index in the DB).
-  dedupeKey     String?   @map("dedupe_key") @db.VarChar(64)
+  dedupeKey      String?   @map("dedupe_key") @db.VarChar(64)
   /// Why the requester needs the data, shown to the approver and printed on the cover sheet.
-  reason        String?   @db.Text
+  reason         String?   @db.Text
   /// Who approved or rejected the request. Never the requester (database check).
-  approverId    String?   @map("approver_id") @db.Uuid
-  decidedAt     DateTime? @map("decided_at") @db.Timestamptz(6)
-  rejectionNote String?   @map("rejection_note") @db.Text
-  fileSha256    String?   @map("file_sha256") @db.VarChar(64)
+  approverId     String?   @map("approver_id") @db.Uuid
+  decidedAt      DateTime? @map("decided_at") @db.Timestamptz(6)
+  rejectionNote  String?   @map("rejection_note") @db.Text
+  fileSha256     String?   @map("file_sha256") @db.VarChar(64)
+  /// A super admin's own request, which needs no approver (database trigger checks the role).
+  approvalExempt Boolean   @default(false) @map("approval_exempt")
 
   requester Profile          @relation("ExportRequester", fields: [requestedBy], references: [id])
   approver  Profile?         @relation("ExportApprover", fields: [approverId], references: [id])

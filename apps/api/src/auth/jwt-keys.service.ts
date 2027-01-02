@@ -1,9 +1,9 @@
+import { isTraining, LIVE_ISSUER, TRAINING_ISSUER } from '../common/env/app-env';
 import { Injectable, Logger } from '@nestjs/common';
 import * as crypto from 'crypto';
 import * as jwt from 'jsonwebtoken';
 import { JwtModuleOptions, JwtSecretRequestType } from '@nestjs/jwt';
 import { normalizePem, readSecret } from '../common/crypto/secret-source';
-import { isTraining, TRAINING_ISSUER } from '../common/env/app-env';
 
 export type AsymmetricAlg = 'RS256' | 'ES256';
 
@@ -142,12 +142,10 @@ export class JwtKeyService {
   }
 
   /** Extra options for jwt.sign (algorithm + kid header). */
-  get signOptions(): { algorithm: jwt.Algorithm; keyid?: string; issuer?: string } {
-    return {
-      algorithm: this.algorithm as jwt.Algorithm,
-      ...(this.signingKid ? { keyid: this.signingKid } : {}),
-      ...(isTraining() ? { issuer: TRAINING_ISSUER } : {}),
-    };
+  get signOptions(): { algorithm: jwt.Algorithm; keyid?: string } {
+    return this.signingKid
+      ? { algorithm: this.algorithm as jwt.Algorithm, keyid: this.signingKid }
+      : { algorithm: this.algorithm as jwt.Algorithm };
   }
 
   /**
@@ -159,8 +157,7 @@ export class JwtKeyService {
     const header = decoded && typeof decoded === 'object' ? decoded.header : undefined;
     if (!header?.alg) return undefined;
     if (!this.allowedAlgorithms.includes(header.alg as jwt.Algorithm)) return undefined;
-    // Training and production never accept each other's tokens, even if someone copied the keys across.
-    // The claim is read before the signature check, but changing it breaks the signature.
+    // A token works only in the mode that issued it. Changing the claim would break the signature.
     const claims = (decoded as { payload?: unknown }).payload;
     const issuer = claims && typeof claims === 'object' ? (claims as { iss?: unknown }).iss : undefined;
     if ((issuer === TRAINING_ISSUER) !== isTraining()) return undefined;
@@ -204,7 +201,14 @@ export function jwtModuleOptions(keys: JwtKeyService): JwtModuleOptions {
       if (!key) throw new Error('Unknown or disallowed signing key');
       return key;
     },
-    signOptions: { ...keys.signOptions, expiresIn: '15m' },
+    signOptions: {
+      ...keys.signOptions,
+      expiresIn: '15m',
+      // A getter, so the issuer follows the mode of the request being signed.
+      get issuer(): string {
+        return isTraining() ? TRAINING_ISSUER : LIVE_ISSUER;
+      },
+    },
     verifyOptions: { algorithms: keys.allowedAlgorithms },
   };
 }

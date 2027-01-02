@@ -114,6 +114,9 @@ class GrsApiClient {
   String? get accessToken => _accessToken;
   String? get refreshToken => _refreshToken;
 
+  /// True while signed in to practice data. The server marks those refresh tokens.
+  bool get isTraining => _refreshToken?.startsWith('trn.') ?? false;
+
   Map<String, String> _headers({bool authenticated = true}) {
     final headers = <String, String>{
       'Content-Type': 'application/json',
@@ -170,11 +173,14 @@ class GrsApiClient {
   }
 
   /// POST /v1/auth/login
-  Future<LoginResponse> login(LoginRequest req) async {
+  Future<LoginResponse> login(LoginRequest req, {bool training = false}) async {
     final uri = Uri.parse('$baseUrl/v1/auth/login');
     final response = await _client.post(
       uri,
-      headers: _headers(authenticated: false),
+      headers: {
+        ..._headers(authenticated: false),
+        if (training) 'X-GRS-Mode': 'training',
+      },
       body: jsonEncode(req.toJson()),
     );
 

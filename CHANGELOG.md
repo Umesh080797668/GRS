@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed (export approval)
+- A Super Admin's own exports need no approval: they start at once, and are still logged and watermarked. Apply
+  migration 56. Super Admin requests that were still waiting are closed and can be made again.
+
 ### Added (export approval and watermark)
 - Exports need a reason and approval by a higher role in the same area before they run. Dashboard request panel and approval inbox, in English, Sinhala and Tamil.
 - Cover sheet and page headers (`.xlsx`) or leading rows (`.csv`) naming the requester, approver, times, reason and export ID. SHA-256 of each file.
@@ -26,11 +30,10 @@ All notable changes to this project are documented here. The format follows
 - `scripts/build_gn_map.cjs` keeps each GN code from the source boundary files.
 
 ### Added (training mode)
-- `APP_ENV=training` runs a sandbox: it starts only on a database marked as training, sends no email, and its tokens
-  are not accepted by production (or the other way round). The live API refuses to start on a training database.
-- `pnpm --filter api training:reset` wipes and reseeds a training database with invented data, with a nightly workflow.
-- Training Android build (`APP_ENV=training`) with its own application ID and a permanent banner, and a training
-  dashboard deployment with a banner. Setup: `docs/runbooks/training-mode.md`.
+- A "Training mode" switch on sign-in: the same API, database, dashboard and app, with invented data in a separate
+  `training` schema reached through its own database role. No email is sent, and tokens work only in their own mode.
+- `scripts/setup-training-schema.sh`, `pnpm --filter api training:reset` and a nightly reset workflow. Setup:
+  `docs/runbooks/training-mode.md`.
 
 ### Added (feature flags)
 - Super Admin switches for exports, household imports and individual extra-question forms, with a required reason and an audit event. The API enforces export and import; paused forms are hidden from web entry. Sync is not affected.

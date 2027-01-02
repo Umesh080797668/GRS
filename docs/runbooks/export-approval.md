@@ -1,6 +1,9 @@
 # Export approval
 
 ## Flow
+A Super Admin's own export skips steps 1 and 2: it still needs a reason, then starts at once. It is logged and
+watermarked "no approval required".
+
 1. The requester picks a report, states why (10–500 characters) and sends it. Status: `pending_approval`.
 2. An approver opens **Reports → Waiting for my approval**, then approves, or rejects with a note.
 3. An approved export of up to `EXPORT_INLINE_ROW_CAP` rows (5,000) runs in the API straight after approval. A larger one stays `queued` until the export worker takes it.
@@ -18,9 +21,9 @@ Never the requester. The approver needs a higher role and an area that holds eve
 | DC | CG, Admin, Super Admin |
 | CG | Admin, Super Admin |
 | Admin | Super Admin |
-| Super Admin | A different Super Admin |
+| Super Admin | No approval needed |
 
-A national export can only be approved by CG, Admin or Super Admin. **With only one Super Admin account, that account's exports cannot be approved.**
+A national export can only be approved by CG, Admin or Super Admin.
 
 Approval and download are refused if the requester has since been deactivated, changed role or left the area.
 
@@ -37,8 +40,9 @@ Screens that show records (lists, duplicate review) can still be copied or print
 ## Deploying
 1. Apply `54_export_approval_status.sql` on its own, outside a transaction block.
 2. Apply `55_export_approval.sql`. Jobs that were waiting become `pending_approval`.
-3. Deploy the API and dashboard straight away. Between steps 2 and 3 the old API cannot create exports. Files made before this change cannot be downloaded.
-4. Run the export worker on a host that stays up: `docker compose --profile worker up -d export-worker`. Without it, large exports never finish. Or run `node dist/src/jobs/export-worker.js` from cron.
+3. Apply `56_export_super_admin_exempt.sql`.
+4. Deploy the API and dashboard straight away. Between step 2 and the deployment the old API cannot create exports. Files made before this change cannot be downloaded.
+5. Run the export worker on a host that stays up: `docker compose --profile worker up -d export-worker`. Without it, large exports never finish. Or run `node dist/src/jobs/export-worker.js` from cron.
 
 ## Checking
 ```sql

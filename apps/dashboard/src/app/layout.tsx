@@ -44,10 +44,10 @@ export default function RootLayout({
         <link rel="icon" href="/favicon.png" />
         <meta httpEquiv="Content-Security-Policy" content={cspPolicy} />
       </head>
-      <body style={process.env.NEXT_PUBLIC_APP_ENV === "training" ? { paddingBottom: 28 } : undefined}>
-        <TrainingBanner />
+      <body>
         <LanguageProvider>
           <AuthProvider>
+            <TrainingBanner />
             <DialogsProvider>
               <ClientRoot>{children}</ClientRoot>
             </DialogsProvider>

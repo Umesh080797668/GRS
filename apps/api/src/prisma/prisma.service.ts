@@ -1,3 +1,5 @@
+import { isTraining } from '../common/env/app-env';
+import { assertIsolated, trainingDatabaseUrl } from '../common/env/training-database';
 import {
   Injectable,
   OnModuleInit,
@@ -101,8 +103,51 @@ export class PrismaService
       announceAfterCommit(() => transaction(...args));
     extended.onModuleInit = () => this.onModuleInit();
     extended.onModuleDestroy = () => this.onModuleDestroy();
-    return extended as this;
+
+    // Training mode: a second client, logged in as the training role, with the same extensions. Every service
+    // keeps injecting PrismaService; the request's mode picks the client at the moment of each call.
+    const trainingUrl = normalizeRuntimeDatabaseUrl(trainingDatabaseUrl());
+    let training: any;
+    let isolated: Promise<void> | undefined;
+    const trainingClient = (): any => {
+      if (!trainingUrl) throw new Error('TRAINING_DATABASE_URL is not set');
+      if (!training) {
+        const client: any = new PrismaClient({ datasources: { db: { url: trainingUrl } } })
+          .$extends(createPiiExtension(codec))
+          .$extends(createCacheInvalidationExtension());
+        const run = client.$transaction.bind(client);
+        client.$transaction = (...args: unknown[]) => announceAfterCommit(() => run(...args));
+        training = client;
+      }
+      return training;
+    };
+    const ready = (): Promise<void> => {
+      isolated ??= Promise.resolve()
+        .then(() => assertIsolated(trainingClient()))
+        .catch((err: unknown) => {
+          isolated = undefined;
+          throw err;
+        });
+      return isolated;
+    };
+    return new Proxy(extended, {
+      get(live, prop) {
+        if (prop === 'trainingReady') return ready;
+        if (prop === 'onModuleDestroy') {
+          return async () => {
+            await training?.$disconnect();
+            await live.onModuleDestroy();
+          };
+        }
+        const target = isTraining() ? trainingClient() : live;
+        const value = target[prop];
+        return typeof value === 'function' && String(prop).startsWith('$') ? value.bind(target) : value;
+      },
+    }) as this;
   }
+
+  /** Resolves when training requests can be served safely; rejects when they must be refused. */
+  declare trainingReady: () => Promise<void>;
 
   async onModuleInit() {
     this.logger.log('Initializing Prisma database connection...');

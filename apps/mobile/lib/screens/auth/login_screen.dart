@@ -46,11 +46,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     super.dispose();
   }
 
+  bool _training = false;
+
   void _submit() {
     if (_formKey.currentState?.validate() ?? false) {
       ref
           .read(authProvider.notifier)
-          .login(_idController.text.trim(), _passwordController.text);
+          .login(
+            _idController.text.trim(),
+            _passwordController.text,
+            training: _training,
+          );
     }
   }
 
@@ -231,7 +237,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                       },
                                     ),
                                   ),
-                                  const SizedBox(height: 28),
+                                  const SizedBox(height: 12),
+
+                                  SwitchListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    title: const Text(
+                                      'Training mode · පුහුණු · பயிற்சி',
+                                    ),
+                                    value: _training,
+                                    onChanged: (v) =>
+                                        setState(() => _training = v),
+                                  ),
+                                  const SizedBox(height: 12),
 
                                   // ── Primary CTA ──────────────────────────
                                   GrsRiseIn(

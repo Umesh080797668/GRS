@@ -353,6 +353,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     String identifier,
     String password, {
     String? deviceId,
+    bool training = false,
   }) async {
     state = state.copyWith(
       status: AuthStatus.authenticating,
@@ -368,6 +369,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
           password: password,
           deviceId: deviceId,
         ),
+        training: training,
       );
       await _finishLogin(res);
     } catch (e, st) {

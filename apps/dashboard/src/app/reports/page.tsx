@@ -369,7 +369,7 @@ export default function ReportsPage() {
       });
       await loadJobs();
       setTab('history');
-      setActionMessage({ type: 'info', text: t('reports.request_sent') });
+      setActionMessage({ type: 'info', text: t(role === 'super_admin' ? 'reports.export_started' : 'reports.request_sent') });
     } catch (err: any) {
       setActionMessage({ type: 'error', text: err?.message || 'Export request failed' });
     } finally {
@@ -1034,7 +1034,7 @@ export default function ReportsPage() {
                           )}
                         </td>
                         <td style={{ fontSize: '12px', maxWidth: '220px' }}>
-                          {job.approverName || '—'}
+                          {job.approvalExempt ? t('reports.approval_not_required') : job.approverName || '—'}
                           {job.rejectionNote && <div>{job.rejectionNote}</div>}
                           {job.fileSha256 && (
                             <div className="text-muted" title={job.fileSha256}>SHA-256 {job.fileSha256.slice(0, 12)}…</div>
@@ -1099,7 +1099,7 @@ export default function ReportsPage() {
           <ExportTextPanel
             title={t('reports.request_title')}
             label={t('reports.reason_label')}
-            hint={t('reports.reason_hint')}
+            hint={t(role === 'super_admin' ? 'reports.reason_hint_exempt' : 'reports.reason_hint')}
             submitLabel={t('reports.send_request')}
             minLength={10}
             busy={submitting}

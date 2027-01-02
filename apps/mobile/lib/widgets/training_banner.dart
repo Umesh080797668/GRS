@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// Permanent strip across the top of every screen in the Training build, so
-/// practice data is never mistaken for real field work.
+/// Permanent strip across the top of every screen while signed in to practice
+/// data, so it is never mistaken for real field work.
 class TrainingBanner extends StatelessWidget {
   const TrainingBanner({super.key, required this.child});
 

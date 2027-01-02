@@ -1,3 +1,4 @@
+import { isTraining } from '../env/app-env';
 import {
   Inject,
   Injectable,
@@ -188,7 +189,8 @@ export class CacheService implements OnModuleInit {
     const c = this.counter(namespace);
     const policy = this.resolvePolicy(namespace, options);
 
-    if (!this.enabled || policy.ttlMs <= 0) {
+    // Cache keys do not carry the mode, so training reads the database every time and leaves no entries.
+    if (!this.enabled || policy.ttlMs <= 0 || isTraining()) {
       this.count(namespace, c, 'bypass');
       return loader();
     }

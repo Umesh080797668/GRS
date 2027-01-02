@@ -1,3 +1,4 @@
+import { isTraining, TRAINING_TOKEN_PREFIX } from '../common/env/app-env';
 import {
   Injectable,
   UnauthorizedException,
@@ -1136,7 +1137,8 @@ export class AuthService {
     const accessToken = this.jwtService.sign(payload, {
       expiresIn: '15m',
     } as any);
-    const rawRefreshToken = crypto.randomBytes(40).toString('hex');
+    const rawRefreshToken =
+      (isTraining() ? TRAINING_TOKEN_PREFIX : '') + crypto.randomBytes(40).toString('hex');
     const refreshHash = crypto
       .createHash('sha256')
       .update(rawRefreshToken)

@@ -1,6 +1,12 @@
-/** Permanent strip on the training deployment (NEXT_PUBLIC_APP_ENV=training). It never blocks clicks. */
+"use client";
+
+import { useAuth } from "../context/AuthContext";
+import { api } from "../lib/api";
+
+/** Permanent strip while signed in to practice data. It never blocks clicks. */
 export default function TrainingBanner() {
-  if (process.env.NEXT_PUBLIC_APP_ENV !== "training") return null;
+  const { user } = useAuth();
+  if (!user || !api.isTrainingSession()) return null;
   return (
     <div
       role="note"

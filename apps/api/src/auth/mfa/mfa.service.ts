@@ -1,3 +1,4 @@
+import { isTraining } from '../../common/env/app-env';
 import {
   HttpException,
   BadRequestException,
@@ -48,6 +49,8 @@ export class MfaService {
   ) { }
 
   get enforcement(): 'hard' | 'soft' | 'off' {
+    // Practice accounts hold invented data only.
+    if (isTraining()) return 'off';
     const v = (process.env.MFA_ENFORCEMENT || 'hard').toLowerCase();
     return v === 'soft' || v === 'off' ? v : 'hard';
   }

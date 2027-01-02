@@ -19,6 +19,8 @@ import { PrismaClientExceptionFilter } from './common/filters/prisma-client-exce
 import { requestContextMiddleware } from './common/observability/request-context';
 import { proxyClientIpMiddleware } from './common/security/proxy-client-ip';
 import { allowedOrigins, isOriginAllowed as originMatches } from './common/security/origins';
+import { modeMiddleware } from './common/env/mode.middleware';
+import { PrismaService } from './prisma/prisma.service';
 
 const expressApp: Express = express();
 expressApp.set('trust proxy', 1);
@@ -46,6 +48,9 @@ export async function createNestServer(server: Express) {
   // Request id first, so every log line and error report can be tied to one request.
   app.use(requestContextMiddleware);
   app.use(proxyClientIpMiddleware);
+  // Bodies are parsed first: the mode can depend on them, and parsing afterwards would lose it.
+  app.use(express.json(), express.urlencoded({ extended: true }));
+  app.use(modeMiddleware(() => app.get(PrismaService).trainingReady()));
 
   // Secure CORS policy: exact configured origins (or https://*.example.lk patterns).
   // A bare "*" is never honoured together with credentials.
@@ -95,6 +100,7 @@ export async function createNestServer(server: Express) {
       'X-Web-Version',
       'X-Device-ID',
       'X-Client-Type',
+      'X-GRS-Mode',
       'X-Ds-Id',
       'Idempotency-Key',
       'X-Request-Id',

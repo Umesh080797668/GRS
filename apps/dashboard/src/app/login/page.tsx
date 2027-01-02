@@ -14,6 +14,7 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [training, setTraining] = useState(false);
   const { login } = useAuth();
   const [challenge, setChallenge] = useState<MfaChallenge | null>(null);
   const [mfaNotice, setMfaNotice] = useState<string | null>(null);
@@ -56,6 +57,7 @@ export default function LoginPage() {
     setSuccess(null);
     setLoading(true);
     try {
+      api.trainingMode = training;
       const next = await login(identifier.trim(), password);
       if (next) {
         setPassword('');
@@ -298,6 +300,11 @@ export default function LoginPage() {
                   />
                 </div>
               </div>
+
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px' }}>
+                <input type="checkbox" checked={training} onChange={(e) => setTraining(e.target.checked)} />
+                <span>Training mode · පුහුණු · பயிற்சி</span>
+              </label>
 
               <button
                 type="submit"

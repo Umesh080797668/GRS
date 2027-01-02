@@ -17,8 +17,8 @@ describe('export approval policy', () => {
     expect(canDecideExport(who(UserRole.dc, { districtId: 'd1' }), 'r', UserRole.sda, {})).toBe(false);
   });
 
-  it('lets a super admin be approved only by another super admin', () => {
-    expect(canDecideExport(who(UserRole.super_admin), 'r', UserRole.super_admin, {})).toBe(true);
+  it('has nobody decide a super admin request, which needs no approval', () => {
+    expect(canDecideExport(who(UserRole.super_admin), 'r', UserRole.super_admin, {})).toBe(false);
     expect(canDecideExport(who(UserRole.admin), 'r', UserRole.super_admin, {})).toBe(false);
   });
 

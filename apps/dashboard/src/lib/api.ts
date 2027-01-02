@@ -679,10 +679,25 @@ export class ApiClient {
 
   // --- AUTH ENDPOINTS ---
 
+  /** Signs in against practice data. Only sign-in needs it: afterwards the tokens carry the mode. */
+  trainingMode = false;
+
+  /** True when this session works on practice data (see docs/runbooks/training-mode.md). */
+  isTrainingSession(): boolean {
+    const payload = this.getToken()?.split('.')[1];
+    if (!payload) return false;
+    try {
+      return JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))).iss === 'grs-training';
+    } catch {
+      return false;
+    }
+  }
+
   async login(identifier: string, password: string): Promise<SessionTokens | MfaChallenge> {
     const data = await this.request<SessionTokens | MfaChallenge>('/v1/auth/login', {
       method: 'POST',
       body: JSON.stringify({ identifier, password }),
+      headers: this.trainingMode ? { 'X-GRS-Mode': 'training' } : undefined,
     }, false);
     if (isMfaChallenge(data)) return data;
     this.saveSession(data);

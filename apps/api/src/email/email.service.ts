@@ -1,3 +1,4 @@
+import { isTraining } from '../common/env/app-env';
 import {
   Injectable,
   BadRequestException,
@@ -9,7 +10,6 @@ import * as crypto from 'crypto';
 import * as nodemailer from 'nodemailer';
 import { PrismaService } from '../prisma/prisma.service';
 import { waitUntil } from '@vercel/functions';
-import { isTraining } from '../common/env/app-env';
 
 export interface SendCodeResult {
   message: string;
@@ -26,7 +26,13 @@ export class EmailService {
   /** Wrong reset-code guesses allowed per account in 24 hours, across all codes and IPs. */
   private static readonly MAX_DAILY_RESET_ATTEMPTS = 20;
 
-  private transporter: nodemailer.Transporter;
+  private liveTransporter: nodemailer.Transporter;
+  private readonly silentTransporter = nodemailer.createTransport({ jsonTransport: true });
+
+  /** Training mode never sends mail. */
+  private get transporter(): nodemailer.Transporter {
+    return isTraining() ? this.silentTransporter : this.liveTransporter;
+  }
 
   constructor(
     private readonly prisma: PrismaService,
@@ -42,11 +48,8 @@ export class EmailService {
     const smtpUrl = this.configService.get<string>('SMTP_URL');
     const host = this.configService.get<string>('SMTP_HOST');
 
-    if (isTraining()) {
-      // The sandbox never sends mail, whatever SMTP settings were copied into it.
-      this.transporter = nodemailer.createTransport({ jsonTransport: true });
-    } else if (smtpUrl) {
-      this.transporter = nodemailer.createTransport(smtpUrl);
+    if (smtpUrl) {
+      this.liveTransporter = nodemailer.createTransport(smtpUrl);
     } else if (host) {
       const port = parseInt(
         this.configService.get<string>('SMTP_PORT', '587'),
@@ -58,7 +61,7 @@ export class EmailService {
       const user = this.configService.get<string>('SMTP_USER');
       const pass = this.configService.get<string>('SMTP_PASS');
 
-      this.transporter = nodemailer.createTransport({
+      this.liveTransporter = nodemailer.createTransport({
         host,
         port,
         secure,
@@ -66,7 +69,7 @@ export class EmailService {
       });
     } else {
       // Local development fallback: json transport to prevent network attempts
-      this.transporter = nodemailer.createTransport({
+      this.liveTransporter = nodemailer.createTransport({
         jsonTransport: true,
       });
     }

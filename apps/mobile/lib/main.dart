@@ -253,9 +253,7 @@ class _GrsMobileAppState extends ConsumerState<GrsMobileApp>
     final themeMode = ref.watch(themeModeProvider);
 
     return MaterialApp.router(
-      title: AppEnv.isTraining
-          ? '${AppFlavor.current.appName} Training'
-          : AppFlavor.current.appName,
+      title: AppFlavor.current.appName,
       debugShowCheckedModeBanner: false,
       routerConfig: router,
       builder: (context, child) {
@@ -271,7 +269,15 @@ class _GrsMobileAppState extends ConsumerState<GrsMobileApp>
               mq.textScaler.scale(1.0) * GrsTypography.scaleFor(currentLang),
             ),
           ),
-          child: AppEnv.isTraining ? TrainingBanner(child: gate) : gate,
+          // Rebuilds on sign-in and sign-out, when the mode can change.
+          child: Consumer(
+            builder: (context, ref, _) {
+              ref.watch(authProvider.select((s) => s.status));
+              return ref.read(apiClientProvider).isTraining
+                  ? TrainingBanner(child: gate)
+                  : gate;
+            },
+          ),
         );
       },
       locale: Locale(currentLang),

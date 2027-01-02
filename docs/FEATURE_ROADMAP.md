@@ -8,9 +8,9 @@ Status as of 2 January 2027. Features 6 and 9 were assessed by reading the code 
 |---|---|---|
 | 6 | Feature flags | Implemented |
 | 9 | Scheduled reports and alerts | Implemented |
-| 7 | Sandbox mode | Implemented (needs deployment) |
+| 7 | Sandbox mode | Implemented (needs set-up) |
 | 8 | GIS map | Implemented (needs official GN codes) |
-| 1 | Export approval and watermark | Implemented (needs migrations 54–55 and the export worker) |
+| 1 | Export approval and watermark | Implemented (needs migrations 54–56 and the export worker) |
 | 2 | Back-check sampling | Pending (mostly built) |
 | 3 | Anomaly engine | Pending (risk rules exist) |
 | 5 | Device fleet health | Pending (heartbeat and diagnostics exist) |
@@ -29,7 +29,7 @@ Full wording is in `DECISIONS.md`.
 - **D19:** GPS only selects back-checks; no map points or stored household location.
 - **D20:** approval triggers every export; nothing runs at request time.
 - **D21:** back-checks sample 5% of households monthly, with an independent assignee.
-- **D22:** exports are approved by a higher role in the same area; a Super Admin by another Super Admin.
+- **D22:** exports are approved by a higher role in the same area; a Super Admin's own exports need no approval.
 
 ## Working assumptions
 
@@ -39,7 +39,7 @@ Full wording is in `DECISIONS.md`.
 ## Steps for every pending feature
 
 - Create a branch `feat/<name>`.
-- Add a numbered SQL file in `apps/api/prisma/migrations` (next free is 56), update `schema.prisma`, and add RLS policies for new tables.
+- Add a numbered SQL file in `apps/api/prisma/migrations` (next free is 57), update `schema.prisma`, and add RLS policies for new tables.
 - Build API, then dashboard, then mobile.
 - Write tests, including wrong-role and wrong-area cases.
 - Update `ROLE_ENDPOINT_MATRIX.md`, `traceability.csv`, OpenAPI types, `en`/`si`/`ta` strings and `CHANGELOG.md`.
@@ -51,13 +51,13 @@ Full wording is in `DECISIONS.md`.
 
 ## 1. Export approval and watermark
 - Every export is requested with a reason and waits as `pending_approval`. Nothing runs at request time (D20).
-- A different person with a higher role covering the same area approves or rejects it (D22). The database refuses self-approval and any queued, running or finished job without an approver.
+- A different person with a higher role covering the same area approves or rejects it (D22). The database refuses self-approval and any queued, running or finished job without an approver, except a Super Admin's own export (migration 56).
 - Small jobs run in the API after approval; larger ones wait for the export worker.
 - `.xlsx` files have a cover sheet and page headers; `.csv` files start with the same details. The file's SHA-256 is kept.
 - Job views carry no file links. `POST /v1/exports/:id/download` re-checks the requester, writes an `export_downloads` row and returns a 2-minute link.
 - Extra-question answers are an export kind (`form_answers`); `GET /v1/forms/export` was removed.
 - Steps, rules and which downloads need no approval: `runbooks/export-approval.md`.
-- Still to do by the operator: apply migrations 54 and 55, deploy the export worker, and make sure at least two Super Admin accounts exist.
+- Still to do by the operator: apply migrations 54 to 56 and deploy the export worker.
 - Not included: email to approvers, and a mobile screen (the mobile app has no exports).
 
 ## 6. Feature flags
@@ -69,10 +69,10 @@ Full wording is in `DECISIONS.md`.
 - Off unless `DAILY_REPORTS_ENABLED=true`. Threshold: `SYNC_ALERT_THRESHOLD` (default 20).
 
 ## 7. Sandbox mode
-- `APP_ENV=training` (`common/env/`): database marker checked at startup, no real email, tokens separate from production.
-- Seed and reset (`pnpm --filter api training:reset`), run nightly by `.github/workflows/training-reset.yml`.
-- Training Android build (own application ID, banner, no self-update) and a training dashboard with a banner.
-- Still to do by the operator: create the second database and deployments. Steps are in `runbooks/training-mode.md`.
+- Training mode on the same API and database: separate `training` schema and database role (`common/env/`).
+- "Training mode" switch and banner on the dashboard and app.
+- Seed and reset (`pnpm --filter api training:reset`), nightly by `.github/workflows/training-reset.yml`.
+- Still to do by the operator: run the steps in `runbooks/training-mode.md`.
 
 ## 8. GIS map
 - Dashboard page **Coverage map** (`/gis-map`): district, DS and GN drill-down, within the caller's area. Team members have no access.
