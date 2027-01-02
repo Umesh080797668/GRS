@@ -9,13 +9,13 @@ Status as of 2 January 2027. Features 6 and 9 were assessed by reading the code 
 | 6 | Feature flags | Implemented |
 | 9 | Scheduled reports and alerts | Implemented |
 | 7 | Sandbox mode | Implemented (needs deployment) |
+| 8 | GIS map | Implemented (needs official GN codes) |
 | 1 | Export approval and watermark | Pending (export jobs exist) |
 | 2 | Back-check sampling | Pending (mostly built) |
 | 3 | Anomaly engine | Pending (risk rules exist) |
 | 5 | Device fleet health | Pending (heartbeat and diagnostics exist) |
 | 10 | Helpdesk | Pending (share-sheet problem report exists) |
 | 4 | Enumerator dashboard | Pending |
-| 8 | GIS map | Pending (boundary map exists) |
 | 11 | Retention and legal hold | Pending (erase and anonymise exist) |
 | 12 | API keys and webhooks | Pending |
 
@@ -38,7 +38,7 @@ Full wording is in `DECISIONS.md`.
 ## Steps for every pending feature
 
 - Create a branch `feat/<name>`.
-- Add a numbered SQL file in `apps/api/prisma/migrations` (next free is 53), update `schema.prisma`, and add RLS policies for new tables.
+- Add a numbered SQL file in `apps/api/prisma/migrations` (next free is 54), update `schema.prisma`, and add RLS policies for new tables.
 - Build API, then dashboard, then mobile.
 - Write tests, including wrong-role and wrong-area cases.
 - Update `ROLE_ENDPOINT_MATRIX.md`, `traceability.csv`, OpenAPI types, `en`/`si`/`ta` strings and `CHANGELOG.md`.
@@ -61,6 +61,17 @@ Full wording is in `DECISIONS.md`.
 - Seed and reset (`pnpm --filter api training:reset`), run nightly by `.github/workflows/training-reset.yml`.
 - Training Android build (own application ID, banner, no self-update) and a training dashboard with a banner.
 - Still to do by the operator: create the second database and deployments. Steps are in `runbooks/training-mode.md`.
+
+## 8. GIS map
+- Dashboard page **Coverage map** (`/gis-map`): district, DS and GN drill-down, within the caller's area. Team members have no access.
+- `GET /v1/stats/coverage-map` returns counts only, never coordinates (D19).
+- Coverage is finished households (interviewed, refused or vacant) over listed households. A `GnTarget` date that has passed marks an unfinished division as past deadline. `GnTarget` holds a date only, no household count.
+- Unsurveyed (no house finished) and unmatched outlines are styled apart; GN divisions with no outline are listed.
+- `gn_divisions.gn_code` (migration 53) is matched first, then the name. Super Admin and Admin link an outline by hand on the map.
+- Still to do by the operator:
+  - Apply migration 53.
+  - Ask the Survey Department for current official GN files with codes. The bundled files have none, so a saved link is stored as `District/DS/GN`. Rebuild with `node scripts/build_gn_map.cjs adm2.geojson adm3.geojson adm4.geojson` (it now writes each code), then store the official codes. Saved name links keep working until then, provided the rebuilt names are unchanged.
+- Not included: bulk saving of codes for name-matched divisions, and a mobile map.
 
 ---
 
@@ -180,23 +191,6 @@ Full wording is in `DECISIONS.md`.
 
 **Done when**
 - Totals match source rows and a supervisor cannot read another area.
-
-## 8. GIS map
-
-**Already there:** OCHA COD-AB boundaries in `apps/dashboard/public/geo`, name matching (`gn-map.ts`) and `GnMap.tsx`, used in the redeployment view.
-
-**Start**
-- Ask the Survey Department for current official GN files with GN codes.
-- Keep GPS as it is: per record, purged after 180 days, with no household location (D19).
-
-**Implement**
-- Store a GN code on `GnDivision` and match by code; fix unmatched areas by hand.
-- Define coverage (for example, finished households against `GnTarget`).
-- Colour by coverage, with a distinct style for unsurveyed and unmatched divisions.
-- Add a map page with district, DS and GN drill-down.
-
-**Done when**
-- Every GN division is matched or listed as unmatched, and the API returns no record or household coordinates.
 
 ## 11. Retention and legal hold
 

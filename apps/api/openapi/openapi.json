@@ -4605,6 +4605,30 @@
         ]
       }
     },
+    "/v1/stats/coverage-map": {
+      "get": {
+        "operationId": "StatsController_getCoverageMap",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "districtId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Household coverage per area",
+        "tags": [
+          "Stats"
+        ]
+      }
+    },
     "/v1/stats/map": {
       "get": {
         "operationId": "StatsController_getMap",

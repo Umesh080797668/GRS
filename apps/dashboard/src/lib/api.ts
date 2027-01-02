@@ -305,6 +305,16 @@ export interface ForecastPlan {
   moves: RedeploymentPlan['moves'];
 }
 
+export interface CoverageMapData {
+  districts: { id: string; en: string; si: string; ta: string; gnTotal: number; households: number; done: number }[];
+  district: { id: string; en: string; si: string; ta: string } | null;
+  areas: {
+    gnId: string; gnName: string; gnNumber: string; gnCode: string | null;
+    dsId: string; dsEn: string; dsSi: string; dsTa: string;
+    households: number; done: number; deadline: string | null; overdue: boolean;
+  }[];
+}
+
 export interface CoverageReport {
   /** Set when the figures come from the national rollup. */
   asOf: string | null;
@@ -1048,6 +1058,10 @@ export class ApiClient {
     return this.request(`/v1/stats/map${query ? `?${query}` : ''}`);
   }
 
+  async getCoverageMap(districtId?: string): Promise<CoverageMapData> {
+    return this.request(`/v1/stats/coverage-map${districtId ? `?districtId=${encodeURIComponent(districtId)}` : ''}`);
+  }
+
   async getProgressStats(areaType?: string, areaId?: string, forceRefresh?: boolean): Promise<any> {
     const params = new URLSearchParams();
     if (areaType) params.append('areaType', areaType);
@@ -1341,6 +1355,7 @@ export class ApiClient {
     secretaryName?: string;
     secretaryContact?: string;
     secretaryEmail?: string;
+    gnCode?: string | null;
   }): Promise<any> {
     return this.request(`/v1/areas/gn/${id}`, {
       method: 'PATCH',

@@ -6667,3 +6667,117 @@ fieldset {
     flex-basis: 100%;
   }
 }
+
+/* GIS coverage map (roadmap 8). One teal ramp for progress; unsurveyed and unmatched differ by line style too. */
+.gis-svg {
+  display: block;
+  width: 100%;
+  max-height: 70vh;
+  margin: 0.75rem 0;
+}
+
+.gis-svg path {
+  stroke: var(--text-main);
+  stroke-opacity: 0.45;
+  stroke-width: 1;
+}
+
+.gis-svg .gis-unsurveyed {
+  fill: #cbd5e1;
+}
+
+.gis-svg .gis-low {
+  fill: #99d5cc;
+}
+
+.gis-svg .gis-mid {
+  fill: #2a9d8f;
+}
+
+.gis-svg .gis-high {
+  fill: #004d40;
+}
+
+.gis-svg .gis-unmatched {
+  fill: transparent;
+  stroke-dasharray: 4 3;
+}
+
+.gis-svg path.gis-overdue {
+  stroke: #b91c1c;
+  stroke-opacity: 1;
+  stroke-width: 2.5;
+}
+
+.gis-svg .gis-open {
+  cursor: pointer;
+}
+
+.gis-svg .gis-open:hover {
+  fill-opacity: 0.75;
+}
+
+.gis-svg path.gis-picked {
+  stroke: var(--text-main);
+  stroke-opacity: 1;
+  stroke-width: 3;
+}
+
+.gis-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gis-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.gis-legend i {
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--border-strong);
+}
+
+.gis-legend .gis-unsurveyed {
+  background: #cbd5e1;
+}
+
+.gis-legend .gis-low {
+  background: #99d5cc;
+}
+
+.gis-legend .gis-mid {
+  background: #2a9d8f;
+}
+
+.gis-legend .gis-high {
+  background: #004d40;
+}
+
+.gis-legend .gis-unmatched {
+  border-style: dashed;
+}
+
+.gis-legend .gis-overdue {
+  border: 2px solid #b91c1c;
+}
+
+.gis-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.gis-late {
+  color: #b91c1c;
+}

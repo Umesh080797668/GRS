@@ -1,4 +1,4 @@
-export type Boundary = { d: string; n: string; r: [number, number][][] };
+export type Boundary = { d: string; n: string; r: [number, number][][]; c?: string };
 
 /** Ignores case, spacing and punctuation, so "Kotte - East" matches "Kotte East". */
 export const normalise = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
@@ -107,3 +107,55 @@ export function matchAreas<T extends { gnId: string; dsName: string; name: strin
   const placed = new Set(matched.values());
   return { matched, unmatched: areas.filter((a) => !placed.has(a)) };
 }
+
+/**
+ * The value saved in a GN division's `gnCode` for each outline: the official code if the file has one,
+ * otherwise "District/DS/GN", numbered where the files repeat a name.
+ */
+export function outlineKeys(boundaries: Boundary[], district: string) {
+  const seen = new Map<string, number>();
+  return boundaries.map((b) => {
+    if (b.c) return b.c;
+    const name = `${district}/${b.d}/${b.n}`;
+    const count = (seen.get(name) ?? 0) + 1;
+    seen.set(name, count);
+    return count > 1 ? `${name}#${count}` : name;
+  });
+}
+
+/** Links by saved code first; only the areas and outlines left over are paired by name. */
+export function linkOutlines<T extends { gnId: string; gnCode: string | null; dsName: string; name: string }>(
+  boundaries: Boundary[],
+  areas: T[],
+  district: string,
+) {
+  const keys = outlineKeys(boundaries, district);
+  // A code saved before the files carried official codes is still a "District/DS/GN" key.
+  const oldKeys = outlineKeys(boundaries.map((b) => ({ ...b, c: undefined })), district);
+  const byCode = new Map<string, number>();
+  keys.forEach((k, i) => byCode.set(oldKeys[i], i).set(k, i));
+
+  const matched = new Map<number, T>();
+  for (const area of areas) {
+    const i = area.gnCode ? byCode.get(area.gnCode) : undefined;
+    if (i !== undefined) matched.set(i, area);
+  }
+  const placed = new Set(matched.values());
+  const free = boundaries.flatMap((_, i) => (matched.has(i) ? [] : [i]));
+  const byName = matchAreas(free.map((i) => boundaries[i]), areas.filter((a) => !placed.has(a)));
+  for (const [j, area] of byName.matched) matched.set(free[j], area);
+  return { matched, unmatched: byName.unmatched, keys };
+}
+
+export type CoverageBand = 'unsurveyed' | 'low' | 'mid' | 'high';
+
+/** No house listed or none finished counts as unsurveyed. */
+export function coverageBand(households: number, done: number): CoverageBand {
+  if (!households || !done) return 'unsurveyed';
+  const share = done / households;
+  return share < 0.5 ? 'low' : share < 0.9 ? 'mid' : 'high';
+}
+
+/** Rounded down, so an area is never shown as 100% while a house is left. */
+export const coveragePercent = (households: number, done: number) =>
+  households ? Math.floor((done / households) * 100) : 0;

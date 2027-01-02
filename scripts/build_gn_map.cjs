@@ -47,7 +47,8 @@ for (const { properties: p, geometry: g } of adm4) {
     .map((ring) => simplify(ring).map(([x, y]) => [+x.toFixed(5), +y.toFixed(5)]));
   const districtName = district.name_en.replace(/\s+District$/i, '');
   if (!districts.has(districtName)) districts.set(districtName, []);
-  districts.get(districtName).push({ d: ds.name_en, n: p.name_en, r: rings });
+  // `c` is the GN code the dashboard matches on (GnDivision.gnCode).
+  districts.get(districtName).push({ d: ds.name_en, n: p.name_en, c: p.pcode, r: rings });
 }
 
 fs.mkdirSync(out, { recursive: true });
@@ -57,6 +58,6 @@ for (const [name, areas] of districts) {
 fs.writeFileSync(
   path.join(out, 'NOTICE.txt'),
   'Boundaries: OCHA COD-AB Sri Lanka (source: Survey Department of Sri Lanka), CC BY 3.0 IGO.\n' +
-    'https://data.humdata.org/dataset/cod-ab-lka\nSimplified and split by district for this dashboard.\n',
+  'https://data.humdata.org/dataset/cod-ab-lka\nSimplified and split by district for this dashboard.\n',
 );
 console.log(`${districts.size} districts, ${adm4.length} GN divisions`);

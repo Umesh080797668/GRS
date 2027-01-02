@@ -33,6 +33,15 @@ export class StatsController {
     return this.statsService.getMapCounts(user, districtId, dsId);
   }
 
+  /** Household coverage for the GIS map. Counts only, never coordinates (D19). */
+  @Get('coverage-map')
+  @Roles(UserRole.cdc_secretary, UserRole.sda, UserRole.dc, UserRole.cg, UserRole.admin, UserRole.super_admin)
+  @ApiOperation({ summary: 'Household coverage per area' })
+  @ApiQuery({ name: 'districtId', required: false, type: String })
+  async getCoverageMap(@CurrentUser() user: ScopeContext, @Query('districtId') districtId?: string) {
+    return this.statsService.getCoverageMap(user, districtId);
+  }
+
   @Get('progress')
   @Roles(
     UserRole.team_member,

@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (GIS coverage map)
+- Dashboard **Coverage map** page with district, DS and GN drill-down, unsurveyed, unmatched and past-deadline styles, and a table of the same figures. English, Sinhala and Tamil.
+- `GET /v1/stats/coverage-map`: household counts per area within the caller's scope. No coordinates.
+- Migration 53 adds `gn_divisions.gn_code`. Super Admin and Admin can set it with `PATCH /v1/areas/gn/:id` or by linking an outline on the map.
+- `scripts/build_gn_map.cjs` keeps each GN code from the source boundary files.
+
 ### Added (training mode)
 - `APP_ENV=training` runs a sandbox: it starts only on a database marked as training, sends no email, and its tokens
   are not accepted by production (or the other way round). The live API refuses to start on a training database.

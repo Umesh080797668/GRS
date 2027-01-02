@@ -279,6 +279,8 @@ model GnDivision {
   dsId             String   @map("ds_id") @db.Uuid
   gnNumber         String   @map("gn_number") @db.VarChar(50)
   gnName           String   @map("gn_name") @db.VarChar(100)
+  /// Boundary outline for the GIS map. Unique when set (partial index, migration 53).
+  gnCode           String?  @map("gn_code") @db.VarChar(320)
   cdcSecretaryId   String?  @map("cdc_secretary_id") @db.Uuid
   secretaryName    String?  @map("secretary_name") @db.VarChar(255)
   secretaryContact String?  @map("secretary_contact") @db.VarChar(50)

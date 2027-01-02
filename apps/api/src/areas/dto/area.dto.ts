@@ -197,6 +197,13 @@ export class UpdateGnDto {
   @MaxLength(100)
   gnName?: string;
 
+  /** Boundary outline for the GIS map; null clears it. Admins only. */
+  @IsString()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsOptional()
+  @MaxLength(320)
+  gnCode?: string | null;
+
   @IsString()
   @IsOptional()
   @MaxLength(255)

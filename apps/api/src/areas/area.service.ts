@@ -640,6 +640,17 @@ export class AreaService {
       });
     }
 
+    if (
+      dto.gnCode !== undefined &&
+      caller.role !== UserRole.super_admin &&
+      caller.role !== UserRole.admin
+    ) {
+      throw new ForbiddenException({
+        code: 'FORBIDDEN_FIELD',
+        message: 'Only an administrator can set the map boundary code',
+      });
+    }
+
     const gn = await this.prisma.gnDivision.findUnique({
       where: { id },
     });
@@ -681,9 +692,24 @@ export class AreaService {
       }
     }
 
+    const gnCode =
+      dto.gnCode === undefined ? undefined : dto.gnCode?.trim() || null;
+    if (gnCode) {
+      const taken = await this.prisma.gnDivision.findFirst({
+        where: { gnCode, id: { not: id } },
+      });
+      if (taken) {
+        throw new ConflictException({
+          code: 'GN_CODE_TAKEN',
+          message: `That map boundary already belongs to ${taken.gnNumber} - ${taken.gnName}`,
+        });
+      }
+    }
+
     return this.prisma.gnDivision.update({
       where: { id },
       data: {
+        gnCode,
         gnNumber: dto.gnNumber !== undefined ? nextGnNumber : undefined,
         gnName: dto.gnName !== undefined ? nextGnName : undefined,
         secretaryName:

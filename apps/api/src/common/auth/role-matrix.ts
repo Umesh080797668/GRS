@@ -134,6 +134,14 @@ export const ROLE_ENDPOINT_POLICIES: EndpointPolicy[] = [
   },
   {
     method: 'GET',
+    path: '/stats/coverage-map',
+    category: 'stats',
+    allowedRoles: ['cdc_secretary', 'sda', 'dc', 'cg', 'admin', 'super_admin'],
+    scopeEnforcement: 'hierarchical',
+    description: 'GET /stats/coverage-map',
+  },
+  {
+    method: 'GET',
     path: '/stats/skills-demand',
     category: 'stats',
     allowedRoles: ['sda', 'dc', 'cg', 'admin', 'super_admin'],

@@ -14,6 +14,7 @@ import { StatsRefreshService } from '../jobs/stats-refresh.service';
 import { CacheService } from '../common/cache/cache.service';
 import { CacheNamespaces } from '../common/cache/cache.policies';
 
+import { coverageMap } from './coverage-map';
 import { MIN_GROUP, summariseSkills, type SkillGroup } from './skills-demand';
 
 type CountRow = Record<string, unknown> & { _count: { _all: number } };
@@ -128,6 +129,11 @@ export class StatsService {
       ds: dsRow && shape(dsRow),
       areas: areas.map(shape),
     };
+  }
+
+  /** Household coverage per district, or per GN division of one district, within the caller's area. */
+  async getCoverageMap(caller: ScopeContext, districtId?: string) {
+    return coverageMap(this.prisma, caller, districtId);
   }
 
   /** Demand and skills gap per district or DS division, limited to the caller's own area. */
