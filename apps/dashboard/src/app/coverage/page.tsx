@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
+import { CoverageMap } from '../../components/CoverageMap';
 import { ForecastSection } from '../../components/ForecastSection';
 import { RedeploymentSection } from '../../components/RedeploymentSection';
 import { Shell } from '../../components/Shell';
@@ -32,12 +33,15 @@ export default function CoveragePage() {
   const { t } = useLanguage();
   const [report, setReport] = useState<CoverageReport | null>(null);
   const [failed, setFailed] = useState(false);
-  const [view, setView] = useState<'overview' | 'forecast'>('overview');
+  const [chosen, setView] = useState<'overview' | 'map' | 'forecast'>('overview');
+  // Admin, CG and DC may see the map only: the visit figures and forecast are not theirs to load.
+  const canOverview = ['super_admin', 'sda', 'cdc_secretary'].includes(user?.role ?? '');
+  const view = canOverview ? chosen : 'map';
 
   useEffect(() => {
-    if (!user) return;
+    if (!canOverview) return;
     api.getCoverage().then(setReport).catch(() => setFailed(true));
-  }, [user]);
+  }, [canOverview]);
 
   const canForecast = user?.role === 'super_admin' || user?.role === 'sda';
   type Area = CoverageReport['areas'][number];
@@ -53,14 +57,15 @@ export default function CoveragePage() {
       <div className="page dash">
         <PageHeader
           title={t('coverage.title')}
-          description={<>{t('coverage.intro')}{report?.asOf && <> {t('coverage.as_of')}: {new Date(report.asOf).toLocaleString('en-GB', { timeZone: 'Asia/Colombo' })}</>}</>}
+          description={view === 'map' ? t('gis.intro') : <>{t('coverage.intro')}{report?.asOf && <> {t('coverage.as_of')}: {new Date(report.asOf).toLocaleString('en-GB', { timeZone: 'Asia/Colombo' })}</>}</>}
         />
-        {failed && <p role="alert" className="dash-alert bad">{t('coverage.error')}</p>}
+        {failed && view === 'overview' && <p role="alert" className="dash-alert bad">{t('coverage.error')}</p>}
 
-        {canForecast && (
+        {canOverview && (
           <div className="dash-tabs" role="group">
             <button type="button" aria-pressed={view === 'overview'} onClick={() => setView('overview')}>{t('coverage.title')}</button>
-            <button type="button" aria-pressed={view === 'forecast'} onClick={() => setView('forecast')}>{t('dash.forecast')}</button>
+            <button type="button" aria-pressed={view === 'map'} onClick={() => setView('map')}>{t('gis.title')}</button>
+            {canForecast && <button type="button" aria-pressed={view === 'forecast'} onClick={() => setView('forecast')}>{t('dash.forecast')}</button>}
           </div>
         )}
 
@@ -114,6 +119,8 @@ export default function CoveragePage() {
             />
           </>
         )}
+
+        {user && view === 'map' && <CoverageMap />}
 
         {view === 'forecast' && canForecast && (
           <>

@@ -1,11 +1,13 @@
 import { Prisma, PrismaClient, UserRole } from '@prisma/client';
 import * as crypto from 'crypto';
 import { CredentialService } from '../auth/credential.service';
-import { runInEnvironment } from '../common/env/app-env';
+import { runInEnvironment, SHARED_ENVIRONMENT } from '../common/env/app-env';
 import {
   assertTrainingDatabase,
   ENVIRONMENT_KEY,
-  environmentMarker,
+  isTrainingOpen,
+  TRAINING_MARKER,
+  TrainingWindow,
 } from '../common/env/training-database';
 import { CANONICAL_LOOKUPS } from '../lookups/lookup.data';
 
@@ -18,11 +20,28 @@ const ROLES: UserRole[] = [
   'cdc_secretary',
   'team_member',
 ];
-const HOUSEHOLDS = 20;
+const HOUSEHOLDS = 100;
+/** The tables that record who did what. They are copied to the archive before every wipe. */
+const AUDIT_TABLES = [
+  'account_audit',
+  'client_audit',
+  'access_log',
+  'audit_ledger',
+];
 
 export interface TrainingAccount {
   userCode: string;
   role: UserRole;
+}
+
+/** training_archive is outside "public", so wipe() leaves it alone. */
+async function archiveAudit(tx: Prisma.TransactionClient): Promise<void> {
+  for (const table of AUDIT_TABLES) {
+    await tx.$executeRawUnsafe(
+      `INSERT INTO training_archive.audit (source_table, entry)
+       SELECT '${table}', to_jsonb(t) FROM public."${table}" t`,
+    );
+  }
 }
 
 async function wipe(tx: Prisma.TransactionClient): Promise<void> {
@@ -164,7 +183,7 @@ async function seed(
         householdId: household.id,
         name,
         nameNorm: name.toLowerCase(),
-        age: 18 + n * 3,
+        age: 18 + ((n * 7) % 70),
         gender: n % 2 ? 'F' : 'M',
         infoProvidedBy: 'self',
         consentGiven: true,
@@ -183,27 +202,61 @@ async function seed(
   return accounts;
 }
 
-/** `prisma` must be connected to the training database of `environment`. */
-export async function runTrainingReset(
+export type TrainingAction = 'provision' | 'reset' | 'cleanup';
+
+/**
+ * What the daily job should do. Inside the window the database is filled, then reset each night; outside it, any
+ * practice data is removed.
+ */
+export function plannedAction(
+  window: TrainingWindow,
+  hasData: boolean,
+  nightlyReset: boolean,
+  now = new Date(),
+): TrainingAction | null {
+  if (!isTrainingOpen(window, now)) return hasData ? 'cleanup' : null;
+  if (!hasData) return 'provision';
+  return nightlyReset ? 'reset' : null;
+}
+
+/** Filled means it holds practice accounts. `prisma` must be connected to the training database. */
+export async function hasTrainingData(prisma: PrismaClient): Promise<boolean> {
+  await assertTrainingDatabase(prisma);
+  return (await prisma.profile.count()) > 0;
+}
+
+/**
+ * Archives the audit logs, wipes the training database and, unless this is a cleanup, fills it again.
+ * `archiveFrom` drops archived entries older than that moment (the previous year's training).
+ */
+export async function runTraining(
   prisma: PrismaClient,
-  environment: string,
+  action: TrainingAction,
   password: string,
+  archiveFrom?: Date,
 ): Promise<TrainingAccount[]> {
-  if (password.length < 12)
+  if (action !== 'cleanup' && password.length < 12)
     throw new Error('TRAINING_PASSWORD must be at least 12 characters');
-  await assertTrainingDatabase(prisma, environment);
-  const passwordHash = await new CredentialService().hashUserPassword(password);
-  // One transaction: a reset that fails leaves the previous data in place.
-  return runInEnvironment(environment, () =>
+  await assertTrainingDatabase(prisma);
+  const passwordHash =
+    action === 'cleanup'
+      ? ''
+      : await new CredentialService().hashUserPassword(password);
+  // One transaction: a run that fails leaves the previous data and archive in place.
+  return runInEnvironment(SHARED_ENVIRONMENT, () =>
     prisma.$transaction(
       async (tx) => {
+        if (archiveFrom) {
+          await tx.$executeRaw`DELETE FROM training_archive.audit WHERE archived_at < ${archiveFrom}`;
+        }
+        await archiveAudit(tx);
         await wipe(tx);
         await tx.appSetting.create({
-          data: { key: ENVIRONMENT_KEY, value: environmentMarker(environment) },
+          data: { key: ENVIRONMENT_KEY, value: TRAINING_MARKER },
         });
-        return seed(tx, passwordHash);
+        return action === 'cleanup' ? [] : seed(tx, passwordHash);
       },
-      { maxWait: 30_000, timeout: 120_000 },
+      { maxWait: 30_000, timeout: 300_000 },
     ),
   );
 }

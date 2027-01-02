@@ -530,7 +530,7 @@ pnpm ci:local
 | [Field encryption](docs/runbooks/field-encryption.md) | Enabling and backfilling encrypted columns |
 | [Audit trail](docs/runbooks/audit-trail.md) | User action log and its settings |
 | [Cache engine](docs/runbooks/cache-engine.md) | In-memory and shared cache |
-| [Training mode](docs/runbooks/training-mode.md) | Practice data: setup, reset, accounts |
+| [Training mode](docs/runbooks/training-mode.md) | Shared practice database: setup, dates, reset, cleanup, accounts |
 
 </details>
 
@@ -571,9 +571,10 @@ A Super Admin can switch features off from **Platform Lock → Features** (`PATC
 
 ## 🧪 Training Mode
 
-Turn on **Training mode** on the sign-in screen to practise with invented data. It uses the same API and database,
-with a separate database for each training environment. Setup and practice accounts:
-[training mode runbook](docs/runbooks/training-mode.md).
+Turn on **Training mode** on the sign-in screen to practise with invented census data. All trainees share one
+temporary database, separate from live, which is open only during the annual training dates. A daily job fills it,
+resets it and empties it afterwards, and training audit logs are kept apart from live ones. Setup and practice
+accounts: [training mode runbook](docs/runbooks/training-mode.md).
 
 ## 🗺 Project Status
 

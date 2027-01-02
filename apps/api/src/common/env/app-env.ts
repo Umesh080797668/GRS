@@ -1,15 +1,14 @@
 /**
- * Training mode (docs/runbooks/training-mode.md): the same API and apps, with a separate database for each training
- * environment. Each request runs against live or one named environment, which decides its database connection.
+ * Training mode (docs/runbooks/training-mode.md): the same API and apps, with one temporary database shared by all
+ * trainees. Each request runs against live or training, which decides its database connection.
  */
 import { AsyncLocalStorage } from 'async_hooks';
 
 export const LIVE_ISSUER = 'grs';
 const TRAINING_ISSUER_PREFIX = 'grs-training:';
 export const MODE_HEADER = 'x-grs-mode';
-export const DEFAULT_ENVIRONMENT = 'default';
-/** Lower-case letters, digits and hyphens: the name is carried inside tokens. */
-export const ENVIRONMENT_NAME = /^[a-z0-9][a-z0-9-]{0,30}$/;
+/** The one training environment. Its name is carried inside tokens. */
+export const SHARED_ENVIRONMENT = 'shared';
 
 const storage = new AsyncLocalStorage<string | undefined>();
 

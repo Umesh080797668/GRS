@@ -1,7 +1,7 @@
 import React from 'react';
 import {
   BarChart3, ChartNoAxesCombined, CalendarClock, CalendarDays, ClipboardList, CopyCheck,
-  Database, FilePenLine, FileSpreadsheet, Home, Lock, Map, MapPin, MapPinCheck, MapPinned, Megaphone, Package,
+  Database, FilePenLine, FileSpreadsheet, Home, Lock, Map, MapPin, MapPinCheck, Megaphone, Package,
   Radio, ScrollText, ShieldAlert, ShieldCheck, Sparkles, TextCursorInput, Users, FileBarChart,
 } from 'lucide-react';
 
@@ -45,8 +45,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { key: 'nav.duplicates', href: '/duplicates', icon: icon(CopyCheck), roles: ALL },
       { key: 'nav.back_checks', href: '/back-checks', icon: icon(MapPinCheck), roles: ['super_admin', 'sda', 'cdc_secretary'] },
-      { key: 'nav.coverage', href: '/coverage', icon: icon(Map), roles: ['super_admin', 'sda', 'cdc_secretary'] },
-      { key: 'nav.gis_map', href: '/gis-map', icon: icon(MapPinned), roles: ['super_admin', 'admin', 'cg', 'dc', 'sda', 'cdc_secretary'] },
+      { key: 'nav.coverage', href: '/coverage', icon: icon(Map), roles: ALL },
     ],
   },
   {

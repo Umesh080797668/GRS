@@ -1,56 +1,69 @@
 import type { PrismaClient } from '@prisma/client';
-import { ENVIRONMENT_NAME } from './app-env';
+import { SHARED_ENVIRONMENT } from './app-env';
 
-/** Row in a training database's app_settings that says which environment it is. */
+/** Row in the training database's app_settings that says what the database is. */
 export const ENVIRONMENT_KEY = 'environment';
+export const TRAINING_MARKER = `training:${SHARED_ENVIRONMENT}`;
 
-export const environmentMarker = (name: string): string => `training:${name}`;
+/** The one database every trainee shares. Empty means training mode is off. */
+export const trainingDatabaseUrl = (): string | undefined =>
+  process.env.TRAINING_DATABASE_URL?.trim() || undefined;
 
-/**
- * TRAINING_DATABASE_URLS is a JSON object of environment name to connection string, for example
- * {"default":"postgresql://...","kandy":"postgresql://..."}. Empty means training mode is off.
- */
-export function trainingDatabases(
-  raw = process.env.TRAINING_DATABASE_URLS,
-): Map<string, string> {
-  const found = new Map<string, string>();
-  if (!raw?.trim()) return found;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    // The parser's own message would quote the connection strings into the log.
-    throw new Error('TRAINING_DATABASE_URLS is not valid JSON');
-  }
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+/** First and last day of the annual training, both included, as Sri Lanka dates (YYYY-MM-DD). */
+export interface TrainingWindow {
+  startsOn: string;
+  endsOn: string;
+}
+
+const isDate = (value: string): boolean =>
+  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  !Number.isNaN(Date.parse(value)) &&
+  new Date(value).toISOString().startsWith(value);
+
+/** Null when no dates are set. Half-set or malformed dates are an error, never "always open". */
+export function trainingWindow(
+  startsOn = process.env.TRAINING_STARTS_ON?.trim() || '',
+  endsOn = process.env.TRAINING_ENDS_ON?.trim() || '',
+): TrainingWindow | null {
+  if (!startsOn && !endsOn) return null;
+  if (!isDate(startsOn) || !isDate(endsOn) || endsOn < startsOn) {
     throw new Error(
-      'TRAINING_DATABASE_URLS must be a JSON object of name to connection string',
+      'TRAINING_STARTS_ON and TRAINING_ENDS_ON must both be dates (YYYY-MM-DD), start first',
     );
   }
-  for (const [name, url] of Object.entries(parsed)) {
-    if (!ENVIRONMENT_NAME.test(name) || typeof url !== 'string' || !url) {
-      throw new Error(`TRAINING_DATABASE_URLS: invalid entry "${name}"`);
-    }
-    found.set(name, url);
-  }
-  return found;
+  return { startsOn, endsOn };
+}
+
+export const sriLankaDate = (now: Date): string =>
+  new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Colombo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
+
+export function isTrainingOpen(
+  window: TrainingWindow | null,
+  now = new Date(),
+): boolean {
+  if (!window) return false;
+  const today = sriLankaDate(now);
+  return today >= window.startsOn && today <= window.endsOn;
 }
 
 /**
- * Proves the connection is the training database for this environment. The marker is written only by
- * scripts/setup-training-database.sh, which refuses a database that already holds accounts. So a live connection
- * string pasted in, or two environments sharing one database, is refused.
+ * Proves the connection is a training database. The marker is written only by scripts/setup-training-database.sh,
+ * which refuses a database that already holds accounts. So a live connection string pasted in is refused.
  */
 export async function assertTrainingDatabase(
   client: PrismaClient,
-  name: string,
 ): Promise<void> {
   const row = await client.appSetting.findUnique({
     where: { key: ENVIRONMENT_KEY },
   });
-  if (row?.value !== environmentMarker(name)) {
+  if (row?.value !== TRAINING_MARKER) {
     throw new Error(
-      `The database for training environment "${name}" is not marked for it. See docs/runbooks/training-mode.md.`,
+      'The training database is not marked as one. See docs/runbooks/training-mode.md.',
     );
   }
 }

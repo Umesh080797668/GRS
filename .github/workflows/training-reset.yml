@@ -1,21 +1,29 @@
-name: Training data reset
+name: Training database
 
-# Wipes and reseeds every training database each night (docs/runbooks/training-mode.md).
-# Opt-in: set repository variable ENABLE_TRAINING_RESET=true and add the two TRAINING_* secrets.
+# Provisions the shared training database when the training window opens, resets it each night, and empties it after
+# the window ends (docs/runbooks/training-mode.md). Opt-in: set repository variable ENABLE_TRAINING_LIFECYCLE=true.
+# Variables: TRAINING_STARTS_ON, TRAINING_ENDS_ON, TRAINING_NIGHTLY_RESET (optional, "false" to turn off).
+# Secrets: TRAINING_SETUP_URL, TRAINING_PASSWORD.
 on:
   workflow_dispatch:
+    inputs:
+      action:
+        description: What to do
+        type: choice
+        default: auto
+        options: [auto, provision, reset, cleanup]
   schedule:
     - cron: '30 19 * * *' # 01:00 in Sri Lanka
 
 permissions: {}
 
 concurrency:
-  group: training-reset
+  group: training-database
 
 jobs:
-  reset:
-    name: Wipe and reseed
-    if: vars.ENABLE_TRAINING_RESET == 'true'
+  lifecycle:
+    name: Provision, reset or clean up
+    if: vars.ENABLE_TRAINING_LIFECYCLE == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -30,7 +38,14 @@ jobs:
         with:
           node-version: 22
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter api training:reset
+      - run: scripts/setup-training-database.sh
         env:
-          TRAINING_DATABASE_URLS: ${{ secrets.TRAINING_DATABASE_URLS }}
+          TRAINING_SETUP_URL: ${{ secrets.TRAINING_SETUP_URL }}
+      - run: pnpm --filter api training "$ACTION"
+        env:
+          ACTION: ${{ inputs.action || 'auto' }}
+          TRAINING_DATABASE_URL: ${{ secrets.TRAINING_SETUP_URL }}
           TRAINING_PASSWORD: ${{ secrets.TRAINING_PASSWORD }}
+          TRAINING_STARTS_ON: ${{ vars.TRAINING_STARTS_ON }}
+          TRAINING_ENDS_ON: ${{ vars.TRAINING_ENDS_ON }}
+          TRAINING_NIGHTLY_RESET: ${{ vars.TRAINING_NIGHTLY_RESET }}

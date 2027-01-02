@@ -1,15 +1,13 @@
 #!/usr/bin/env bash
-# Builds or updates ONE training environment's database: applies every migration not yet applied and marks the
-# database as that environment. Run it for a new environment, and again after adding a migration.
+# Builds or updates the shared training database: applies every migration not yet applied, creates the audit
+# archive and marks the database as training. Safe to run again; the daily training job does so.
 #
-#   TRAINING_SETUP_URL=<owner connection of the TRAINING database> scripts/setup-training-database.sh <environment>
+#   TRAINING_SETUP_URL=<owner connection of the TRAINING database> scripts/setup-training-database.sh
 #
-# Afterwards fill it with practice data: pnpm --filter api training:reset <environment>
-# It refuses a database that already holds accounts and is not marked for this environment, such as production.
+# Afterwards fill it with practice data: pnpm --filter api training provision
+# It refuses a database that already holds accounts and is not a training database, such as production.
 set -euo pipefail
-name="${1:?usage: setup-training-database.sh <environment>}"
 : "${TRAINING_SETUP_URL:?set TRAINING_SETUP_URL}"
-[[ "$name" =~ ^[a-z0-9][a-z0-9-]{0,30}$ ]] || { echo "Use lower-case letters, digits and hyphens" >&2; exit 1; }
 url="${TRAINING_SETUP_URL%%\?*}" # Prisma-only options are not understood by psql
 mig="$(cd "$(dirname "$0")/.." && pwd)/apps/api/prisma/migrations"
 export PGOPTIONS="${PGOPTIONS:-} -c client_min_messages=warning"
@@ -21,7 +19,8 @@ marker=""
 if [[ -n "$(ask "SELECT to_regclass('public.app_settings')")" ]]; then
   marker="$(ask "SELECT value #>> '{}' FROM app_settings WHERE key = 'environment'")"
 fi
-if [[ "$marker" != "training:$name" ]]; then
+# A marker from the earlier per-environment setup ("training:kandy") is also a training database.
+if [[ "$marker" != training:* ]]; then
   if [[ -n "$marker" ]]; then
     echo "Refusing: this database belongs to ${marker}" >&2
     exit 1
@@ -67,6 +66,15 @@ for f in $(ls "$mig"/*.sql | sort); do
   "${P[@]}" -c "INSERT INTO training_migrations (name) VALUES ('$file')"
 done
 
-"${P[@]}" -c "INSERT INTO app_settings (key, value, updated_at) VALUES ('environment', to_jsonb('training:$name'::text), now())
-  ON CONFLICT (key) DO NOTHING"
-echo "Training database '$name' is ready. Next: pnpm --filter api training:reset $name"
+"${P[@]}" <<'SQL'
+CREATE SCHEMA IF NOT EXISTS training_archive;
+REVOKE ALL ON SCHEMA training_archive FROM PUBLIC;
+CREATE TABLE IF NOT EXISTS training_archive.audit (
+  archived_at timestamptz NOT NULL DEFAULT now(),
+  source_table text NOT NULL,
+  entry jsonb NOT NULL
+);
+INSERT INTO app_settings (key, value, updated_at) VALUES ('environment', to_jsonb('training:shared'::text), now())
+  ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now();
+SQL
+echo "Training database is ready. Next: pnpm --filter api training provision"

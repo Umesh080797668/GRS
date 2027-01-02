@@ -276,9 +276,7 @@ class _GrsMobileAppState extends ConsumerState<GrsMobileApp>
               final environment = ref
                   .read(apiClientProvider)
                   .trainingEnvironment;
-              return environment == null
-                  ? gate
-                  : TrainingBanner(environment: environment, child: gate);
+              return environment == null ? gate : TrainingBanner(child: gate);
             },
           ),
         );

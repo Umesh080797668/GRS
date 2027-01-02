@@ -2,7 +2,12 @@ import * as jwt from 'jsonwebtoken';
 import { JwtKeyService, jwtModuleOptions } from '../../auth/jwt-keys.service';
 import { isTraining, refreshTokenPrefix, runInEnvironment } from './app-env';
 import { requestEnvironment } from './mode.middleware';
-import { assertTrainingDatabase, trainingDatabases } from './training-database';
+import { plannedAction } from '../../scripts/training-reset';
+import {
+  assertTrainingDatabase,
+  isTrainingOpen,
+  trainingWindow,
+} from './training-database';
 
 const req = (path: string, headers = {}, body = {}) =>
   ({ path, headers, body }) as never;
@@ -16,20 +21,17 @@ describe('training mode', () => {
     process.env.JWT_ACCESS_SECRET = 'test-secret-0123456789abcdef0123456789';
   });
 
-  it('is live unless the request names a training environment', () => {
+  it('is live unless the request asks for training', () => {
     expect(isTraining()).toBe(false);
     expect(requestEnvironment(req('/v1/houses'))).toBeUndefined();
     expect(
       requestEnvironment(req('/v1/auth/login', { 'x-grs-mode': 'training' })),
-    ).toBe('default');
+    ).toBe('shared');
     expect(
       requestEnvironment(
         req('/v1/auth/login', { 'x-grs-mode': 'training:kandy' }),
       ),
-    ).toBe('kandy');
-    expect(
-      requestEnvironment(req('/v1/auth/login', { 'x-grs-mode': 'training:' })),
-    ).toBe('');
+    ).toBe('shared');
   });
 
   it('a credential outranks the header', () => {
@@ -78,20 +80,7 @@ describe('training mode', () => {
     runInEnvironment('galle', () => expect(keys.verifyToken(kandy)).toBeNull());
   });
 
-  it('reads the environments and refuses a database not marked for one', async () => {
-    expect(trainingDatabases('').size).toBe(0);
-    expect([
-      ...trainingDatabases(
-        '{"default":"postgresql://a","kandy":"postgresql://b"}',
-      ).keys(),
-    ]).toEqual(['default', 'kandy']);
-    expect(() => trainingDatabases('postgresql://secret')).toThrow(
-      'not valid JSON',
-    );
-    expect(() => trainingDatabases('{"Bad Name":"x"}')).toThrow(
-      'invalid entry',
-    );
-
+  it('refuses a database not marked as training', async () => {
     const db = (value: unknown) =>
       ({
         appSetting: {
@@ -99,13 +88,37 @@ describe('training mode', () => {
         },
       }) as never;
     await expect(
-      assertTrainingDatabase(db('training:kandy'), 'kandy'),
+      assertTrainingDatabase(db('training:shared')),
     ).resolves.toBeUndefined();
-    await expect(
-      assertTrainingDatabase(db('training:galle'), 'kandy'),
-    ).rejects.toThrow('not marked');
-    await expect(assertTrainingDatabase(db(null), 'kandy')).rejects.toThrow(
+    await expect(assertTrainingDatabase(db('training:kandy'))).rejects.toThrow(
       'not marked',
     );
+    await expect(assertTrainingDatabase(db(null))).rejects.toThrow(
+      'not marked',
+    );
+  });
+
+  it('is open only between the two dates, in Sri Lanka time', () => {
+    const window = trainingWindow('2027-03-01', '2027-03-14');
+    const open = (at: string) => isTrainingOpen(window, new Date(at));
+    expect(open('2027-02-28T18:29:00Z')).toBe(false);
+    expect(open('2027-02-28T18:30:00Z')).toBe(true);
+    expect(open('2027-03-14T18:29:00Z')).toBe(true);
+    expect(open('2027-03-14T18:30:00Z')).toBe(false);
+    expect(isTrainingOpen(trainingWindow('', ''))).toBe(false);
+    expect(() => trainingWindow('2027-03-01', '')).toThrow('YYYY-MM-DD');
+    expect(() => trainingWindow('2027-02-30', '2027-03-14')).toThrow();
+    expect(() => trainingWindow('2027-03-14', '2027-03-01')).toThrow();
+  });
+
+  it('provisions, resets and cleans up at the right times', () => {
+    const window = trainingWindow('2027-03-01', '2027-03-14')!;
+    const during = new Date('2027-03-05T00:00:00Z');
+    const after = new Date('2027-04-01T00:00:00Z');
+    expect(plannedAction(window, false, true, during)).toBe('provision');
+    expect(plannedAction(window, true, true, during)).toBe('reset');
+    expect(plannedAction(window, true, false, during)).toBeNull();
+    expect(plannedAction(window, true, true, after)).toBe('cleanup');
+    expect(plannedAction(window, false, true, after)).toBeNull();
   });
 });

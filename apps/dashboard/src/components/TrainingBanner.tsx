@@ -25,7 +25,7 @@ export default function TrainingBanner() {
         pointerEvents: "none",
       }}
     >
-      TRAINING ({environment}): practice data only · පුහුණු: අභ්‍යාස දත්ත පමණි · பயிற்சி: பயிற்சித் தரவு மட்டும்
+      TRAINING: practice data only · පුහුණු: අභ්‍යාස දත්ත පමණි · பயிற்சி: பயிற்சித் தரவு மட்டும்
     </div>
   );
 }

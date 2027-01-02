@@ -1,4 +1,4 @@
-import { refreshTokenPrefix } from '../common/env/app-env';
+import { refreshTokenPrefix, isTraining } from '../common/env/app-env';
 import {
   Injectable,
   UnauthorizedException,
@@ -280,7 +280,8 @@ export class AuthService {
         select: { failedLoginCount: true },
       });
       failedCount = updated.failedLoginCount;
-      const lockMs = lockDurationMs(failedCount);
+      // Training accounts are shared: one trainee's typing mistakes must not lock out the whole room.
+      const lockMs = isTraining() ? 0 : lockDurationMs(failedCount);
       if (lockMs > 0) {
         await this.prisma.profile.update({
           where: { id: profile.id },

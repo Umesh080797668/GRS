@@ -42,18 +42,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   void dispose() {
     _idController.dispose();
     _passwordController.dispose();
-    _environmentController.dispose();
     _bannerCtrl.dispose();
     super.dispose();
   }
 
   bool _training = false;
-  final _environmentController = TextEditingController();
-
-  String get _environmentName {
-    final name = _environmentController.text.trim().toLowerCase();
-    return name.isEmpty ? 'default' : name;
-  }
 
   void _submit() {
     if (_formKey.currentState?.validate() ?? false) {
@@ -62,7 +55,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           .login(
             _idController.text.trim(),
             _passwordController.text,
-            trainingEnvironment: _training ? _environmentName : null,
+            trainingEnvironment: _training ? 'shared' : null,
           );
     }
   }
@@ -255,15 +248,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                     onChanged: (v) =>
                                         setState(() => _training = v),
                                   ),
-                                  if (_training)
-                                    TextField(
-                                      controller: _environmentController,
-                                      autocorrect: false,
-                                      decoration: const InputDecoration(
-                                        labelText: 'Training environment',
-                                        hintText: 'default',
-                                      ),
-                                    ),
                                   const SizedBox(height: 12),
 
                                   // ── Primary CTA ──────────────────────────

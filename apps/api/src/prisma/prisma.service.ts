@@ -1,5 +1,10 @@
-import { trainingEnvironment } from '../common/env/app-env';
-import { assertTrainingDatabase, trainingDatabases } from '../common/env/training-database';
+import { SHARED_ENVIRONMENT, trainingEnvironment } from '../common/env/app-env';
+import {
+  assertTrainingDatabase,
+  isTrainingOpen,
+  trainingDatabaseUrl,
+  trainingWindow,
+} from '../common/env/training-database';
 import {
   Injectable,
   OnModuleInit,
@@ -104,49 +109,45 @@ export class PrismaService
     extended.onModuleInit = () => this.onModuleInit();
     extended.onModuleDestroy = () => this.onModuleDestroy();
 
-    // Training mode: one more client per training environment, each on its own database, with the same
-    // extensions. Every service keeps injecting PrismaService; the request picks the client at each call.
-    const urls = trainingDatabases();
-    const clients = new Map<string, any>();
-    const checks = new Map<string, Promise<void>>();
-    const trainingClient = (name: string): any => {
-      const url = normalizeRuntimeDatabaseUrl(urls.get(name));
-      if (!url) throw new Error(`Training environment "${name}" is not configured`);
-      let client = clients.get(name);
-      if (!client) {
-        client = new PrismaClient({ datasources: { db: { url } } })
+    // Training mode: one more client, on the shared training database, with the same extensions. Every service
+    // keeps injecting PrismaService; the request picks the client at each call.
+    let training: any;
+    let check: Promise<void> | undefined;
+    const trainingClient = (): any => {
+      const url = normalizeRuntimeDatabaseUrl(trainingDatabaseUrl());
+      if (!url) throw new Error('TRAINING_DATABASE_URL is not set');
+      if (!training) {
+        training = new PrismaClient({ datasources: { db: { url } } })
           .$extends(createPiiExtension(codec))
           .$extends(createCacheInvalidationExtension());
-        const run = client.$transaction.bind(client);
-        client.$transaction = (...args: unknown[]) => announceAfterCommit(() => run(...args));
-        clients.set(name, client);
+        const run = training.$transaction.bind(training);
+        training.$transaction = (...args: unknown[]) => announceAfterCommit(() => run(...args));
       }
-      return client;
+      return training;
     };
-    const ready = (name: string): Promise<void> => {
-      let check = checks.get(name);
-      if (!check) {
-        check = Promise.resolve()
-          .then(() => assertTrainingDatabase(trainingClient(name), name))
-          .catch((err: unknown) => {
-            checks.delete(name);
-            throw err;
-          });
-        checks.set(name, check);
-      }
-      return check;
+    const ready = async (name: string): Promise<void> => {
+      if (name !== SHARED_ENVIRONMENT) throw new Error('Unknown training environment');
+      // Checked on every request, so training closes by itself when the window ends.
+      if (!isTrainingOpen(trainingWindow())) throw new Error('Outside the training window');
+      check ??= Promise.resolve()
+        .then(() => assertTrainingDatabase(trainingClient()))
+        .catch((err: unknown) => {
+          check = undefined;
+          throw err;
+        });
+      await check;
     };
     return new Proxy(extended, {
       get(live, prop) {
         if (prop === 'trainingReady') return ready;
         if (prop === 'onModuleDestroy') {
           return async () => {
-            await Promise.all([...clients.values()].map((c) => c.$disconnect()));
+            await training?.$disconnect();
             await live.onModuleDestroy();
           };
         }
         const name = trainingEnvironment();
-        const target = name === undefined ? live : trainingClient(name);
+        const target = name === undefined ? live : trainingClient();
         const value = target[prop];
         return typeof value === 'function' && String(prop).startsWith('$') ? value.bind(target) : value;
       },

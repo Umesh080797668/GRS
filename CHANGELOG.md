@@ -7,9 +7,15 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Changed (training mode, breaking)
-- Each training environment now has its own database instead of a `training` schema in the live one. Configure
-  `TRAINING_DATABASE_URLS` (replaces `TRAINING_DATABASE_URL`) and build each database with
-  `scripts/setup-training-database.sh`. Sign-in takes an environment name.
+- One temporary training database shared by all trainees replaces the per-environment databases. Configure
+  `TRAINING_DATABASE_URL` (replaces `TRAINING_DATABASE_URLS`), `TRAINING_STARTS_ON` and `TRAINING_ENDS_ON`.
+  Training is refused outside those dates. Sign-in no longer asks for an environment name.
+- `.github/workflows/training-reset.yml` now provisions, resets and cleans up. The repository variable is
+  `ENABLE_TRAINING_LIFECYCLE` (was `ENABLE_TRAINING_RESET`); the secrets are `TRAINING_SETUP_URL` and
+  `TRAINING_PASSWORD`.
+- Training audit logs are archived in `training_archive.audit` before every reset and cleanup.
+- Wrong passwords no longer lock an account in training, because trainees share accounts.
+- The synthetic data now has 100 households and 50 people.
 
 ### Changed (export approval)
 - A Super Admin's own exports need no approval: they start at once, and are still logged and watermarked. Apply

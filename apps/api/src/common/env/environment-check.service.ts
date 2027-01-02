@@ -1,6 +1,7 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { ENVIRONMENT_KEY, isTraining } from './app-env';
+import { isTraining } from './app-env';
+import { ENVIRONMENT_KEY } from './training-database';
 
 /** Refuses to start when APP_ENV and the database disagree. */
 @Injectable()
